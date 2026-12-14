@@ -28,7 +28,7 @@
     "lucide-react": "^1.81.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.5",
+    "react-router-dom": "^7.18.7",
     "react-syntax-highlighter": "^16.1.2",
     "recharts": "^3.10.1",
     "@bedrock-server-manager/api-client": "*",
