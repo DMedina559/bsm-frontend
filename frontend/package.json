@@ -30,7 +30,7 @@
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.5",
     "react-syntax-highlighter": "^16.1.2",
-    "recharts": "^3.10.1",
+    "recharts": "^3.11.3",
     "@bedrock-server-manager/api-client": "*",
     "@bedrock-server-manager/runtime": "*",
     "@bedrock-server-manager/storage": "*"
