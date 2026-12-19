@@ -137,40 +137,31 @@ it("cancels a multi-step mutation after account switch and resets pending state 
   expect(second).not.toHaveBeenCalled();
 });
 
-it.each([
-  [{}, []],
-  [{ world_backups: ["world.zip"] }, ["world.zip"]],
-])(
-  "reads typed backup responses with omitted empty categories",
-  async (backups, world) => {
+it.each([[[]], [[{ backup_id: "snapshot.bsmbackup" }]]])(
+  "reads typed snapshot responses",
+  async (backups) => {
     auth.user = { username: "admin" };
     get.mockResolvedValue({ status: "success", backups });
-    const { result } = renderHook(() => useResourceQuery("backups", "test"), {
+    const { result } = renderHook(() => useResourceQuery("snapshots", "test"), {
       wrapper,
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toEqual({
-      world,
-      properties: [],
-      allowlist: [],
-      permissions: [],
-    });
+    expect(result.current.data).toEqual(backups);
   },
 );
 
-it.each([
-  { unexpected: true },
-  { backups: [] },
-  { backups: { world_backups: null } },
-])("rejects malformed backup responses", async (response) => {
-  auth.user = { username: "admin" };
-  get.mockResolvedValue(response);
-  const { result } = renderHook(() => useResourceQuery("backups", "test"), {
-    wrapper,
-  });
-  await waitFor(() => expect(result.current.isError).toBe(true));
-  expect(result.current.error.message).toContain("Invalid");
-});
+it.each([{ unexpected: true }, { backups: {} }, { backups: null }])(
+  "rejects malformed snapshot responses",
+  async (response) => {
+    auth.user = { username: "admin" };
+    get.mockResolvedValue(response);
+    const { result } = renderHook(() => useResourceQuery("snapshots", "test"), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error.message).toContain("Invalid");
+  },
+);
 
 it.each([
   ["globalPlayers", undefined, "/api/players/get", ["Steve", "Alex"]],
@@ -211,12 +202,7 @@ it.each([
     ["backup_scheduler", "content_uploader_plugin"],
   ],
   ["users", undefined, "/api/users/list", ["admin", "moderator"]],
-  [
-    "backups",
-    "Survival",
-    "/api/server/Survival/backup/list/all",
-    ["2026-10-05-world.zip"],
-  ],
+  ["snapshots", "Survival", "/api/server/Survival/backups", []],
   ["settings", undefined, "/api/settings/get", 11325],
   ["properties", "Survival", "/api/server/Survival/properties/get", "20"],
   ["installedAddons", "Survival", "/api/server/Survival/addons", []],
@@ -242,7 +228,7 @@ it.each([
         settings: () => data.web.port,
         properties: () => data.properties["max-players"],
         monitor: () => data.pid,
-        backups: () => data.world,
+        snapshots: () => data.map((item) => item.backup_id),
         installedAddons: () => data.behavior_packs,
       }[resource]?.() ??
       data.map((item) => item.name ?? item.username ?? item.action);

@@ -102,10 +102,6 @@ function ServerBackups({ prepared, onPrepared }) {
   const [portv6, setPortv6] = useState(19135);
   const [transferring, setTransferring] = useState(false);
   const [transferMessage, setTransferMessage] = useState("");
-  const [legacyExpanded, setLegacyExpanded] = useState(false);
-  const legacy = useResourceQuery("backups", selectedServer, {
-    enabled: legacyExpanded,
-  });
   const recovery = useResourceQuery("backupRecovery", selectedServer);
   const [encryption, setEncryption] = useState("default");
   const [backupMode, setBackupMode] = useState("default");
@@ -915,44 +911,6 @@ function ServerBackups({ prepared, onPrepared }) {
           </tbody>
         </table>
       </div>
-      <details
-        onToggle={(event) => setLegacyExpanded(event.currentTarget.open)}
-      >
-        <summary>Legacy backups</summary>
-        <p>
-          These files are independent snapshots. Restore each explicitly; they
-          do not form one historical backup.
-        </p>
-        <QueryStatus query={legacy} />
-        {legacyExpanded && legacy.isPending && !legacy.error && (
-          <p role="status">Loading legacy backups…</p>
-        )}
-        {Object.entries(legacy.data ?? {}).map(([type, files]) => (
-          <section key={type}>
-            <h3>{type}</h3>
-            {files.map((filename) => (
-              <p key={filename}>
-                {filename}{" "}
-                <button
-                  className="action-button secondary"
-                  disabled={busy}
-                  onClick={async () => {
-                    if (
-                      await confirmAction(`Replace ${type} using ${filename}?`)
-                    )
-                      await perform("restore_backup", {
-                        path,
-                        body: { restore_type: type, backup_file: filename },
-                      });
-                  }}
-                >
-                  Restore legacy file
-                </button>
-              </p>
-            ))}
-          </section>
-        ))}
-      </details>
       {selected && (
         <Modal
           title="Inspect backup"

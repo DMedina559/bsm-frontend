@@ -291,26 +291,6 @@ const resources = {
       }),
     select: (data) => array(data?.backups, "server snapshots"),
   },
-  backups: {
-    key: queryKeys.serverBackups,
-    load: (name, options) =>
-      callOperation("list_server_backups", {
-        path: { server_name: name, backup_type: "all" },
-        ...options,
-      }),
-    select: (data) => {
-      const backups = object(data?.backups, "backups");
-      return Object.fromEntries(
-        ["world", "properties", "allowlist", "permissions"].map((category) => {
-          const files = backups[`${category}_backups`];
-          return [
-            category,
-            array(files === undefined ? [] : files, `${category} backups`),
-          ];
-        }),
-      );
-    },
-  },
   settings: {
     key: queryKeys.settings,
     load: (_target, options) => callOperation("get_settings", { ...options }),
@@ -380,7 +360,6 @@ export function useResourceQuery(resource, target, options = {}) {
       (!diagnosticResources.has(resource) || user?.role === "admin") &&
       identity !== null &&
       (!(
-        resource === "backups" ||
         resource === "snapshots" ||
         resource === "backupRecovery" ||
         resource === "backupHealth" ||

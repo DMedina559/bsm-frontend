@@ -92,8 +92,6 @@ describe("Backups", () => {
         return Promise.resolve({ recovery: { active: false } });
       if (url.endsWith("/backups"))
         return Promise.resolve({ backups: [archive] });
-      if (url.includes("/backup/list/all"))
-        return Promise.resolve({ backups: {} });
       if (url.includes("/api/tasks/status/"))
         return Promise.resolve({
           status: "completed",
@@ -117,10 +115,10 @@ describe("Backups", () => {
       }),
     );
   });
-  it("lists unified archives and labels legacy backups separately", async () => {
+  it("lists unified archives without the legacy backup controls", async () => {
     render(<Backups />);
     expect(await screen.findByText("snapshot.bsmbackup")).toBeInTheDocument();
-    expect(screen.getByText("Legacy backups")).toBeInTheDocument();
+    expect(screen.queryByText("Legacy backups")).not.toBeInTheDocument();
     expect(screen.queryByText("Restore All (Latest)")).not.toBeInTheDocument();
   });
   it("shows loading until the initial backup request finishes, then shows a true empty state", async () => {
@@ -307,9 +305,7 @@ describe("Backups", () => {
             }
           : url.endsWith("/backups/recovery")
             ? { recovery: { active: false } }
-            : url.includes("/backup/list/all")
-              ? { backups: {} }
-              : {},
+            : {},
       ),
     );
     const { container } = render(<Backups />);
