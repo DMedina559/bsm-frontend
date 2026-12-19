@@ -24,7 +24,7 @@ const reads = [
     "allowlist/get",
     "permissions/get",
     "bans/get",
-    "backup/list/all",
+    "backups",
     "addons",
     "process_info",
   ].map((suffix) => `/api/server/Survival/${suffix}`),
@@ -52,7 +52,7 @@ it("rejects stale request fields, response wrappers and property value types", (
     }),
   ).toThrow();
   expect(() =>
-    assertApiResponse("GET", "/api/server/Survival/backup/list/all", {
+    assertApiResponse("GET", "/api/server/Survival/backups", {
       status: "success",
       details: { all_backups: {} },
     }),
