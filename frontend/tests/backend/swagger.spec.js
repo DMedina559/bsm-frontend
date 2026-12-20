@@ -5,6 +5,14 @@ test("Swagger bearer authentication is isolated from the embedded cookie session
   context,
 }) => {
   const request = context.request;
+  const origin = "http://127.0.0.1:4180";
+  await page.route(`${origin}/docs`, async (route) => {
+    const response = await route.fetch();
+    const headers = { ...response.headers() };
+    delete headers["content-length"];
+    const body = (await response.text()).replace(/\s+integrity="[^"]*"/gi, "");
+    await route.fulfill({ response, headers, body });
+  });
   await page.route("**/swagger-ui-bundle.js", (route) =>
     route.fulfill({
       path: new URL(
@@ -12,6 +20,7 @@ test("Swagger bearer authentication is isolated from the embedded cookie session
         import.meta.url,
       ).pathname,
       contentType: "application/javascript",
+      headers: { "access-control-allow-origin": "*" },
     }),
   );
   await page.route("**/swagger-ui.css", (route) =>
@@ -21,9 +30,9 @@ test("Swagger bearer authentication is isolated from the embedded cookie session
         import.meta.url,
       ).pathname,
       contentType: "text/css",
+      headers: { "access-control-allow-origin": "*" },
     }),
   );
-  const origin = "http://127.0.0.1:4180";
   const schema = await (await request.get(`${origin}/api/openapi.json`)).json();
   test.skip(
     schema.paths?.["/api/account"]?.get?.["x-bsm-access"]?.version !== 1,
