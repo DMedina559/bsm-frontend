@@ -1768,26 +1768,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backup/list/{backup_type}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get List Server Backups
-     * @description Lists available backup files for a specific server and backup type.
-     */
-    get: operations["list_server_backups"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/api/server/{server_name}/backups": {
     parameters: {
       query?: never;
@@ -2323,30 +2303,6 @@ export interface paths {
      * @description Await server restart and return its completed operation result.
      */
     post: operations["restart_server"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/server/{server_name}/restore/action": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Post Restore Action
-     * @description Initiates a background task to perform a restore action for a specific server.
-     *
-     *     Valid restore types include "all", "world", "properties", "allowlist", and
-     *     "permissions". If not restoring "all", a ``backup_file`` (basename) must be
-     *     provided in the payload.
-     */
-    post: operations["restore_backup"];
     delete?: never;
     options?: never;
     head?: never;
@@ -4512,7 +4468,7 @@ export interface components {
        * Kind
        * @enum {string}
        */
-      kind: "legacy" | "hook" | "observer";
+      kind: "kwargs" | "hook" | "observer";
       /**
        * Last Duration Ms
        * @default 0
@@ -5211,23 +5167,6 @@ export interface components {
        */
       status?: "success";
     };
-    /** ListBackupFilesResponse */
-    ListBackupFilesResponse: {
-      /** Backups */
-      backups:
-        | string[]
-        | {
-            [key: string]: string[];
-          };
-      /** Message */
-      message?: string | null;
-      /**
-       * Status
-       * @default success
-       * @constant
-       */
-      status?: "success";
-    };
     /** ListInstalledAddonsResponse */
     ListInstalledAddonsResponse: {
       addons: components["schemas"]["InstalledAddons"];
@@ -5553,6 +5492,8 @@ export interface components {
        * @default application
        */
       source?: string;
+      /** Stage */
+      stage?: string | null;
       /** Started At */
       started_at: number;
       /**
@@ -6542,22 +6483,6 @@ export interface components {
        */
       status?: "success";
     };
-    /**
-     * RestoreActionPayload
-     * @description Request model for triggering a restore action.
-     */
-    RestoreActionPayload: {
-      /**
-       * Backup File
-       * @description Name of the backup file (basename) to restore from (required if not 'all').
-       */
-      backup_file?: string | null;
-      /**
-       * Restore Type
-       * @description Type of restore: 'world', 'properties', 'allowlist', 'permissions', or 'all'.
-       */
-      restore_type: string;
-    };
     /** RestoreRecoveryResponse */
     RestoreRecoveryResponse: {
       /** Message */
@@ -6746,11 +6671,6 @@ export interface components {
       last_status?: string | null;
       /** Last Success At */
       last_success_at?: string | null;
-      /**
-       * Legacy
-       * @default false
-       */
-      legacy?: boolean;
       /** Next Attempt At */
       next_attempt_at?: string | null;
       /** Next Run At */
@@ -18359,110 +18279,6 @@ export interface operations {
       };
     };
   };
-  list_server_backups: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        backup_type: string;
-        server_name: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ListBackupFilesResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-    };
-  };
   list_server_snapshots: {
     parameters: {
       query?: never;
@@ -21426,113 +21242,6 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["RestartServerResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-    };
-  };
-  restore_backup: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        server_name: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RestoreActionPayload"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      202: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["TaskAcceptedResponse"];
         };
       };
       /** @description Bad Request */
