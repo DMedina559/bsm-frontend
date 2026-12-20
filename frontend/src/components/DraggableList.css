@@ -1,0 +1,109 @@
+.draggable-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--bsm-spacing-scale));
+}
+
+.sortable-item {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: calc(8px * var(--bsm-spacing-scale));
+}
+
+.sortable-item.is-dragging {
+  z-index: 10;
+  opacity: 0.72;
+}
+
+.sortable-item-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(2px * var(--bsm-spacing-scale));
+  padding: calc(4px * var(--bsm-spacing-scale));
+  border: 1px solid var(--border-color);
+  border-radius: var(--bsm-radius-md);
+  background: var(--bsm-surface-raised);
+  flex-shrink: 0;
+}
+
+.sortable-item-controls.is-handle-only {
+  padding: calc(6px * var(--bsm-spacing-scale));
+}
+
+.sortable-move-button,
+.drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--bsm-radius-sm);
+  background: transparent;
+  color: var(--text-color-secondary);
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    color 0.12s,
+    border-color 0.12s;
+}
+
+.sortable-move-button:hover:not(:disabled),
+.drag-handle:hover:not(:disabled) {
+  background: var(--button-hover-background-color);
+  border-color: var(--border-color);
+  color: var(--text-color);
+}
+
+.sortable-move-button:focus-visible,
+.drag-handle:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 1px;
+  color: var(--text-color);
+}
+
+.drag-handle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.drag-handle:active:not(:disabled) {
+  cursor: grabbing;
+}
+
+.sortable-move-button:disabled,
+.drag-handle:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.sortable-item-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.sortable-item-content > * {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 680px) {
+  .sortable-item {
+    gap: calc(6px * var(--bsm-spacing-scale));
+  }
+
+  .sortable-item-controls {
+    padding: calc(3px * var(--bsm-spacing-scale));
+  }
+
+  .sortable-move-button,
+  .drag-handle {
+    width: 30px;
+    height: 30px;
+  }
+}
