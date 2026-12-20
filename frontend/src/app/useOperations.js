@@ -8,13 +8,3 @@ export function useOperations() {
     operationCoordinator.list,
   );
 }
-export function useOperation(id) {
-  return (
-    useOperations().find((operation) => operation.id === String(id)) ?? null
-  );
-}
-export function useActiveOperations() {
-  return useOperations().filter(
-    (operation) => !operation.terminal && operation.status !== "unknown",
-  );
-}

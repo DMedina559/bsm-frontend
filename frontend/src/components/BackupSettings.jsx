@@ -1,9 +1,35 @@
 import BackupContents from "./BackupContents";
 import { defaultBackupComponents } from "../utils/backupContents";
 import DestinationCleanup from "./DestinationCleanup";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useServer } from "../contexts/ServerContext";
 import BackupKeys from "./BackupKeys";
+
+function NumericInput({ value, onValueChange, ...props }) {
+  const [draft, setDraft] = useState(() => String(value));
+  useEffect(() => {
+    setDraft((previous) =>
+      previous === "" || Number(previous) !== Number(value)
+        ? String(value)
+        : previous,
+    );
+  }, [value]);
+  return (
+    <input
+      {...props}
+      type="number"
+      value={draft}
+      onChange={(event) => {
+        const raw = event.target.value;
+        setDraft(raw);
+        if (raw !== "") {
+          const parsed = Number(raw);
+          if (Number.isFinite(parsed)) onValueChange(parsed);
+        }
+      }}
+    />
+  );
+}
 export default function BackupSettings({
   policy,
   setPolicy,
@@ -95,14 +121,13 @@ export default function BackupSettings({
           {retention !== undefined && (
             <label>
               Recent recovery points
-              <input
+              <NumericInput
                 className="form-input"
-                type="number"
                 min={0}
                 step={1}
                 required
                 value={retention}
-                onChange={(event) => setRetention(Number(event.target.value))}
+                onValueChange={(next) => setRetention(next)}
               />
               <small className="form-help-text">
                 Number of recent backups retained per server. Zero disables
@@ -126,17 +151,14 @@ export default function BackupSettings({
           ].map(([key, label, fallback, min]) => (
             <label key={key}>
               {label}
-              <input
+              <NumericInput
                 className="form-input"
-                type="number"
                 min={min}
                 max={8760}
                 step={1}
                 required
                 value={policy[key] ?? fallback}
-                onChange={(event) =>
-                  setPolicy({ ...policy, [key]: Number(event.target.value) })
-                }
+                onValueChange={(next) => setPolicy({ ...policy, [key]: next })}
               />
             </label>
           ))}
@@ -152,9 +174,8 @@ export default function BackupSettings({
           ].map(([key, label]) => (
             <label key={key} style={{ display: "block" }}>
               {label}
-              <input
+              <NumericInput
                 className="form-input"
-                type="number"
                 required
                 step={1}
                 min={key === "safety_window_hours" ? 1 : 0}
@@ -168,10 +189,10 @@ export default function BackupSettings({
                   }[key]
                 }
                 value={policy[key] ?? 0}
-                onChange={(event) =>
+                onValueChange={(next) =>
                   setPolicy({
                     ...policy,
-                    [key]: Number(event.target.value),
+                    [key]: next,
                   })
                 }
               />
@@ -179,19 +200,16 @@ export default function BackupSettings({
           ))}
           <label>
             Storage budget (GiB)
-            <input
+            <NumericInput
               className="form-input"
-              type="number"
               min={0}
               step="any"
               required
               value={(policy.storage_budget_bytes ?? 0) / 1073741824}
-              onChange={(event) =>
+              onValueChange={(next) =>
                 setPolicy({
                   ...policy,
-                  storage_budget_bytes: Math.round(
-                    Number(event.target.value) * 1073741824,
-                  ),
+                  storage_budget_bytes: Math.round(next * 1073741824),
                 })
               }
             />
@@ -289,9 +307,8 @@ export default function BackupSettings({
                 ].map(([key, label, fallback]) => (
                   <label key={key}>
                     {label}
-                    <input
+                    <NumericInput
                       className="form-input"
-                      type="number"
                       min={0}
                       step={key === "keep_count" ? 1 : "any"}
                       required
@@ -299,7 +316,7 @@ export default function BackupSettings({
                         (config[key] ?? fallback) /
                         (key === "keep_count" ? 1 : 1073741824)
                       }
-                      onChange={(event) =>
+                      onValueChange={(next) =>
                         setPolicy({
                           ...policy,
                           destinations: {
@@ -307,8 +324,7 @@ export default function BackupSettings({
                             [name]: {
                               ...config,
                               [key]: Math.round(
-                                Number(event.target.value) *
-                                  (key === "keep_count" ? 1 : 1073741824),
+                                next * (key === "keep_count" ? 1 : 1073741824),
                               ),
                             },
                           },
@@ -389,17 +405,14 @@ export default function BackupSettings({
           ].map(([key, label, fallback]) => (
             <label key={key}>
               {label}
-              <input
+              <NumericInput
                 className="form-input"
-                type="number"
                 min={1}
                 max={key === "max_files" ? 1000000 : undefined}
                 required
                 step={1}
                 value={policy[key] ?? fallback}
-                onChange={(event) =>
-                  setPolicy({ ...policy, [key]: Number(event.target.value) })
-                }
+                onValueChange={(next) => setPolicy({ ...policy, [key]: next })}
               />
             </label>
           ))}

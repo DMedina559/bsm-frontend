@@ -1,14 +1,24 @@
 import { keyedItems } from "../utils/keyedItems";
 import "../styles/task-outcome.css";
 
-function OutcomeValue({ value }) {
-  if (value === null) return <span className="task-value-empty">None</span>;
+const MAX_OUTCOME_DEPTH = 12;
+
+function OutcomeValue({ value, depth = 0 }) {
+  if (value === null || value === undefined)
+    return <span className="task-value-empty">None</span>;
+  if (depth >= MAX_OUTCOME_DEPTH) {
+    return (
+      <span>
+        {typeof value === "object" ? JSON.stringify(value) : String(value)}
+      </span>
+    );
+  }
   if (Array.isArray(value))
     return value.length ? (
       <ul className="task-value-list">
         {keyedItems(value).map(({ item, key }) => (
           <li key={key}>
-            <OutcomeValue value={item} />
+            <OutcomeValue value={item} depth={depth + 1} />
           </li>
         ))}
       </ul>
@@ -22,7 +32,7 @@ function OutcomeValue({ value }) {
           <div key={key}>
             <dt>{key.replace(/_/g, " ")}</dt>
             <dd>
-              <OutcomeValue value={item} />
+              <OutcomeValue value={item} depth={depth + 1} />
             </dd>
           </div>
         ))}

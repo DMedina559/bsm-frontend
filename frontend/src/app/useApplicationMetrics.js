@@ -1,5 +1,5 @@
 import { useAccess } from "./useAccess";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useWebSocket } from "../contexts/WebSocketContext";
 import { useResourceQuery } from "./resourceQueries";
 export function useApplicationMetrics(enabled = true) {
@@ -13,14 +13,17 @@ export function useApplicationMetrics(enabled = true) {
     retry: false,
   });
   const { refetch } = query;
+  const hasMountedRef = useRef(false);
   useEffect(() => {
+    const isInitialMount = !hasMountedRef.current;
+    hasMountedRef.current = true;
     if (!enabled) return;
     if (!isConnected) {
-      void refetch();
+      if (!isInitialMount) void refetch();
       return;
     }
     subscribe("application-metrics");
-    void refetch();
+    if (!isInitialMount) void refetch();
     return () => unsubscribe("application-metrics");
   }, [enabled, isConnected, subscribe, unsubscribe, refetch]);
   return { ...query, isLive: isConnected };

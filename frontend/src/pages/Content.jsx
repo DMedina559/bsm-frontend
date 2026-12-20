@@ -7,6 +7,7 @@ import QueryStatus from "../components/QueryStatus";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import { useEditableDraft } from "../app/useEditableDraft";
 import Modal from "../components/Modal";
+import EmptyServerState from "../components/EmptyServerState";
 import { useDialog } from "../contexts/DialogContext";
 import React, { useMemo, useState } from "react";
 import { useServer } from "../contexts/ServerContext";
@@ -25,11 +26,9 @@ import {
   Download,
   Settings,
   HardDriveDownload,
-  Check,
   XCircle,
   CheckCircle2,
   Save,
-  X,
 } from "lucide-react";
 import DraggableList from "../components/DraggableList";
 const EMPTY_ADDONS = { behavior_packs: [], resource_packs: [] };
@@ -224,8 +223,10 @@ const Content = () => {
     setIsAddonModalOpen(true);
   };
   const handleCloseAddonModal = async () => {
-    if (orderChanged && !(await confirmAction("Discard unsaved addon order?")))
-      return;
+    if (orderChanged) {
+      if (!(await confirmAction("Discard unsaved addon order?"))) return;
+      if (savedOrder) addonDraft.setValue(savedOrder);
+    }
     setIsAddonModalOpen(false);
   };
   const handleReorderAddons = (newItems, type) => {
@@ -238,42 +239,44 @@ const Content = () => {
   };
   const handleSaveAddonOrder = async () => {
     if (!selectedServer || addonDraft.conflicted) return;
+    const baseOrder = savedOrder ?? EMPTY_ADDONS;
+    const committed = { ...baseOrder };
+    /** @type {Array<{ key: "behavior_packs" | "resource_packs", packType: "behavior" | "resource" }>} */
+    const packTypes = [
+      { key: "behavior_packs", packType: "behavior" },
+      { key: "resource_packs", packType: "resource" },
+    ];
+    let submitted = 0;
 
     try {
-      if (addonModalTab === "behavior") {
-        // Save behavior packs order
-        const behaviorUuids = installedAddons.behavior_packs
+      for (const { key, packType } of packTypes) {
+        const nextOrder = addonDraft.value[key] ?? [];
+        const previousOrder = baseOrder[key] ?? [];
+        if (JSON.stringify(nextOrder) === JSON.stringify(previousOrder))
+          continue;
+        const activeUuids = installedAddons[key]
           .filter((p) => p.status === "ACTIVE" && p.uuid)
           .map((p) => p.uuid);
-        if (behaviorUuids.length > 0) {
+        if (activeUuids.length > 0) {
           await writeOperation("reorder_addons", {
             path: { server_name: selectedServer },
             body: {
-              pack_type: "behavior",
-              uuids: behaviorUuids,
+              pack_type: packType,
+              uuids: activeUuids,
             },
           });
-        }
-      } else if (addonModalTab === "resource") {
-        // Save resource packs order
-        const resourceUuids = installedAddons.resource_packs
-          .filter((p) => p.status === "ACTIVE" && p.uuid)
-          .map((p) => p.uuid);
-        if (resourceUuids.length > 0) {
-          await writeOperation("reorder_addons", {
-            path: { server_name: selectedServer },
-            body: {
-              pack_type: "resource",
-              uuids: resourceUuids,
-            },
-          });
+          submitted += 1;
+          committed[key] = nextOrder;
         }
       }
+      if (submitted === 0) {
+        addToast("No active addons to reorder.", "info");
+        return;
+      }
+      addonDraft.markSaved(committed);
       addToast("Addon order saved.", "success");
-      const key =
-        addonModalTab === "behavior" ? "behavior_packs" : "resource_packs";
-      addonDraft.markSaved({ ...savedOrder, [key]: addonDraft.value[key] });
     } catch (error) {
+      if (submitted > 0) addonDraft.markSaved(committed);
       addToast(error.message || "Failed to save order", "error");
     }
   };
@@ -571,29 +574,14 @@ const Content = () => {
       } else {
         addToast(`Upload failed: ${data?.message || "Unknown error"}`, "error");
       }
-    } catch {
-      addToast("Upload failed.", "error");
+    } catch (error) {
+      addToast(error?.message || "Upload failed.", "error");
     } finally {
       e.target.value = null; // Reset input
     }
   };
   if (!selectedServer) {
-    return (
-      <div className="container">
-        <div
-          className="message-box message-warning"
-          style={{
-            textAlign: "center",
-            marginTop: "calc(50px * var(--bsm-spacing-scale))",
-            padding: "calc(20px * var(--bsm-spacing-scale))",
-            border: "1px solid orange",
-            color: "orange",
-          }}
-        >
-          Please select a server.
-        </div>
-      </div>
-    );
+    return <EmptyServerState message="Please select a server." />;
   }
   return (
     <div className="container">

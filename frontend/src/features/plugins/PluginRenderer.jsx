@@ -17,7 +17,11 @@ export default function PluginRenderer({
   const renderNode = (node, key) => {
     if (!node) return null;
     if (typeof node === "string") return node;
-    const Component = ComponentRegistry[node.type];
+    const Component =
+      typeof node.type === "string" &&
+      Object.hasOwn(ComponentRegistry, node.type)
+        ? ComponentRegistry[node.type]
+        : null;
     if (!Component) {
       logger.warn(`[DynamicPage] Unknown component type`, {
         nodeType: node.type,
@@ -46,21 +50,6 @@ export default function PluginRenderer({
       props.socketTopic = topic;
     }
 
-    // Wrapper for Chart to handle internal state for history
-    if (node.type === "Chart") {
-      return <ChartWrapper key={key} {...props} />;
-    }
-
-    // Wrapper for LogViewer
-    if (node.type === "LogViewer") {
-      return <LogViewerWrapper key={key} {...props} />;
-    }
-
-    // Wrapper for StatCard
-    if (node.type === "StatCard") {
-      return <StatCardWrapper key={key} {...props} />;
-    }
-
     // Dynamic evaluation for visibleIf and disabledIf
     const evaluateRule = (rule) => {
       if (!rule) return undefined;
@@ -83,6 +72,21 @@ export default function PluginRenderer({
       }
     }
 
+    // Wrapper for Chart to handle internal state for history
+    if (node.type === "Chart") {
+      return <ChartWrapper key={key} {...props} />;
+    }
+
+    // Wrapper for LogViewer
+    if (node.type === "LogViewer") {
+      return <LogViewerWrapper key={key} {...props} />;
+    }
+
+    // Wrapper for StatCard
+    if (node.type === "StatCard") {
+      return <StatCardWrapper key={key} {...props} />;
+    }
+
     // Handle input binding
     if (
       node.type === "Input" ||
@@ -99,14 +103,9 @@ export default function PluginRenderer({
         // For Switch and Checkbox, value is boolean
         if (node.type === "Switch" || node.type === "Checkbox") {
           props.value =
-            stateValue !== undefined
-              ? stateValue
-              : props.checked || props.defaultChecked || false;
+            stateValue ?? props.checked ?? props.defaultChecked ?? false;
         } else {
-          props.value =
-            stateValue !== undefined
-              ? stateValue
-              : props.value || props.defaultValue || "";
+          props.value = stateValue ?? props.value ?? props.defaultValue ?? "";
         }
         props.onChange = (val) => {
           handleInputChange(formKey, val);
@@ -117,8 +116,10 @@ export default function PluginRenderer({
 
             // If it's a navigation action, we might want to dynamically set a param based on the value
             if (action.type === "navigate" && action.dynamicParam) {
-              if (!action.params) action.params = {};
-              action.params[action.dynamicParam] = val;
+              action.params = {
+                ...(action.params ?? {}),
+                [action.dynamicParam]: val,
+              };
             }
             handleAction(action);
           }

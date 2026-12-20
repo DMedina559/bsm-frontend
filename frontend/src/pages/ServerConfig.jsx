@@ -4,6 +4,7 @@ import { callOperation } from "../api/operations";
 import { queryKeys } from "../app/queryKeys";
 import { useEditableDraft } from "../app/useEditableDraft";
 import QueryStatus from "../components/QueryStatus";
+import EmptyServerState from "../components/EmptyServerState";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import SettingsGroups from "../components/SettingsGroups";
 import {
@@ -34,6 +35,7 @@ const ServerConfig = () => {
     savedSnapshot,
     markSaved,
   } = draft;
+  const initialLoading = resourceQuery.isPending;
   const loading = resourceQuery.isFetching;
   const [loadError, setLoadError] = useState(null);
   const [newKey, setNewKey] = useState("");
@@ -45,12 +47,22 @@ const ServerConfig = () => {
   const write = useResourceMutation(
     async ({ id, options, entries }, { session }) => {
       if (entries) {
-        for (const [key, value] of entries)
-          await callOperation("set_server_setting", {
-            path: { server_name: selectedServer },
-            body: { key, value },
-            session,
-          });
+        const committed = [];
+        try {
+          for (const [key, value] of entries) {
+            await callOperation("set_server_setting", {
+              path: { server_name: selectedServer },
+              body: { key, value },
+              session,
+            });
+            committed.push([key, value]);
+          }
+        } catch (error) {
+          if (committed.length > 0 && error && typeof error === "object") {
+            error.committedEntries = committed;
+          }
+          throw error;
+        }
         return;
       }
       return callOperation(id, { ...options, session });
@@ -87,10 +99,18 @@ const ServerConfig = () => {
       markSaved(settings);
       addToast("Server settings saved successfully.", "success");
     } catch (error) {
+      if (error?.committedEntries?.length) {
+        let partial = JSON.parse(savedSnapshot ?? "{}");
+        for (const [key, value] of error.committedEntries) {
+          partial = updateSetting(partial, key, value);
+        }
+        markSaved(partial);
+      }
       addToast(error.message || "Failed to save settings.", "error");
     }
   };
   const handleFinishSetup = async () => {
+    let startFailed = false;
     if (
       await confirmAction(
         "Setup complete! Would you like to start the server now?",
@@ -103,11 +123,14 @@ const ServerConfig = () => {
         });
         addToast(response?.message || "Server started.", "success");
       } catch (error) {
+        startFailed = true;
         addToast("Failed to start server: " + error.message, "error");
       }
     }
     navigate("/");
-    addToast("Server setup complete!", "success");
+    if (!startFailed) {
+      addToast("Server setup complete!", "success");
+    }
   };
   const handleUpdateServer = async () => {
     if (!selectedServer) return;
@@ -161,29 +184,37 @@ const ServerConfig = () => {
       );
       return;
     }
-    const fullKey = `custom.${newKey.trim()}`;
+    const trimmedKey = newKey.trim();
+    const fullKey = `custom.${trimmedKey}`;
+    const segments = trimmedKey.split(".");
+    let cursor = settings?.custom;
+    let exists = Boolean(cursor && typeof cursor === "object");
+    for (const segment of segments) {
+      if (
+        !exists ||
+        !cursor ||
+        typeof cursor !== "object" ||
+        !Object.hasOwn(cursor, segment)
+      ) {
+        exists = false;
+        break;
+      }
+      cursor = cursor[segment];
+    }
+    if (exists) {
+      addToast(
+        `${fullKey} already exists. Edit it in the Custom settings section above.`,
+        "warning",
+      );
+      return;
+    }
     handleChange(fullKey, newValue);
     setNewKey("");
     setNewValue("");
     addToast(`Added ${fullKey} to pending changes.`, "info");
   };
   if (!selectedServer) {
-    return (
-      <div className="container">
-        <div
-          className="message-box message-warning"
-          style={{
-            textAlign: "center",
-            marginTop: "calc(50px * var(--bsm-spacing-scale))",
-            padding: "calc(20px * var(--bsm-spacing-scale))",
-            border: "1px solid orange",
-            color: "orange",
-          }}
-        >
-          Please select a server to configure.
-        </div>
-      </div>
-    );
+    return <EmptyServerState message="Please select a server to configure." />;
   }
   return (
     <div className="container">
@@ -217,6 +248,7 @@ const ServerConfig = () => {
             <button
               className="action-button success-button"
               onClick={handleFinishSetup}
+              disabled={saving}
               type="button"
             >
               <CheckCircle
@@ -299,10 +331,12 @@ const ServerConfig = () => {
                 <button
                   className="action-button"
                   onClick={handleUpdateServer}
+                  disabled={saving}
                   type="button"
                 >
                   <Download
                     size={16}
+                    aria-hidden="true"
                     style={{
                       marginRight: "calc(5px * var(--bsm-spacing-scale))",
                     }}
@@ -312,10 +346,12 @@ const ServerConfig = () => {
                 <button
                   className="action-button danger-button"
                   onClick={handleDeleteServer}
+                  disabled={saving}
                   type="button"
                 >
                   <Trash2
                     size={16}
+                    aria-hidden="true"
                     style={{
                       marginRight: "calc(5px * var(--bsm-spacing-scale))",
                     }}
@@ -328,7 +364,7 @@ const ServerConfig = () => {
 
           <form onSubmit={handleSave} className="form-group" aria-busy={saving}>
             <fieldset
-              disabled={loading || saving || !!loadError}
+              disabled={initialLoading || saving || !!loadError}
               className="form-fields"
             >
               <SettingsGroups
@@ -428,7 +464,7 @@ const ServerConfig = () => {
                   type="submit"
                   className="action-button"
                   disabled={
-                    loading || saving || !!loadError || draft.conflicted
+                    initialLoading || saving || !!loadError || draft.conflicted
                   }
                 >
                   <Save

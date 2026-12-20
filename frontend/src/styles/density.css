@@ -135,44 +135,12 @@ body {
 .data-table th {
   font-size: var(--bsm-small-size);
 }
-.workspace-topbar {
-  padding: 3px var(--bsm-page-padding);
-}
 .dialog-panel .dialog-body {
   padding: var(--bsm-panel-padding);
 }
 .personal-palette-card .theme-card {
   padding-bottom: 44px;
 }
-@media (max-width: 768px) {
-  :root {
-    --bsm-page-padding: 20px;
-    --bsm-card-min-width: 300px;
-    --bsm-heading-size: 30px;
-  }
-  :root[data-density="compact"] {
-    --bsm-page-padding: 12px;
-    --bsm-card-min-width: 260px;
-    --bsm-heading-size: 24px;
-  }
-  .workspace-topbar {
-    padding: 12px;
-  }
-  .form-input:not([type="checkbox"]):not([type="radio"]),
-  .action-button,
-  .icon-button {
-    min-height: 44px;
-  }
-  input.form-input,
-  select.form-input,
-  textarea.form-input {
-    font-size: 16px;
-  }
-  .personal-palette-card .theme-card {
-    padding-bottom: 60px;
-  }
-}
-
 .theme-grid {
   grid-template-columns: repeat(
     auto-fill,
@@ -191,12 +159,31 @@ html {
   font-size: calc(16px * var(--bsm-type-scale));
 }
 @media (max-width: 768px) {
+  :root {
+    --bsm-page-padding: 20px;
+    --bsm-card-min-width: 300px;
+    --bsm-heading-size: 30px;
+  }
+  :root[data-density="compact"] {
+    --bsm-page-padding: 12px;
+    --bsm-card-min-width: 260px;
+    --bsm-heading-size: 24px;
+  }
+  .form-input:not([type="checkbox"]):not([type="radio"]),
+  .action-button,
+  .icon-button,
   :root[data-density] button {
     min-height: 44px;
   }
+  input.form-input,
+  select.form-input,
+  textarea.form-input,
   :root[data-density] input:not([type="checkbox"]):not([type="radio"]),
   :root[data-density] select,
   :root[data-density] textarea {
     font-size: 16px;
+  }
+  .personal-palette-card .theme-card {
+    padding-bottom: 60px;
   }
 }

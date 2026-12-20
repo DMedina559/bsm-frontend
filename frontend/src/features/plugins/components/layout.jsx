@@ -1,6 +1,5 @@
 import Modal from "../../../components/Modal";
-import React, { useState, useEffect } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import React, { useState, useEffect, useId } from "react";
 import DraggableList from "../../../components/DraggableList";
 import { PluginIcon } from "./icons";
 export const layoutComponents = {
@@ -71,8 +70,25 @@ export const layoutComponents = {
       {children}
     </Modal>
   ),
-  Tabs: ({ children, activeTab, onTabChange, className = "" }) => {
-    const [localActive, setLocalActive] = useState(activeTab || 0);
+  Tabs: function PluginTabs({
+    children,
+    activeTab,
+    onTabChange,
+    className = "",
+  }) {
+    const tabsId = useId();
+    // If children is not an array, make it one
+    const childArray = [children].flat(Infinity).filter(React.isValidElement);
+    const tabHeaders = childArray.map((child, index) => {
+      return {
+        id: child.props.id ?? index,
+        label: child.props.label || `Tab ${index + 1}`,
+      };
+    });
+    const firstTabId = tabHeaders[0]?.id ?? 0;
+    const [localActive, setLocalActive] = useState(
+      activeTab !== undefined ? activeTab : firstTabId,
+    );
 
     // If activeTab changes from prop (e.g. schema re-fetch with new default), update state
     useEffect(() => {
@@ -81,17 +97,12 @@ export const layoutComponents = {
       }
     }, [activeTab]);
 
-    // If children is not an array, make it one
-    const childArray = [children].flat(Infinity).filter(React.isValidElement);
-    const tabHeaders = childArray.map((child, index) => {
-      return {
-        id: child.props.id || index,
-        label: child.props.label || `Tab ${index + 1}`,
-      };
-    });
     const isControlled = onTabChange !== undefined;
-    const currentTabId =
+    const rawTabId =
       isControlled && activeTab !== undefined ? activeTab : localActive;
+    const currentTabId = tabHeaders.some((header) => header.id === rawTabId)
+      ? rawTabId
+      : firstTabId;
     const handleTabClick = (id) => {
       if (!isControlled) {
         setLocalActive(id);
@@ -102,6 +113,7 @@ export const layoutComponents = {
       <div className={`tabs-container ${className}`}>
         <div
           className="tabs-header"
+          role="tablist"
           style={{
             display: "flex",
             gap: "calc(10px * var(--bsm-spacing-scale))",
@@ -112,6 +124,7 @@ export const layoutComponents = {
           {tabHeaders.map((header) => (
             <button
               key={header.id}
+              id={`${tabsId}-tab-${header.id}`}
               className={`tab-button ${currentTabId === header.id ? "active" : ""}`}
               onClick={() => handleTabClick(header.id)}
               style={{
@@ -128,17 +141,28 @@ export const layoutComponents = {
                 color: "inherit",
               }}
               type="button"
-              aria-pressed={currentTabId === header.id}
+              role="tab"
+              aria-selected={currentTabId === header.id}
+              aria-controls={`${tabsId}-panel-${header.id}`}
             >
               {header.label}
             </button>
           ))}
         </div>
         <div className="tabs-content">
-          {childArray.map((child) => {
-            const childId = child.props.id || childArray.indexOf(child);
+          {childArray.map((child, index) => {
+            const childId = child.props.id ?? index;
             if (childId !== currentTabId) return null;
-            return <div key={childId}>{child}</div>;
+            return (
+              <div
+                key={childId}
+                id={`${tabsId}-panel-${childId}`}
+                role="tabpanel"
+                aria-labelledby={`${tabsId}-tab-${childId}`}
+              >
+                {child}
+              </div>
+            );
           })}
         </div>
       </div>

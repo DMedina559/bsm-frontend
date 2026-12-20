@@ -2,12 +2,18 @@ import { callOperation } from "../api/operations";
 import { useResourceMutation } from "../app/resourceQueries";
 import { queryKeys } from "../app/queryKeys";
 import Modal from "../components/Modal";
+import EmptyServerState from "../components/EmptyServerState";
 import React, { useState } from "react";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
 
 import { logger } from "../utils/logger";
-import { Users, X, ArrowRightLeft, UserMinus, Ban } from "lucide-react";
+import {
+  buildKickCommand,
+  buildTransferCommand,
+  hasControlCharacters,
+} from "../utils/consoleCommand";
+import { Users, ArrowRightLeft, UserMinus, Ban } from "lucide-react";
 const OnlinePlayersWorkspace = () => {
   const { selectedServer, servers } = useServer();
   const { addToast } = useToast();
@@ -100,9 +106,21 @@ const OnlinePlayersWorkspace = () => {
   };
   const handleKickPlayer = async () => {
     if (!selectedServer || !selectedPlayer) return;
-    const commandToExecute = kickReason.trim()
-      ? `kick "${selectedPlayer}" ${kickReason}`
-      : `kick "${selectedPlayer}"`;
+    if (
+      hasControlCharacters(selectedPlayer) ||
+      hasControlCharacters(kickReason)
+    ) {
+      addToast(
+        "Player name and kick reason cannot contain line breaks.",
+        "error",
+      );
+      return;
+    }
+    const commandToExecute = buildKickCommand(selectedPlayer, kickReason);
+    if (!commandToExecute) {
+      addToast("Invalid player name.", "error");
+      return;
+    }
     logger.info(`[OnlinePlayers] Kicking player`, {
       player: selectedPlayer,
       server: selectedServer,
@@ -128,28 +146,26 @@ const OnlinePlayersWorkspace = () => {
     }
   };
   const handleTransferPlayer = async () => {
-    if (!selectedServer || !selectedPlayer || !transferHost) {
+    const trimmedHost = transferHost.trim();
+    if (!selectedServer || !selectedPlayer || !trimmedHost) {
       addToast("Hostname/IP is required for transfer.", "error");
       return;
     }
     const port = Number(transferPort);
-    if (
-      !Number.isInteger(port) ||
-      port < 1 ||
-      port > 65535 ||
-      /[\s"\\]/.test(transferHost)
-    ) {
+    const commandToExecute = hasControlCharacters(selectedPlayer)
+      ? null
+      : buildTransferCommand(selectedPlayer, trimmedHost, port);
+    if (!commandToExecute) {
       addToast(
         "Enter a valid hostname or IP and a port from 1 to 65535.",
         "error",
       );
       return;
     }
-    const commandToExecute = `transfer "${selectedPlayer}" ${transferHost} ${transferPort}`;
     logger.info(`[OnlinePlayers] Transferring player`, {
       player: selectedPlayer,
-      host: transferHost,
-      port: transferPort,
+      host: trimmedHost,
+      port,
       server: selectedServer,
     });
 
@@ -176,20 +192,7 @@ const OnlinePlayersWorkspace = () => {
   };
   if (!selectedServer) {
     return (
-      <div className="container">
-        <div
-          className="message-box message-warning"
-          style={{
-            textAlign: "center",
-            marginTop: "calc(50px * var(--bsm-spacing-scale))",
-            padding: "calc(20px * var(--bsm-spacing-scale))",
-            border: "1px solid orange",
-            color: "orange",
-          }}
-        >
-          Please select a server from the sidebar.
-        </div>
-      </div>
+      <EmptyServerState message="Please select a server from the sidebar." />
     );
   }
   return (

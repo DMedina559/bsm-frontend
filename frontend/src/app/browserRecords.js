@@ -13,6 +13,7 @@ export function createBrowserRecords({ indexedDB, now = Date.now } = {}) {
         let settled = false;
         const unavailable = () => {
           settled = true;
+          database = undefined;
           resolve(null);
         };
         const timer = setTimeout(unavailable, 3000);
@@ -43,7 +44,10 @@ export function createBrowserRecords({ indexedDB, now = Date.now } = {}) {
           clearTimeout(timer);
           unavailable();
         };
-      }).catch(() => null);
+      }).catch(() => {
+        database = undefined;
+        return null;
+      });
     return database;
   };
   const transact = (action) => {

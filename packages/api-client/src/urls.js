@@ -15,12 +15,18 @@ export function createUrlResolver(baseUrl) {
   return (path) => {
     if (typeof path !== "string" || !path.trim())
       throw new TypeError("Missing API URL");
-    if (
-      path
-        .split(/[?#]/)[0]
-        .split("/")
-        .some((segment) => [".", ".."].includes(decodeURIComponent(segment)))
-    )
+    const pathOnly = path.split(/[?#]/)[0];
+    if (pathOnly.includes("\\"))
+      throw new TypeError("API paths cannot contain backslashes");
+    let segments;
+    try {
+      segments = pathOnly
+        .split(/[/\\]/)
+        .flatMap((segment) => decodeURIComponent(segment).split(/[/\\]/));
+    } catch {
+      throw new TypeError("Invalid URL encoding in API path");
+    }
+    if (segments.some((segment) => segment === "." || segment === ".."))
       throw new TypeError("API paths cannot contain traversal segments");
     const url = new URL(
       path.startsWith("/") && !path.startsWith("//") ? prefix + path : path,

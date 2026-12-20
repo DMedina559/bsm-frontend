@@ -11,6 +11,9 @@ import { callOperation } from "../../api/operations";
 function SessionRow({ record, admin, busy, perform, time }) {
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(record.name);
+  useEffect(() => {
+    if (!renaming) setName(record.name);
+  }, [record.name, renaming]);
   return (
     <article className="security-session">
       <div className="security-session-icon">
@@ -77,15 +80,20 @@ function SessionRow({ record, admin, busy, perform, time }) {
       <div className="security-session-actions">
         {!admin && record.active && (
           <button
+            type="button"
             className="action-button secondary"
             disabled={busy}
-            onClick={() => setRenaming(!renaming)}
+            onClick={() => {
+              setName(record.name);
+              setRenaming(!renaming);
+            }}
           >
             Rename
           </button>
         )}
         {record.active && (
           <button
+            type="button"
             className="action-button danger"
             disabled={busy}
             onClick={() => perform("revoke", record.id)}
@@ -129,16 +137,17 @@ export default function Sessions({ userId }) {
   const controllerRef = useRef(null);
   useEffect(() => () => controllerRef.current?.abort(), []);
   async function perform(action, id, name) {
-    if (
-      action !== "rename" &&
-      !(await confirmAction(
-        action === "others"
-          ? "Sign out every other login? Integration credentials will keep working."
-          : action === "all"
-            ? "Sign out all logins, including this one? Integration credentials will keep working."
-            : "Sign out this login and close its live connections?",
-      ))
-    )
+    const confirmMessage =
+      action === "others"
+        ? "Sign out every other login? Integration credentials will keep working."
+        : action === "all"
+          ? "Sign out all logins, including this one? Integration credentials will keep working."
+          : action === "admin-all"
+            ? "Sign out all login sessions for this account and close their live connections?"
+            : action === "reset-mfa"
+              ? "Reset this account’s two-factor authentication and passkeys? The user will need to re-enroll."
+              : "Sign out this login and close its live connections?";
+    if (action !== "rename" && !(await confirmAction(confirmMessage)))
       return false;
     const abort = new AbortController();
     controllerRef.current = abort;
@@ -209,7 +218,7 @@ export default function Sessions({ userId }) {
       aria-label={admin ? "Account login sessions" : "Your login sessions"}
     >
       <div className="section-heading">
-        <ShieldCheck size={20} />
+        <ShieldCheck size={20} aria-hidden="true" />
         <div>
           <h3>{admin ? "Login sessions" : "Where you’re signed in"}</h3>
           <p>
@@ -255,6 +264,7 @@ export default function Sessions({ userId }) {
       {admin && (
         <div className="form-actions">
           <button
+            type="button"
             className="action-button danger"
             disabled={busy}
             onClick={() => perform("admin-all")}
@@ -262,6 +272,7 @@ export default function Sessions({ userId }) {
             Sign out all account sessions
           </button>
           <button
+            type="button"
             className="action-button secondary"
             disabled={busy}
             onClick={() => perform("reset-mfa")}
@@ -273,6 +284,7 @@ export default function Sessions({ userId }) {
       {!admin && (
         <div className="form-actions">
           <button
+            type="button"
             className="action-button secondary"
             disabled={busy || rows.isPending}
             onClick={() => perform("others")}
@@ -280,6 +292,7 @@ export default function Sessions({ userId }) {
             Sign out other sessions
           </button>
           <button
+            type="button"
             className="action-button danger"
             disabled={busy || rows.isPending}
             onClick={() => perform("all")}

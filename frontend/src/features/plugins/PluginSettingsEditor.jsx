@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { RefreshCw, Save } from "lucide-react";
 import { callOperation } from "../../api/operations";
 import { queryKeys } from "../../app/queryKeys";
@@ -30,6 +31,7 @@ export default function PluginSettingsEditor({
     EMPTY,
   );
   const { addToast } = useToast();
+  const [resetVersion, setResetVersion] = useState(0);
   const write = useResourceMutation(
     (settings, { session }) =>
       callOperation("update_plugin_settings", {
@@ -75,22 +77,23 @@ export default function PluginSettingsEditor({
               <button
                 type="button"
                 className="action-button secondary"
-                onClick={() =>
-                  draft.refresh(async () => {
+                onClick={async () => {
+                  await draft.refresh(async () => {
                     const result = await query.refetch();
                     return { ...result, data: result.data?.settings };
-                  })
-                }
+                  });
+                  setResetVersion((value) => value + 1);
+                }}
               >
-                <RefreshCw size={16} />
+                <RefreshCw size={16} aria-hidden="true" />
                 Refresh
               </button>
             </div>
             {query.data && (
               <PluginSettingsFields
-                key={JSON.stringify(query.data.settings)}
                 values={draft.value}
                 schema={query.data.settings_schema}
+                resetVersion={resetVersion}
                 onChange={(path, value) =>
                   draft.setValue((previous) =>
                     path ? updateSetting(previous, path, value) : value,
@@ -110,7 +113,7 @@ export default function PluginSettingsEditor({
               type="submit"
               disabled={!draft.dirty || write.isPending || draft.conflicted}
             >
-              <Save size={16} />
+              <Save size={16} aria-hidden="true" />
               {write.isPending ? "Saving…" : "Save Changes"}
             </button>
           </div>

@@ -168,16 +168,24 @@ export function createOperationRecoveryModule({
             return;
           discoveryFailures = 0;
           tasks.forEach((task) => {
-            if (!task || typeof task.id !== "string") return;
-            const tracked = operationCoordinator.get(task.id);
+            const rawId = task?.id ?? task?.task_id;
+            if (!(
+              (typeof rawId === "string" && rawId.trim()) ||
+              (typeof rawId === "number" && Number.isSafeInteger(rawId))
+            ))
+              return;
+            const taskId = String(rawId);
+            const tracked = operationCoordinator.get(taskId);
             if (
               !tracked &&
-              !["queued", "running", "cancelling"].includes(task.status)
+              !["pending", "queued", "running", "cancelling"].includes(
+                task.status,
+              )
             )
               return;
             if (!tracked)
               operationCoordinator.register({
-                id: task.id,
+                id: taskId,
                 kind: "background",
                 status: task.status,
               });
@@ -226,6 +234,7 @@ export function createOperationRecoveryModule({
     platform.addEventListener("bsm:socket-connected", onConnected);
     platform.addEventListener("online", resume);
     platform.addEventListener("visibilitychange", onVisible);
+    let removeReset = () => {};
     const stop = () => {
       if (stopped) return;
       stopped = true;
@@ -239,7 +248,7 @@ export function createOperationRecoveryModule({
       platform.removeEventListener("bsm:socket-connected", onConnected);
       removeReset();
     };
-    const removeReset = sessionRuntime.onReset(stop);
+    removeReset = sessionRuntime.onReset(stop);
     return stop;
   }
 

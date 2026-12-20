@@ -110,7 +110,7 @@ export function operationAccess(
 }
 
 // Presets describe intended operations; scope names always come from live metadata.
-export const TOKEN_PRESETS = {
+const TOKEN_PRESETS = {
   monitoring: [
     "get_account",
     "get_application_health",

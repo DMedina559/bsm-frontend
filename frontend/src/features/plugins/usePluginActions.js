@@ -30,7 +30,11 @@ export function usePluginActions({
       if (Object.values(body).some((value) => value instanceof File)) {
         const form = new FormData();
         Object.entries(body).forEach(([key, value]) => {
-          if (value != null) form.append(key, value);
+          if (value == null) return;
+          if (value instanceof Blob) form.append(key, value);
+          else if (typeof value === "object")
+            form.append(key, JSON.stringify(value));
+          else form.append(key, String(value));
         });
         body = form;
       }

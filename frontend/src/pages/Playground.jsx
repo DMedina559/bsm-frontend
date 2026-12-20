@@ -23,6 +23,66 @@ const DEFAULT_JSON = `{
     }
   ]
 }`;
+const PYTHON_LITERALS = { True: "true", False: "false", None: "null" };
+
+function replacePythonLiterals(source) {
+  let out = "";
+  let i = 0;
+  while (i < source.length) {
+    const ch = source[i];
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      out += ch;
+      i += 1;
+      while (i < source.length) {
+        const current = source[i];
+        out += current;
+        i += 1;
+        if (current === "\\" && i < source.length) {
+          out += source[i];
+          i += 1;
+          continue;
+        }
+        if (current === quote) break;
+      }
+      continue;
+    }
+    if (ch === "/" && source[i + 1] === "/") {
+      const end = source.indexOf("\n", i);
+      if (end === -1) {
+        out += source.slice(i);
+        break;
+      }
+      out += source.slice(i, end + 1);
+      i = end + 1;
+      continue;
+    }
+    if (ch === "/" && source[i + 1] === "*") {
+      const end = source.indexOf("*/", i + 2);
+      if (end === -1) {
+        out += source.slice(i);
+        break;
+      }
+      out += source.slice(i, end + 2);
+      i = end + 2;
+      continue;
+    }
+    if (/[A-Za-z_$]/.test(ch)) {
+      let end = i + 1;
+      while (end < source.length && /[A-Za-z0-9_$]/.test(source[end])) end += 1;
+      const word = source.slice(i, end);
+      out += Object.hasOwn(PYTHON_LITERALS, word)
+        ? PYTHON_LITERALS[word]
+        : word;
+      i = end;
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
 const Playground = () => {
   const [jsonInput, setJsonInput] = useState(DEFAULT_JSON);
   const [schemaJson, setSchemaJson] = useState(null);
@@ -41,11 +101,8 @@ const Playground = () => {
     } catch {
       try {
         // If standard JSON fails, attempt to parse Python-like dictionaries
-        // This replaces True/False/None with true/false/null
-        let sanitized = jsonInput
-          .replace(/\bTrue\b/g, "true")
-          .replace(/\bFalse\b/g, "false")
-          .replace(/\bNone\b/g, "null");
+        // Replace True/False/None only outside string literals and comments
+        const sanitized = replacePythonLiterals(jsonInput);
 
         // Use JSON5 to safely evaluate the object (handles single quotes and trailing commas)
         // This avoids Cross-Site Scripting (XSS) vulnerabilities associated with new Function

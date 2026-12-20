@@ -1,13 +1,6 @@
 import { keyedItems } from "../../../utils/keyedItems";
 import { useState, useEffect, useRef } from "react";
 import { useToast } from "../../../contexts/ToastContext";
-import {
-  AlertCircle,
-  CheckCircle2,
-  Info,
-  Copy,
-  ExternalLink,
-} from "lucide-react";
 import { resolvePluginUrl } from "../../../utils/pluginUrl";
 import { logger } from "../../../utils/logger";
 import { PluginIcon } from "./icons";
@@ -104,25 +97,18 @@ export const displayComponents = {
         height={height}
         className={`dynamic-iframe ${className}`}
         sandbox="allow-scripts allow-forms allow-popups"
+        referrerPolicy="no-referrer"
       />
     );
   },
   Link: ({ href, label, target = "_self", className = "", icon }) => {
-    const Icon = icon
-      ? PluginIcon({
-          name: icon,
-          size: 14,
-        })
-      : target === "_blank"
-        ? PluginIcon({
-            name: "ExternalLink",
-            size: 14,
-          })
-        : null;
+    const safeTarget = target === "_blank" ? "_blank" : "_self";
+    const iconName = icon || (safeTarget === "_blank" ? "ExternalLink" : null);
     return (
       <a
         href={resolvePluginUrl(href, { navigation: true }) || undefined}
-        target={target}
+        target={safeTarget}
+        rel={safeTarget === "_blank" ? "noopener noreferrer" : undefined}
         className={`action-link ${className}`}
         style={{
           display: "inline-flex",
@@ -131,7 +117,7 @@ export const displayComponents = {
         }}
       >
         {label}
-        {Icon}
+        {iconName && <PluginIcon name={iconName} size={14} />}
       </a>
     );
   },
@@ -234,13 +220,20 @@ export const displayComponents = {
     variant = "primary",
     className = "",
   }) => {
+    const safeMax =
+      Number.isFinite(Number(max)) && Number(max) > 0 ? Number(max) : 100;
+    const safeValue = Number.isFinite(Number(value)) ? Number(value) : 0;
     const percentage = Math.min(
       100,
-      Math.max(0, Math.round((value / max) * 100)),
+      Math.max(0, Math.round((safeValue / safeMax) * 100)),
     );
     return (
       <div
         className={`progress-bar-container ${className}`}
+        role="progressbar"
+        aria-valuenow={percentage}
+        aria-valuemin={0}
+        aria-valuemax={100}
         style={{
           width: "100%",
           margin: "calc(8px * var(--bsm-spacing-scale)) 0",
@@ -291,13 +284,11 @@ export const displayComponents = {
         : variant === "success"
           ? "CheckCircle2"
           : "Info";
-    const IconComponent = PluginIcon({
-      name: icon || defaultIcon,
-      size: 20,
-    });
     return (
       <div className={`alert-box alert-${variant} ${className}`}>
-        <div className="alert-icon">{IconComponent}</div>
+        <div className="alert-icon">
+          <PluginIcon name={icon || defaultIcon} size={20} />
+        </div>
         <div className="alert-content">
           {title && <div className="alert-title">{title}</div>}
           {message && <div className="alert-message">{message}</div>}
@@ -305,26 +296,30 @@ export const displayComponents = {
       </div>
     );
   },
-  Table: ({ headers, rows, className = "" }) => (
-    <div className="table-container">
-      <table className={`data-table ${className}`}>
-        <thead>
-          <tr>
-            {keyedItems(headers).map(({ item: h, key }) => (
-              <th key={key}>{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {keyedItems(rows).map(({ item: row, key: rowKey }) => (
-            <tr key={rowKey}>
-              {keyedItems(row).map(({ item: cell, key }) => (
-                <td key={key}>{cell}</td>
+  Table: ({ headers, rows, className = "" }) => {
+    const safeHeaders = Array.isArray(headers) ? headers : [];
+    const safeRows = Array.isArray(rows) ? rows : [];
+    return (
+      <div className="table-container">
+        <table className={`data-table ${className}`}>
+          <thead>
+            <tr>
+              {safeHeaders.map((h, hIndex) => (
+                <th key={`header-${hIndex}`}>{h}</th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  ),
+          </thead>
+          <tbody>
+            {safeRows.map((row, rIndex) => (
+              <tr key={`row-${rIndex}`}>
+                {(Array.isArray(row) ? row : [row]).map((cell, cIndex) => (
+                  <td key={`cell-${rIndex}-${cIndex}`}>{cell}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  },
 };

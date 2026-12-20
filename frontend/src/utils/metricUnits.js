@@ -1,4 +1,4 @@
-export const BYTE_UNITS = {
+const BYTE_UNITS = {
   B: 1,
   KB: 1e3,
   MB: 1e6,

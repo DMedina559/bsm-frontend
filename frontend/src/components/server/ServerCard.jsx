@@ -14,7 +14,7 @@ import {
   Terminal,
 } from "lucide-react";
 import ResourceIcon from "../ResourceIcon";
-import { getApiProxyBasePath, resolveAppAssetUrl } from "../../utils/basePath";
+import { resolveAppAssetUrl } from "../../utils/basePath";
 
 const actionDefinitions = {
   start: {
@@ -116,7 +116,7 @@ function ServerCard({
           serverName={server.name}
           className="overview-world-icon"
           fallback={resolveAppAssetUrl(
-            `${getApiProxyBasePath()}/app/image/icon/web-app-manifest-192x192.png`,
+            "image/icon/web-app-manifest-192x192.png",
           )}
         />
         <div className="overview-server-identity">

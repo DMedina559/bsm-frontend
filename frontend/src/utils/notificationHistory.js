@@ -40,8 +40,10 @@ export function readHistory(key) {
   }
 }
 /** Each message has its own key so simultaneous tab writes cannot replace history. */
-export function writeHistoryEntry(key, entry) {
-  if (!key || !valid(entry)) return false;
+export function writeHistoryEntries(key, entries) {
+  if (!key || !Array.isArray(entries)) return false;
+  const validEntries = entries.filter(valid);
+  if (!validEntries.length) return false;
   try {
     // Migrate the old array before deleting it.
     let legacy;
@@ -55,7 +57,8 @@ export function writeHistoryEntry(key, entry) {
         localStorage.setItem(`${key}:entry:${item.id}`, JSON.stringify(item));
       localStorage.removeItem(key);
     }
-    localStorage.setItem(`${key}:entry:${entry.id}`, JSON.stringify(entry));
+    for (const entry of validEntries)
+      localStorage.setItem(`${key}:entry:${entry.id}`, JSON.stringify(entry));
     const keep = new Set(
       readHistory(key).map((item) => `${key}:entry:${item.id}`),
     );
@@ -70,6 +73,9 @@ export function writeHistoryEntry(key, entry) {
   } catch {
     return false;
   }
+}
+export function writeHistoryEntry(key, entry) {
+  return writeHistoryEntries(key, [entry]);
 }
 export function clearStoredHistory(key) {
   if (!key) return;

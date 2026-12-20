@@ -3,6 +3,7 @@ import { useTimeFormat } from "../app/useTimeFormat";
 import { useMetricFormat } from "../app/useMetricFormat";
 import { callOperation } from "../api/operations";
 import LogViewer from "../components/LogViewer";
+import EmptyServerState from "../components/EmptyServerState";
 import "../styles/monitor.css";
 import { queryKeys } from "../app/queryKeys";
 import QueryStatus from "../components/QueryStatus";
@@ -69,7 +70,7 @@ const Monitor = () => {
     return () => {
       observer.disconnect();
     };
-  }, [processInfo]); // Re-bind observer when server status changes panel visibility
+  }, [selectedServer]);
   const { refetch: fetchStatus } = monitorQuery;
   useEffect(() => {
     if (!isFallback || !processInfo) return;
@@ -197,20 +198,7 @@ const Monitor = () => {
   };
   if (!selectedServer) {
     return (
-      <div className="container">
-        <div
-          className="message-box message-warning"
-          style={{
-            textAlign: "center",
-            marginTop: "calc(50px * var(--bsm-spacing-scale))",
-            padding: "calc(20px * var(--bsm-spacing-scale))",
-            border: "1px solid orange",
-            color: "orange",
-          }}
-        >
-          Please select a server from the sidebar to view its monitor.
-        </div>
-      </div>
+      <EmptyServerState message="Please select a server from the sidebar to view its monitor." />
     );
   }
   const isRunning = Boolean(processInfo?.pid);

@@ -1,5 +1,5 @@
 import { keyedItems } from "../../utils/keyedItems";
-import { useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { Download, Trash2 } from "lucide-react";
 import { application } from "../../app/application";
 import { runtimeHistory } from "../../app/runtimeHistoryStore";
@@ -19,19 +19,42 @@ export default function RuntimeDiagnostics() {
   const [filters, setFilters] = useState({});
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState(null);
-  const matches = history.events
-    .filter((event) =>
-      Object.entries(filters).every(
-        ([key, value]) =>
-          !value ||
-          (key === "session"
-            ? event.session === history.session
-              ? "current"
-              : "previous"
-            : event[key]) === value,
+  const matches = useMemo(
+    () =>
+      history.events
+        .filter((event) =>
+          Object.entries(filters).every(
+            ([key, value]) =>
+              !value ||
+              (key === "session"
+                ? event.session === history.session
+                  ? "current"
+                  : "previous"
+                : event[key]) === value,
+          ),
+        )
+        .toReversed(),
+    [history.events, history.session, filters],
+  );
+  const previousSessionCount = useMemo(
+    () =>
+      history.events.filter((row) => row.session !== history.session).length,
+    [history.events, history.session],
+  );
+  const filterOptions = useMemo(
+    () =>
+      Object.fromEntries(
+        ["type", "reason", "family"].map((key) => [
+          key,
+          [
+            ...new Set(
+              history.events.map((event) => event[key]).filter(Boolean),
+            ),
+          ].sort(),
+        ]),
       ),
-    )
-    .toReversed();
+    [history.events],
+  );
   const lastPage = Math.max(0, Math.ceil(matches.length / 50) - 1);
   const activePage = Math.min(page, lastPage);
   const shown = matches.slice(activePage * 50, activePage * 50 + 50);
@@ -76,12 +99,7 @@ export default function RuntimeDiagnostics() {
         </div>
         <div>
           <dt>Previous sessions</dt>
-          <dd>
-            {
-              history.events.filter((row) => row.session !== history.session)
-                .length
-            }
-          </dd>
+          <dd>{previousSessionCount}</dd>
         </div>
       </dl>
       <div className="runtime-recording-controls settings-panel">
@@ -98,14 +116,16 @@ export default function RuntimeDiagnostics() {
         )}
         <div className="diagnostic-actions">
           <button
+            type="button"
             className="action-button secondary"
             disabled={!history.events.length}
             onClick={exportHistory}
           >
-            <Download size={16} />
+            <Download size={16} aria-hidden="true" />
             Download JSON
           </button>
           <button
+            type="button"
             className="action-button secondary"
             disabled={!history.events.length}
             onClick={() => {
@@ -114,7 +134,7 @@ export default function RuntimeDiagnostics() {
               setPage(0);
             }}
           >
-            <Trash2 size={16} />
+            <Trash2 size={16} aria-hidden="true" />
             Clear history
           </button>
         </div>
@@ -136,15 +156,9 @@ export default function RuntimeDiagnostics() {
               }}
             >
               <option value="">All</option>
-              {[
-                ...new Set(
-                  history.events.map((event) => event[key]).filter(Boolean),
-                ),
-              ]
-                .sort()
-                .map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
+              {filterOptions[key].map((value) => (
+                <option key={value}>{value}</option>
+              ))}
             </select>
           </label>
         ))}
@@ -195,6 +209,7 @@ export default function RuntimeDiagnostics() {
                 <td>{event.count ?? "—"}</td>
                 <td>
                   <button
+                    type="button"
                     className="action-button secondary"
                     onClick={() => setSelected(event)}
                     aria-label={`Inspect ${event.type} observation`}
@@ -223,6 +238,7 @@ export default function RuntimeDiagnostics() {
             : "0 observations"}
         </span>
         <button
+          type="button"
           className="action-button secondary"
           disabled={!activePage}
           onClick={() => setPage(activePage - 1)}
@@ -230,6 +246,7 @@ export default function RuntimeDiagnostics() {
           Previous
         </button>
         <button
+          type="button"
           className="action-button secondary"
           disabled={activePage >= lastPage}
           onClick={() => setPage(activePage + 1)}
@@ -256,7 +273,11 @@ export default function RuntimeDiagnostics() {
               .map(([key, value]) => (
                 <div key={key}>
                   <dt>{key}</dt>
-                  <dd>{value}</dd>
+                  <dd>
+                    {value !== null && typeof value === "object"
+                      ? JSON.stringify(value)
+                      : String(value ?? "—")}
+                  </dd>
                 </div>
               ))}
             <div>

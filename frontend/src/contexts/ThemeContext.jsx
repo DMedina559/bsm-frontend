@@ -1,12 +1,14 @@
-import { callOperation } from "../api/operations";
+import { callOperation, resolveOperationUrl } from "../api/operations";
 import { useResourceMutation } from "../app/resourceQueries";
 import { queryKeys } from "../app/queryKeys";
-import { resolveOperationUrl } from "../api/operations";
+import { getBackendIdentity } from "../app/backendIdentity";
 import { usePreference } from "../app/usePreference";
 import React, {
   createContext,
   use,
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useMemo,
   useState,
@@ -28,7 +30,23 @@ const ThemeContext = createContext();
 export const useTheme = () => use(ThemeContext);
 
 export const ThemeProvider = ({ children }) => {
-  const { user, updateAccount } = useAuth();
+  const { user, updateAccount, sessionGeneration } = useAuth();
+  const [backendVersion, setBackendVersion] = useState(0);
+  useEffect(() => {
+    const refresh = () => setBackendVersion((v) => v + 1);
+    window.addEventListener("bsm:connection-changed", refresh);
+    window.addEventListener("bsm:instances-changed", refresh);
+    return () => {
+      window.removeEventListener("bsm:connection-changed", refresh);
+      window.removeEventListener("bsm:instances-changed", refresh);
+    };
+  }, []);
+  const backendIdentity = useMemo(
+    () => getBackendIdentity(),
+    // Recompute when connection or session generation changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [backendVersion, sessionGeneration],
+  );
   const theme = user?.theme || "default";
   const themeWrite = useResourceMutation(
     async (newTheme, { session, assertCurrent }) => {
@@ -152,7 +170,7 @@ export const ThemeProvider = ({ children }) => {
       root.style.removeProperty("--bsm-panorama-overlay");
       root.style.removeProperty("--bsm-panorama-image");
     };
-  }, [appearance, reducedMotion]);
+  }, [appearance, reducedMotion, backendIdentity]);
 
   useEffect(() => {
     if (
@@ -199,10 +217,14 @@ export const ThemeProvider = ({ children }) => {
     return () => {
       window.removeEventListener("scroll", scroll, true);
       if (frame !== null) window.cancelAnimationFrame(frame);
-      root.style.setProperty(
-        "--bsm-panorama-position",
-        appearance.panoramaPosition,
-      );
+      if (root.dataset.panorama === "true") {
+        root.style.setProperty(
+          "--bsm-panorama-position",
+          appearance.panoramaPosition,
+        );
+      } else {
+        root.style.removeProperty("--bsm-panorama-position");
+      }
     };
   }, [appearance, reducedMotion]);
 
@@ -242,7 +264,7 @@ export const ThemeProvider = ({ children }) => {
       link.onload = null;
       link.onerror = null;
     };
-  }, [theme]);
+  }, [theme, backendIdentity]);
 
   useEffect(() => {
     const style = document.createElement("style");
@@ -254,42 +276,65 @@ export const ThemeProvider = ({ children }) => {
     document.head.appendChild(style);
     return () => style.remove();
   }, [paletteState, theme]);
-  const storePalettes = (next) => {
-    if (!setPaletteState(next))
-      throw new Error("This browser could not save your palette.");
-  };
-  const savePalette = (value) => {
-    const palette = validatePalette(value);
-    const others = paletteState.palettes.filter((p) => p.name !== palette.name);
-    if (others.length >= 30)
-      throw new Error("Remove a palette before adding another (maximum 30).");
-    storePalettes({ palettes: [...others, palette], active: palette.name });
-  };
-  const selectPalette = (name) =>
-    storePalettes({ ...paletteState, active: name });
-  const removePalette = (name) =>
-    storePalettes({
-      palettes: paletteState.palettes.filter((p) => p.name !== name),
-      active: paletteState.active === name ? null : paletteState.active,
-    });
-
-  const updateAppearance = (patch) => {
-    const next = normalizeAppearance({ ...appearance, ...patch });
-    if (!setAppearance(next)) {
-      setThemeError(
-        "Appearance was applied, but this browser could not save it for your next visit.",
+  const storePalettes = useCallback(
+    (next) => {
+      if (!setPaletteState(next))
+        throw new Error("This browser could not save your palette.");
+    },
+    [setPaletteState],
+  );
+  const savePalette = useCallback(
+    (value) => {
+      const palette = validatePalette(value);
+      const others = paletteState.palettes.filter(
+        (p) => p.name !== palette.name,
       );
-    }
-  };
+      if (others.length >= 30)
+        throw new Error("Remove a palette before adding another (maximum 30).");
+      storePalettes({ palettes: [...others, palette], active: palette.name });
+    },
+    [paletteState.palettes, storePalettes],
+  );
+  const selectPalette = useCallback(
+    (name) => storePalettes({ ...paletteState, active: name }),
+    [paletteState, storePalettes],
+  );
+  const removePalette = useCallback(
+    (name) =>
+      storePalettes({
+        palettes: paletteState.palettes.filter((p) => p.name !== name),
+        active: paletteState.active === name ? null : paletteState.active,
+      }),
+    [paletteState, storePalettes],
+  );
 
-  const changeTheme = async (newTheme) => {
+  const updateAppearance = useCallback(
+    (patch) => {
+      const next = normalizeAppearance({ ...appearance, ...patch });
+      if (!setAppearance(next)) {
+        setThemeError(
+          "Appearance was applied, but this browser could not save it for your next visit.",
+        );
+      }
+    },
+    [appearance, setAppearance],
+  );
+
+  const themeMutateRef = useRef(themeWrite.mutateAsync);
+  const selectPaletteRef = useRef(selectPalette);
+  useLayoutEffect(() => {
+    themeMutateRef.current = themeWrite.mutateAsync;
+    selectPaletteRef.current = selectPalette;
+  }, [themeWrite.mutateAsync, selectPalette]);
+
+  const changeTheme = useCallback(async (newTheme) => {
     if (savingRef.current) return false;
     savingRef.current = true;
     setThemeSaving(true);
     setThemeError(null);
     try {
-      await themeWrite.mutateAsync(newTheme);
-      selectPalette(null);
+      await themeMutateRef.current(newTheme);
+      selectPaletteRef.current(null);
 
       return true;
     } catch (error) {
@@ -299,34 +344,48 @@ export const ThemeProvider = ({ children }) => {
       savingRef.current = false;
       setThemeSaving(false);
     }
-  };
+  }, []);
 
-  const resetAppearance = async () => {
+  const resetAppearance = useCallback(async () => {
     if (!(await changeTheme("default"))) return false;
     updateAppearance(DEFAULT_APPEARANCE);
     return true;
-  };
+  }, [changeTheme, updateAppearance]);
 
-  return (
-    <ThemeContext
-      value={{
-        palettes: paletteState.palettes,
-        activePalette: paletteState.active,
-        savePalette,
-        selectPalette,
-        removePalette,
-        theme,
-        changeTheme,
-        themeSaving,
-        themeError,
-        appearance,
-        reducedMotion,
-        mode,
-        updateAppearance,
-        resetAppearance,
-      }}
-    >
-      {children}
-    </ThemeContext>
+  const value = useMemo(
+    () => ({
+      palettes: paletteState.palettes,
+      activePalette: paletteState.active,
+      savePalette,
+      selectPalette,
+      removePalette,
+      theme,
+      changeTheme,
+      themeSaving,
+      themeError,
+      appearance,
+      reducedMotion,
+      mode,
+      updateAppearance,
+      resetAppearance,
+    }),
+    [
+      paletteState.palettes,
+      paletteState.active,
+      savePalette,
+      selectPalette,
+      removePalette,
+      theme,
+      changeTheme,
+      themeSaving,
+      themeError,
+      appearance,
+      reducedMotion,
+      mode,
+      updateAppearance,
+      resetAppearance,
+    ],
   );
+
+  return <ThemeContext value={value}>{children}</ThemeContext>;
 };

@@ -580,11 +580,12 @@ export function createApplicationStateModule({
       },
       (tasks) => {
         if (!tasks) return tasks;
+        const matches = (task) => (task.id ?? task.task_id) === id;
         // "unknown" is frontend recovery state, not a backend TaskSnapshot.
         if (snapshot.status === "unknown")
-          return tasks.filter((task) => task.id !== id);
-        return tasks.some((task) => task.id === id)
-          ? tasks.map((task) => (task.id === id ? snapshot : task))
+          return tasks.filter((task) => !matches(task));
+        return tasks.some(matches)
+          ? tasks.map((task) => (matches(task) ? snapshot : task))
           : [...tasks, snapshot];
       },
     );

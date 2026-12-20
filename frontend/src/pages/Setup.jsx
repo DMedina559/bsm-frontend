@@ -20,13 +20,29 @@ const Setup = () => {
     e.preventDefault();
     if (loading) return;
     setError(null);
+    const trimmedUsername = username.trim();
+    if (!trimmedUsername || !password || !confirmPassword) {
+      setError("All fields are required");
+      return;
+    }
+    if (trimmedUsername.length < 3) {
+      setError("Username must be at least 3 characters");
+      return;
+    }
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters");
+      return;
+    }
     if (password !== confirmPassword) {
       setError("Passwords do not match");
       return;
     }
     try {
-      const result = await write.mutateAsync({ username, password });
-      if (getAuthenticationMode() === "bearer" && result.access_token)
+      const result = await write.mutateAsync({
+        username: trimmedUsername,
+        password,
+      });
+      if (getAuthenticationMode() === "bearer" && result?.access_token)
         setCredentials(result.access_token);
       // Setup successful
       // Refresh auth state since the backend logs us in

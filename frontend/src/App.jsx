@@ -7,7 +7,6 @@ import {
 import RuntimeHistoryProvider from "./contexts/RuntimeHistoryProvider";
 import TimeProvider from "./contexts/TimeProvider";
 import { sessionSettings } from "./app/browserStorage";
-import { application } from "./app/application";
 import { setApiBaseUrl } from "./app/connection";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./app/queryClient";
@@ -88,6 +87,7 @@ const AppRoutes = () => {
           Choose an instance
         </Link>
         <button
+          type="button"
           className="instance-button"
           onClick={() => {
             selectInstance(null);
@@ -210,7 +210,6 @@ const App = () => {
     window.addEventListener("popstate", checkHiddenFlag);
     return () => {
       window.removeEventListener("popstate", checkHiddenFlag);
-      application.dispose();
     };
   }, []);
 

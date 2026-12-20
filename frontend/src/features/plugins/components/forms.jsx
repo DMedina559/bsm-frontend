@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { useId } from "react";
 import { PluginIcon } from "./icons";
 export const formsComponents = {
   Button: ({
@@ -8,30 +8,22 @@ export const formsComponents = {
     icon,
     disabled = false,
     className = "",
-  }) => {
-    const Icon = icon
-      ? PluginIcon({
-          name: icon,
-          size: 16,
-        })
-      : null;
-    return (
-      <button
-        className={`action-button ${variant === "secondary" ? "secondary" : ""} ${variant === "danger" ? "danger-button" : variant === "primary" ? "primary-button" : ""} ${className}`}
-        onClick={onClick}
-        disabled={disabled}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "calc(5px * var(--bsm-spacing-scale))",
-        }}
-        type="button"
-      >
-        {Icon}
-        {label}
-      </button>
-    );
-  },
+  }) => (
+    <button
+      className={`action-button ${variant === "secondary" ? "secondary" : ""} ${variant === "danger" ? "danger-button" : variant === "primary" ? "primary-button" : ""} ${className}`}
+      onClick={onClick}
+      disabled={disabled}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "calc(5px * var(--bsm-spacing-scale))",
+      }}
+      type="button"
+    >
+      {icon && <PluginIcon name={icon} size={16} />}
+      {label}
+    </button>
+  ),
   Input: ({
     id,
     name,
@@ -163,51 +155,59 @@ export const formsComponents = {
         ))}
     </select>
   ),
-  Switch: ({
+  Switch: function PluginSwitch({
     value,
     onChange,
     label,
     className = "",
     disabled = false,
     id,
-  }) => (
-    <div className={`switch-wrapper ${className}`}>
-      <label className="switch" htmlFor={id}>
+  }) {
+    const fallbackId = useId();
+    const inputId = id || fallbackId;
+    return (
+      <div className={`switch-wrapper ${className}`}>
+        <label className="switch" htmlFor={inputId}>
+          <input
+            type="checkbox"
+            id={inputId}
+            checked={!!value}
+            onChange={(e) => onChange && onChange(e.target.checked)}
+            disabled={disabled}
+          />
+          <span className="slider round"></span>
+        </label>
+        {label && (
+          <label className="switch-label-text" htmlFor={inputId}>
+            {label}
+          </label>
+        )}
+      </div>
+    );
+  },
+  Checkbox: function PluginCheckbox({
+    value,
+    onChange,
+    label,
+    className = "",
+    disabled = false,
+    id,
+  }) {
+    const fallbackId = useId();
+    const inputId = id || fallbackId;
+    return (
+      <label className={`checkbox-wrapper ${className}`} htmlFor={inputId}>
         <input
           type="checkbox"
-          id={id}
+          id={inputId}
           checked={!!value}
           onChange={(e) => onChange && onChange(e.target.checked)}
           disabled={disabled}
         />
-        <span className="slider round"></span>
+        {label && <span className="form-label-inline">{label}</span>}
       </label>
-      {label && (
-        <label className="switch-label-text" htmlFor={id}>
-          {label}
-        </label>
-      )}
-    </div>
-  ),
-  Checkbox: ({
-    value,
-    onChange,
-    label,
-    className = "",
-    disabled = false,
-    id,
-  }) => (
-    <label className={`checkbox-wrapper ${className}`} htmlFor={id}>
-      <input
-        type="checkbox"
-        id={id}
-        checked={!!value}
-        onChange={(e) => onChange && onChange(e.target.checked)}
-        disabled={disabled}
-      />
-      {label && <span className="form-label-inline">{label}</span>}
-    </label>
-  ),
+    );
+  },
   FileUpload: ({
     id,
     name,
@@ -215,6 +215,7 @@ export const formsComponents = {
     ariaLabel,
     accept,
     onChange,
+    disabled = false,
     className = "",
   }) => (
     <input
@@ -225,6 +226,7 @@ export const formsComponents = {
       }
       type="file"
       accept={accept}
+      disabled={disabled}
       onChange={(e) => onChange && onChange(e.target.files[0])}
       className={`form-input ${className}`}
     />
@@ -233,12 +235,14 @@ export const formsComponents = {
     label,
     onClick,
     variant = "primary",
+    disabled = false,
     className = "",
     style = {},
   }) => (
     <button
       className={`action-button ${variant === "secondary" ? "secondary" : ""} ${className}`}
       onClick={onClick}
+      disabled={disabled}
       style={{
         ...style,
         display: "flex",

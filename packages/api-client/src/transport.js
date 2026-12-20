@@ -92,10 +92,13 @@ function uploadRequest(url, config, onProgress, signal) {
             headers.append(line.slice(0, index), line.slice(index + 1).trim());
         });
       resolve(
-        new Response(xhr.status === 204 ? null : xhr.response, {
-          status: xhr.status,
-          headers,
-        }),
+        new Response(
+          [101, 204, 205, 304].includes(xhr.status) ? null : xhr.response,
+          {
+            status: xhr.status,
+            headers,
+          },
+        ),
       );
     };
     signal.addEventListener("abort", cancel, { once: true });
@@ -198,48 +201,68 @@ export function createHttpTransport({
         value,
       ]),
     );
-    try {
-      const finalUrl = resolveApiUrl(url);
+    const finalUrl = resolveApiUrl(url);
 
-      logger.debug(`[API] Request: ${config.method} ${finalUrl}`, {
-        method: config.method,
-        url: finalUrl,
-        headers: {
-          ...Object.fromEntries(
-            Object.entries(config.headers).map(([key, value]) => [
-              key,
-              /authorization|cookie|token|secret|api-key/i.test(key)
-                ? "[redacted]"
-                : value,
-            ]),
-          ),
-        },
+    logger.debug(`[API] Request: ${config.method} ${finalUrl}`, {
+      method: config.method,
+      url: finalUrl,
+      headers: {
+        ...Object.fromEntries(
+          Object.entries(config.headers).map(([key, value]) => [
+            key,
+            /authorization|cookie|token|secret|api-key/i.test(key)
+              ? "[redacted]"
+              : value,
+          ]),
+        ),
+      },
+    });
+
+    const classifyNetworkError = (error) => {
+      if (signal.aborted) throw signal.reason;
+      if (error.name === "AbortError" || error.name === "TimeoutError")
+        throw error;
+      if (error instanceof ApiError) {
+        throw error;
+      }
+      logger.error(`[API] Network Error`, {
+        url: url,
+        message: error.message,
+        error: error,
       });
+      throw new ApiError(error.message, 0, null);
+    };
 
-      const response =
+    let response;
+    try {
+      response =
         onUploadProgress &&
         config.credentials !== "omit" &&
         typeof XMLHttpRequest !== "undefined"
           ? await uploadRequest(finalUrl, config, onUploadProgress, signal)
           : await abortable(fetcher(finalUrl, config), signal);
       assertCurrent();
+    } catch (error) {
+      classifyNetworkError(error);
+    }
 
-      onResponseMetadata?.({
+    onResponseMetadata?.({
+      status: response.status,
+      headers: Object.fromEntries(response.headers),
+    });
+
+    if (response.status === 204) {
+      logger.debug(`[API] Response (No Content)`, {
         status: response.status,
-        headers: Object.fromEntries(response.headers),
+        url: finalUrl,
       });
+      return null;
+    }
 
-      if (response.status === 204) {
-        logger.debug(`[API] Response (No Content)`, {
-          status: response.status,
-          url: finalUrl,
-        });
-        return null;
-      }
+    const contentType = response.headers.get("content-type");
+    let data;
 
-      const contentType = response.headers.get("content-type");
-      let data;
-
+    try {
       if (response.ok && responseType === "blob") {
         if (contentType?.includes("text/html"))
           throw new ApiError("Session expired (Redirected to App)", 401, null);
@@ -427,23 +450,11 @@ export function createHttpTransport({
         status: response.status,
         responseType: typeof data,
       });
-      onResponse({ url, body, method: config.method, data });
-      return data;
     } catch (error) {
-      if (signal.aborted) throw signal.reason;
-      if (error.name === "AbortError" || error.name === "TimeoutError")
-        throw error;
-      if (error instanceof ApiError) {
-        throw error;
-      }
-      // Network errors
-      logger.error(`[API] Network Error`, {
-        url: url,
-        message: error.message,
-        error: error,
-      });
-      throw new ApiError(error.message, 0, null);
+      classifyNetworkError(error);
     }
+    onResponse({ url, body, method: config.method, data });
+    return data;
   }
 
   return {

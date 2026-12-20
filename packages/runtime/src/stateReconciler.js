@@ -327,6 +327,14 @@ export function createStateReconcilerModule({
       },
       accept,
       read: (key) => records.get(keyOf(key)),
+      patch(key, value) {
+        const name = keyOf(key);
+        const existing = records.get(name);
+        if (!existing) return undefined;
+        const next = { ...existing, value };
+        records.set(name, next);
+        return next;
+      },
       entries: (prefix) =>
         [...records.values()].filter((record) => record.key[0] === prefix),
       releaseTaskPayload,
