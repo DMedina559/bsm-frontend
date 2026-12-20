@@ -32,6 +32,22 @@ export default function SettingsField({
   }, [value, arrayDraft]);
   const id = `setting-${path}`;
   const helpId = `${id}-help`;
+  const timezones = React.useMemo(
+    () =>
+      metadata.type === "timezone"
+        ? [
+            ...new Set(
+              [
+                "UTC",
+                ...(Intl.supportedValuesOf?.("timeZone") ?? []),
+                browserTimezone(),
+                value,
+              ].filter(Boolean),
+            ),
+          ].sort()
+        : [],
+    [metadata.type, value],
+  );
   return (
     <div className="setting-item">
       <label htmlFor={id} className="form-label">
@@ -46,24 +62,13 @@ export default function SettingsField({
           disabled={readOnly}
           aria-describedby={helpId}
         >
-          {[
-            ...new Set(
-              [
-                "UTC",
-                ...(Intl.supportedValuesOf?.("timeZone") ?? []),
-                browserTimezone(),
-                value,
-              ].filter(Boolean),
-            ),
-          ]
-            .sort()
-            .map((zone) => (
-              <option key={zone} value={zone}>
-                {zone === "America/Los_Angeles"
-                  ? "Pacific Time (America/Los_Angeles)"
-                  : zone.replaceAll("_", " ")}
-              </option>
-            ))}
+          {timezones.map((zone) => (
+            <option key={zone} value={zone}>
+              {zone === "America/Los_Angeles"
+                ? "Pacific Time (America/Los_Angeles)"
+                : zone.replaceAll("_", " ")}
+            </option>
+          ))}
         </select>
       ) : metadata.type === "boolean" || typeof value === "boolean" ? (
         <select

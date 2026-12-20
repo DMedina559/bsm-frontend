@@ -3,23 +3,19 @@ import { queryKeys } from "../app/queryKeys";
 import QueryStatus from "../components/QueryStatus";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
+import EmptyServerState from "../components/EmptyServerState";
 import { useDialog } from "../contexts/DialogContext";
 import React, { useEffect, useState } from "react";
-import {
-  ArrowRight,
-  Plus,
-  RefreshCw,
-  Scan,
-  Shield,
-  Trash2,
-  Users,
-  X,
-} from "lucide-react";
+import { ArrowRight, Plus, RefreshCw, Scan, Trash2, Users } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
 
 import { logger } from "../utils/logger";
+import {
+  buildKickCommand,
+  hasControlCharacters,
+} from "../utils/consoleCommand";
 const AccessControl = () => {
   const { confirmAction } = useDialog();
   const { selectedServer } = useServer();
@@ -137,9 +133,18 @@ const AccessControl = () => {
   const handleKickPlayer = async (kickPlayerName) => {
     if (!selectedServer) return;
     const reason = kickReasons[kickPlayerName] || "";
-    const commandToExecute = reason.trim()
-      ? `kick "${kickPlayerName}" ${reason}`
-      : `kick "${kickPlayerName}"`;
+    if (hasControlCharacters(kickPlayerName) || hasControlCharacters(reason)) {
+      addToast(
+        "Player name and kick reason cannot contain line breaks.",
+        "error",
+      );
+      return;
+    }
+    const commandToExecute = buildKickCommand(kickPlayerName, reason);
+    if (!commandToExecute) {
+      addToast("Invalid player name.", "error");
+      return;
+    }
     logger.info(`[AccessControl] Kicking player`, {
       player: kickPlayerName,
       server: selectedServer,
@@ -235,26 +240,13 @@ const AccessControl = () => {
   // New helper to handle refresh with user feedback
   const handleRefresh = async () => {
     addToast(`Refreshing ${activeTab}...`, "info");
-    await fetchItems();
-    addToast(`${activeTab} refreshed.`, "success");
+    const success = await fetchItems();
+    if (success) {
+      addToast(`${activeTab} refreshed.`, "success");
+    }
   };
   if (!selectedServer) {
-    return (
-      <div className="container">
-        <div
-          className="message-box message-warning"
-          style={{
-            textAlign: "center",
-            marginTop: "calc(50px * var(--bsm-spacing-scale))",
-            padding: "calc(20px * var(--bsm-spacing-scale))",
-            border: "1px solid orange",
-            color: "orange",
-          }}
-        >
-          Please select a server.
-        </div>
-      </div>
-    );
+    return <EmptyServerState message="Please select a server." />;
   }
   return (
     <div className="container">
@@ -739,7 +731,7 @@ const AccessControl = () => {
                 ) : (
                   <tr className="no-servers-row">
                     <td
-                      colSpan={activeTab === "allowlist" ? 3 : 3}
+                      colSpan={activeTab === "bans" ? 4 : 3}
                       className="no-servers"
                       style={{
                         textAlign: "center",

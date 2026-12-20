@@ -77,6 +77,7 @@ type CreateOperationClient = (schema: OpenApiSchema) => {
       path?: Record<string, string | number>;
       query?: Record<string, unknown>;
       header?: Record<string, string>;
+      headers?: Record<string, string>;
       body?: unknown;
       onUploadProgress?: RequestOptions["onUploadProgress"];
       onDownloadProgress?: RequestOptions["onDownloadProgress"];
@@ -91,9 +92,6 @@ type CreateOperationClient = (schema: OpenApiSchema) => {
 type DiscoverOperationClient = (
   url?: string,
   options?: {
-    onUploadProgress?: RequestOptions["onUploadProgress"];
-    onDownloadProgress?: RequestOptions["onDownloadProgress"];
-    downloadTo?: RequestOptions["downloadTo"];
     signal?: AbortSignal;
     session?: SessionSnapshot;
     timeout?: number;

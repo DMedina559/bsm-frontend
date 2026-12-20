@@ -153,10 +153,12 @@ export default function LogViewer({
         if (failure.status === 409) {
           initialized = false;
           setError("The log file changed. Reload to view the current file.");
-        } else if (failure.status !== 404) {
-          setError("Could not load log history. Try again.");
+        } else {
+          if (failure.status !== 404) {
+            setError("Could not load log history. Try again.");
+          }
+          initialized = true;
         }
-        initialized = true;
       } finally {
         if (active) {
           busyRef.current = false;

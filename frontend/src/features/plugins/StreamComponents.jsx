@@ -26,10 +26,15 @@ export const ChartWrapper = ({
 }) => {
   const limit =
     Number.isSafeInteger(maxPoints) && maxPoints > 0 ? maxPoints : 20;
-  const [data, setData] = useState(() => initialData.slice(-limit));
+  const safeInitial = Array.isArray(initialData) ? initialData : EMPTY;
+  const serializedInitial = JSON.stringify(safeInitial);
+  const lastInitialRef = useRef(serializedInitial);
+  const [data, setData] = useState(() => safeInitial.slice(-limit));
   useEffect(() => {
-    setData(initialData.slice(-limit));
-  }, [initialData, limit]);
+    if (lastInitialRef.current === serializedInitial) return;
+    lastInitialRef.current = serializedInitial;
+    setData(safeInitial.slice(-limit));
+  }, [serializedInitial, safeInitial, limit]);
   usePluginStream(socketTopic, (message) => {
     if (message.data === undefined) return;
     const incoming = message.data;
@@ -49,10 +54,15 @@ export const LogViewerWrapper = ({
   lines: initialLines = EMPTY,
   ...props
 }) => {
-  const [lines, setLines] = useState(() => initialLines.slice(-1000));
+  const safeInitial = Array.isArray(initialLines) ? initialLines : EMPTY;
+  const serializedInitial = JSON.stringify(safeInitial);
+  const lastInitialRef = useRef(serializedInitial);
+  const [lines, setLines] = useState(() => safeInitial.slice(-1000));
   useEffect(() => {
-    setLines(initialLines.slice(-1000));
-  }, [initialLines]);
+    if (lastInitialRef.current === serializedInitial) return;
+    lastInitialRef.current = serializedInitial;
+    setLines(safeInitial.slice(-1000));
+  }, [serializedInitial, safeInitial]);
   usePluginStream(socketTopic, (message) => {
     if (message.data === undefined) return;
     const incoming =
@@ -75,7 +85,14 @@ export const StatCardWrapper = ({
   usePluginStream(socketTopic, (message) => {
     if (!dataKey) return;
     let next = message.data;
-    for (const key of dataKey.split(".")) next = next?.[key];
+    for (const key of dataKey.split(".")) {
+      if (next != null && typeof next === "object" && Object.hasOwn(next, key))
+        next = next[key];
+      else {
+        next = undefined;
+        break;
+      }
+    }
     if (next !== undefined) setValue(next);
   });
   return <ComponentRegistry.StatCard value={value} {...props} />;

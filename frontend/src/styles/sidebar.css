@@ -51,9 +51,9 @@
   font-weight: inherit;
   color: inherit;
 }
-.sidebar-collapse {
-  width: 24px !important;
-  min-height: 28px !important;
+.icon-button.sidebar-collapse {
+  width: 24px;
+  min-height: 28px;
 }
 .sidebar-nav.collapsed .sidebar-header {
   flex-wrap: wrap;

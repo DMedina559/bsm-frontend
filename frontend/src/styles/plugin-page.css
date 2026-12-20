@@ -1,71 +1,5 @@
 /* DynamicPage Component Styles */
 
-/* --- Switch (Toggle) --- */
-:where(.dynamic-page-wrapper, .plugin-native-modal) .switch {
-  position: relative;
-  display: inline-block;
-  width: 50px;
-  height: 24px;
-  margin-right: calc(10px * var(--bsm-spacing-scale));
-  vertical-align: middle;
-}
-
-:where(.dynamic-page-wrapper, .plugin-native-modal) .switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-:where(.dynamic-page-wrapper, .plugin-native-modal) .slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: var(--toggle-switch-off-background-color, #ccc);
-  transition: 0.4s;
-  border-radius: 24px;
-}
-
-:where(.dynamic-page-wrapper, .plugin-native-modal) .slider:before {
-  position: absolute;
-  content: "";
-  height: 16px;
-  width: 16px;
-  left: 4px;
-  bottom: 4px;
-  background-color: white;
-  transition: 0.4s;
-  border-radius: 50%;
-}
-
-:where(.dynamic-page-wrapper, .plugin-native-modal) input:checked + .slider {
-  background-color: var(--toggle-switch-on-background-color, #2196f3);
-}
-
-:where(.dynamic-page-wrapper, .plugin-native-modal) input:focus + .slider {
-  box-shadow: 0 0 1px var(--toggle-switch-on-background-color, #2196f3);
-}
-
-:where(.dynamic-page-wrapper, .plugin-native-modal)
-  input:checked
-  + .slider:before {
-  transform: translateX(26px);
-}
-
-:where(.dynamic-page-wrapper, .plugin-native-modal) .switch-label-text {
-  vertical-align: middle;
-  margin-left: calc(8px * var(--bsm-spacing-scale));
-  font-weight: 500;
-}
-
-:where(.dynamic-page-wrapper, .plugin-native-modal) .switch-wrapper {
-  display: flex;
-  align-items: center;
-  margin-bottom: calc(10px * var(--bsm-spacing-scale));
-}
-
 /* --- Modal --- */
 /* Reusing/Extending base.css .modal if present, but defining specific dynamic-page modal styles to ensure isolation */
 :where(.dynamic-page-wrapper, .plugin-native-modal) .dynamic-modal-overlay {
@@ -78,7 +12,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 1000;
+  z-index: 2000;
   animation: plugin-fadeIn 0.2s ease-in-out;
 }
 
@@ -273,7 +207,7 @@
   width: 100%;
   border: 1px solid var(--border-color, #555);
   border-radius: 4px;
-  background-color: var(--text-color);
+  background-color: var(--bsm-surface-raised);
 }
 
 /* --- Checkbox Wrapper --- */
@@ -443,38 +377,6 @@
 }
 
 :where(.dynamic-page-wrapper, .plugin-native-modal) .alert-info {
-  background-color: rgba(23, 162, 184, 0.15);
-  border-color: rgba(23, 162, 184, 0.4);
-  color: var(--bsm-info);
-}
-
-:where(.dynamic-page-wrapper, .plugin-native-modal) .alert-success {
-  background-color: rgba(40, 167, 69, 0.15);
-  border-color: rgba(40, 167, 69, 0.4);
-  color: var(--bsm-success);
-}
-
-:where(.dynamic-page-wrapper, .plugin-native-modal) .alert-warning {
-  background-color: rgba(255, 193, 7, 0.15);
-  border-color: rgba(255, 193, 7, 0.4);
-  color: var(--bsm-warning);
-}
-
-:where(.dynamic-page-wrapper, .plugin-native-modal) .alert-danger,
-:where(.dynamic-page-wrapper, .plugin-native-modal) .alert-error {
-  background-color: rgba(220, 53, 69, 0.15);
-  border-color: rgba(220, 53, 69, 0.4);
-  color: var(--bsm-danger);
-}
-
-:where(.dynamic-page-wrapper, .plugin-native-modal)
-  .switch
-  input:focus-visible
-  + .slider {
-  outline: 2px solid var(--bsm-focus);
-  outline-offset: 3px;
-}
-:where(.dynamic-page-wrapper, .plugin-native-modal) .alert-info {
   color: var(--bsm-info);
   background: color-mix(in srgb, var(--bsm-info) 8%, var(--bsm-surface));
   border-color: var(--border-color);
@@ -489,7 +391,8 @@
   background: color-mix(in srgb, var(--bsm-warning) 8%, var(--bsm-surface));
   border-color: var(--border-color);
 }
-:where(.dynamic-page-wrapper, .plugin-native-modal) .alert-danger {
+:where(.dynamic-page-wrapper, .plugin-native-modal) .alert-danger,
+:where(.dynamic-page-wrapper, .plugin-native-modal) .alert-error {
   color: var(--bsm-danger);
   background: color-mix(in srgb, var(--bsm-danger) 8%, var(--bsm-surface));
   border-color: var(--border-color);

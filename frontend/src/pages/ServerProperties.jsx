@@ -5,6 +5,7 @@ import QueryStatus from "../components/QueryStatus";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
+import EmptyServerState from "../components/EmptyServerState";
 import React, { useMemo, useState } from "react";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
@@ -80,6 +81,16 @@ const PROPERTY_GROUPS = {
   ],
 };
 const EMPTY_PROPERTIES = [];
+const ENUM_OPTIONS = {
+  transport: ["raknet", "nethernet"],
+  "content-log-level": ["error", "warning", "info", "verbose"],
+  "compression-algorithm": ["zlib", "snappy"],
+  "chat-restriction": ["None", "Dropped", "Disabled"],
+  "script-debugger-auto-attach": ["disabled", "connect", "listen"],
+  gamemode: ["survival", "creative", "adventure"],
+  difficulty: ["peaceful", "easy", "normal", "hard"],
+  "default-player-permission-level": ["visitor", "member", "operator"],
+};
 const ServerProperties = () => {
   const { selectedServer } = useServer();
   const resourceQuery = useResourceQuery("properties", selectedServer);
@@ -104,6 +115,7 @@ const ServerProperties = () => {
     markSaved,
   } = draft;
   const loading = resourceQuery.isFetching;
+  const loadError = Boolean(resourceQuery.error);
   const [searchTerm, setSearchTerm] = useState("");
   const [showRawModal, setShowRawModal] = useState(false);
   const rawQuery = useResourceQuery("rawProperties", selectedServer, {
@@ -152,7 +164,7 @@ const ServerProperties = () => {
   const handleSave = async (e) => {
     e.preventDefault();
     if (!selectedServer) return;
-    if (saving || draft.conflicted) return;
+    if (saving || loadError || draft.conflicted) return;
 
     const propsObj = properties.reduce((acc, curr) => {
       acc[curr.key] = curr.value;
@@ -285,7 +297,7 @@ const ServerProperties = () => {
             marginTop: "calc(5px * var(--bsm-spacing-scale))",
           }}
         >
-          <label className="switch" htmlFor={key}>
+          <span className="switch">
             <input
               type="checkbox"
               id={key}
@@ -294,15 +306,18 @@ const ServerProperties = () => {
                 handleChange(key, e.target.checked ? "true" : "false")
               }
             />
-            <span className="slider round"></span>
-          </label>
-          <label className="switch-label-text" htmlFor={key}>
-            {value}
-          </label>
+            <span className="slider round" aria-hidden="true"></span>
+          </span>
+          <span className="switch-label-text">{value}</span>
         </div>
       );
     }
-    if (key === "transport") {
+    if (Object.hasOwn(ENUM_OPTIONS, key)) {
+      const options = ENUM_OPTIONS[key];
+      const list =
+        value !== "" && !options.includes(value)
+          ? [value, ...options]
+          : options;
       return (
         <select
           id={key}
@@ -310,109 +325,11 @@ const ServerProperties = () => {
           value={value}
           onChange={(e) => handleChange(key, e.target.value)}
         >
-          <option value="raknet">raknet</option>
-          <option value="nethernet">nethernet</option>
-        </select>
-      );
-    }
-    if (key === "content-log-level") {
-      return (
-        <select
-          id={key}
-          className="form-input"
-          value={value}
-          onChange={(e) => handleChange(key, e.target.value)}
-        >
-          <option value="error">error</option>
-          <option value="warning">warning</option>
-          <option value="info">info</option>
-          <option value="verbose">verbose</option>
-        </select>
-      );
-    }
-    if (key === "compression-algorithm") {
-      return (
-        <select
-          id={key}
-          className="form-input"
-          value={value}
-          onChange={(e) => handleChange(key, e.target.value)}
-        >
-          <option value="zlib">zlib</option>
-          <option value="snappy">snappy</option>
-        </select>
-      );
-    }
-    if (key === "chat-restriction") {
-      return (
-        <select
-          id={key}
-          className="form-input"
-          value={value}
-          onChange={(e) => handleChange(key, e.target.value)}
-        >
-          <option value="None">None</option>
-          <option value="Dropped">Dropped</option>
-          <option value="Disabled">Disabled</option>
-        </select>
-      );
-    }
-    if (key === "script-debugger-auto-attach") {
-      return (
-        <select
-          id={key}
-          className="form-input"
-          value={value}
-          onChange={(e) => handleChange(key, e.target.value)}
-        >
-          <option value="disabled">disabled</option>
-          <option value="connect">connect</option>
-          <option value="listen">listen</option>
-        </select>
-      );
-    }
-
-    // specific enums
-    if (key === "gamemode") {
-      return (
-        <select
-          id={key}
-          className="form-input"
-          value={value}
-          onChange={(e) => handleChange(key, e.target.value)}
-        >
-          <option value="survival">survival</option>
-          <option value="creative">creative</option>
-          <option value="adventure">adventure</option>
-        </select>
-      );
-    }
-    if (key === "difficulty") {
-      return (
-        <select
-          id={key}
-          className="form-input"
-          value={value}
-          onChange={(e) => handleChange(key, e.target.value)}
-        >
-          <option value="peaceful">peaceful</option>
-          <option value="easy">easy</option>
-          <option value="normal">normal</option>
-          <option value="hard">hard</option>
-        </select>
-      );
-    }
-    if (key === "default-player-permission-level") {
-      return (
-        <select
-          id={key}
-          className="form-input"
-          value={value}
-          onChange={(e) => handleChange(key, e.target.value)}
-        >
-          <option value="visitor">visitor</option>
-          <option value="member">member</option>
-          <option value="operator">operator</option>
+          {list.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
         </select>
       );
     }
@@ -430,20 +347,7 @@ const ServerProperties = () => {
   };
   if (!selectedServer) {
     return (
-      <div className="container">
-        <div
-          className="message-box message-warning"
-          style={{
-            textAlign: "center",
-            marginTop: "calc(50px * var(--bsm-spacing-scale))",
-            padding: "calc(20px * var(--bsm-spacing-scale))",
-            border: "1px solid orange",
-            color: "orange",
-          }}
-        >
-          Please select a server to configure properties.
-        </div>
-      </div>
+      <EmptyServerState message="Please select a server to configure properties." />
     );
   }
   return (
@@ -503,7 +407,7 @@ const ServerProperties = () => {
           <button
             className="action-button"
             form="server-properties-form"
-            disabled={loading || saving || draft.conflicted}
+            disabled={loading || saving || loadError || draft.conflicted}
             type="submit"
           >
             {setupFlow ? (
@@ -597,7 +501,10 @@ const ServerProperties = () => {
           className="form-group"
           aria-busy={saving}
         >
-          <fieldset className="form-fields" disabled={loading || saving}>
+          <fieldset
+            className="form-fields"
+            disabled={loading || saving || loadError}
+          >
             {Object.entries(groupedProperties).map(
               ([groupName, groupProps]) => {
                 if (groupProps.length === 0) return null;
@@ -810,7 +717,7 @@ const ServerProperties = () => {
               <button
                 type="submit"
                 className="action-button"
-                disabled={loading || saving || draft.conflicted}
+                disabled={loading || saving || loadError || draft.conflicted}
               >
                 {setupFlow ? (
                   <>

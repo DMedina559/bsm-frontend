@@ -30,7 +30,9 @@ export default function AppearanceSettings({ section = "appearance" }) {
     resetAppearance,
   } = useTheme();
   const { addToast } = useToast();
-  const themesQuery = useResourceQuery("themes");
+  const themesQuery = useResourceQuery("themes", undefined, {
+    enabled: section === "appearance",
+  });
   const availableThemes = availableThemeNames(themesQuery.data ?? [], theme);
   const themePreviews = useThemePreviews(
     section === "appearance" ? availableThemes : [],

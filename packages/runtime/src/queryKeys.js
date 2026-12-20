@@ -44,10 +44,23 @@ export function resourceInvalidation(queryKey) {
   if (queryKey[1] === null && ["servers", "monitor"].includes(queryKey[0]))
     return {
       queryKey: [queryKey[0]],
-      predicate: (query) =>
-        queryKey.every(
+      predicate: (query) => {
+        if (
+          query.queryKey.length < queryKey.length ||
+          typeof query.queryKey[1] !== "string"
+        )
+          return false;
+        if (
+          queryKey.length === 2 &&
+          queryKey[0] === "servers" &&
+          query.queryKey.length > 2 &&
+          typeof query.queryKey[2] !== "object"
+        )
+          return false;
+        return queryKey.every(
           (part, index) => part === null || part === query.queryKey[index],
-        ),
+        );
+      },
     };
   return queryKey.length === 1 && queryKey[0] === "servers"
     ? {

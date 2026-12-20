@@ -38,7 +38,6 @@ export const useWebSocket = (options = {}) => {
   }
   return context;
 };
-export const useOptionalWebSocket = () => useWebSocket({ optional: true });
 export const WebSocketProvider = ({ children }) => {
   const { user, sessionGeneration } = useAuth();
   const identity = user?.id ?? user?.username ?? null;
@@ -112,7 +111,7 @@ export const WebSocketProvider = ({ children }) => {
     if (identity === null) return;
     coreEventTopics.forEach(subscribe);
     return () => coreEventTopics.forEach(unsubscribe);
-  }, [identity, subscribe, unsubscribe]);
+  }, [identity, resourceIdentity, sessionGeneration, subscribe, unsubscribe]);
   useEffect(
     () =>
       startResourceRecovery({
@@ -152,7 +151,7 @@ export const WebSocketProvider = ({ children }) => {
       stop();
       subscribed.forEach((topic) => unsubscribe(topic));
     };
-  }, [identity, subscribe, unsubscribe]);
+  }, [identity, resourceIdentity, sessionGeneration, subscribe, unsubscribe]);
 
   const addMessageListener = useCallback(
     (listener) => {

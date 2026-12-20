@@ -109,9 +109,14 @@ function InstanceCard({
       .includes(search.toLowerCase()) &&
     (statusFilter === "all" ||
       (statusFilter === "running" ? running(server) : !running(server)));
-  const blocked =
-    window.location.protocol === "https:" &&
-    new URL(profile.url).protocol === "http:";
+  let blocked = false;
+  if (window.location.protocol === "https:") {
+    try {
+      blocked = new URL(profile.url).protocol === "http:";
+    } catch {
+      blocked = false;
+    }
+  }
   const canControl = (server, id) =>
     ["allowed", "conditional"].includes(
       operationAccess(snapshot.accessOperations, id, {
@@ -193,6 +198,8 @@ function InstanceCard({
             { username, password, remember, otp, rememberDevice = false },
             signal,
           ) => {
+            if (!connectionRef.current)
+              throw new Error("Instance connection is not ready.");
             await connectionRef.current.login(
               username,
               password,
@@ -204,6 +211,8 @@ function InstanceCard({
             setShowLogin(false);
           }}
           onToken={async (candidate, remember, signal) => {
+            if (!connectionRef.current)
+              throw new Error("Instance connection is not ready.");
             await connectionRef.current.loginWithToken(
               candidate,
               remember,
@@ -212,6 +221,8 @@ function InstanceCard({
             setShowLogin(false);
           }}
           onPasskey={async ({ username, remember }, signal) => {
+            if (!connectionRef.current)
+              throw new Error("Instance connection is not ready.");
             await connectionRef.current.loginWithPasskey(
               username,
               remember,
@@ -261,6 +272,7 @@ function InstanceCard({
                   running(server) ? "stop_server" : "start_server",
                 ) && (
                   <button
+                    type="button"
                     className="instance-button"
                     disabled={
                       snapshot.status !== "online" || !!snapshot.pending
@@ -392,7 +404,7 @@ function InstanceCard({
                           `Have you checked ${operation.serverName} on ${profile.name}? Acknowledging this only unlocks actions; it does not cancel a backend operation.`,
                         )
                       ) {
-                        connectionRef.current.acknowledgeUncertain(
+                        connectionRef.current?.acknowledgeUncertain(
                           operation.id,
                         );
                         setError("");
@@ -417,22 +429,25 @@ function InstanceCard({
       </details>
       <div className="instance-card-footer">
         <button
+          type="button"
           className="instance-button"
           disabled={busy || blocked || profile.paused || !token}
-          onClick={() => void connectionRef.current.refresh()}
+          onClick={() => void connectionRef.current?.refresh()}
         >
-          <RefreshCw size={13} />
+          <RefreshCw size={13} aria-hidden="true" />
           Refresh
         </button>
         <button
+          type="button"
           className="instance-button"
           disabled={busy || blocked || profile.paused}
           onClick={() => onOpen(profile)}
         >
           Open workspace
-          <ArrowUpRight size={13} />
+          <ArrowUpRight size={13} aria-hidden="true" />
         </button>
         <button
+          type="button"
           className="instance-button"
           onClick={() => {
             try {
@@ -461,6 +476,7 @@ function InstanceCard({
             {profile.paused ? "Resume connection" : "Pause connection"}
           </button>
           <button
+            type="button"
             className="instance-button"
             disabled={profile.paused}
             onClick={() => {
@@ -472,12 +488,13 @@ function InstanceCard({
           </button>
           {snapshot.user && (
             <button
+              type="button"
               className="instance-button"
               disabled={busy || blocked || profile.paused}
               onClick={async () => {
                 setBusy(true);
                 try {
-                  await connectionRef.current.logout();
+                  await connectionRef.current?.logout();
                 } catch (failure) {
                   setError(failure.message);
                 } finally {
@@ -485,16 +502,20 @@ function InstanceCard({
                 }
               }}
             >
-              <LogOut size={13} />
+              <LogOut size={13} aria-hidden="true" />
               Sign out
             </button>
           )}
-          <button className="instance-button" onClick={() => onRemove(profile)}>
+          <button
+            type="button"
+            className="instance-button"
+            onClick={() => onRemove(profile)}
+          >
             Remove instance
           </button>
         </div>
         <ProfileEditor
-          key={JSON.stringify(profile)}
+          key={profile.id}
           profile={profile}
           disabled={!!snapshot.pending}
         />
@@ -553,10 +574,11 @@ function InstanceWorkspace() {
           </p>
         </div>
         <button
+          type="button"
           className="instance-button primary"
           onClick={() => setAdding(!adding)}
         >
-          <Plus size={15} />
+          <Plus size={15} aria-hidden="true" />
           Add instance
         </button>
       </header>
@@ -676,13 +698,16 @@ function InstanceWorkspace() {
             Use the backend root, including any proxy prefix. Each instance
             keeps its own login.
           </p>
-          <button className="instance-button primary">Save instance</button>
+          <button type="submit" className="instance-button primary">
+            Save instance
+          </button>
         </form>
       )}
       {!profiles.some((profile) => profile.url === currentUrl) && (
         <div className="instances-current">
           <span>Keep your existing connection in this workspace.</span>
           <button
+            type="button"
             className="instance-button"
             onClick={() => {
               try {

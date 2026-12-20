@@ -64,10 +64,13 @@ export function createApiClient({ request }) {
     if (options.body !== undefined && operation.bodyTypes.length === 0)
       throw new Error(`Operation does not accept a body: ${id}`);
     const headers = { ...options.headers, ...options.header };
+    const headerLookup = new Map(
+      Object.entries(headers).map(([key, value]) => [key.toLowerCase(), value]),
+    );
     for (const parameter of operation.parameters.filter(
       (item) => item.in === "header" && item.required,
     ))
-      if (headers[parameter.name] == null)
+      if (headerLookup.get(parameter.name.toLowerCase()) == null)
         throw new Error(`Missing header parameter: ${parameter.name}`);
     let body = options.body;
     if (
@@ -95,6 +98,7 @@ export function createApiClient({ request }) {
     else if (
       body != null &&
       operation.bodyTypes.includes("multipart/form-data") &&
+      !operation.bodyTypes.includes("application/json") &&
       !(body instanceof FormData)
     ) {
       const form = new FormData();

@@ -42,9 +42,17 @@ export default function ServerAccessEditor({ userId, userRole }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const controllerRef = useRef(null);
+  const dirtyRef = useRef(false);
+  const syncedUserRef = useRef(userId);
   useEffect(() => () => controllerRef.current?.abort(), []);
   useEffect(() => {
-    if (access.data) {
+    if (syncedUserRef.current !== userId) {
+      syncedUserRef.current = userId;
+      dirtyRef.current = false;
+      setError("");
+      setMessage("");
+    }
+    if (access.data && !dirtyRef.current) {
       setMode(access.data.mode);
       setGrants(
         Object.fromEntries(
@@ -55,12 +63,13 @@ export default function ServerAccessEditor({ userId, userRole }) {
         ),
       );
     }
-  }, [access.data]);
+  }, [access.data, userId]);
   const capabilities =
     policy.data?.server_permissions.filter((permission) =>
       policy.data.role_permissions[userRole]?.includes(permission),
     ) ?? [];
   function toggle(serverId, permission) {
+    dirtyRef.current = true;
     setGrants((previous) => {
       const current = previous[serverId] ?? [];
       const next = current.includes(permission)
@@ -92,6 +101,7 @@ export default function ServerAccessEditor({ userId, userRole }) {
             .map(([server_id, permissions]) => ({ server_id, permissions })),
         },
       });
+      dirtyRef.current = false;
       setMessage("Server access saved.");
       await queryClient.invalidateQueries({ queryKey: key });
     } catch (failure) {
@@ -100,12 +110,12 @@ export default function ServerAccessEditor({ userId, userRole }) {
       if (!abort.signal.aborted) setBusy(false);
     }
   }
-  const failure =
-    error ||
+  const loadFailure =
     access.error?.message ||
     policy.error?.message ||
     accessError?.message ||
     servers.error?.message;
+  const failure = error || loadFailure;
   return (
     <section className="settings-panel" aria-labelledby="server-access-heading">
       <h3 id="server-access-heading">Server access</h3>
@@ -140,7 +150,10 @@ export default function ServerAccessEditor({ userId, userRole }) {
             <select
               className="form-input"
               value={mode}
-              onChange={(event) => setMode(event.target.value)}
+              onChange={(event) => {
+                dirtyRef.current = true;
+                setMode(event.target.value);
+              }}
             >
               <option value="all">All servers allowed by role</option>
               <option value="assigned">Assigned servers only</option>
@@ -171,7 +184,7 @@ export default function ServerAccessEditor({ userId, userRole }) {
           <button
             type="button"
             className="action-button primary-button"
-            disabled={busy || Boolean(failure)}
+            disabled={busy || Boolean(loadFailure)}
             onClick={save}
           >
             Save server access

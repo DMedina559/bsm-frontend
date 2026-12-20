@@ -26,15 +26,24 @@ const Login = () => {
   }, [backend]);
 
   // Where to redirect after login
-  const from = location.state?.from?.pathname || "/";
+  const rawFrom = location.state?.from;
+  const candidateFrom = rawFrom
+    ? `${rawFrom.pathname || ""}${rawFrom.search || ""}${rawFrom.hash || ""}`
+    : "";
+  const from =
+    candidateFrom.startsWith("/") &&
+    !candidateFrom.startsWith("//") &&
+    !candidateFrom.includes("\\")
+      ? candidateFrom
+      : "/";
   useEffect(() => {
     // If user is already logged in, redirect them
     if (user) {
-      navigate("/", {
+      navigate(from, {
         replace: true,
       });
     }
-  }, [user, navigate]);
+  }, [user, navigate, from]);
   return (
     <div
       className="container auth-page"

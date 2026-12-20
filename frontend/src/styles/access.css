@@ -430,3 +430,28 @@
 .integration-token-form .form-input {
   min-width: 0;
 }
+
+.users-page .badge {
+  display: inline-flex;
+  align-items: center;
+  padding: calc(2px * var(--bsm-spacing-scale))
+    calc(8px * var(--bsm-spacing-scale));
+  border-radius: 12px;
+  font-size: 0.85em;
+  font-weight: 500;
+}
+.users-page .badge-admin {
+  background-color: color-mix(in srgb, var(--bsm-warning) 18%, transparent);
+  color: var(--bsm-warning);
+  border: 1px solid color-mix(in srgb, var(--bsm-warning) 40%, transparent);
+}
+.users-page .badge-moderator {
+  background-color: color-mix(in srgb, var(--bsm-info) 18%, transparent);
+  color: var(--bsm-info);
+  border: 1px solid color-mix(in srgb, var(--bsm-info) 40%, transparent);
+}
+.users-page .badge-user {
+  background-color: color-mix(in srgb, var(--bsm-muted) 18%, transparent);
+  color: var(--bsm-muted);
+  border: 1px solid color-mix(in srgb, var(--bsm-muted) 40%, transparent);
+}

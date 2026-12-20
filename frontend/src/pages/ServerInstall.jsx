@@ -35,21 +35,35 @@ const ServerInstall = () => {
     setFormData((previous) => ({
       ...previous,
       [name]: type === "checkbox" ? checked : value,
+      ...(name === "server_version" && value !== "CUSTOM"
+        ? { server_zip_path: "" }
+        : {}),
     }));
   };
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (loading) return;
-    if (!formData.server_name.trim()) {
+    const serverName = formData.server_name.trim();
+    if (!serverName) {
       addToast("Server name is required", "error");
       return;
     }
-    if (formData.server_version === "SPECIFIC" && !specificVersion) {
+    if (formData.server_version === "SPECIFIC" && !specificVersion.trim()) {
       addToast("Please enter a specific version number.", "error");
+      return;
+    }
+    if (
+      formData.server_version === "CUSTOM" &&
+      !formData.server_zip_path.trim()
+    ) {
+      addToast("Please select a custom ZIP file.", "error");
       return;
     }
     await installation.submit({
       ...formData,
+      server_name: serverName,
+      server_zip_path:
+        formData.server_version === "CUSTOM" ? formData.server_zip_path : "",
       server_version:
         formData.server_version === "SPECIFIC"
           ? specificVersion.trim()
@@ -133,7 +147,7 @@ const ServerInstall = () => {
               style={{
                 marginBottom: "calc(20px * var(--bsm-spacing-scale))",
                 padding: "calc(15px * var(--bsm-spacing-scale))",
-                background: "var(--text-color)",
+                background: "var(--bsm-surface-raised)",
                 border: "1px solid var(--border-color)",
                 borderRadius: "5px",
               }}
@@ -166,7 +180,7 @@ const ServerInstall = () => {
               style={{
                 marginBottom: "calc(20px * var(--bsm-spacing-scale))",
                 padding: "calc(15px * var(--bsm-spacing-scale))",
-                background: "var(--text-color)",
+                background: "var(--bsm-surface-raised)",
                 border: "1px solid var(--border-color)",
                 borderRadius: "5px",
               }}
@@ -194,7 +208,7 @@ const ServerInstall = () => {
               ) : (
                 <div
                   style={{
-                    color: "red",
+                    color: "var(--bsm-danger)",
                   }}
                 >
                   No custom ZIP files found in <code>downloads/custom/</code>.

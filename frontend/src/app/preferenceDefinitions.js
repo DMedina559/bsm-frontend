@@ -30,9 +30,18 @@ export const preferenceDefinitions = {
   metricUnits: { version: 1, validate: validMetricUnits },
   appearance: {
     version: 1,
-    validate: (value) =>
-      value &&
-      JSON.stringify(normalizeAppearance(value)) === JSON.stringify(value),
+    validate: (value) => {
+      if (!value || typeof value !== "object" || Array.isArray(value))
+        return false;
+      const normalized = normalizeAppearance(value);
+      const keys = Object.keys(normalized);
+      return (
+        Object.keys(value).length === keys.length &&
+        keys.every(
+          (key) => Object.hasOwn(value, key) && value[key] === normalized[key],
+        )
+      );
+    },
   },
   palettes: {
     version: 1,

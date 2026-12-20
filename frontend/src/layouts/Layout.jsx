@@ -67,8 +67,10 @@ const Layout = () => {
   }, [mobileOpen, isMobile]);
   useEffect(() => {
     document.title = `${instanceTitle ? `${instanceTitle} · ` : ""}${title} · Bedrock Server Manager`;
+  }, [title, instanceTitle]);
+  useEffect(() => {
     mainRef.current?.focus({ preventScroll: true });
-  }, [pathname, title, instanceTitle]);
+  }, [pathname]);
 
   return (
     <div className="page-layout">
@@ -102,11 +104,11 @@ const Layout = () => {
             aria-expanded={mobileOpen}
             aria-controls="manager-navigation"
           >
-            <Menu size={20} />
+            <Menu size={20} aria-hidden="true" />
           </button>
           <nav className="breadcrumbs" aria-label="Breadcrumb">
             <Link to="/">{group}</Link>
-            <ChevronRight size={12} />
+            <ChevronRight size={12} aria-hidden="true" />
             <span aria-current="page">{title}</span>
           </nav>
           <div className="workspace-indicators">
@@ -123,7 +125,7 @@ const Layout = () => {
                     : "WebSocket disconnected"
               }
             >
-              <Radio size={14} />
+              <Radio size={14} aria-hidden="true" />
               {isConnected ? "Live" : "Offline"}
             </span>
             <OperationsStatus />

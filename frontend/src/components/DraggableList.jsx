@@ -47,6 +47,7 @@ const SortableItem = ({ id, children, itemClassName }) => {
       <div
         {...attributes}
         {...listeners}
+        aria-label="Drag to reorder"
         style={{
           cursor: "grab",
           display: "flex",
@@ -55,7 +56,11 @@ const SortableItem = ({ id, children, itemClassName }) => {
         }}
         className="drag-handle"
       >
-        <GripVertical size={20} color="var(--text-color-secondary)" />
+        <GripVertical
+          size={20}
+          color="var(--text-color-secondary)"
+          aria-hidden="true"
+        />
       </div>
       <div
         style={{

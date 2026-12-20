@@ -5,7 +5,7 @@ import { defaultBackupComponents } from "../utils/backupContents";
 import { browserTimezone } from "../utils/time";
 import { useTimeFormat } from "../app/useTimeFormat";
 import Timestamp from "./Timestamp";
-import React, { useId, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 import { callOperation } from "../api/operations";
 import { useResourceQuery } from "../app/resourceQueries";
 import QueryStatus from "./QueryStatus";
@@ -54,19 +54,24 @@ export default function ScheduleManager({
   const query = useResourceQuery("schedules", serverName, {
     refetchInterval: 30000,
   });
-  const browserZone = browserTimezone();
-  const zones =
-    query.data?.timezone_database_available === false
-      ? ["UTC", "Etc/UTC"]
-      : [
-          ...new Set([
-            "UTC",
-            ...(query.data?.timezones?.length
-              ? query.data.timezones
-              : (Intl.supportedValuesOf?.("timeZone") ?? [])),
-            browserZone,
-          ]),
-        ].sort();
+  const browserZone = useMemo(() => browserTimezone(), []);
+  const timezoneDbAvailable = query.data?.timezone_database_available;
+  const backendTimezones = query.data?.timezones;
+  const zones = useMemo(
+    () =>
+      timezoneDbAvailable === false
+        ? ["UTC", "Etc/UTC"]
+        : [
+            ...new Set([
+              "UTC",
+              ...(backendTimezones?.length
+                ? backendTimezones
+                : (Intl.supportedValuesOf?.("timeZone") ?? [])),
+              browserZone,
+            ]),
+          ].sort(),
+    [timezoneDbAvailable, backendTimezones, browserZone],
+  );
   const defaultZone = zones.includes(applicationTimezone)
     ? applicationTimezone
     : "UTC";
@@ -115,6 +120,7 @@ export default function ScheduleManager({
         </div>
         {!editing && (
           <button
+            type="button"
             className="action-button"
             disabled={busy}
             onClick={() => {
@@ -226,6 +232,7 @@ export default function ScheduleManager({
               ].map(([action, label]) => (
                 <button
                   key={action}
+                  type="button"
                   className="action-button secondary"
                   disabled={
                     busy ||
@@ -255,18 +262,23 @@ export default function ScheduleManager({
                 </button>
               ))}
               <button
+                type="button"
                 className="action-button secondary"
                 disabled={busy || editing}
                 onClick={() => {
                   setScheduleId(entry.schedule_id);
                   setExisting(true);
-                  setConfig(entry.configuration);
+                  setConfig({
+                    ...entry.configuration,
+                    options: entry.configuration.options ?? {},
+                  });
                   setEditing(true);
                 }}
               >
                 Edit
               </button>
               <button
+                type="button"
                 className="action-button secondary"
                 disabled={busy}
                 onClick={async () => {
@@ -337,10 +349,28 @@ export default function ScheduleManager({
               );
               return;
             }
+            const configOptions = config.options ?? {};
+            const normalizedOptions = isVerifyTask(config.task)
+              ? {
+                  ...configOptions,
+                  minimum_age_hours:
+                    configOptions.minimum_age_hours === ""
+                      ? 168
+                      : Number(configOptions.minimum_age_hours ?? 168),
+                }
+              : configOptions;
+            const payload = {
+              ...config,
+              stagger_minutes:
+                config.stagger_minutes === ""
+                  ? 0
+                  : Number(config.stagger_minutes),
+              options: normalizedOptions,
+            };
             if (
               await perform("save_schedule", {
                 path: { schedule_id: identifier },
-                body: config,
+                body: payload,
               })
             )
               setEditing(false);
@@ -461,21 +491,26 @@ export default function ScheduleManager({
                   max="120"
                   value={config.stagger_minutes}
                   onChange={(event) =>
-                    change("stagger_minutes", Number(event.target.value))
+                    change(
+                      "stagger_minutes",
+                      event.target.value === ""
+                        ? ""
+                        : Number(event.target.value),
+                    )
                   }
                 />
               </label>
               {isBackupTask(config.task) && (
                 <BackupContents
-                  mode={config.options.mode ?? "default"}
+                  mode={config.options?.mode ?? "default"}
                   components={
-                    config.options.components ?? defaultBackupComponents
+                    config.options?.components ?? defaultBackupComponents
                   }
                   allowDefault
                   disabled={busy}
                   onChange={(mode, components) =>
                     change("options", {
-                      ...config.options,
+                      ...(config.options ?? {}),
                       mode: mode === "default" ? null : mode,
                       components: mode === "selected" ? components : null,
                     })
@@ -496,13 +531,13 @@ export default function ScheduleManager({
                   return (
                     <PluginSettingsFields
                       key={config.task}
-                      values={config.options}
+                      values={config.options ?? {}}
                       schema={schema}
                       onChange={(path, value) =>
                         change(
                           "options",
                           path
-                            ? updateSetting(config.options, path, value)
+                            ? updateSetting(config.options ?? {}, path, value)
                             : value,
                         )
                       }
@@ -517,10 +552,14 @@ export default function ScheduleManager({
                     type="number"
                     min="0"
                     max="8760"
-                    value={config.options.minimum_age_hours ?? 168}
+                    value={config.options?.minimum_age_hours ?? 168}
                     onChange={(event) =>
                       change("options", {
-                        minimum_age_hours: Number(event.target.value),
+                        ...(config.options ?? {}),
+                        minimum_age_hours:
+                          event.target.value === ""
+                            ? ""
+                            : Number(event.target.value),
                       })
                     }
                   />

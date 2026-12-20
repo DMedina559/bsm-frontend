@@ -73,11 +73,14 @@
 .action-button.success-button {
   background: var(--bsm-success);
   border-color: var(--bsm-success);
-  color: var(--text-color);
+  color: var(--bsm-page);
 }
 .success-button:hover,
 .action-button.success-button:hover {
-  filter: brightness(1.1);
+  background: var(--bsm-success);
+  border-color: var(--bsm-success);
+  color: var(--bsm-page);
+  filter: brightness(1.08);
 }
 .warning-button {
   background: var(--bsm-surface-raised);

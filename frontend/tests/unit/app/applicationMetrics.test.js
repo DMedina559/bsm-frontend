@@ -2,10 +2,8 @@ import { beforeEach, expect, it } from "vitest";
 import { stateReconciler } from "../../../src/app/stateReconciler";
 import { queryClient } from "../../../src/app/queryClient";
 import { queryKeys } from "../../../src/app/queryKeys";
-import {
-  reconcileMetricsSnapshot,
-  reconcileMetricsEvent,
-} from "../../../src/app/applicationMetrics";
+import { application } from "../../../src/app/application";
+const { reconcileMetricsSnapshot, reconcileMetricsEvent } = application;
 import {
   captureStateRequest,
   reconcileSocketMessage,

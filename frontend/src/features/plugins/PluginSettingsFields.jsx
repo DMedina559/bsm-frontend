@@ -1,35 +1,54 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { draftRegistry } from "../../app/draftRegistry";
 
-export function JsonSetting({
+function JsonSetting({
+  idPrefix,
   path,
   value,
   onChange,
   label = path,
   description,
+  resetVersion = 0,
 }) {
   const [invalid, setInvalid] = useState(false);
+  const textareaRef = useRef(null);
+  const lastEmittedRef = useRef(value);
+  const lastResetRef = useRef(resetVersion);
   useEffect(() => {
     if (invalid) return draftRegistry.register();
   }, [invalid]);
   const [text, setText] = useState(() =>
     JSON.stringify(value === undefined ? null : value, null, 2),
   );
+  useEffect(() => {
+    const externalReset = lastResetRef.current !== resetVersion;
+    const externalValueChange = lastEmittedRef.current !== value;
+    if (!externalReset && !externalValueChange) return;
+    lastResetRef.current = resetVersion;
+    lastEmittedRef.current = value;
+    setText(JSON.stringify(value === undefined ? null : value, null, 2));
+    setInvalid(false);
+    textareaRef.current?.setCustomValidity("");
+  }, [value, resetVersion]);
+  const inputId = `${idPrefix}-${path}`;
+  const helpId = `${idPrefix}-help-${path}`;
   return (
     <div className="setting-item">
-      <label className="form-label" htmlFor={`plugin-${path}`}>
+      <label className="form-label" htmlFor={inputId}>
         {label}
       </label>
       <textarea
-        id={`plugin-${path}`}
+        ref={textareaRef}
+        id={inputId}
         className="form-input plugin-json"
         value={text}
         aria-invalid={invalid}
-        aria-describedby={`plugin-help-${path}`}
+        aria-describedby={helpId}
         onChange={(event) => {
           setText(event.target.value);
           try {
             const parsed = JSON.parse(event.target.value);
+            lastEmittedRef.current = parsed;
             onChange(path, parsed);
             event.target.setCustomValidity("");
             setInvalid(false);
@@ -39,7 +58,7 @@ export function JsonSetting({
           }
         }}
       />
-      <small className="form-help-text" id={`plugin-help-${path}`}>
+      <small className="form-help-text" id={helpId}>
         {invalid
           ? "Enter valid JSON before saving."
           : description ||
@@ -49,7 +68,58 @@ export function JsonSetting({
   );
 }
 
+function NumericSetting({
+  inputId,
+  path,
+  value,
+  field,
+  required,
+  onChange,
+  resetVersion = 0,
+}) {
+  const [edit, setEdit] = useState(null);
+  const externalValue = value ?? field.default ?? "";
+  const displayed =
+    edit && edit.value === value && edit.resetVersion === resetVersion
+      ? edit.raw
+      : externalValue === ""
+        ? ""
+        : String(externalValue);
+  return (
+    <input
+      className="form-input"
+      id={inputId}
+      type="number"
+      value={displayed}
+      required={required}
+      min={field.minimum ?? field.exclusiveMinimum}
+      max={field.maximum ?? field.exclusiveMaximum}
+      step={field.multipleOf ?? (field.type === "integer" ? 1 : "any")}
+      onChange={(event) => {
+        const raw = event.target.value;
+        if (raw === "") {
+          if (!required) {
+            setEdit({ raw, value: undefined, resetVersion });
+            onChange(path, undefined);
+          } else {
+            setEdit({ raw, value, resetVersion });
+          }
+          return;
+        }
+        const parsed = Number(raw);
+        if (Number.isFinite(parsed)) {
+          setEdit({ raw, value: parsed, resetVersion });
+          onChange(path, parsed);
+        } else {
+          setEdit({ raw, value, resetVersion });
+        }
+      }}
+    />
+  );
+}
+
 function EnumArraySetting({
+  idPrefix,
   path,
   value,
   items,
@@ -73,10 +143,11 @@ function EnumArraySetting({
   const choices = [...new Set([...items.enum, ...selected])];
   const labels =
     field["x-bsm-choice-labels"] ?? items["x-bsm-choice-labels"] ?? {};
+  const helpId = `${idPrefix}-help-${path}`;
   return (
     <fieldset
       className="setting-item plugin-server-checklist"
-      aria-describedby={`plugin-help-${path}`}
+      aria-describedby={helpId}
     >
       <legend className="form-label">{label}</legend>
       <div className="plugin-server-options">
@@ -117,7 +188,7 @@ function EnumArraySetting({
           </small>
         )}
       </div>
-      <small id={`plugin-help-${path}`} className="form-help-text">
+      <small id={helpId} className="form-help-text">
         {error || field.description}
       </small>
       {!(field.minItems > 0) && (
@@ -133,7 +204,13 @@ function EnumArraySetting({
   );
 }
 
-export default function PluginSettingsFields({ values, schema, onChange }) {
+export default function PluginSettingsFields({
+  values,
+  schema,
+  onChange,
+  resetVersion = 0,
+}) {
+  const idPrefix = useId();
   function resolve(field) {
     if (field?.$ref?.startsWith("#/$defs/"))
       return schema.$defs?.[field.$ref.slice(8)] ?? field;
@@ -165,6 +242,7 @@ export default function PluginSettingsFields({ values, schema, onChange }) {
         return (
           <EnumArraySetting
             key={path}
+            idPrefix={idPrefix}
             path={path}
             value={value}
             items={items}
@@ -181,25 +259,29 @@ export default function PluginSettingsFields({ values, schema, onChange }) {
         return (
           <JsonSetting
             key={path}
+            idPrefix={idPrefix}
             path={path}
             label={label}
             value={value ?? null}
             onChange={onChange}
             description={field.description}
+            resetVersion={resetVersion}
           />
         );
       const number = field.type === "integer" || field.type === "number";
+      const inputId = `${idPrefix}-${path}`;
+      const isRequired = required?.includes(name);
       return (
         <div className="setting-item" key={path}>
-          <label className="form-label" htmlFor={`plugin-${path}`}>
+          <label className="form-label" htmlFor={inputId}>
             {label}
           </label>
           {field.enum || field.type === "boolean" ? (
             <select
               className="form-input"
-              id={`plugin-${path}`}
+              id={inputId}
               value={String(value ?? field.default ?? "")}
-              required={required?.includes(name)}
+              required={isRequired}
               onChange={(event) =>
                 onChange(
                   path,
@@ -224,32 +306,26 @@ export default function PluginSettingsFields({ values, schema, onChange }) {
                 </option>
               ))}
             </select>
+          ) : number ? (
+            <NumericSetting
+              inputId={inputId}
+              path={path}
+              value={value}
+              field={field}
+              required={isRequired}
+              onChange={onChange}
+              resetVersion={resetVersion}
+            />
           ) : (
             <input
               className="form-input"
-              id={`plugin-${path}`}
-              type={
-                number
-                  ? "number"
-                  : field.format === "password"
-                    ? "password"
-                    : "text"
-              }
+              id={inputId}
+              type={field.format === "password" ? "password" : "text"}
               value={value ?? field.default ?? ""}
-              required={required?.includes(name)}
-              min={field.minimum ?? field.exclusiveMinimum}
-              max={field.maximum ?? field.exclusiveMaximum}
-              step={field.multipleOf ?? (field.type === "integer" ? 1 : "any")}
+              required={isRequired}
               minLength={field.minLength}
               maxLength={field.maxLength}
-              onChange={(event) =>
-                onChange(
-                  path,
-                  number && event.target.value !== ""
-                    ? Number(event.target.value)
-                    : event.target.value,
-                )
-              }
+              onChange={(event) => onChange(path, event.target.value)}
             />
           )}
           {field.description && (
@@ -262,10 +338,12 @@ export default function PluginSettingsFields({ values, schema, onChange }) {
   if (!schema?.properties)
     return (
       <JsonSetting
+        idPrefix={idPrefix}
         path="settings"
         label="Plugin settings"
         value={values}
         onChange={(_path, value) => onChange("", value)}
+        resetVersion={resetVersion}
       />
     );
   return (

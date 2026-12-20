@@ -184,13 +184,17 @@ export default function Account() {
       {user?.mfa_enrollment_required ||
       enrollmentFlow ||
       can("get_account_security") ? (
-        <AccountSecurity key={`${user.id}:${sessionGeneration}`}>
+        <AccountSecurity
+          key={`${user?.id ?? user?.username ?? ""}:${sessionGeneration}`}
+        >
           {passwordPanel}
         </AccountSecurity>
       ) : (
         <>
           {can("list_integration_tokens") && (
-            <IntegrationTokens key={`${user.id}:${sessionGeneration}`} />
+            <IntegrationTokens
+              key={`${user?.id ?? user?.username ?? ""}:${sessionGeneration}`}
+            />
           )}
           {can("change_password") && passwordPanel}
         </>

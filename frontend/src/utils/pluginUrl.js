@@ -4,13 +4,15 @@ import { isSafeUrl } from "./urlValidation";
 
 /** Backend-relative plugin resources retain ingress; external URLs stay external. */
 export function resolvePluginUrl(value, { navigation = false } = {}) {
-  if (navigation && typeof value === "string" && value.startsWith("#")) {
-    return window.location.pathname + (window.location.search || "") + value;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (navigation && trimmed.startsWith("#")) {
+    return window.location.pathname + (window.location.search || "") + trimmed;
   }
-  if (!isSafeUrl(value)) return null;
+  if (!isSafeUrl(trimmed)) return null;
   try {
-    if (/^https?:/i.test(value)) {
-      const url = new URL(value);
+    if (/^https?:/i.test(trimmed)) {
+      const url = new URL(trimmed);
       if (
         !navigation &&
         window.location.protocol === "https:" &&
@@ -19,7 +21,7 @@ export function resolvePluginUrl(value, { navigation = false } = {}) {
         return null;
       return url.href;
     }
-    const relative = new URL(value, "http://plugin.invalid/");
+    const relative = new URL(trimmed, "http://plugin.invalid/");
     const path = relative.pathname + relative.search + relative.hash;
     if (
       navigation &&

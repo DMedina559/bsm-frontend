@@ -13,9 +13,7 @@ export default defineConfig(({ mode }) => {
   const target = env.VITE_API_URL || "http://localhost:11325";
 
   // Ensure WebSocket target uses correct protocol
-  const wsTarget = target.startsWith("https")
-    ? target.replace("https", "wss")
-    : target.replace("http", "ws");
+  const wsTarget = target.replace(/^http/i, "ws");
 
   let appVersion =
     process.env.BSM_FRONTEND_VERSION || packageJson.version || "unknown";

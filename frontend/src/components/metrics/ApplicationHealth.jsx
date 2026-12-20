@@ -43,10 +43,9 @@ export default function ApplicationHealth() {
 
   useEffect(() => {
     if (typeof document === "undefined") return;
-    const cleanTitle = document.title.replace(
-      /^(🚨\s*\[Unhealthy\]\s*|⚠️\s*\[Degraded\]\s*)/,
-      "",
-    );
+    const strip = (title) =>
+      title.replace(/^(🚨\s*\[Unhealthy\]\s*|⚠️\s*\[Degraded\]\s*)/, "");
+    const cleanTitle = strip(document.title);
     if (label === "Degraded") {
       document.title = `⚠️ [Degraded] ${cleanTitle}`;
     } else if (label === "Unhealthy") {
@@ -54,6 +53,9 @@ export default function ApplicationHealth() {
     } else {
       document.title = cleanTitle;
     }
+    return () => {
+      document.title = strip(document.title);
+    };
   }, [label]);
   return (
     <details
