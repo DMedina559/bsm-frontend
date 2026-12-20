@@ -84,3 +84,42 @@ test("WebSocket authentication, subscriptions and session cleanup use the inject
     stop();
   }
 });
+
+test("operationCoordinator preserves metadata on re-registration and resourceInvalidation scopes wildcards", async () => {
+  const { resourceInvalidation } =
+    await import("@bedrock-server-manager/runtime/queryKeys");
+  const runtime = create();
+  const initial = runtime.operationCoordinator.register({
+    id: "task-1",
+    kind: "create_server_snapshot",
+    serverName: "alpha",
+    title: "Backup alpha",
+  });
+  const updated = runtime.operationCoordinator.register({
+    id: "task-1",
+    title: "Backup alpha (updated)",
+  });
+  assert.equal(updated.kind, "create_server_snapshot");
+  assert.equal(updated.serverName, "alpha");
+  assert.equal(updated.title, "Backup alpha (updated)");
+  assert.ok(updated.updatedAt >= initial.updatedAt);
+
+  const serverWildcard = resourceInvalidation(["servers", null]);
+  assert.equal(
+    serverWildcard.predicate({ queryKey: ["servers", "alpha"] }),
+    true,
+  );
+  assert.equal(
+    serverWildcard.predicate({ queryKey: ["servers", "alpha", "backups"] }),
+    false,
+  );
+  const backupsWildcard = resourceInvalidation(["servers", null, "backups"]);
+  assert.equal(
+    backupsWildcard.predicate({ queryKey: ["servers", "alpha", "backups"] }),
+    true,
+  );
+  assert.equal(
+    backupsWildcard.predicate({ queryKey: ["servers", "alpha", "settings"] }),
+    false,
+  );
+});

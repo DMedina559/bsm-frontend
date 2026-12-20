@@ -24,7 +24,17 @@ import { callOperation } from "../api/operations";
 import { sessionRuntime } from "../app/sessionRuntime";
 import { queryClient } from "../app/queryClient";
 import { operationCoordinator } from "../app/operationCoordinator";
-import React, { createContext, use, useEffect, useRef, useState } from "react";
+import React, {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../app/queryKeys";
 import { getBackendIdentity } from "../app/backendIdentity";
@@ -39,29 +49,41 @@ const AuthContext = createContext();
 
 export const useAuth = () => use(AuthContext);
 
+const subscribeSessionGeneration = (listener) =>
+  sessionRuntime.onReset(listener);
+const getSessionGeneration = () => sessionRuntime.capture().generation;
+
 export const AuthProvider = ({ children }) => {
   const identityRef = useRef(null);
   const permissionRoleRef = useRef(null);
   const policyRevisionRef = useRef(null);
   const mfaEnrollmentRef = useRef(false);
+  const socketConnectedOnceRef = useRef(false);
   const backendRef = useRef(getBackendIdentity());
   const authenticationModeRef = useRef(getAuthenticationMode());
   const instanceIssueRef = useRef(getInstanceIssue());
   const checkGenerationRef = useRef(0);
   const [loading, setLoading] = useState(true);
   const [needsSetup, setNeedsSetup] = useState(false);
-  const [sessionGeneration, setSessionGeneration] = useState(
-    () => sessionRuntime.capture().generation,
+  const sessionGeneration = useSyncExternalStore(
+    subscribeSessionGeneration,
+    getSessionGeneration,
+    getSessionGeneration,
   );
   const [accountEnabled, setAccountEnabled] = useState(false);
-  const accountKey = [
-    ...queryKeys.account(),
-    {
-      backend: getBackendIdentity(),
-      generation: sessionGeneration,
-      authenticationMode: getAuthenticationMode(),
-    },
-  ];
+  const backendIdentity = getBackendIdentity();
+  const authenticationMode = getAuthenticationMode();
+  const accountKey = useMemo(
+    () => [
+      ...queryKeys.account(),
+      {
+        backend: backendIdentity,
+        generation: sessionGeneration,
+        authenticationMode,
+      },
+    ],
+    [backendIdentity, sessionGeneration, authenticationMode],
+  );
   const accountQuery = useQuery(
     {
       queryKey: accountKey,
@@ -83,7 +105,11 @@ export const AuthProvider = ({ children }) => {
     },
     queryClient,
   );
-  const user = accountQuery.data ?? null;
+  const user = accountEnabled ? (accountQuery.data ?? null) : null;
+  const userRef = useRef(user);
+  useLayoutEffect(() => {
+    userRef.current = user;
+  }, [user]);
   useEffect(() => {
     const previous = permissionRoleRef.current;
     const identity = JSON.stringify([
@@ -94,9 +120,10 @@ export const AuthProvider = ({ children }) => {
     if (user && previous?.identity === identity && previous.role !== user.role)
       void queryClient.invalidateQueries({ queryKey: queryKeys.account() });
   }, [user?.id, user?.username, user?.role, user]);
-  const setUser = (data) => {
+  const setUser = useCallback((data) => {
     if (data === null) {
       setAccountEnabled(false);
+      queryClient.removeQueries({ queryKey: queryKeys.account() });
       return;
     }
     setAccountEnabled(true);
@@ -111,23 +138,30 @@ export const AuthProvider = ({ children }) => {
       ],
       data,
     );
-  };
-  const updateAccount = async (patch) => {
-    const ticket = captureStateRequest();
-    await queryClient.cancelQueries({ queryKey: accountKey });
-    if (!stateReconciler.current(ticket)) return;
-    const previous = queryClient.getQueryData(accountKey);
-    if (!previous) return;
-    const updated = { ...previous, ...patch };
-    stateReconciler.accept(["query", accountKey], updated, { ticket });
-    queryClient.setQueryData(accountKey, updated);
-  };
-  const resetSession = () => {
+  }, []);
+  const updateAccount = useCallback(
+    async (patch) => {
+      const ticket = captureStateRequest();
+      await queryClient.cancelQueries({ queryKey: accountKey });
+      if (!stateReconciler.current(ticket)) return;
+      const previous = queryClient.getQueryData(accountKey);
+      if (!previous) return;
+      const updated = { ...previous, ...patch };
+      stateReconciler.accept(["query", accountKey], updated, { ticket });
+      queryClient.setQueryData(accountKey, updated);
+    },
+    [accountKey],
+  );
+  const resetSession = useCallback(() => {
     setAccountEnabled(false);
-    setSessionGeneration(application.reset());
-  };
+    policyRevisionRef.current = null;
+    mfaEnrollmentRef.current = false;
+    permissionRoleRef.current = null;
+    socketConnectedOnceRef.current = false;
+    application.reset();
+  }, []);
 
-  const checkUser = async () => {
+  const checkUser = useCallback(async () => {
     const check = ++checkGenerationRef.current;
     await queryClient.cancelQueries({ queryKey: queryKeys.account() });
     const current = () => check === checkGenerationRef.current;
@@ -224,7 +258,7 @@ export const AuthProvider = ({ children }) => {
     } finally {
       if (current()) setLoading(false);
     }
-  };
+  }, [resetSession, setUser]);
 
   useEffect(() => {
     if (
@@ -234,7 +268,7 @@ export const AuthProvider = ({ children }) => {
       return;
     identityRef.current = null;
     resetSession();
-  }, [accountQuery.error]);
+  }, [accountQuery.error, resetSession]);
 
   useEffect(() => {
     checkUser();
@@ -281,7 +315,13 @@ export const AuthProvider = ({ children }) => {
       )
         void checkUser();
     };
-    const socketConnected = () => void checkUser();
+    const socketConnected = () => {
+      if (!socketConnectedOnceRef.current) {
+        socketConnectedOnceRef.current = true;
+        return;
+      }
+      void checkUser();
+    };
     const instanceCredentials = (event) => {
       if (
         getAuthenticationMode() === "bearer" &&
@@ -313,170 +353,188 @@ export const AuthProvider = ({ children }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const login = async (
-    username,
-    password,
-    rememberMe = false,
-    otp = "",
-    signal,
-    rememberDevice = false,
-  ) => {
-    if (isTokenAuthentication()) clearCredentials();
-    checkGenerationRef.current += 1;
-    resetSession();
-    identityRef.current = null;
-    setUser(null);
-    logger.debug(`[Auth] Attempting login`, { username, rememberMe });
-    const backend = getConnectionIdentity();
-    const device =
-      getAuthenticationMode() === "bearer"
-        ? readTrustedDevice(username, backend)
-        : undefined;
-    const formData = new URLSearchParams();
-    formData.append("grant_type", "password");
-    formData.append("username", username);
-    formData.append("password", password);
-    formData.append("remember_me", rememberMe);
-    if (otp) formData.append("otp", otp);
-    if (rememberDevice) formData.append("remember_device", "true");
-    if (device) formData.append("trusted_device_token", device);
-
-    const attempt = checkGenerationRef.current;
-    let data;
-    try {
-      data = await callOperation("login", { body: formData, signal });
-    } catch (failure) {
-      if (
-        failure.mfaRequired &&
-        attempt === checkGenerationRef.current &&
-        device
-      )
-        forgetTrustedDevice(username, backend);
-      throw failure;
-    }
-
-    if (attempt !== checkGenerationRef.current) return data;
-    if (rememberDevice) rememberTrustedDevice(username, data, backend);
-    if (data.access_token || getAuthenticationMode() === "cookie-recovery") {
-      logger.info(`[Auth] Login successful`, { username });
-      if (getAuthenticationMode() === "bearer")
-        setCredentials(data.access_token, rememberMe);
-      else clearCredentials();
-    } else {
-      logger.warn(`[Auth] Login failed or token missing`, { username });
-    }
-
-    await checkUser();
-    return data;
-  };
-
-  const loginWithToken = async (candidate, remember = false, signal) => {
-    const backend = getBackendIdentity();
-    const generation = sessionRuntime.capture().generation;
-    const result = await authenticateIntegrationToken(backend, candidate, {
+  const login = useCallback(
+    async (
+      username,
+      password,
+      rememberMe = false,
+      otp = "",
       signal,
-    });
-    if (
-      signal?.aborted ||
-      backend !== getBackendIdentity() ||
-      generation !== sessionRuntime.capture().generation
-    )
-      throw new DOMException("Connection changed", "AbortError");
-    checkGenerationRef.current += 1;
-    resetSession();
-    identityRef.current = null;
-    setUser(null);
-    setTokenCredentials(result.token, remember);
-    authenticationModeRef.current = getAuthenticationMode();
-    await checkUser();
-    return result.account;
-  };
+      rememberDevice = false,
+    ) => {
+      if (isTokenAuthentication()) clearCredentials();
+      checkGenerationRef.current += 1;
+      resetSession();
+      identityRef.current = null;
+      setUser(null);
+      logger.debug(`[Auth] Attempting login`, { username, rememberMe });
+      const backend = getConnectionIdentity();
+      const device =
+        getAuthenticationMode() === "bearer"
+          ? readTrustedDevice(username, backend)
+          : undefined;
+      const formData = new URLSearchParams();
+      formData.append("grant_type", "password");
+      formData.append("username", username);
+      formData.append("password", password);
+      formData.append("remember_me", rememberMe);
+      if (otp) formData.append("otp", otp);
+      if (rememberDevice) formData.append("remember_device", "true");
+      if (device) formData.append("trusted_device_token", device);
 
-  const loginWithPasskey = async (
-    username = "",
-    rememberMe = false,
-    signal,
-  ) => {
-    if (isTokenAuthentication()) clearCredentials();
-    checkGenerationRef.current += 1;
-    resetSession();
-    identityRef.current = null;
-    setUser(null);
-    const trimmedUsername = username.trim() || null;
-    logger.debug("[Auth] Attempting passkey login", {
-      username: trimmedUsername,
-      rememberMe,
-    });
-    const attempt = checkGenerationRef.current;
-    const options = await callOperation("begin_passkey_login", {
-      body: { username: trimmedUsername },
-      signal,
-    });
-    if (attempt !== checkGenerationRef.current || signal?.aborted) return null;
-    const credential = await getPasskeyAssertion(options.public_key, signal);
-    if (attempt !== checkGenerationRef.current || signal?.aborted) return null;
-    const data = await callOperation("complete_passkey_login", {
-      body: {
-        challenge_id: options.challenge_id,
-        credential,
-        remember_me: rememberMe,
-      },
-      signal,
-    });
-    if (attempt !== checkGenerationRef.current) return data;
-    if (data.access_token || getAuthenticationMode() === "cookie-recovery") {
-      logger.info("[Auth] Passkey login successful");
-      if (getAuthenticationMode() === "bearer")
-        setCredentials(data.access_token, rememberMe);
-      else clearCredentials();
-    } else {
-      logger.warn("[Auth] Passkey login failed or token missing");
-    }
-    await checkUser();
-    return data;
-  };
+      const attempt = checkGenerationRef.current;
+      let data;
+      try {
+        data = await callOperation("login", { body: formData, signal });
+      } catch (failure) {
+        if (
+          failure.mfaRequired &&
+          attempt === checkGenerationRef.current &&
+          device
+        )
+          forgetTrustedDevice(username, backend);
+        throw failure;
+      }
 
-  const logout = async ({ server = true } = {}) => {
-    checkGenerationRef.current += 1;
-    identityRef.current = null;
-    setUser(null);
-    const attempt = checkGenerationRef.current;
-    try {
-      logger.info("[Auth] Logging out user", { username: user?.username });
-      if (server && !user?.credential_id) await callOperation("logout");
-    } catch (e) {
-      logger.warn("[Auth] Logout failed on server", { error: e });
-    }
-    if (attempt !== checkGenerationRef.current) return;
-    resetSession();
-    clearCredentials();
-    queryClient.clear();
-    operationCoordinator.clear();
-    identityRef.current = null;
-    setUser(null);
-  };
+      if (attempt !== checkGenerationRef.current) return data;
+      if (rememberDevice) rememberTrustedDevice(username, data, backend);
+      if (data.access_token || getAuthenticationMode() === "cookie-recovery") {
+        logger.info(`[Auth] Login successful`, { username });
+        if (getAuthenticationMode() === "bearer")
+          setCredentials(data.access_token, rememberMe);
+        else clearCredentials();
+      } else {
+        logger.warn(`[Auth] Login failed or token missing`, { username });
+      }
 
-  return (
-    <AuthContext
-      value={{
-        user,
-        login,
-        loginWithToken,
-        loginWithPasskey,
-        logout,
-        loading,
-        checkUser,
-        updateAccount,
-        needsSetup,
-        sessionGeneration,
-        status: loading
-          ? "loading"
-          : user
-            ? "authenticated"
-            : "unauthenticated",
-      }}
-    >
-      {children}
-    </AuthContext>
+      await checkUser();
+      return data;
+    },
+    [resetSession, setUser, checkUser],
   );
+
+  const loginWithToken = useCallback(
+    async (candidate, remember = false, signal) => {
+      const backend = getBackendIdentity();
+      const generation = sessionRuntime.capture().generation;
+      const result = await authenticateIntegrationToken(backend, candidate, {
+        signal,
+      });
+      if (
+        signal?.aborted ||
+        backend !== getBackendIdentity() ||
+        generation !== sessionRuntime.capture().generation
+      )
+        throw new DOMException("Connection changed", "AbortError");
+      checkGenerationRef.current += 1;
+      resetSession();
+      identityRef.current = null;
+      setUser(null);
+      setTokenCredentials(result.token, remember);
+      authenticationModeRef.current = getAuthenticationMode();
+      await checkUser();
+      return result.account;
+    },
+    [resetSession, setUser, checkUser],
+  );
+
+  const loginWithPasskey = useCallback(
+    async (username = "", rememberMe = false, signal) => {
+      if (isTokenAuthentication()) clearCredentials();
+      checkGenerationRef.current += 1;
+      resetSession();
+      identityRef.current = null;
+      setUser(null);
+      const trimmedUsername = username.trim() || null;
+      logger.debug("[Auth] Attempting passkey login", {
+        username: trimmedUsername,
+        rememberMe,
+      });
+      const attempt = checkGenerationRef.current;
+      const options = await callOperation("begin_passkey_login", {
+        body: { username: trimmedUsername },
+        signal,
+      });
+      if (attempt !== checkGenerationRef.current || signal?.aborted)
+        return null;
+      const credential = await getPasskeyAssertion(options.public_key, signal);
+      if (attempt !== checkGenerationRef.current || signal?.aborted)
+        return null;
+      const data = await callOperation("complete_passkey_login", {
+        body: {
+          challenge_id: options.challenge_id,
+          credential,
+          remember_me: rememberMe,
+        },
+        signal,
+      });
+      if (attempt !== checkGenerationRef.current) return data;
+      if (data.access_token || getAuthenticationMode() === "cookie-recovery") {
+        logger.info("[Auth] Passkey login successful");
+        if (getAuthenticationMode() === "bearer")
+          setCredentials(data.access_token, rememberMe);
+        else clearCredentials();
+      } else {
+        logger.warn("[Auth] Passkey login failed or token missing");
+      }
+      await checkUser();
+      return data;
+    },
+    [resetSession, setUser, checkUser],
+  );
+
+  const logout = useCallback(
+    async ({ server = true } = {}) => {
+      const activeUser = userRef.current;
+      checkGenerationRef.current += 1;
+      identityRef.current = null;
+      setUser(null);
+      try {
+        logger.info("[Auth] Logging out user", {
+          username: activeUser?.username,
+        });
+        if (server && !activeUser?.credential_id) await callOperation("logout");
+      } catch (e) {
+        logger.warn("[Auth] Logout failed on server", { error: e });
+      } finally {
+        resetSession();
+        clearCredentials();
+        queryClient.clear();
+        operationCoordinator.clear();
+        identityRef.current = null;
+        setUser(null);
+      }
+    },
+    [resetSession, setUser],
+  );
+
+  const contextValue = useMemo(
+    () => ({
+      user,
+      login,
+      loginWithToken,
+      loginWithPasskey,
+      logout,
+      loading,
+      checkUser,
+      updateAccount,
+      needsSetup,
+      sessionGeneration,
+      status: loading ? "loading" : user ? "authenticated" : "unauthenticated",
+    }),
+    [
+      user,
+      login,
+      loginWithToken,
+      loginWithPasskey,
+      logout,
+      loading,
+      checkUser,
+      updateAccount,
+      needsSetup,
+      sessionGeneration,
+    ],
+  );
+
+  return <AuthContext value={contextValue}>{children}</AuthContext>;
 };

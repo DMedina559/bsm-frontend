@@ -10,6 +10,7 @@ import { RefreshCw, Plus, Scan } from "lucide-react";
 const GlobalPlayers = () => {
   const resourceQuery = useResourceQuery("globalPlayers");
   const players = resourceQuery.data ?? [];
+  const initialLoading = resourceQuery.isPending;
   const loading = resourceQuery.isFetching;
 
   // Add form state
@@ -207,7 +208,7 @@ const GlobalPlayers = () => {
         </form>
 
         {/* List */}
-        {loading ? (
+        {initialLoading ? (
           <div
             className="loader-container"
             style={{

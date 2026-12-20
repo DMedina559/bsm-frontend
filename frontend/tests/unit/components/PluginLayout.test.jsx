@@ -6,6 +6,9 @@ import { layoutComponents } from "../../../src/features/plugins/components/layou
 vi.mock("../../../src/utils/pluginUrl", () => ({
   resolvePluginUrl: (url) => url,
 }));
+vi.mock("../../../src/contexts/WebSocketContext", () => ({
+  useWebSocket: () => ({ addMessageListener: () => () => {} }),
+}));
 
 it("keeps scripted plugin frames isolated from the application origin", () => {
   const Frame = displayComponents.iframe;
@@ -35,10 +38,65 @@ it("renders nested tab children and ignores conditional empty children", () => {
       ]}
     </Tabs>,
   );
-  expect(screen.getByRole("button", { name: "Second" })).toHaveAttribute(
-    "aria-pressed",
+  expect(screen.getByRole("tab", { name: "Second" })).toHaveAttribute(
+    "aria-selected",
     "true",
   );
   expect(screen.getByText("Second content")).toBeVisible();
   expect(screen.queryByText("First content")).not.toBeInTheDocument();
+});
+
+it("safely ignores Object.prototype component names and evaluates visibleIf on StatCard", async () => {
+  const { default: PluginRenderer } =
+    await import("../../../src/features/plugins/PluginRenderer");
+  render(
+    <PluginRenderer
+      schema={[
+        { type: "constructor", props: {} },
+        { type: "toString", props: {} },
+        {
+          type: "StatCard",
+          props: {
+            label: "Hidden metric",
+            value: "42",
+            visibleIf: { field: "show", equals: true },
+          },
+        },
+        {
+          type: "StatCard",
+          props: {
+            label: "Visible metric",
+            value: "99",
+            visibleIf: { field: "show", equals: false },
+          },
+        },
+      ]}
+      formState={{ show: false }}
+    />,
+  );
+  expect(
+    screen.getByText("Unknown component: constructor"),
+  ).toBeInTheDocument();
+  expect(screen.getByText("Unknown component: toString")).toBeInTheDocument();
+  expect(screen.queryByText("Hidden metric")).not.toBeInTheDocument();
+  expect(screen.getByText("Visible metric")).toBeInTheDocument();
+});
+
+it("defaults to the first string-id tab when activeTab is omitted", () => {
+  const Tabs = layoutComponents.Tabs;
+  render(
+    <Tabs>
+      <div id="first" label="First">
+        First content
+      </div>
+      <div id="second" label="Second">
+        Second content
+      </div>
+    </Tabs>,
+  );
+  expect(screen.getByRole("tab", { name: "First" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  expect(screen.getByText("First content")).toBeVisible();
 });

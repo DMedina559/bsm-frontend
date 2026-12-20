@@ -523,3 +523,37 @@ it("does not loop verification when the retried action is challenged again", asy
     window.removeEventListener("bsm:security-verification-required", prompt);
   }
 });
+
+it("clears cached CSRF tokens when the session runtime resets", async () => {
+  const { sessionRuntime } = await import("../../../src/app/sessionRuntime");
+  setApiBaseUrl("");
+  localStorage.clear();
+  sessionStorage.clear();
+  globalThis.fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      new Response(JSON.stringify({ id: 1 }), {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "X-BSM-CSRF-Token": "session-one-csrf",
+        },
+      }),
+    )
+    .mockImplementation(
+      async () =>
+        new Response(JSON.stringify({ status: "success" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+  await request("/api/account");
+  sessionRuntime.reset();
+  await request("/api/account/theme", {
+    method: "POST",
+    body: { theme: "default" },
+  });
+  expect(
+    new Headers(fetch.mock.calls[1][1].headers).get("X-CSRF-Token"),
+  ).toBeNull();
+});

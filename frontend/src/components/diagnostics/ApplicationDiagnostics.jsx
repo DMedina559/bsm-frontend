@@ -52,6 +52,9 @@ export default function ApplicationDiagnostics() {
   const [historyVisited, setHistoryVisited] = useState(
     () => params.get("category") === "history",
   );
+  useEffect(() => {
+    if (view === "history") setHistoryVisited(true);
+  }, [view]);
   const [automatic, setAutomatic] = useState(false);
   const [section, setSection] = useState("all");
   const [baseline, setBaseline] = useState(
@@ -425,7 +428,7 @@ export default function ApplicationDiagnostics() {
       {view === "activity" && (
         <DiagnosticActivity onTrace={inspectTrace} automatic={automatic} />
       )}
-      {historyVisited && (
+      {(historyVisited || view === "history") && (
         <div hidden={view !== "history"}>
           <section
             className="diagnostic-trace"

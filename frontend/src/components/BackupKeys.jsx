@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { callOperation } from "../api/operations";
 import { triggerBlobDownload } from "../utils/download";
 import { useToast } from "../contexts/ToastContext";
@@ -9,14 +9,21 @@ export default function BackupKeys() {
   const [busy, setBusy] = useState(false);
   const { addToast } = useToast();
   const { confirmAction } = useDialog();
+  const controllerRef = useRef(null);
+  useEffect(() => () => controllerRef.current?.abort(), []);
   const run = async (action) => {
+    const controller = new AbortController();
+    controllerRef.current?.abort();
+    controllerRef.current = controller;
     setBusy(true);
     try {
-      await action();
+      await action(controller.signal);
     } catch (error) {
-      addToast(error.message || "Key operation failed.", "error");
+      if (!controller.signal.aborted && error?.name !== "AbortError") {
+        addToast(error.message || "Key operation failed.", "error");
+      }
     } finally {
-      setBusy(false);
+      if (!controller.signal.aborted) setBusy(false);
     }
   };
   return (
@@ -32,7 +39,12 @@ export default function BackupKeys() {
           className="action-button secondary"
           disabled={busy}
           onClick={() =>
-            run(async () => setKeys(await callOperation("list_backup_keys")))
+            run(async (signal) => {
+              const result = await callOperation("list_backup_keys", {
+                signal,
+              });
+              if (!signal.aborted) setKeys(result);
+            })
           }
         >
           Load recovery keys
@@ -42,15 +54,19 @@ export default function BackupKeys() {
           className="action-button secondary"
           disabled={busy}
           onClick={() =>
-            run(async () => {
+            run(async (signal) => {
               if (
                 !(await confirmAction(
                   "Generate a new active backup key? Older keys will be retained.",
                 ))
               )
                 return;
-              await callOperation("rotate_backup_key");
-              setKeys(await callOperation("list_backup_keys"));
+              if (signal.aborted) return;
+              await callOperation("rotate_backup_key", { signal });
+              const result = await callOperation("list_backup_keys", {
+                signal,
+              });
+              if (!signal.aborted) setKeys(result);
             })
           }
         >
@@ -68,12 +84,17 @@ export default function BackupKeys() {
             className="action-button secondary"
             disabled={busy}
             onClick={() =>
-              run(async () => {
+              run(async (signal) => {
                 const blob = await callOperation(
                   "download_backup_emergency_kit",
-                  { path: { key_id: key.key_id }, responseType: "blob" },
+                  {
+                    path: { key_id: key.key_id },
+                    responseType: "blob",
+                    signal,
+                  },
                 );
-                triggerBlobDownload(blob, "bsm-backup-emergency-kit.txt");
+                if (!signal.aborted)
+                  triggerBlobDownload(blob, "bsm-backup-emergency-kit.txt");
               })
             }
           >

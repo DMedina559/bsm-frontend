@@ -41,14 +41,13 @@ export default [
   {
     files: ["**/*.{js,jsx}"],
     languageOptions: {
-      ecmaVersion: 2020,
+      ecmaVersion: "latest",
       globals: {
         ...globals.browser,
         __APP_VERSION__: "readonly",
         __THEME_REVISION__: "readonly",
       },
       parserOptions: {
-        ecmaVersion: "latest",
         ecmaFeatures: { jsx: true },
         sourceType: "module",
       },
@@ -85,7 +84,7 @@ export default [
   },
   {
     files: ["tests/**/*.{js,jsx}"],
-    languageOptions: { globals: globals.jest },
+    languageOptions: { globals: globals.vitest },
     rules: { "react-refresh/only-export-components": "off" },
   },
   {

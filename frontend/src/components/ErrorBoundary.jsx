@@ -18,6 +18,7 @@ export default class ErrorBoundary extends React.Component {
             the manager logs.
           </p>
           <button
+            type="button"
             className="action-button primary-button"
             onClick={() => window.location.reload()}
           >

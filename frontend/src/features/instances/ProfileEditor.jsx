@@ -1,7 +1,18 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { updateInstance, readInstances } from "../../app/instanceProfiles";
+import { validateBackendUrl } from "../../app/backendUrl";
 import { useDialog } from "../../contexts/DialogContext";
 import ConnectionProbe from "./ConnectionProbe";
+
+function normalizeUrlForComparison(value) {
+  const trimmed = String(value ?? "").trim();
+  if (!trimmed) return "";
+  try {
+    return validateBackendUrl(trimmed);
+  } catch {
+    return trimmed.replace(/\/+$/, "");
+  }
+}
 
 export default function ProfileEditor({ profile, disabled }) {
   const [draft, setDraft] = useState({
@@ -14,12 +25,32 @@ export default function ProfileEditor({ profile, disabled }) {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const { confirmAction } = useDialog();
+  useEffect(() => {
+    setDraft({
+      name: profile.name,
+      url: profile.url,
+      group: profile.group ?? "",
+      color: profile.color ?? "#00d6a0",
+      titleInTab: !!profile.titleInTab,
+    });
+    setError("");
+    setSaved(false);
+  }, [
+    profile.id,
+    profile.name,
+    profile.url,
+    profile.group,
+    profile.color,
+    profile.titleInTab,
+  ]);
+  const normalizedDraftUrl = normalizeUrlForComparison(draft.url);
+  const normalizedProfileUrl = normalizeUrlForComparison(profile.url);
   async function save(event) {
     event.preventDefault();
     setError("");
     setSaved(false);
     if (
-      draft.url.trim().replace(/\/+$/, "") !== profile.url &&
+      normalizedDraftUrl !== normalizedProfileUrl &&
       !(await confirmAction(
         `Change ${profile.name} to ${draft.url}? This disconnects the old connection and forgets its login. Sign in separately to the new address.`,
       ))
@@ -62,7 +93,7 @@ export default function ProfileEditor({ profile, disabled }) {
           Backend URL
           <input required type="url" {...field("url")} />
         </label>
-        {draft.url !== profile.url && (
+        {normalizedDraftUrl !== normalizedProfileUrl && (
           <ConnectionProbe key={draft.url} url={draft.url} />
         )}
         <label>
@@ -81,9 +112,10 @@ export default function ProfileEditor({ profile, disabled }) {
           <input
             type="checkbox"
             checked={draft.titleInTab}
-            onChange={(event) =>
-              setDraft({ ...draft, titleInTab: event.target.checked })
-            }
+            onChange={(event) => {
+              setSaved(false);
+              setDraft({ ...draft, titleInTab: event.target.checked });
+            }}
           />
           Show instance name in workspace tab title
         </label>

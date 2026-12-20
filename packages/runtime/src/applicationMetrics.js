@@ -47,6 +47,7 @@ export function createApplicationMetricsModule({ stateReconciler }) {
       ),
     );
   }
+  /** @returns {import("./contracts.js").ReconcileResult<import("./contracts.js").MetricsSnapshot>} */
   function reconcileMetricsSnapshot(data, options) {
     if (
       !validMetricsSample(data?.latest) ||
@@ -84,12 +85,13 @@ export function createApplicationMetricsModule({ stateReconciler }) {
         .slice(-180);
       const value = {
         ...result.value,
-        interval_seconds: data.interval_seconds,
-        history_limit: data.history_limit,
+        interval_seconds:
+          data.interval_seconds ?? result.value.interval_seconds,
+        history_limit: data.history_limit ?? result.value.history_limit,
         history: merged,
       };
-      stateReconciler.read(["application-metrics"]).value = value;
-      return { ...result, value };
+      const patched = stateReconciler.patch?.(["application-metrics"], value);
+      return { ...(patched ?? result), accepted: false, value };
     }
     return result;
   }

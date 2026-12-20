@@ -19,6 +19,7 @@ export function createPreferenceStore(storage, definitions = {}, events = {}) {
     });
   const notify = (key) => emit(listeners.get(key));
   const onStorage = (event) => {
+    if (event.storageArea && storage && event.storageArea !== storage) return;
     if (event.key === null) {
       memory.clear();
       listeners.forEach(emit);
@@ -26,6 +27,25 @@ export function createPreferenceStore(storage, definitions = {}, events = {}) {
       memory.delete(event.key);
       notify(event.key);
     }
+  };
+  const definitionFor = (name) =>
+    Object.hasOwn(definitions, name) ? definitions[name] : undefined;
+  const persist = (key, version, value) => {
+    let raw;
+    try {
+      raw = JSON.stringify({ version, value });
+    } catch {
+      return false;
+    }
+    try {
+      const target = storage;
+      if (!target) throw new Error("Storage unavailable");
+      target.setItem(key, raw);
+      memory.delete(key);
+    } catch {
+      memory.set(key, raw);
+    }
+    return true;
   };
   /** @type {import("./preferenceStore.d.ts").PreferenceStore} */
   const store = {
@@ -48,24 +68,25 @@ export function createPreferenceStore(storage, definitions = {}, events = {}) {
         const raw = memory.has(key) ? memory.get(key) : storage?.getItem(key);
         if (raw == null) return fallback;
         let parsed = JSON.parse(raw);
-        const definition = definitions[name];
+        const definition = definitionFor(name);
         const version = definition?.version ?? 1;
         const valid = (value) =>
           validate(value) &&
           (!definition?.validate || definition.validate(value));
         if (Number.isInteger(parsed?.version) && parsed.version < version) {
           while (parsed.version < version) {
-            const migrate = definition?.migrations?.[parsed.version];
-            if (!migrate) return fallback;
+            const migrations = definition?.migrations;
+            const migrate =
+              migrations && Object.hasOwn(migrations, parsed.version)
+                ? migrations[parsed.version]
+                : undefined;
+            if (typeof migrate !== "function") return fallback;
             parsed = {
               version: parsed.version + 1,
               value: migrate(parsed.value),
             };
           }
-          if (
-            !valid(parsed.value) ||
-            !store.write(identity, name, parsed.value)
-          )
+          if (!valid(parsed.value) || !persist(key, version, parsed.value))
             return fallback;
         }
         return parsed?.version === version && valid(parsed.value)
@@ -77,32 +98,17 @@ export function createPreferenceStore(storage, definitions = {}, events = {}) {
     },
     validate(name, value) {
       try {
-        return (
-          !definitions[name]?.validate ||
-          Boolean(definitions[name].validate(value))
-        );
+        const definition = definitionFor(name);
+        return !definition?.validate || Boolean(definition.validate(value));
       } catch {
         return false;
       }
     },
     write(identity, name, value) {
       const key = keyFor(identity, name);
-      const definition = definitions[name];
+      const definition = definitionFor(name);
       if (!key || !store.validate(name, value)) return false;
-      let raw;
-      try {
-        raw = JSON.stringify({ version: definition?.version ?? 1, value });
-      } catch {
-        return false;
-      }
-      try {
-        const target = storage;
-        if (!target) throw new Error("Storage unavailable");
-        target.setItem(key, raw);
-        memory.delete(key);
-      } catch {
-        memory.set(key, raw);
-      }
+      if (!persist(key, definition?.version ?? 1, value)) return false;
       notify(key);
       return true;
     },

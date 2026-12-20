@@ -1,6 +1,10 @@
 import { useEffect, useRef } from "react";
 const FOCUSABLE =
-  'button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]';
+  'button:not([disabled]),a[href],input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]';
+const activeTraps = [];
+let scrollLockCount = 0;
+let savedOverflow = "";
+
 export function useFocusTrap(ref, open, onClose) {
   const closeRef = useRef(onClose);
   useEffect(() => {
@@ -10,20 +14,27 @@ export function useFocusTrap(ref, open, onClose) {
     if (!open || !ref.current) return;
     const previous = document.activeElement;
     const element = ref.current;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const trap = { element };
+    activeTraps.push(trap);
+    if (scrollLockCount === 0) {
+      savedOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+    }
+    scrollLockCount += 1;
     const focusables = () =>
-      [...element.querySelectorAll(FOCUSABLE)].filter(
-        (node) =>
-          node.getAttribute("aria-hidden") !== "true" &&
-          getComputedStyle(node).display !== "none",
-      );
+      [...element.querySelectorAll(FOCUSABLE)].filter((node) => {
+        if (node.getAttribute("aria-hidden") === "true" || node.hidden)
+          return false;
+        const style = getComputedStyle(node);
+        return style.display !== "none" && style.visibility !== "hidden";
+      });
     (
       element.querySelector("[data-autofocus]") ||
       focusables()[0] ||
       element
     ).focus();
     const keydown = (event) => {
+      if (activeTraps.at(-1) !== trap) return;
       if (event.key === "Escape") {
         event.preventDefault();
         closeRef.current?.();
@@ -54,10 +65,13 @@ export function useFocusTrap(ref, open, onClose) {
         }
       }
     };
-    element.addEventListener("keydown", keydown);
+    document.addEventListener("keydown", keydown);
     return () => {
-      element.removeEventListener("keydown", keydown);
-      document.body.style.overflow = overflow;
+      document.removeEventListener("keydown", keydown);
+      const index = activeTraps.lastIndexOf(trap);
+      if (index >= 0) activeTraps.splice(index, 1);
+      scrollLockCount = Math.max(0, scrollLockCount - 1);
+      if (scrollLockCount === 0) document.body.style.overflow = savedOverflow;
       if (previous?.isConnected) previous.focus();
     };
   }, [open, ref]); // The latest onClose lives in a ref; typing must not reset focus.

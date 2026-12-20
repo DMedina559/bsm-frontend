@@ -1,6 +1,6 @@
 import AccessPreview from "./AccessPreview";
 import CredentialSecret from "./CredentialSecret";
-import { getScopeCategory } from "../../utils/scopeCategory";
+import ScopeBadge from "../ScopeBadge";
 import { tokenPresetPermissions } from "../../app/permissions";
 import { useAccess } from "../../app/useAccess";
 import React, { useEffect, useRef, useState } from "react";
@@ -92,7 +92,7 @@ export default function IntegrationTokens() {
         signal: abort.signal,
         body: {
           name,
-          expires_in_days: neverExpire ? null : days,
+          expires_in_days: neverExpire ? null : Number(days),
           permissions,
           server_ids: allServers ? null : selected,
         },
@@ -261,7 +261,13 @@ export default function IntegrationTokens() {
                   required={!neverExpire}
                   disabled={neverExpire}
                   value={days}
-                  onChange={(event) => setDays(Number(event.target.value))}
+                  onChange={(event) =>
+                    setDays(
+                      event.target.value === ""
+                        ? ""
+                        : Number(event.target.value),
+                    )
+                  }
                 />
               </label>
             </div>
@@ -434,13 +440,7 @@ export default function IntegrationTokens() {
                 </summary>
                 <ul className="security-permissions">
                   {token.permissions.map((permission) => (
-                    <li
-                      key={permission}
-                      data-scope={permission}
-                      data-category={getScopeCategory(permission)}
-                    >
-                      <code>{permission}</code>
-                    </li>
+                    <ScopeBadge key={permission} scope={permission} />
                   ))}
                 </ul>
                 {token.server_ids?.map((id) => (
@@ -461,6 +461,7 @@ export default function IntegrationTokens() {
                 (token.expires_at === null ||
                   token.expires_at * 1000 > now) && (
                   <button
+                    type="button"
                     className="action-button secondary"
                     disabled={busy}
                     onClick={() => rotate(token.id)}
@@ -483,6 +484,7 @@ export default function IntegrationTokens() {
       </div>
       {tokens.data?.some((token) => !token.revoked_at) && (
         <button
+          type="button"
           className="action-button danger"
           disabled={busy}
           onClick={revokeAll}

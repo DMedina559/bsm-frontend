@@ -121,8 +121,8 @@ const Users = () => {
         },
       });
       logger.debug("[Users] Generate token response", {
-        response,
         inviteRole,
+        hasRegistrationUrl: Boolean(response?.registration_url),
       });
       if (response && response.registration_url) {
         let finalLink = response.registration_url;
@@ -170,6 +170,9 @@ const Users = () => {
             role: editRole,
           },
         });
+        setEditingUser((previous) =>
+          previous ? { ...previous, role: editRole } : previous,
+        );
         updated = true;
       }
 
@@ -182,6 +185,9 @@ const Users = () => {
             disable: "disable_user",
           })[endpoint],
           { path: { user_id: editingUser.id } },
+        );
+        setEditingUser((previous) =>
+          previous ? { ...previous, is_active: editActive } : previous,
         );
         updated = true;
       }
@@ -228,7 +234,7 @@ const Users = () => {
   };
   const canManageUsers = can("update_user_role");
   return (
-    <div className="container">
+    <div className="container users-page">
       <QueryStatus query={resourceQuery} />
       <div className="header">
         <h1>User Management</h1>
@@ -378,9 +384,9 @@ const Users = () => {
                               actionLoading || user.id === currentUser?.id
                             }
                             type="button"
-                            aria-label="Edit User"
+                            aria-label={`Edit ${user.username}`}
                           >
-                            <UserCog size={14} /> Edit
+                            <UserCog size={14} aria-hidden="true" /> Edit
                           </button>
                           <button
                             className="action-button danger-button"
@@ -395,9 +401,9 @@ const Users = () => {
                               actionLoading || user.id === currentUser?.id
                             }
                             type="button"
-                            aria-label="Delete User"
+                            aria-label={`Delete ${user.username}`}
                           >
-                            <Trash2 size={14} /> Delete
+                            <Trash2 size={14} aria-hidden="true" /> Delete
                           </button>
                         </>
                       )}
@@ -567,7 +573,7 @@ const Users = () => {
           closeDisabled={actionLoading}
         >
           {can("list_account_login_sessions") &&
-            editingUser.id !== currentUser.id && (
+            editingUser.id !== currentUser?.id && (
               <>
                 <Sessions
                   key={`sessions-${editingUser.id}`}
@@ -581,7 +587,7 @@ const Users = () => {
             )}
           {can("get_account_server_access") &&
             editingUser.role !== "admin" &&
-            editingUser.id !== currentUser.id && (
+            editingUser.id !== currentUser?.id && (
               <ServerAccessEditor
                 key={editingUser.id}
                 userId={editingUser.id}
@@ -708,50 +714,6 @@ const Users = () => {
           </div>
         </Modal>
       )}
-
-      <style>{`
-        .badge {
-            display: inline-flex;
-            align-items: center;
-            padding: calc(2px * var(--bsm-spacing-scale)) calc(8px * var(--bsm-spacing-scale));
-            border-radius: 12px;
-            font-size: 0.85em;
-            font-weight: 500;
-        }
-        .badge-admin { background-color: rgba(255, 193, 7, 0.2); color: #ffc107; border: 1px solid rgba(255, 193, 7, 0.4); }
-        .badge-moderator { background-color: rgba(33, 150, 243, 0.2); color: #2196f3; border: 1px solid rgba(33, 150, 243, 0.4); }
-        .badge-user { background-color: rgba(158, 158, 158, 0.2); color: #9e9e9e; border: 1px solid rgba(158, 158, 158, 0.4); }
-
-        .modal-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.7);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-        }
-        .modal-content {
-            background: var(--container-background-color);
-            padding: calc(25px * var(--bsm-spacing-scale));
-            border-radius: 8px;
-            width: 100%;
-            border: 1px solid var(--border-color);
-            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
-            text-align: center;
-        }
-        .success-button {
-            background-color: var(--success-color);
-            color: white;
-            border: none;
-        }
-        .success-button:hover {
-            background-color: #45a049;
-        }
-      `}</style>
     </div>
   );
 };

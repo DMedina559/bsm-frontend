@@ -30,8 +30,17 @@ const Register = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (loading) return;
-    if (!username || !password || !confirmPassword) {
+    const trimmedUsername = username.trim();
+    if (!trimmedUsername || !password || !confirmPassword) {
       addToast("All fields are required", "error");
+      return;
+    }
+    if (trimmedUsername.length < 3) {
+      addToast("Username must be at least 3 characters.", "error");
+      return;
+    }
+    if (password.length < 8) {
+      addToast("Password must be at least 8 characters.", "error");
       return;
     }
     if (password !== confirmPassword) {
@@ -43,7 +52,7 @@ const Register = () => {
       return;
     }
     try {
-      await write.mutateAsync({ username, password });
+      await write.mutateAsync({ username: trimmedUsername, password });
       addToast("Registration successful! Please login.", "success");
       navigate("/login");
     } catch (error) {
@@ -133,6 +142,7 @@ const Register = () => {
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             required
+            minLength={3}
             autoComplete="username"
             disabled={loading}
           />

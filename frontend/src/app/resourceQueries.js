@@ -322,6 +322,41 @@ const resources = {
     },
   },
 };
+const memoizeSelect = (select) => {
+  const cache = new WeakMap();
+  return (data) => {
+    if (data !== null && typeof data === "object") {
+      if (cache.has(data)) return cache.get(data);
+      const result = select(data);
+      cache.set(data, result);
+      return result;
+    }
+    return select(data);
+  };
+};
+for (const definition of Object.values(resources)) {
+  definition.select = memoizeSelect(definition.select);
+}
+const hasRequiredTarget = (resource, target) => {
+  if (resource === "scopedPluginSettings")
+    return Boolean(target?.name && target?.scope);
+  if (resource === "access")
+    return Array.isArray(target) && Boolean(target[0] && target[1]);
+  if (
+    resource === "snapshots" ||
+    resource === "backupRecovery" ||
+    resource === "backupHealth" ||
+    resource === "properties" ||
+    resource === "rawProperties" ||
+    resource === "monitor" ||
+    resource === "serverSettings" ||
+    resource === "installedAddons" ||
+    resource === "pluginSettings" ||
+    resource === "diagnosticTrace"
+  )
+    return Boolean(target);
+  return true;
+};
 export function useResourceQuery(resource, target, options = {}) {
   const { user, sessionGeneration } = useAuth();
   const definition = resources[resource];
@@ -359,18 +394,7 @@ export function useResourceQuery(resource, target, options = {}) {
       enabled &&
       (!diagnosticResources.has(resource) || user?.role === "admin") &&
       identity !== null &&
-      (!(
-        resource === "snapshots" ||
-        resource === "backupRecovery" ||
-        resource === "backupHealth" ||
-        resource === "properties" ||
-        resource === "rawProperties" ||
-        resource === "monitor" ||
-        resource === "serverSettings" ||
-        resource === "installedAddons" ||
-        resource === "pluginSettings"
-      ) ||
-        Boolean(target)),
+      hasRequiredTarget(resource, target),
   });
 }
 /** A shared mutation policy: no retries of writes, invalidate only affected resources. */

@@ -14,11 +14,19 @@ export function usePluginPage({ url, parameters, server, inline }) {
   const { user, sessionGeneration } = useAuth();
   const identity = getPreferenceIdentity(user);
   const endpoint = useMemo(() => {
-    if (!url) return null;
+    const trimmed = typeof url === "string" ? url.trim() : "";
+    if (!trimmed || trimmed.startsWith("//") || trimmed.includes("\\"))
+      return null;
     let result;
     try {
-      result = new URL(url, window.location.origin);
+      result = new URL(trimmed, window.location.origin);
     } catch {
+      return null;
+    }
+    if (
+      result.origin !== window.location.origin ||
+      !["http:", "https:"].includes(result.protocol)
+    ) {
       return null;
     }
     new URLSearchParams(parameters).forEach((value, key) => {
@@ -78,6 +86,7 @@ export function usePluginSubscriptions(schema, server) {
   const topicsKey = JSON.stringify(
     (schema?.websocketSubscriptions ?? [])
       .filter((topic) => typeof topic === "string")
+      .filter((topic) => !topic.includes("{server}") || Boolean(server))
       .map((topic) => topic.replace("{server}", server || ""))
       .filter(Boolean),
   );

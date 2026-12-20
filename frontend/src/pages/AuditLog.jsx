@@ -5,7 +5,7 @@ import TaskOutcome from "../components/TaskOutcome";
 import LogViewer from "../components/LogViewer";
 import QueryStatus from "../components/QueryStatus";
 import { useToast } from "../contexts/ToastContext";
-import { RefreshCw, Activity, User, FileText } from "lucide-react";
+import { RefreshCw, Activity, User, FileText, Trash2 } from "lucide-react";
 const AuditLog = () => {
   const [activeTab, setActiveTab] = useState("users");
   const [offset, setOffset] = useState(0);
@@ -24,7 +24,11 @@ const AuditLog = () => {
   const hasOlder = (logsQuery.data?.length ?? 0) > pageSize;
   const tasks = tasksQuery.data ?? [];
   const loading =
-    activeTab === "users" ? logsQuery.isFetching : tasksQuery.isFetching;
+    activeTab === "users"
+      ? logsQuery.isFetching
+      : activeTab === "tasks"
+        ? tasksQuery.isFetching
+        : false;
 
   const [logRefreshKey, setLogRefreshKey] = useState(0);
   const { addToast } = useToast();
@@ -57,13 +61,24 @@ const AuditLog = () => {
           disabled={loading && activeTab !== "app_log"}
           type="button"
         >
-          <RefreshCw
-            size={16}
-            style={{
-              marginRight: "calc(5px * var(--bsm-spacing-scale))",
-            }}
-            className={loading ? "spin" : ""}
-          />
+          {activeTab === "app_log" ? (
+            <Trash2
+              size={16}
+              aria-hidden="true"
+              style={{
+                marginRight: "calc(5px * var(--bsm-spacing-scale))",
+              }}
+            />
+          ) : (
+            <RefreshCw
+              size={16}
+              aria-hidden="true"
+              style={{
+                marginRight: "calc(5px * var(--bsm-spacing-scale))",
+              }}
+              className={loading ? "spin" : ""}
+            />
+          )}
           {activeTab === "app_log" ? "Clear" : "Refresh"}
         </button>
       </div>
@@ -228,7 +243,7 @@ const AuditLog = () => {
                       <span
                         className={`status-indicator ${task.status === "completed" ? "status-running" : ["failed", "cancelled"].includes(task.status) ? "status-stopped" : "status-starting"}`}
                       >
-                        {task.status.toUpperCase()}
+                        {String(task.status ?? "unknown").toUpperCase()}
                       </span>
                     </header>
                     <p>{task.message}</p>

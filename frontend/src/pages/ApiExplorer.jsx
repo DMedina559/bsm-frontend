@@ -66,35 +66,60 @@ function Explorer() {
   const [modelSearch, setModelSearch] = useState("");
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const controllerRef = useRef(null);
+  const [schemaBusy, setSchemaBusy] = useState(false);
+  const [requestBusy, setRequestBusy] = useState(false);
+  const busy = schemaBusy || requestBusy;
+  const schemaControllerRef = useRef(null);
+  const requestControllerRef = useRef(null);
   const reloadSchemaRef = useRef(null);
   const connectedRef = useRef(false);
   useEffect(() => {
     const changed = () => {
       if (!connectedRef.current) return;
-      controllerRef.current?.abort();
+      schemaControllerRef.current?.abort();
       void reloadSchemaRef.current?.(true);
     };
     window.addEventListener("bsm:access-changed", changed);
     return () => window.removeEventListener("bsm:access-changed", changed);
   }, []);
   const fileInputRef = useRef(null);
-  useEffect(() => () => controllerRef.current?.abort(), []);
-  const operation = operations.find((item) => item.id === selected);
-  const matches = operations.filter(
-    (item) =>
-      (!tag || item.definition.tags?.includes(tag)) &&
-      `${item.id} ${item.path} ${item.method} ${item.definition.summary} ${item.definition.tags?.join(" ")}`
-        .toLowerCase()
-        .includes(search.toLowerCase()),
+  useEffect(
+    () => () => {
+      schemaControllerRef.current?.abort();
+      requestControllerRef.current?.abort();
+    },
+    [],
   );
-  const groups = new Map();
-  for (const item of matches) {
-    const name = item.definition.tags?.[0] ?? "Other";
-    if (!groups.has(name)) groups.set(name, []);
-    groups.get(name).push(item);
-  }
+  const operation = useMemo(
+    () => operations.find((item) => item.id === selected),
+    [operations, selected],
+  );
+  const tags = useMemo(
+    () =>
+      [
+        ...new Set(operations.flatMap((item) => item.definition.tags ?? [])),
+      ].sort(),
+    [operations],
+  );
+  const matches = useMemo(() => {
+    const query = search.toLowerCase();
+    return operations.filter(
+      (item) =>
+        (!tag || item.definition.tags?.includes(tag)) &&
+        `${item.id} ${item.path} ${item.method} ${item.definition.summary} ${item.definition.tags?.join(" ")}`
+          .toLowerCase()
+          .includes(query),
+    );
+  }, [operations, tag, search]);
+  const groups = useMemo(() => {
+    const grouped = new Map();
+    for (const item of matches) {
+      const name = item.definition.tags?.[0] ?? "Other";
+      if (!grouped.has(name)) grouped.set(name, []);
+      grouped.get(name).push(item);
+    }
+    return grouped;
+  }, [matches]);
   const client = useMemo(
     () => (schema ? createExplorerClient(schema) : null),
     [schema],
@@ -107,9 +132,12 @@ function Explorer() {
   ) {
     const next = inspectSchema(value);
     if (!isConnected) {
-      controllerRef.current?.abort();
-      controllerRef.current = null;
-      setBusy(false);
+      schemaControllerRef.current?.abort();
+      schemaControllerRef.current = null;
+      requestControllerRef.current?.abort();
+      requestControllerRef.current = null;
+      setSchemaBusy(false);
+      setRequestBusy(false);
     }
     connectedRef.current = isConnected;
     setConnectedSource(isConnected);
@@ -143,18 +171,22 @@ function Explorer() {
     }
   }
   async function live(preserve = false) {
-    setBusy(true);
+    schemaControllerRef.current?.abort();
+    setSchemaBusy(true);
     setError("");
     const abort = new AbortController();
-    controllerRef.current = abort;
+    schemaControllerRef.current = abort;
     try {
       const value = await loadExplorerSchema(abort.signal);
       if (abort.signal.aborted) return;
       load(value, "Connected backend", preserve, true);
     } catch (e) {
-      if (controllerRef.current === abort) setError(e.message);
+      if (schemaControllerRef.current === abort) setError(e.message);
     } finally {
-      if (controllerRef.current === abort) setBusy(false);
+      if (schemaControllerRef.current === abort) {
+        schemaControllerRef.current = null;
+        setSchemaBusy(false);
+      }
     }
   }
   useEffect(() => {
@@ -176,19 +208,21 @@ function Explorer() {
     setModelSearch("");
     setView("models");
   }
-  let preview;
-  try {
-    if (operation && client) {
-      const options = prepareCall(schema, operation, values, body, files);
-      preview = {
-        method: operation.method,
-        url: client.resolveOperationUrl(operation.id, options),
-        ...options,
-      };
+  const preview = useMemo(() => {
+    try {
+      if (operation && client) {
+        const options = prepareCall(schema, operation, values, body, files);
+        return {
+          method: operation.method,
+          url: client.resolveOperationUrl(operation.id, options),
+          ...options,
+        };
+      }
+    } catch (e) {
+      return { validation: e.message };
     }
-  } catch (e) {
-    preview = { validation: e.message };
-  }
+    return undefined;
+  }, [schema, operation, client, values, body, files]);
   function saveResponseFile() {
     if (!result) return;
     const blob =
@@ -215,19 +249,20 @@ function Explorer() {
   }
   async function execute(event) {
     event.preventDefault();
+    requestControllerRef.current?.abort();
     setError("");
     setResult(null);
     setTransferProgress("");
     const abort = new AbortController();
-    controllerRef.current = abort;
+    requestControllerRef.current = abort;
     try {
       const options = prepareCall(schema, operation, values, body, files);
-      setBusy(true);
+      setRequestBusy(true);
       const response = await executeExplorerOperation(schema, operation.id, {
         ...options,
         signal: abort.signal,
         onUploadProgress: (loaded, total) => {
-          if (controllerRef.current !== abort) return;
+          if (requestControllerRef.current !== abort) return;
           setTransferProgress(
             total
               ? `Uploading… ${Math.round((loaded / total) * 100)}% (${loaded} / ${total} bytes)`
@@ -236,10 +271,10 @@ function Explorer() {
         },
       });
       if (abort.signal.aborted) {
-        if (controllerRef.current === abort) setError("Cancelled");
+        if (requestControllerRef.current === abort) setError("Cancelled");
         return;
       }
-      if (controllerRef.current !== abort) return;
+      if (requestControllerRef.current !== abort) return;
       if (response.error) setError(response.error);
       setResult({
         ...response,
@@ -258,10 +293,11 @@ function Explorer() {
       setTab("response");
       setResponseMode("body");
     } catch (e) {
-      if (controllerRef.current === abort) setError(e.message);
+      if (requestControllerRef.current === abort) setError(e.message);
     } finally {
-      if (controllerRef.current === abort) {
-        setBusy(false);
+      if (requestControllerRef.current === abort) {
+        requestControllerRef.current = null;
+        setRequestBusy(false);
         setTransferProgress("");
       }
     }
@@ -281,33 +317,42 @@ function Explorer() {
     bodyObject &&
     typeof bodyObject === "object" &&
     !Array.isArray(bodyObject);
-  const models = Object.keys(schema?.components?.schemas ?? {}).sort();
+  const models = useMemo(
+    () => Object.keys(schema?.components?.schemas ?? {}).sort(),
+    [schema],
+  );
   const selectedModel = schema?.components?.schemas?.[model];
   return (
     <div className="api-explorer">
       <div className="ae-page-header">
         <div>
           <div className="ae-eyebrow">
-            <Network size={14} /> Developer tools
+            <Network size={14} aria-hidden="true" /> Developer tools
           </div>
           <h1>API Explorer</h1>
           <p>Explore the contract. Build a request. Inspect the result.</p>
         </div>
         <div className="ae-header-actions">
           <button
+            type="button"
             className="ae-button"
             disabled={busy}
             onClick={() => setImportOpen(!importOpen)}
           >
-            <Upload size={15} />
+            <Upload size={15} aria-hidden="true" />
             Import contract
           </button>
           <button
+            type="button"
             className="ae-button ae-primary"
             disabled={busy}
             onClick={() => live()}
           >
-            <RefreshCw size={15} className={busy ? "ae-spinning" : ""} />
+            <RefreshCw
+              size={15}
+              aria-hidden="true"
+              className={busy ? "ae-spinning" : ""}
+            />
             {schema ? "Refresh backend" : "Load connected backend"}
           </button>
         </div>
@@ -340,11 +385,12 @@ function Explorer() {
               <p>OpenAPI 3 JSON from a file or the clipboard.</p>
             </div>
             <button
+              type="button"
               className="ae-button"
               disabled={busy}
               onClick={() => fileInputRef.current?.click()}
             >
-              <FileJson size={15} />
+              <FileJson size={15} aria-hidden="true" />
               Choose JSON file
             </button>
           </div>
@@ -364,6 +410,7 @@ function Explorer() {
               contracts.
             </span>
             <button
+              type="button"
               className="ae-button ae-primary"
               disabled={busy || !source.trim()}
               onClick={() => {
@@ -375,7 +422,7 @@ function Explorer() {
               }}
             >
               Load JSON
-              <ArrowRight size={15} />
+              <ArrowRight size={15} aria-hidden="true" />
             </button>
           </div>
         </section>
@@ -383,7 +430,11 @@ function Explorer() {
       {error && (
         <div role="alert" className="ae-alert">
           {error}
-          <button className="ae-button" onClick={() => setError("")}>
+          <button
+            type="button"
+            className="ae-button"
+            onClick={() => setError("")}
+          >
             Dismiss
           </button>
         </div>
@@ -392,10 +443,14 @@ function Explorer() {
         <div role="status" className="ae-progress">
           <span>{transferProgress || "Request running…"}</span>
           <button
+            type="button"
             className="ae-button"
-            onClick={() => controllerRef.current?.abort()}
+            onClick={() => {
+              schemaControllerRef.current?.abort();
+              requestControllerRef.current?.abort();
+            }}
           >
-            <Square size={12} />
+            <Square size={12} aria-hidden="true" />
             Cancel
           </button>
         </div>
@@ -450,6 +505,7 @@ function Explorer() {
               ["models", "Models"],
             ].map(([id, label]) => (
               <button
+                type="button"
                 key={id}
                 role="tab"
                 aria-selected={view === id}
@@ -483,15 +539,9 @@ function Explorer() {
                   onChange={(e) => setTag(e.target.value)}
                 >
                   <option value="">All categories</option>
-                  {[
-                    ...new Set(
-                      operations.flatMap((item) => item.definition.tags ?? []),
-                    ),
-                  ]
-                    .sort()
-                    .map((name) => (
-                      <option key={name}>{name}</option>
-                    ))}
+                  {tags.map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
                 </select>
                 <div className="ae-browser-count">
                   {matches.length}{" "}
@@ -506,6 +556,7 @@ function Explorer() {
                       </h3>
                       {items.map((item) => (
                         <button
+                          type="button"
                           className="ae-operation"
                           aria-label={`${item.method} ${item.id}`}
                           title={`${item.id}\n${item.path}`}
@@ -572,6 +623,7 @@ function Explorer() {
                         ["schema", "Schema"],
                       ].map(([id, label]) => (
                         <button
+                          type="button"
                           key={id}
                           role="tab"
                           aria-selected={tab === id}
@@ -923,6 +975,7 @@ function Explorer() {
                     )
                     .map((name) => (
                       <button
+                        type="button"
                         key={name}
                         className="ae-model-item"
                         title={name}

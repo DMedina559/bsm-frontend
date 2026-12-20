@@ -50,6 +50,7 @@ const BSMSettings = () => {
     savedSnapshot,
     markSaved,
   } = draft;
+  const initialLoading = resourceQuery.isPending;
   const loading = resourceQuery.isFetching;
   const [loadError, setLoadError] = useState(null);
   const [newKey, setNewKey] = useState("");
@@ -58,8 +59,21 @@ const BSMSettings = () => {
   const write = useResourceMutation(
     async ({ id, options, entries }, { session }) => {
       if (entries) {
-        for (const [key, value] of entries)
-          await callOperation("set_setting", { body: { key, value }, session });
+        const committed = [];
+        try {
+          for (const [key, value] of entries) {
+            await callOperation("set_setting", {
+              body: { key, value },
+              session,
+            });
+            committed.push([key, value]);
+          }
+        } catch (error) {
+          if (committed.length > 0 && error && typeof error === "object") {
+            error.committedEntries = committed;
+          }
+          throw error;
+        }
         return;
       }
       return callOperation(id, { ...options, session });
@@ -94,6 +108,13 @@ const BSMSettings = () => {
       markSaved(settings);
       addToast("Settings saved successfully.", "success");
     } catch (error) {
+      if (error?.committedEntries?.length) {
+        let partial = JSON.parse(savedSnapshot ?? "{}");
+        for (const [key, value] of error.committedEntries) {
+          partial = updateSetting(partial, key, value);
+        }
+        markSaved(partial);
+      }
       logger.error("[BSMSettings] Save settings error", {
         error,
       });
@@ -127,8 +148,30 @@ const BSMSettings = () => {
       );
       return;
     }
-    const fullKey = `custom.${newKey.trim()}`;
-    // Check if key already exists (basic check)
+    const trimmedKey = newKey.trim();
+    const fullKey = `custom.${trimmedKey}`;
+    const segments = trimmedKey.split(".");
+    let cursor = settings?.custom;
+    let exists = Boolean(cursor && typeof cursor === "object");
+    for (const segment of segments) {
+      if (
+        !exists ||
+        !cursor ||
+        typeof cursor !== "object" ||
+        !Object.hasOwn(cursor, segment)
+      ) {
+        exists = false;
+        break;
+      }
+      cursor = cursor[segment];
+    }
+    if (exists) {
+      addToast(
+        `${fullKey} already exists. Edit it in the Custom settings section above.`,
+        "warning",
+      );
+      return;
+    }
     // We update local state, save will handle persistence
     handleChange(fullKey, newValue);
     setNewKey("");
@@ -242,7 +285,7 @@ const BSMSettings = () => {
           aria-busy={saving}
         >
           <fieldset
-            disabled={loading || saving || !!loadError}
+            disabled={initialLoading || saving || !!loadError}
             className="form-fields"
           >
             <div
@@ -366,7 +409,9 @@ const BSMSettings = () => {
               <button
                 type="submit"
                 className="action-button"
-                disabled={loading || saving || !!loadError || draft.conflicted}
+                disabled={
+                  initialLoading || saving || !!loadError || draft.conflicted
+                }
               >
                 <Save
                   size={16}

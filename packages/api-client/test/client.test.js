@@ -362,3 +362,46 @@ test("multipart serialization preserves React Native URI files and prebuilt Form
     globalThis.FormData = original;
   }
 });
+
+test("URL resolution rejects backslash traversal and malformed percent-encoding", () => {
+  const resolve = createUrlResolver("https://bsm.example/ingress/");
+  for (const target of [
+    "/\\evil.example/api",
+    "\\evil.example/api",
+    "/api/%E0%A4%A",
+    "/api/../../outside",
+  ]) {
+    assert.throws(() => resolve(target));
+  }
+});
+
+test("operation registry isolates prototype keys and follows chained $ref pointers", async () => {
+  const { buildOperationRegistry } =
+    await import("@bedrock-server-manager/api-client/operationRegistry");
+  const registry = buildOperationRegistry({
+    paths: {
+      "/api/demo": {
+        post: {
+          operationId: "demo",
+          requestBody: { $ref: "#/components/requestBodies/AliasBody" },
+          responses: { 200: { description: "OK" } },
+        },
+      },
+    },
+    components: {
+      requestBodies: {
+        AliasBody: { $ref: "#/components/requestBodies/RealBody" },
+        RealBody: {
+          required: true,
+          content: {
+            "application/json": { schema: { type: "object" } },
+          },
+        },
+      },
+    },
+  });
+  assert.equal(Object.getPrototypeOf(registry), null);
+  assert.equal(registry.toString, undefined);
+  assert.deepEqual(registry.demo.bodyTypes, ["application/json"]);
+  assert.equal(registry.demo.bodyRequired, true);
+});
