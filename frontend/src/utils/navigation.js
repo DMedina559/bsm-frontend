@@ -43,7 +43,12 @@ export const PAGE_INFO = {
   "/content": [
     "Selected Server",
     "Content",
-    "Manage worlds, resource packs, and behavior packs.",
+    "Upload, browse, and install worlds and add-on packages.",
+  ],
+  "/installed-addons": [
+    "Selected Server",
+    "Installed Addons",
+    "Enable, configure subpacks, and reorder installed behavior and resource packs.",
   ],
   "/plugin-settings": [
     "Plugins",

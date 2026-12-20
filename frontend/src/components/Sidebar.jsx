@@ -24,6 +24,7 @@ import {
   ScrollText,
   LogOut,
   Package,
+  Layers,
   User,
   Plug,
   Shield,
@@ -142,6 +143,12 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           icon: Package,
           server: true,
         },
+        {
+          path: "/installed-addons",
+          label: "Installed Addons",
+          icon: Layers,
+          server: true,
+        },
       ],
     },
     {
@@ -222,6 +229,7 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
     "/access-control": ["get_allowlist", "get_permissions", "get_server_bans"],
     "/backups": "list_server_snapshots",
     "/content": "list_available_worlds",
+    "/installed-addons": "list_server_addons",
     "/global-players": "list_players",
     "/bsm-settings": "get_settings",
     "/scheduler": "list_schedules",
