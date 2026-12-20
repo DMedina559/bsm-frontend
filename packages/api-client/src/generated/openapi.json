@@ -3503,7 +3503,7 @@
             ]
           },
           "kind": {
-            "enum": ["legacy", "hook", "observer"],
+            "enum": ["kwargs", "hook", "observer"],
             "title": "Kind",
             "type": "string"
           },
@@ -5165,51 +5165,6 @@
         "title": "ListAvailableWorldsResponse",
         "type": "object"
       },
-      "ListBackupFilesResponse": {
-        "additionalProperties": false,
-        "properties": {
-          "backups": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "additionalProperties": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
-                "type": "object"
-              }
-            ],
-            "title": "Backups"
-          },
-          "message": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Message"
-          },
-          "status": {
-            "const": "success",
-            "default": "success",
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": ["backups"],
-        "title": "ListBackupFilesResponse",
-        "type": "object"
-      },
       "ListInstalledAddonsResponse": {
         "additionalProperties": false,
         "properties": {
@@ -6017,6 +5972,17 @@
             "default": "application",
             "title": "Source",
             "type": "string"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
           },
           "started_at": {
             "title": "Started At",
@@ -7993,32 +7959,6 @@
         "title": "RestartServerResponse",
         "type": "object"
       },
-      "RestoreActionPayload": {
-        "additionalProperties": false,
-        "description": "Request model for triggering a restore action.",
-        "properties": {
-          "backup_file": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Name of the backup file (basename) to restore from (required if not 'all').",
-            "title": "Backup File"
-          },
-          "restore_type": {
-            "description": "Type of restore: 'world', 'properties', 'allowlist', 'permissions', or 'all'.",
-            "title": "Restore Type",
-            "type": "string"
-          }
-        },
-        "required": ["restore_type"],
-        "title": "RestoreActionPayload",
-        "type": "object"
-      },
       "RestoreRecoveryResponse": {
         "additionalProperties": false,
         "properties": {
@@ -8382,7 +8322,7 @@
           },
           "task": {
             "maxLength": 160,
-            "pattern": "^(backup|verify|[a-zA-Z0-9_.-]+:[a-zA-Z0-9_.-]+)$",
+            "pattern": "^[a-zA-Z0-9_.-]+:[a-zA-Z0-9_.-]+$",
             "title": "Task",
             "type": "string"
           },
@@ -8481,11 +8421,6 @@
             ],
             "title": "Last Success At"
           },
-          "legacy": {
-            "default": false,
-            "title": "Legacy",
-            "type": "boolean"
-          },
           "next_attempt_at": {
             "anyOf": [
               {
@@ -8578,7 +8513,7 @@
           },
           "task": {
             "maxLength": 160,
-            "pattern": "^(backup|verify|[a-zA-Z0-9_.-]+:[a-zA-Z0-9_.-]+)$",
+            "pattern": "^[a-zA-Z0-9_.-]+:[a-zA-Z0-9_.-]+$",
             "title": "Task",
             "type": "string"
           },
@@ -25745,158 +25680,6 @@
         }
       }
     },
-    "/api/server/{server_name}/backup/list/{backup_type}": {
-      "get": {
-        "description": "Lists available backup files for a specific server and backup type.",
-        "operationId": "list_server_backups",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "backup_type",
-            "required": true,
-            "schema": {
-              "title": "Backup Type",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "server_name",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "title": "The name of the server",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListBackupFilesResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["backups:read"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "Get List Server Backups",
-        "tags": ["Backup & Restore"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["moderator", "admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "integration_tokens": "supported",
-          "required_permissions": ["backups:read"],
-          "resource_scope": "server",
-          "version": 1
-        }
-      }
-    },
     "/api/server/{server_name}/backups": {
       "get": {
         "description": "List completed portable server backup archives.",
@@ -30246,159 +30029,6 @@
           "classification": "permission",
           "integration_tokens": "supported",
           "required_permissions": ["servers:lifecycle"],
-          "resource_scope": "server",
-          "version": 1
-        }
-      }
-    },
-    "/api/server/{server_name}/restore/action": {
-      "post": {
-        "description": "Initiates a background task to perform a restore action for a specific server.\n\nValid restore types include \"all\", \"world\", \"properties\", \"allowlist\", and\n\"permissions\". If not restoring \"all\", a ``backup_file`` (basename) must be\nprovided in the payload.",
-        "operationId": "restore_backup",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "server_name",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "title": "The name of the server",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RestoreActionPayload"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskAcceptedResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["backups:restore"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "Post Restore Action",
-        "tags": ["Backup & Restore"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["moderator", "admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "integration_tokens": "supported",
-          "required_permissions": ["backups:restore"],
           "resource_scope": "server",
           "version": 1
         }

@@ -3546,46 +3546,6 @@
     "bodyTypes": ["application/json"],
     "responseType": "json"
   },
-  "list_server_backups": {
-    "security": [
-      {
-        "OAuth2PasswordBearer": ["backups:read"]
-      },
-      {
-        "APIKeyCookie": []
-      },
-      {
-        "IntegrationToken": []
-      }
-    ],
-    "access": {
-      "additional_checks": [],
-      "allowed_roles": ["moderator", "admin"],
-      "authentication": "required",
-      "classification": "permission",
-      "integration_tokens": "supported",
-      "required_permissions": ["backups:read"],
-      "resource_scope": "server",
-      "version": 1
-    },
-    "method": "GET",
-    "path": "/api/server/{server_name}/backup/list/{backup_type}",
-    "parameters": [
-      {
-        "name": "backup_type",
-        "in": "path",
-        "required": true
-      },
-      {
-        "name": "server_name",
-        "in": "path",
-        "required": true
-      }
-    ],
-    "bodyRequired": false,
-    "bodyTypes": [],
-    "responseType": "json"
-  },
   "list_server_snapshots": {
     "security": [
       {
@@ -4646,41 +4606,6 @@
     ],
     "bodyRequired": false,
     "bodyTypes": [],
-    "responseType": "json"
-  },
-  "restore_backup": {
-    "security": [
-      {
-        "OAuth2PasswordBearer": ["backups:restore"]
-      },
-      {
-        "APIKeyCookie": []
-      },
-      {
-        "IntegrationToken": []
-      }
-    ],
-    "access": {
-      "additional_checks": [],
-      "allowed_roles": ["moderator", "admin"],
-      "authentication": "required",
-      "classification": "permission",
-      "integration_tokens": "supported",
-      "required_permissions": ["backups:restore"],
-      "resource_scope": "server",
-      "version": 1
-    },
-    "method": "POST",
-    "path": "/api/server/{server_name}/restore/action",
-    "parameters": [
-      {
-        "name": "server_name",
-        "in": "path",
-        "required": true
-      }
-    ],
-    "bodyRequired": true,
-    "bodyTypes": ["application/json"],
     "responseType": "json"
   },
   "send_command": {
