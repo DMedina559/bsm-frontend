@@ -28,9 +28,6 @@ export default function PluginSettings() {
       <div className="header">
         <h1>Plugin Settings</h1>
       </div>
-      <p className="form-help-text">
-        Configure each plugin independently, including disabled plugins.
-      </p>
       <QueryStatus query={query} />
       {plugins.length ? (
         <>

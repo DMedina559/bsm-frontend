@@ -62,13 +62,7 @@ const Register = () => {
   };
   if (!token) {
     return (
-      <div
-        className="container auth-page"
-        style={{
-          marginTop: "calc(100px * var(--bsm-spacing-scale))",
-          textAlign: "center",
-        }}
-      >
+      <div className="container auth-page auth-page-status">
         <div className="message-box message-error" role="alert">
           Invalid registration link. Token is missing.
         </div>
@@ -77,13 +71,7 @@ const Register = () => {
   }
   if (tokenValid === false) {
     return (
-      <div
-        className="container auth-page"
-        style={{
-          marginTop: "calc(100px * var(--bsm-spacing-scale))",
-          textAlign: "center",
-        }}
-      >
+      <div className="container auth-page auth-page-status">
         <div className="message-box message-error" role="alert">
           Invalid or expired registration link.
         </div>
@@ -92,46 +80,24 @@ const Register = () => {
   }
   if (tokenValid === null) {
     return (
-      <div
-        className="container auth-page"
-        style={{
-          marginTop: "calc(100px * var(--bsm-spacing-scale))",
-          textAlign: "center",
-        }}
-      >
-        <div
-          className="spinner"
-          style={{
-            display: "inline-block",
-            marginRight: "calc(10px * var(--bsm-spacing-scale))",
-          }}
-        ></div>{" "}
+      <div className="container auth-page auth-page-status" role="status">
+        <span className="spinner auth-status-spinner" aria-hidden="true" />
         Checking registration link...
       </div>
     );
   }
   return (
-    <div
-      className="container auth-page"
-      style={{
-        maxWidth: "400px",
-        marginTop: "calc(100px * var(--bsm-spacing-scale))",
-      }}
-    >
+    <div className="container auth-page">
       <AuthBrand />
-      <p className="form-help-text">
-        Use at least 8 characters. Spaces and memorable passphrases are welcome.
-      </p>
-      <div className="header">
-        <h1>Register</h1>
+      <div className="header auth-header">
+        <h1 className="auth-title">Register</h1>
+        <p className="help-text">
+          Create your account to access Bedrock Server Manager.
+        </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="form-group">
-        <div
-          style={{
-            marginBottom: "calc(15px * var(--bsm-spacing-scale))",
-          }}
-        >
+      <form onSubmit={handleSubmit} className="form-group auth-form">
+        <div className="auth-field">
           <label className="form-label" htmlFor="username">
             Username
           </label>
@@ -148,11 +114,7 @@ const Register = () => {
           />
         </div>
 
-        <div
-          style={{
-            marginBottom: "calc(15px * var(--bsm-spacing-scale))",
-          }}
-        >
+        <div className="auth-field">
           <label className="form-label" htmlFor="password">
             Password
           </label>
@@ -168,13 +130,13 @@ const Register = () => {
             autoComplete="new-password"
             disabled={loading}
           />
+          <p className="form-help-text">
+            Use at least 8 characters. Spaces and memorable passphrases are
+            welcome.
+          </p>
         </div>
 
-        <div
-          style={{
-            marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-          }}
-        >
+        <div className="auth-field">
           <label className="form-label" htmlFor="confirmPassword">
             Confirm Password
           </label>
@@ -194,12 +156,8 @@ const Register = () => {
 
         <button
           type="submit"
-          className="action-button"
+          className="action-button primary-button auth-submit"
           disabled={loading}
-          style={{
-            width: "100%",
-            justifyContent: "center",
-          }}
         >
           {loading ? "Registering..." : "Register"}
         </button>

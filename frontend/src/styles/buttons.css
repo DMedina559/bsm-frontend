@@ -96,6 +96,18 @@
   background: var(--button-hover-background-color);
   border-color: var(--button-hover-border-color);
 }
+.action-button.compact {
+  min-height: calc(32px * var(--bsm-spacing-scale));
+  padding: calc(5px * var(--bsm-spacing-scale))
+    calc(10px * var(--bsm-spacing-scale));
+  font-size: calc(12px * var(--bsm-type-scale));
+  gap: calc(5px * var(--bsm-spacing-scale));
+}
+@media (max-width: 768px) {
+  .action-button.compact {
+    min-height: 36px;
+  }
+}
 button:disabled,
 .action-button.disabled,
 .action-link.disabled {

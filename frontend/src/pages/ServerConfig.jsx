@@ -18,6 +18,7 @@ import { CheckCircle, Download, RefreshCw, Save, Trash2 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
+import "../styles/server-forms.css";
 
 const EMPTY_SETTINGS = {};
 const ServerConfig = () => {
@@ -222,12 +223,7 @@ const ServerConfig = () => {
       <DraftConflictNotice draft={draft} />
       <div className="header">
         <h1>Server Settings: {selectedServer}</h1>
-        <div
-          style={{
-            display: "flex",
-            gap: "calc(10px * var(--bsm-spacing-scale))",
-          }}
-        >
+        <div className="header-actions">
           {!setupFlow && (
             <button
               className="action-button secondary"
@@ -237,10 +233,9 @@ const ServerConfig = () => {
             >
               <RefreshCw
                 size={16}
-                style={{
-                  marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                }}
-              />{" "}
+                aria-hidden="true"
+                className={loading ? "spin" : ""}
+              />
               Refresh
             </button>
           )}
@@ -251,12 +246,7 @@ const ServerConfig = () => {
               disabled={saving}
               type="button"
             >
-              <CheckCircle
-                size={16}
-                style={{
-                  marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                }}
-              />{" "}
+              <CheckCircle size={16} aria-hidden="true" />
               Finish Setup
             </button>
           )}
@@ -264,12 +254,7 @@ const ServerConfig = () => {
       </div>
 
       {setupFlow && (
-        <div
-          className="message-box message-info"
-          style={{
-            marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-          }}
-        >
+        <div className="message-box message-info server-setup-banner">
           <strong>Setup Wizard (Step 5/5):</strong> Configure settings for this
           server.
         </div>
@@ -286,61 +271,22 @@ const ServerConfig = () => {
         </p>
       )}
       {loading && Object.keys(settings).length === 0 ? (
-        <div
-          role="status"
-          style={{
-            textAlign: "center",
-            padding: "calc(20px * var(--bsm-spacing-scale))",
-          }}
-        >
+        <div role="status" className="server-loading-state">
           Loading settings…
         </div>
       ) : (
-        <div
-          className="grid"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "calc(20px * var(--bsm-spacing-scale))",
-          }}
-        >
+        <div className="server-page-stack">
           {!setupFlow && (
-            <div
-              style={{
-                padding: "calc(15px * var(--bsm-spacing-scale))",
-                background: "var(--border-color)",
-                borderRadius: "5px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <div
-                style={{
-                  color: "var(--text-color)",
-                }}
-              >
-                <strong>Quick Actions:</strong>
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  gap: "calc(10px * var(--bsm-spacing-scale))",
-                }}
-              >
+            <div className="server-quick-actions">
+              <div className="server-quick-actions-label">Quick Actions:</div>
+              <div className="header-actions">
                 <button
                   className="action-button"
                   onClick={handleUpdateServer}
                   disabled={saving}
                   type="button"
                 >
-                  <Download
-                    size={16}
-                    aria-hidden="true"
-                    style={{
-                      marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                    }}
-                  />{" "}
+                  <Download size={16} aria-hidden="true" />
                   Update Server
                 </button>
                 <button
@@ -349,13 +295,7 @@ const ServerConfig = () => {
                   disabled={saving}
                   type="button"
                 >
-                  <Trash2
-                    size={16}
-                    aria-hidden="true"
-                    style={{
-                      marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                    }}
-                  />{" "}
+                  <Trash2 size={16} aria-hidden="true" />
                   Delete Server
                 </button>
               </div>
@@ -374,35 +314,10 @@ const ServerConfig = () => {
               />
 
               {/* Custom Settings Entry */}
-              <div
-                style={{
-                  background: "var(--container-background-color)",
-                  padding: "calc(20px * var(--bsm-spacing-scale))",
-                  border: "1px solid var(--border-color)",
-                  marginTop: "calc(20px * var(--bsm-spacing-scale))",
-                }}
-              >
-                <h3
-                  style={{
-                    marginTop: 0,
-                  }}
-                >
-                  Add Custom Setting
-                </h3>
-                <div
-                  style={{
-                    display: "flex",
-                    gap: "calc(10px * var(--bsm-spacing-scale))",
-                    alignItems: "flex-end",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <div
-                    style={{
-                      flex: 1,
-                      minWidth: "200px",
-                    }}
-                  >
+              <div className="custom-entry-card">
+                <h3>Add Custom Setting</h3>
+                <div className="custom-entry-row">
+                  <div className="custom-entry-field">
                     <label
                       className="form-label"
                       htmlFor="serverconfig-field-1"
@@ -418,12 +333,7 @@ const ServerConfig = () => {
                       id="serverconfig-field-1"
                     />
                   </div>
-                  <div
-                    style={{
-                      flex: 1,
-                      minWidth: "200px",
-                    }}
-                  >
+                  <div className="custom-entry-field">
                     <label
                       className="form-label"
                       htmlFor="serverconfig-field-2"
@@ -443,9 +353,6 @@ const ServerConfig = () => {
                     className="action-button secondary"
                     onClick={handleAddCustom}
                     disabled={!newKey.trim()}
-                    style={{
-                      marginBottom: "calc(2px * var(--bsm-spacing-scale))",
-                    }}
                     type="button"
                   >
                     Add
@@ -453,13 +360,7 @@ const ServerConfig = () => {
                 </div>
               </div>
 
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  marginTop: "calc(20px * var(--bsm-spacing-scale))",
-                }}
-              >
+              <div className="server-form-footer">
                 <button
                   type="submit"
                   className="action-button"
@@ -467,12 +368,7 @@ const ServerConfig = () => {
                     initialLoading || saving || !!loadError || draft.conflicted
                   }
                 >
-                  <Save
-                    size={16}
-                    style={{
-                      marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                    }}
-                  />{" "}
+                  <Save size={16} aria-hidden="true" />
                   Save Settings
                 </button>
               </div>

@@ -70,8 +70,76 @@
   text-align: center;
 }
 @media (max-width: 768px) {
-  .server-table,
-  .data-table {
+  .server-table:not(.responsive-card-table):not(.compact-table),
+  .data-table:not(.responsive-card-table):not(.compact-table) {
     min-width: 550px;
+  }
+  .server-table.responsive-card-table,
+  .data-table.responsive-card-table {
+    min-width: 0;
+  }
+  .responsive-card-table thead {
+    display: none;
+  }
+  .responsive-card-table,
+  .responsive-card-table tbody,
+  .responsive-card-table tr,
+  .responsive-card-table td {
+    display: block;
+    width: 100%;
+  }
+  .responsive-card-table tr {
+    padding: calc(12px * var(--bsm-spacing-scale));
+    border-top: 1px solid var(--table-border-color);
+  }
+  .responsive-card-table tbody tr:first-child {
+    border-top: 0;
+  }
+  .responsive-card-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(10px * var(--bsm-spacing-scale));
+    padding: calc(6px * var(--bsm-spacing-scale)) 0;
+    border-top: 0;
+    text-align: right;
+  }
+  .responsive-card-table td::before {
+    content: attr(data-label);
+    color: var(--table-header-text-color);
+    font-size: calc(11px * var(--bsm-type-scale));
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: left;
+    flex-shrink: 0;
+  }
+  .responsive-card-table td:not([data-label])::before {
+    content: none;
+  }
+  .responsive-card-table tr.no-servers-row td {
+    display: block;
+    text-align: center;
+  }
+  .responsive-card-table tr.table-group-row {
+    padding: calc(8px * var(--bsm-spacing-scale))
+      calc(12px * var(--bsm-spacing-scale));
+    background: var(--table-header-background-color);
+  }
+  .responsive-card-table tr.table-group-row th {
+    display: block;
+    width: 100%;
+    padding: 0;
+    background: transparent;
+  }
+  .responsive-card-table td.actions-column {
+    width: 100%;
+    white-space: normal;
+    padding-top: calc(10px * var(--bsm-spacing-scale));
+  }
+  .responsive-card-table td.actions-column .table-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 }

@@ -199,6 +199,18 @@ describe("Sidebar", () => {
       expect(screen.getByLabelText("Main navigation")).toHaveClass("collapsed");
     });
 
+    expect(
+      screen.getByRole("link", { name: "Frontend Settings" }),
+    ).toHaveAttribute("title", "Frontend Settings");
+    expect(screen.getByRole("link", { name: "Account" })).toHaveAttribute(
+      "title",
+      "Account",
+    );
+    expect(screen.getByRole("button", { name: "Logout" })).toHaveAttribute(
+      "title",
+      "Logout",
+    );
+
     const expandBtn = screen.getByRole("button", { name: "Expand Sidebar" });
     await act(async () => {
       fireEvent.click(expandBtn);

@@ -23,13 +23,8 @@ export default function ApplicationMonitor() {
   const tabs = ["metrics", "diagnostics"];
   return (
     <div className="container application-monitor">
-      <header className="monitor-page-heading">
+      <header className="header">
         <h1>Application Monitor</h1>
-        <p>
-          {diagnostics
-            ? "Application health, metrics and diagnostics."
-            : "Application and server process metrics."}
-        </p>
       </header>
       {diagnostics && (
         <div className="monitor-tabs" role="tablist" aria-label="Metrics views">

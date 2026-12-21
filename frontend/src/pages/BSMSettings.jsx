@@ -2,6 +2,7 @@ import ScopedPluginSettings from "../features/plugins/ScopedPluginSettings";
 import { Link, useSearchParams } from "react-router-dom";
 import BackupSettings from "../components/BackupSettings";
 import "../styles/backup-settings.css";
+import "../styles/server-forms.css";
 import DraftConflictNotice from "../components/DraftConflictNotice";
 import { callOperation } from "../api/operations";
 import { useEditableDraft } from "../app/useEditableDraft";
@@ -184,24 +185,24 @@ const BSMSettings = () => {
       <QueryStatus query={resourceQuery} />
       <div className="header">
         <h1>Global Settings</h1>
-        <Link className="action-button secondary" to="/frontend-settings">
-          Frontend settings
-        </Link>
-        <button
-          className="action-button secondary"
-          onClick={handleReload}
-          disabled={loading || saving}
-          type="button"
-        >
-          <RefreshCw
-            size={16}
-            style={{
-              marginRight: "calc(5px * var(--bsm-spacing-scale))",
-            }}
-            className={loading ? "spin" : ""}
-          />{" "}
-          Reload
-        </button>
+        <div className="header-actions">
+          <Link className="action-button secondary" to="/frontend-settings">
+            Frontend Settings
+          </Link>
+          <button
+            className="action-button secondary"
+            onClick={handleReload}
+            disabled={loading || saving}
+            type="button"
+          >
+            <RefreshCw
+              size={16}
+              aria-hidden="true"
+              className={loading ? "spin" : ""}
+            />
+            Reload
+          </button>
+        </div>
       </div>
 
       <div
@@ -270,13 +271,8 @@ const BSMSettings = () => {
           <ScopedPluginSettings scope="global" />
         </div>
       ) : loading && Object.keys(settings).length === 0 ? (
-        <div
-          style={{
-            textAlign: "center",
-            padding: "calc(40px * var(--bsm-spacing-scale))",
-          }}
-        >
-          <div className="spinner"></div> Loading settings…
+        <div className="server-loading-state" role="status">
+          <div className="spinner" aria-hidden="true" /> Loading settings…
         </div>
       ) : (
         <form
@@ -333,27 +329,10 @@ const BSMSettings = () => {
 
             {/* Custom Settings Entry */}
             {activeTab === "advanced" && (
-              <div
-                className="settings-group"
-                style={{
-                  marginTop: "calc(20px * var(--bsm-spacing-scale))",
-                }}
-              >
+              <div className="settings-group custom-entry-card">
                 <h3 className="settings-group-title">Add Custom Setting</h3>
-                <div
-                  style={{
-                    display: "flex",
-                    gap: "calc(10px * var(--bsm-spacing-scale))",
-                    alignItems: "flex-end",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <div
-                    style={{
-                      flex: 1,
-                      minWidth: "200px",
-                    }}
-                  >
+                <div className="custom-entry-row">
+                  <div className="custom-entry-field">
                     <label className="form-label" htmlFor="bsmsettings-field-1">
                       Key Name (custom. prefix added automatically)
                     </label>
@@ -366,12 +345,7 @@ const BSMSettings = () => {
                       id="bsmsettings-field-1"
                     />
                   </div>
-                  <div
-                    style={{
-                      flex: 1,
-                      minWidth: "200px",
-                    }}
-                  >
+                  <div className="custom-entry-field">
                     <label className="form-label" htmlFor="bsmsettings-field-2">
                       Value
                     </label>
@@ -388,9 +362,6 @@ const BSMSettings = () => {
                     className="action-button secondary"
                     onClick={handleAddCustom}
                     disabled={!newKey.trim()}
-                    style={{
-                      marginBottom: "calc(2px * var(--bsm-spacing-scale))",
-                    }}
                     type="button"
                   >
                     Add
@@ -398,14 +369,7 @@ const BSMSettings = () => {
                 </div>
               </div>
             )}
-            <div
-              className="form-actions"
-              style={{
-                marginTop: "calc(20px * var(--bsm-spacing-scale))",
-                borderTop: "1px solid var(--border-color)",
-                paddingTop: "calc(20px * var(--bsm-spacing-scale))",
-              }}
-            >
+            <div className="form-actions server-form-footer with-divider">
               <button
                 type="submit"
                 className="action-button"
@@ -413,12 +377,7 @@ const BSMSettings = () => {
                   initialLoading || saving || !!loadError || draft.conflicted
                 }
               >
-                <Save
-                  size={16}
-                  style={{
-                    marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                  }}
-                />{" "}
+                <Save size={16} aria-hidden="true" />
                 {saving ? "Saving…" : "Save Changes"}
               </button>
             </div>

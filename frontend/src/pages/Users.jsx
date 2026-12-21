@@ -3,6 +3,7 @@ import Sessions from "../components/access/Sessions";
 import Passkeys from "../components/access/Passkeys";
 import ServerAccessEditor from "../components/access/ServerAccessEditor";
 import "../styles/access.css";
+import "../styles/users.css";
 import { callOperation } from "../api/operations";
 import QueryStatus from "../components/QueryStatus";
 import { queryKeys } from "../app/queryKeys";
@@ -238,12 +239,7 @@ const Users = () => {
       <QueryStatus query={resourceQuery} />
       <div className="header">
         <h1>User Management</h1>
-        <div
-          style={{
-            display: "flex",
-            gap: "calc(10px * var(--bsm-spacing-scale))",
-          }}
-        >
+        <div className="header-actions">
           <button
             className="action-button secondary"
             onClick={handleRefresh}
@@ -252,11 +248,9 @@ const Users = () => {
           >
             <RefreshCw
               size={16}
-              style={{
-                marginRight: "calc(5px * var(--bsm-spacing-scale))",
-              }}
+              aria-hidden="true"
               className={loading ? "spin" : ""}
-            />{" "}
+            />
             Refresh
           </button>
           {can("generate_registration_token") && (
@@ -266,12 +260,7 @@ const Users = () => {
               disabled={actionLoading}
               type="button"
             >
-              <UserPlus
-                size={16}
-                style={{
-                  marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                }}
-              />{" "}
+              <UserPlus size={16} aria-hidden="true" />
               Invite User
             </button>
           )}
@@ -279,22 +268,12 @@ const Users = () => {
       </div>
 
       {loading && users.length === 0 ? (
-        <div
-          style={{
-            textAlign: "center",
-            padding: "calc(40px * var(--bsm-spacing-scale))",
-          }}
-        >
-          <div className="spinner"></div> Loading users…
+        <div className="users-loading-state" role="status">
+          <div className="spinner" aria-hidden="true" /> Loading users…
         </div>
       ) : (
         <div className="table-responsive-wrapper">
-          <table
-            className="server-table"
-            style={{
-              width: "100%",
-            }}
-          >
+          <table className="server-table responsive-card-table">
             <thead>
               <tr>
                 <th>Username</th>
@@ -307,79 +286,43 @@ const Users = () => {
               {users.map((user) => (
                 <tr
                   key={user.id}
-                  style={{
-                    opacity: user.is_active ? 1 : 0.6,
-                  }}
+                  className={user.is_active ? undefined : "users-row-inactive"}
                 >
-                  <td>
-                    <span
-                      style={{
-                        fontWeight: "bold",
-                      }}
-                    >
-                      {user.username}
+                  <td data-label="Username">
+                    <span>
+                      <span className="users-name">{user.username}</span>
+                      {currentUser && currentUser.id === user.id && (
+                        <span className="users-self-tag">(You)</span>
+                      )}
                     </span>
-                    {currentUser && currentUser.id === user.id && (
-                      <span
-                        style={{
-                          marginLeft: "calc(5px * var(--bsm-spacing-scale))",
-                          fontSize: "var(--bsm-small-size)",
-                          color: "var(--primary-color)",
-                        }}
-                      >
-                        (You)
-                      </span>
-                    )}
                   </td>
-                  <td>
-                    <span className={`badge badge-${user.role}`}>
-                      <Shield
-                        size={12}
-                        style={{
-                          marginRight: "calc(4px * var(--bsm-spacing-scale))",
-                        }}
-                      />{" "}
+                  <td data-label="Role">
+                    <span
+                      className={`badge badge-${user.role} users-role-badge`}
+                    >
+                      <Shield size={12} aria-hidden="true" />
                       {user.role}
                     </span>
                   </td>
-                  <td>
+                  <td data-label="Status">
                     {user.is_active ? (
-                      <span
-                        className="status-indicator status-running"
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "calc(5px * var(--bsm-spacing-scale))",
-                        }}
-                      >
-                        <Check size={14} /> Active
+                      <span className="status-indicator status-running users-status-indicator">
+                        <Check size={14} aria-hidden="true" /> Active
                       </span>
                     ) : (
-                      <span
-                        className="status-indicator status-stopped"
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "calc(5px * var(--bsm-spacing-scale))",
-                        }}
-                      >
-                        <Ban size={14} /> Disabled
+                      <span className="status-indicator status-stopped users-status-indicator">
+                        <Ban size={14} aria-hidden="true" /> Disabled
                       </span>
                     )}
                   </td>
-                  <td className="actions-column">
+                  <td className="actions-column" data-label="Actions">
                     <div className="table-actions table-actions-right">
                       {canManageUsers && (
                         <>
                           <button
-                            className="action-button secondary"
+                            className="action-button secondary compact"
                             onClick={() => openEditModal(user)}
                             title="Edit User"
-                            style={{
-                              padding:
-                                "calc(5px * var(--bsm-spacing-scale)) calc(12px * var(--bsm-spacing-scale))",
-                              fontSize: "var(--bsm-small-size)",
-                            }}
                             disabled={
                               actionLoading || user.id === currentUser?.id
                             }
@@ -389,14 +332,9 @@ const Users = () => {
                             <UserCog size={14} aria-hidden="true" /> Edit
                           </button>
                           <button
-                            className="action-button danger-button"
+                            className="action-button danger-button compact"
                             onClick={() => handleDelete(user)}
                             title="Delete User"
-                            style={{
-                              padding:
-                                "calc(5px * var(--bsm-spacing-scale)) calc(12px * var(--bsm-spacing-scale))",
-                              fontSize: "var(--bsm-small-size)",
-                            }}
                             disabled={
                               actionLoading || user.id === currentUser?.id
                             }
@@ -412,16 +350,8 @@ const Users = () => {
                 </tr>
               ))}
               {users.length === 0 && (
-                <tr>
-                  <td
-                    colSpan="4"
-                    style={{
-                      textAlign: "center",
-                      padding: "calc(20px * var(--bsm-spacing-scale))",
-                      fontStyle: "italic",
-                      color: "var(--text-color-secondary)",
-                    }}
-                  >
+                <tr className="no-servers-row">
+                  <td colSpan={4} className="empty-state-box">
                     No users found.
                   </td>
                 </tr>
@@ -440,54 +370,28 @@ const Users = () => {
         >
           {!generatedLink ? (
             <form onSubmit={handleGenerateLink}>
-              <div
-                style={{
-                  marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-                  textAlign: "left",
-                }}
-              >
-                <p
-                  style={{
-                    marginBottom: "calc(15px * var(--bsm-spacing-scale))",
-                    color: "var(--text-color-secondary)",
-                    lineHeight: "1.5",
-                  }}
-                >
+              <div className="users-modal-section">
+                <p className="users-modal-description">
                   Generate a secure registration link to send to a new user.
                   This link will be valid for 24 hours.
                 </p>
-                <label
-                  className="form-label"
-                  style={{
-                    display: "block",
-                    marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                  }}
-                  htmlFor="users-field-1"
-                >
-                  Select Role
-                </label>
-                <select
-                  className="form-input"
-                  value={inviteRole}
-                  onChange={(e) => setInviteRole(e.target.value)}
-                  style={{
-                    width: "100%",
-                  }}
-                  id="users-field-1"
-                >
-                  <option value="user">User (Read Only)</option>
-                  <option value="moderator">Moderator</option>
-                  <option value="admin">Admin</option>
-                </select>
+                <div className="users-modal-field">
+                  <label className="form-label" htmlFor="users-field-1">
+                    Select Role
+                  </label>
+                  <select
+                    className="form-input"
+                    value={inviteRole}
+                    onChange={(e) => setInviteRole(e.target.value)}
+                    id="users-field-1"
+                  >
+                    <option value="user">User (Read Only)</option>
+                    <option value="moderator">Moderator</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
               </div>
-              <div
-                className="modal-actions"
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: "calc(10px * var(--bsm-spacing-scale))",
-                }}
-              >
+              <div className="modal-actions">
                 <button
                   type="button"
                   className="action-button secondary"
@@ -505,35 +409,16 @@ const Users = () => {
               </div>
             </form>
           ) : (
-            <div
-              style={{
-                textAlign: "left",
-              }}
-            >
-              <p
-                style={{
-                  marginBottom: "calc(10px * var(--bsm-spacing-scale))",
-                  color: "var(--success-color)",
-                  fontWeight: "bold",
-                }}
-              >
+            <div className="users-modal-section">
+              <p className="users-invite-success">
                 Link generated successfully!
               </p>
-              <div
-                style={{
-                  display: "flex",
-                  gap: "calc(10px * var(--bsm-spacing-scale))",
-                  marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-                }}
-              >
+              <div className="users-invite-link-row">
                 <input
                   type="text"
                   className="form-input"
                   value={generatedLink}
                   readOnly
-                  style={{
-                    flexGrow: 1,
-                  }}
                 />
                 <button
                   className="action-button"
@@ -545,13 +430,7 @@ const Users = () => {
                   {copied ? <Check size={16} /> : <Copy size={16} />}
                 </button>
               </div>
-              <div
-                className="modal-actions"
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                }}
-              >
+              <div className="modal-actions">
                 <button
                   type="button"
                   className="action-button secondary"
@@ -594,34 +473,15 @@ const Users = () => {
                 userRole={editingUser.role}
               />
             )}
-          <div
-            style={{
-              marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-              textAlign: "left",
-            }}
-          >
-            <div
-              style={{
-                marginBottom: "calc(15px * var(--bsm-spacing-scale))",
-              }}
-            >
-              <label
-                className="form-label"
-                style={{
-                  display: "block",
-                  marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                }}
-                htmlFor="users-field-2"
-              >
+          <div className="users-modal-section">
+            <div className="users-modal-field">
+              <label className="form-label" htmlFor="users-field-2">
                 Role
               </label>
               <select
                 className="form-input"
                 value={editRole}
                 onChange={(e) => setEditRole(e.target.value)}
-                style={{
-                  width: "100%",
-                }}
                 disabled={editingUser.id === currentUser?.id || actionLoading}
                 id="users-field-2"
               >
@@ -631,67 +491,32 @@ const Users = () => {
               </select>
             </div>
 
-            <div>
-              <label
-                className="form-label"
-                style={{
-                  display: "block",
-                  marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                }}
-              >
-                Account Status
-              </label>
+            <div className="users-modal-field">
+              <label className="form-label">Account Status</label>
               <button
                 type="button"
-                className={`action-button ${editActive ? "success-button" : "danger-button"}`}
+                className={`action-button users-status-toggle-btn ${editActive ? "success-button" : "danger-button"}`}
                 onClick={() => setEditActive(!editActive)}
-                style={{
-                  width: "100%",
-                  justifyContent: "center",
-                }}
                 disabled={editingUser.id === currentUser?.id || actionLoading}
               >
                 {editActive ? (
                   <>
-                    <Unlock
-                      size={16}
-                      style={{
-                        marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                      }}
-                    />{" "}
+                    <Unlock size={16} aria-hidden="true" />
                     Account Active
                   </>
                 ) : (
                   <>
-                    <Lock
-                      size={16}
-                      style={{
-                        marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                      }}
-                    />{" "}
+                    <Lock size={16} aria-hidden="true" />
                     Account Disabled
                   </>
                 )}
               </button>
-              <small
-                style={{
-                  display: "block",
-                  marginTop: "calc(5px * var(--bsm-spacing-scale))",
-                  color: "var(--text-color-secondary)",
-                }}
-              >
+              <small className="users-status-help">
                 {editActive ? "User can log in." : "User cannot log in."}
               </small>
             </div>
           </div>
-          <div
-            className="modal-actions"
-            style={{
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: "calc(10px * var(--bsm-spacing-scale))",
-            }}
-          >
+          <div className="modal-actions">
             <button
               type="button"
               className="action-button secondary"

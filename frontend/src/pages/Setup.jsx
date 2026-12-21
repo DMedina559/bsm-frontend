@@ -55,38 +55,17 @@ const Setup = () => {
     }
   };
   return (
-    <div
-      className="container auth-page"
-      style={{
-        maxWidth: "500px",
-        marginTop: "calc(50px * var(--bsm-spacing-scale))",
-      }}
-    >
+    <div className="container auth-page auth-page-wide">
       <AuthBrand />
-      <p className="form-help-text">
-        Use at least 8 characters. Spaces and memorable passphrases are welcome.
-      </p>
-      <div
-        className="header"
-        style={{
-          flexDirection: "column",
-          gap: "calc(10px * var(--bsm-spacing-scale))",
-        }}
-      >
-        <h1>Setup Bedrock Server Manager</h1>
-        <p>Create your administrator account to get started.</p>
+      <div className="header auth-header">
+        <h1 className="auth-title">Setup Bedrock Server Manager</h1>
+        <p className="help-text">
+          Create your administrator account to get started.
+        </p>
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="form-group"
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: "calc(15px * var(--bsm-spacing-scale))",
-        }}
-      >
-        <div>
+      <form onSubmit={handleSubmit} className="form-group auth-form">
+        <div className="auth-field">
           <label htmlFor="username" className="form-label">
             Username
           </label>
@@ -102,7 +81,7 @@ const Setup = () => {
             disabled={loading}
           />
         </div>
-        <div>
+        <div className="auth-field">
           <label htmlFor="password" className="form-label">
             Password
           </label>
@@ -118,8 +97,12 @@ const Setup = () => {
             autoComplete="new-password"
             disabled={loading}
           />
+          <p className="form-help-text">
+            Use at least 8 characters. Spaces and memorable passphrases are
+            welcome.
+          </p>
         </div>
-        <div>
+        <div className="auth-field">
           <label htmlFor="confirmPassword" className="form-label">
             Confirm Password
           </label>
@@ -138,14 +121,14 @@ const Setup = () => {
         </div>
 
         {error && (
-          <div className="message message-error" role="alert">
+          <div className="message-box message-error" role="alert">
             {error}
           </div>
         )}
 
         <button
           type="submit"
-          className="button button-primary"
+          className="action-button primary-button auth-submit"
           disabled={loading}
         >
           {loading ? "Creating Account..." : "Create Account"}

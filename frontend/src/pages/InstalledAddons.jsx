@@ -519,15 +519,9 @@ const InstalledAddons = () => {
   return (
     <div className="container installed-addons-page">
       <QueryStatus query={addonsQuery} />
-      <div className="installed-addons-header">
-        <div className="installed-addons-heading">
-          <h1>Installed Addons: {selectedServer}</h1>
-          <p className="installed-addons-subtitle">
-            Enable, configure subpacks, and set active load order for behavior
-            and resource packs.
-          </p>
-        </div>
-        <div className="installed-addons-header-actions">
+      <div className="header">
+        <h1>Installed Addons: {selectedServer}</h1>
+        <div className="header-actions">
           <Link to="/content" className="action-button secondary">
             <Package size={16} aria-hidden="true" />
             Content Library

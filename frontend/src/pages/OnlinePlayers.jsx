@@ -14,6 +14,7 @@ import {
   hasControlCharacters,
 } from "../utils/consoleCommand";
 import { Users, ArrowRightLeft, UserMinus, Ban } from "lucide-react";
+import "../styles/players.css";
 const OnlinePlayersWorkspace = () => {
   const { selectedServer, servers } = useServer();
   const { addToast } = useToast();
@@ -199,122 +200,54 @@ const OnlinePlayersWorkspace = () => {
     <div className="container">
       <div className="header">
         <h1>Online Players: {selectedServer}</h1>
-        <div
-          className="status-text"
-          style={{
-            color: "var(--text-color-secondary)",
-          }}
-        >
-          <Users
-            size={16}
-            style={{
-              marginRight: "calc(5px * var(--bsm-spacing-scale))",
-              verticalAlign: "middle",
-            }}
-          />
+        <div className="status-badge status-badge-success">
+          <Users size={14} aria-hidden="true" />
           {players.length} Online
         </div>
       </div>
 
-      <div
-        style={{
-          background: "var(--container-background-color, #333)",
-          padding: "calc(20px * var(--bsm-spacing-scale))",
-          borderRadius: "8px",
-          border: "1px solid var(--border-color, #555)",
-        }}
-      >
+      <div className="players-panel">
         {players.length === 0 ? (
-          <div
-            style={{
-              color: "var(--text-color-secondary)",
-              fontStyle: "italic",
-              textAlign: "center",
-              padding: "calc(20px * var(--bsm-spacing-scale))",
-            }}
-          >
+          <div className="empty-state-box">
             {currentServerObj?.players_available === false
               ? "Player data is currently unavailable."
               : "No players currently online."}
           </div>
         ) : (
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "calc(10px * var(--bsm-spacing-scale))",
-            }}
-          >
+          <div className="online-players-list">
             {players.map((player) => (
               <div
                 key={player.xuid || player.uuid || player.name}
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  background: "var(--bsm-surface-raised)",
-                  padding: "calc(15px * var(--bsm-spacing-scale))",
-                  borderRadius: "4px",
-                  border: "1px solid var(--border-color)",
-                }}
+                className="online-player-row"
               >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "calc(15px * var(--bsm-spacing-scale))",
-                  }}
-                >
-                  <span
-                    style={{
-                      fontWeight: "bold",
-                      fontSize: "var(--bsm-body-size)",
-                    }}
-                  >
-                    {player.name}
-                  </span>
+                <div className="online-player-identity">
+                  <span className="online-player-name">{player.name}</span>
                   {(player.xuid || player.uuid) && (
-                    <span
-                      style={{
-                        fontSize: "var(--bsm-small-size)",
-                        color: "var(--text-color-secondary)",
-                        fontFamily: "var(--bsm-mono)",
-                      }}
-                    >
+                    <span className="mono-text">
                       XUID: {player.xuid || player.uuid}
                     </span>
                   )}
                 </div>
 
-                <div className="table-actions table-actions-right">
+                <div className="online-player-actions">
                   <button
-                    className="action-button secondary"
+                    className="action-button secondary compact"
                     onClick={() => handleOpenTransferModal(player.name)}
                     disabled={loadingAction}
                     type="button"
-                    style={{
-                      padding:
-                        "calc(5px * var(--bsm-spacing-scale)) calc(12px * var(--bsm-spacing-scale))",
-                      fontSize: "var(--bsm-small-size)",
-                    }}
                   >
-                    <ArrowRightLeft size={14} /> Transfer
+                    <ArrowRightLeft size={14} aria-hidden="true" /> Transfer
                   </button>
                   <button
-                    className="action-button danger-button"
+                    className="action-button danger-button compact"
                     onClick={() => handleOpenKickModal(player.name)}
                     disabled={loadingAction}
                     type="button"
-                    style={{
-                      padding:
-                        "calc(5px * var(--bsm-spacing-scale)) calc(12px * var(--bsm-spacing-scale))",
-                      fontSize: "var(--bsm-small-size)",
-                    }}
                   >
-                    <UserMinus size={14} /> Kick
+                    <UserMinus size={14} aria-hidden="true" /> Kick
                   </button>
                   <button
-                    className="action-button danger-button"
+                    className="action-button danger-button compact"
                     onClick={() =>
                       handleOpenBanModal(
                         player.name,
@@ -328,13 +261,8 @@ const OnlinePlayersWorkspace = () => {
                         : "Ban Player"
                     }
                     type="button"
-                    style={{
-                      padding:
-                        "calc(5px * var(--bsm-spacing-scale)) calc(12px * var(--bsm-spacing-scale))",
-                      fontSize: "var(--bsm-small-size)",
-                    }}
                   >
-                    <Ban size={14} /> Ban
+                    <Ban size={14} aria-hidden="true" /> Ban
                   </button>
                 </div>
               </div>
@@ -350,45 +278,12 @@ const OnlinePlayersWorkspace = () => {
           onClose={closeModals}
           closeDisabled={loadingAction}
         >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: "calc(15px * var(--bsm-spacing-scale))",
-              borderBottom: "1px solid var(--border-color, #555)",
-              paddingBottom: "calc(10px * var(--bsm-spacing-scale))",
-            }}
-          ></div>
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "calc(15px * var(--bsm-spacing-scale))",
-            }}
-          >
-            <div
-              style={{
-                background:
-                  "color-mix(in srgb, var(--bsm-danger) 10%, var(--bsm-surface))",
-                border: "1px solid var(--bsm-danger)",
-                padding: "calc(10px * var(--bsm-spacing-scale))",
-                borderRadius: "4px",
-                color: "var(--bsm-danger)",
-                fontSize: "var(--bsm-small-size)",
-              }}
-            >
+          <div className="online-modal-body">
+            <div className="online-modal-warning">
               Warning: This will prevent the player from joining the server.
             </div>
-            <div>
-              <label
-                style={{
-                  display: "block",
-                  marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                  color: "var(--text-color)",
-                }}
-                htmlFor="onlineplayers-field-1"
-              >
+            <div className="online-modal-field">
+              <label className="form-label" htmlFor="onlineplayers-field-1">
                 Reason (Optional)
               </label>
               <input
@@ -397,23 +292,11 @@ const OnlinePlayersWorkspace = () => {
                 onChange={(e) => setBanReason(e.target.value)}
                 className="form-input"
                 placeholder="e.g. Breaking rules"
-                style={{
-                  width: "100%",
-                  padding: "calc(8px * var(--bsm-spacing-scale))",
-                  boxSizing: "border-box",
-                }}
                 autoFocus
                 id="onlineplayers-field-1"
               />
             </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: "calc(10px * var(--bsm-spacing-scale))",
-                marginTop: "calc(10px * var(--bsm-spacing-scale))",
-              }}
-            >
+            <div className="modal-actions">
               <button
                 className="action-button secondary"
                 onClick={closeModals}
@@ -441,32 +324,9 @@ const OnlinePlayersWorkspace = () => {
           onClose={closeModals}
           closeDisabled={loadingAction}
         >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: "calc(15px * var(--bsm-spacing-scale))",
-              borderBottom: "1px solid var(--border-color, #555)",
-              paddingBottom: "calc(10px * var(--bsm-spacing-scale))",
-            }}
-          ></div>
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "calc(15px * var(--bsm-spacing-scale))",
-            }}
-          >
-            <div>
-              <label
-                style={{
-                  display: "block",
-                  marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                  color: "var(--text-color-secondary)",
-                }}
-                htmlFor="onlineplayers-field-2"
-              >
+          <div className="online-modal-body">
+            <div className="online-modal-field">
+              <label className="form-label" htmlFor="onlineplayers-field-2">
                 Reason (Optional)
               </label>
               <input
@@ -475,23 +335,11 @@ const OnlinePlayersWorkspace = () => {
                 onChange={(e) => setKickReason(e.target.value)}
                 className="form-input"
                 placeholder="e.g. Breaking rules"
-                style={{
-                  width: "100%",
-                  padding: "calc(8px * var(--bsm-spacing-scale))",
-                  boxSizing: "border-box",
-                }}
                 autoFocus
                 id="onlineplayers-field-2"
               />
             </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: "calc(10px * var(--bsm-spacing-scale))",
-                marginTop: "calc(10px * var(--bsm-spacing-scale))",
-              }}
-            >
+            <div className="modal-actions">
               <button
                 className="action-button secondary"
                 onClick={closeModals}
@@ -519,32 +367,9 @@ const OnlinePlayersWorkspace = () => {
           onClose={closeModals}
           closeDisabled={loadingAction}
         >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: "calc(15px * var(--bsm-spacing-scale))",
-              borderBottom: "1px solid var(--border-color, #555)",
-              paddingBottom: "calc(10px * var(--bsm-spacing-scale))",
-            }}
-          ></div>
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "calc(15px * var(--bsm-spacing-scale))",
-            }}
-          >
-            <div>
-              <label
-                style={{
-                  display: "block",
-                  marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                  color: "var(--text-color-secondary)",
-                }}
-                htmlFor="onlineplayers-field-3"
-              >
+          <div className="online-modal-body">
+            <div className="online-modal-field">
+              <label className="form-label" htmlFor="onlineplayers-field-3">
                 Hostname or IP *
               </label>
               <input
@@ -553,24 +378,12 @@ const OnlinePlayersWorkspace = () => {
                 onChange={(e) => setTransferHost(e.target.value)}
                 className="form-input"
                 placeholder="play.example.com"
-                style={{
-                  width: "100%",
-                  padding: "calc(8px * var(--bsm-spacing-scale))",
-                  boxSizing: "border-box",
-                }}
                 autoFocus
                 id="onlineplayers-field-3"
               />
             </div>
-            <div>
-              <label
-                style={{
-                  display: "block",
-                  marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                  color: "var(--text-color-secondary)",
-                }}
-                htmlFor="onlineplayers-field-4"
-              >
+            <div className="online-modal-field">
+              <label className="form-label" htmlFor="onlineplayers-field-4">
                 Port *
               </label>
               <input
@@ -578,22 +391,10 @@ const OnlinePlayersWorkspace = () => {
                 value={transferPort}
                 onChange={(e) => setTransferPort(e.target.value)}
                 className="form-input"
-                style={{
-                  width: "100%",
-                  padding: "calc(8px * var(--bsm-spacing-scale))",
-                  boxSizing: "border-box",
-                }}
                 id="onlineplayers-field-4"
               />
             </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: "calc(10px * var(--bsm-spacing-scale))",
-                marginTop: "calc(10px * var(--bsm-spacing-scale))",
-              }}
-            >
+            <div className="modal-actions">
               <button
                 className="action-button secondary"
                 onClick={closeModals}

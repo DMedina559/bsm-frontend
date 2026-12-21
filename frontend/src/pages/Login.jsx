@@ -45,21 +45,9 @@ const Login = () => {
     }
   }, [user, navigate, from]);
   return (
-    <div
-      className="container auth-page"
-      style={{
-        maxWidth: "400px",
-        marginTop: "calc(100px * var(--bsm-spacing-scale))",
-      }}
-    >
+    <div className="container auth-page">
       <AuthBrand />
-      <div
-        className="header"
-        style={{
-          flexDirection: "column",
-          gap: "calc(10px * var(--bsm-spacing-scale))",
-        }}
-      >
+      <div className="header auth-header">
         <h1 className="auth-title">
           {challenge ? "Verify your sign-in" : "Welcome back"}
         </h1>
