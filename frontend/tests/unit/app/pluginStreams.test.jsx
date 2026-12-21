@@ -26,6 +26,7 @@ vi.mock("../../../src/features/plugins/componentRegistry", () => ({
 const send = (topic, data) => {
   for (const listener of transport.listeners) listener({ topic, data });
 };
+
 it("retains every log and chart frame in a burst, bounds history, and releases old topics", () => {
   const view = render(
     <>
@@ -57,7 +58,52 @@ it("retains every log and chart frame in a burst, bounds history, and releases o
   view.unmount();
   expect(transport.listeners.size).toBe(0);
 });
-it("refreshes stat initial values and accepts zero-valued updates", () => {
+
+it("appends array batches in ChartWrapper append mode and replaces in replace mode", () => {
+  const view = render(
+    <ChartWrapper
+      socketTopic="batch"
+      data={[{ value: 1 }]}
+      updateMode="append"
+      maxPoints={5}
+    />,
+  );
+  act(() => {
+    send("batch", [{ value: 2 }, { value: 3 }]);
+  });
+  expect(JSON.parse(screen.getByTestId("chart").textContent)).toEqual([
+    { value: 1 },
+    { value: 2 },
+    { value: 3 },
+  ]);
+
+  view.rerender(
+    <ChartWrapper
+      socketTopic="batch"
+      data={[{ value: 1 }]}
+      updateMode="replace"
+      maxPoints={5}
+    />,
+  );
+  act(() => {
+    send("batch", [{ value: 9 }]);
+  });
+  expect(JSON.parse(screen.getByTestId("chart").textContent)).toEqual([
+    { value: 9 },
+  ]);
+});
+
+it("stringifies non-string payloads in LogViewerWrapper safely", () => {
+  render(<LogViewerWrapper socketTopic="structured" />);
+  act(() => {
+    send("structured", { level: "INFO", msg: "started" });
+  });
+  expect(screen.getByTestId("lines").textContent).toBe(
+    '{"level":"INFO","msg":"started"}',
+  );
+});
+
+it("refreshes stat initial values, accepts zero-valued updates, and supports scalar payloads without dataKey", () => {
   const view = render(
     <StatCardWrapper socketTopic="stats" dataKey="players.count" value={5} />,
   );
@@ -67,4 +113,8 @@ it("refreshes stat initial values and accepts zero-valued updates", () => {
     <StatCardWrapper socketTopic="stats" dataKey="players.count" value={9} />,
   );
   expect(screen.getByTestId("stat")).toHaveTextContent("9");
+
+  view.rerender(<StatCardWrapper socketTopic="scalar" value="idle" />);
+  act(() => send("scalar", 42));
+  expect(screen.getByTestId("stat")).toHaveTextContent("42");
 });

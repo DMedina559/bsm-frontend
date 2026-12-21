@@ -21,7 +21,7 @@ function DialogHost({ openRef }) {
     setDialog(null);
   }, []);
   const open = useCallback(
-    (type, message) =>
+    (type, messageOrOptions) =>
       new Promise((resolve) => {
         // Only one interactive confirmation may be active at a time.
         if (resolverRef.current) {
@@ -31,8 +31,19 @@ function DialogHost({ openRef }) {
           resolve,
           cancelValue: type === "prompt" ? null : false,
         };
+        const options =
+          typeof messageOrOptions === "object" && messageOrOptions !== null
+            ? messageOrOptions
+            : { message: messageOrOptions };
         setValue("");
-        setDialog({ type, message });
+        setDialog({
+          type,
+          title: options.title,
+          message: options.message ?? "",
+          confirmLabel: options.confirmLabel,
+          cancelLabel: options.cancelLabel,
+          variant: options.variant,
+        });
       }),
     [],
   );
@@ -51,7 +62,8 @@ function DialogHost({ openRef }) {
   return (
     <Modal
       title={
-        dialog.type === "prompt" ? "Send console command" : "Confirm action"
+        dialog.title ||
+        (dialog.type === "prompt" ? "Send console command" : "Confirm action")
       }
       onClose={() => settle(dialog.type === "prompt" ? null : false)}
     >
@@ -88,10 +100,14 @@ function DialogHost({ openRef }) {
             data-autofocus={dialog.type === "confirm" ? true : undefined}
             onClick={() => settle(dialog.type === "prompt" ? null : false)}
           >
-            Cancel
+            {dialog.cancelLabel || "Cancel"}
           </button>
-          <button type="submit" className="action-button primary-button">
-            {dialog.type === "prompt" ? "Send command" : "Continue"}
+          <button
+            type="submit"
+            className={`action-button ${dialog.variant === "danger" ? "danger-button" : "primary-button"}`}
+          >
+            {dialog.confirmLabel ||
+              (dialog.type === "prompt" ? "Send command" : "Continue")}
           </button>
         </div>
       </form>

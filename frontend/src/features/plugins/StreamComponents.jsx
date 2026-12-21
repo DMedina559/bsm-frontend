@@ -1,22 +1,79 @@
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import {
+  use,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { useWebSocket } from "../../contexts/WebSocketContext";
 import { ComponentRegistry } from "./componentRegistry";
+import { PluginStreamSimulatorContext } from "./streamSimulator";
 
 // Append streams consume every frame, independently of React's render batching.
 function usePluginStream(topic, receive) {
-  const { addMessageListener } = useWebSocket();
+  const simulatorBus = use(PluginStreamSimulatorContext);
+  const { addMessageListener } = useWebSocket({
+    optional: Boolean(simulatorBus),
+  });
   const receiverRef = useRef(receive);
   useLayoutEffect(() => {
     receiverRef.current = receive;
   });
   useEffect(() => {
     if (!topic) return;
-    return addMessageListener((message) => {
-      if (message.topic === topic) receiverRef.current(message);
-    });
-  }, [topic, addMessageListener]);
+    const unsubscribers = [];
+    if (typeof addMessageListener === "function") {
+      unsubscribers.push(
+        addMessageListener((message) => {
+          if (message.topic === topic) receiverRef.current(message);
+        }),
+      );
+    }
+    if (simulatorBus && typeof simulatorBus.addMessageListener === "function") {
+      unsubscribers.push(
+        simulatorBus.addMessageListener((message) => {
+          if (message.topic === topic) receiverRef.current(message);
+        }),
+      );
+    }
+    return () => {
+      unsubscribers.forEach((unsubscribe) => unsubscribe?.());
+    };
+  }, [topic, addMessageListener, simulatorBus]);
 }
+
 const EMPTY = [];
+const MAX_LOG_LINES = 1000;
+let nextLogEntryId = 0;
+
+function makeLogEntries(items) {
+  return items.map((text) => {
+    nextLogEntryId += 1;
+    return { key: `log-${nextLogEntryId}`, text };
+  });
+}
+
+function formatLogChunk(data) {
+  if (typeof data === "string") {
+    const parts = data.split("\n");
+    if (parts.at(-1) === "") parts.pop();
+    return parts;
+  }
+  if (data == null) return [];
+  if (Array.isArray(data)) {
+    return data.flatMap((entry) => formatLogChunk(entry));
+  }
+  if (typeof data === "object") {
+    try {
+      return [JSON.stringify(data)];
+    } catch {
+      return [String(data)];
+    }
+  }
+  return [String(data)];
+}
+
 export const ChartWrapper = ({
   socketTopic,
   data: initialData = EMPTY,
@@ -27,53 +84,92 @@ export const ChartWrapper = ({
   const limit =
     Number.isSafeInteger(maxPoints) && maxPoints > 0 ? maxPoints : 20;
   const safeInitial = Array.isArray(initialData) ? initialData : EMPTY;
-  const serializedInitial = JSON.stringify(safeInitial);
-  const lastInitialRef = useRef(serializedInitial);
+  const lastRawRef = useRef(safeInitial);
+  const lastSerializedRef = useRef(null);
   const [data, setData] = useState(() => safeInitial.slice(-limit));
+
   useEffect(() => {
-    if (lastInitialRef.current === serializedInitial) return;
-    lastInitialRef.current = serializedInitial;
+    if (
+      safeInitial === lastRawRef.current &&
+      lastSerializedRef.current !== null
+    ) {
+      return;
+    }
+    const serialized = JSON.stringify(safeInitial);
+    lastRawRef.current = safeInitial;
+    if (lastSerializedRef.current === null) {
+      lastSerializedRef.current = serialized;
+      return;
+    }
+    if (lastSerializedRef.current === serialized) return;
+    lastSerializedRef.current = serialized;
     setData(safeInitial.slice(-limit));
-  }, [serializedInitial, safeInitial, limit]);
+  }, [safeInitial, limit]);
+
   usePluginStream(socketTopic, (message) => {
     if (message.data === undefined) return;
     const incoming = message.data;
     setData((previous) => {
-      const next = Array.isArray(incoming)
-        ? incoming
-        : updateMode === "replace"
-          ? [incoming]
-          : [...previous, incoming];
+      const incomingPoints = Array.isArray(incoming) ? incoming : [incoming];
+      const next =
+        updateMode === "replace"
+          ? incomingPoints
+          : [...previous, ...incomingPoints];
       return next.slice(-limit);
     });
   });
+
   return <ComponentRegistry.Chart data={data} {...props} />;
 };
+
 export const LogViewerWrapper = ({
   socketTopic,
   lines: initialLines = EMPTY,
   ...props
 }) => {
   const safeInitial = Array.isArray(initialLines) ? initialLines : EMPTY;
-  const serializedInitial = JSON.stringify(safeInitial);
-  const lastInitialRef = useRef(serializedInitial);
-  const [lines, setLines] = useState(() => safeInitial.slice(-1000));
+  const lastRawRef = useRef(safeInitial);
+  const lastSerializedRef = useRef(null);
+  const [entries, setEntries] = useState(() =>
+    makeLogEntries(formatLogChunk(safeInitial).slice(-MAX_LOG_LINES)),
+  );
+
   useEffect(() => {
-    if (lastInitialRef.current === serializedInitial) return;
-    lastInitialRef.current = serializedInitial;
-    setLines(safeInitial.slice(-1000));
-  }, [serializedInitial, safeInitial]);
+    if (
+      safeInitial === lastRawRef.current &&
+      lastSerializedRef.current !== null
+    ) {
+      return;
+    }
+    const serialized = JSON.stringify(safeInitial);
+    lastRawRef.current = safeInitial;
+    if (lastSerializedRef.current === null) {
+      lastSerializedRef.current = serialized;
+      return;
+    }
+    if (lastSerializedRef.current === serialized) return;
+    lastSerializedRef.current = serialized;
+    setEntries(
+      makeLogEntries(formatLogChunk(safeInitial).slice(-MAX_LOG_LINES)),
+    );
+  }, [safeInitial]);
+
   usePluginStream(socketTopic, (message) => {
     if (message.data === undefined) return;
-    const incoming =
-      typeof message.data === "string"
-        ? message.data.split("\n")
-        : [message.data];
-    if (incoming.at(-1) === "") incoming.pop();
-    setLines((previous) => [...previous, ...incoming].slice(-1000));
+    const incoming = formatLogChunk(message.data);
+    if (incoming.length === 0) return;
+    const newEntries = makeLogEntries(incoming);
+    setEntries((previous) =>
+      [...previous, ...newEntries].slice(-MAX_LOG_LINES),
+    );
   });
-  return <ComponentRegistry.LogViewer lines={lines} {...props} />;
+
+  const lines = useMemo(() => entries.map((entry) => entry.text), [entries]);
+  return (
+    <ComponentRegistry.LogViewer lines={lines} entries={entries} {...props} />
+  );
 };
+
 export const StatCardWrapper = ({
   socketTopic,
   value: initialValue,
@@ -82,18 +178,44 @@ export const StatCardWrapper = ({
 }) => {
   const [value, setValue] = useState(initialValue);
   useEffect(() => setValue(initialValue), [initialValue, dataKey]);
+
   usePluginStream(socketTopic, (message) => {
-    if (!dataKey) return;
+    if (message.data === undefined) return;
+    if (!dataKey) {
+      if (
+        typeof message.data === "string" ||
+        typeof message.data === "number" ||
+        typeof message.data === "boolean"
+      ) {
+        setValue(message.data);
+      }
+      return;
+    }
     let next = message.data;
     for (const key of dataKey.split(".")) {
-      if (next != null && typeof next === "object" && Object.hasOwn(next, key))
+      if (
+        next != null &&
+        typeof next === "object" &&
+        Object.hasOwn(next, key)
+      ) {
         next = next[key];
-      else {
+      } else {
         next = undefined;
         break;
       }
     }
-    if (next !== undefined) setValue(next);
+    if (next !== undefined) {
+      if (next !== null && typeof next === "object") {
+        try {
+          setValue(JSON.stringify(next));
+        } catch {
+          setValue(String(next));
+        }
+      } else {
+        setValue(next);
+      }
+    }
   });
+
   return <ComponentRegistry.StatCard value={value} {...props} />;
 };

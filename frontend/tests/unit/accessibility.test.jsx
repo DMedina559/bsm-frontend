@@ -28,6 +28,175 @@ import Login from "../../src/pages/Login";
 import Setup from "../../src/pages/Setup";
 import Register from "../../src/pages/Register";
 import Playground from "../../src/pages/Playground";
+import DynamicPage from "../../src/pages/DynamicPage";
+
+const DYNAMIC_PAGE_A11Y_SCHEMA = {
+  title: "Plugin Accessibility Check",
+  description: "Verifies core plugin components against WCAG 2.1 AA.",
+  initialValues: {
+    pluginName: "Demo",
+    mode: "balanced",
+    enabled: true,
+    agree: true,
+    volume: 60,
+  },
+  body: [
+    {
+      type: "Grid",
+      props: { columns: 2, gap: "12px" },
+      children: [
+        {
+          type: "StatCard",
+          props: {
+            label: "Active Plugins",
+            value: 3,
+            icon: "Cpu",
+            trend: "up",
+            trendLabel: "+1",
+          },
+        },
+        {
+          type: "Card",
+          props: {
+            title: "Configuration",
+            subtitle: "Editable plugin controls",
+          },
+          children: [
+            {
+              type: "Input",
+              props: { id: "pluginName", label: "Plugin Name" },
+            },
+            {
+              type: "Select",
+              props: {
+                id: "mode",
+                label: "Mode",
+                options: ["eco", "balanced", "fast"],
+              },
+            },
+            {
+              type: "Textarea",
+              props: { id: "notes", label: "Notes" },
+            },
+            {
+              type: "Slider",
+              props: { id: "volume", label: "Threshold", min: 0, max: 100 },
+            },
+            {
+              type: "Switch",
+              props: { id: "enabled", label: "Enabled" },
+            },
+            {
+              type: "Checkbox",
+              props: { id: "agree", label: "Accept policy" },
+            },
+            {
+              type: "FileUpload",
+              props: { id: "bundle", label: "Upload bundle", accept: ".zip" },
+            },
+            {
+              type: "ProgressBar",
+              props: {
+                label: "Health",
+                value: 85,
+                max: 100,
+                variant: "success",
+              },
+            },
+            {
+              type: "Button",
+              props: { label: "Save", variant: "primary" },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      type: "Alert",
+      props: {
+        title: "Heads up",
+        message: "All systems normal.",
+        variant: "info",
+      },
+    },
+    {
+      type: "Accordion",
+      props: { title: "Details", defaultOpen: true },
+      children: [
+        {
+          type: "KeyValueList",
+          props: { items: [{ label: "Runtime", value: "v2.0" }] },
+        },
+        {
+          type: "TagList",
+          props: {
+            tags: [{ label: "Bedrock", variant: "primary" }, "Native UI"],
+          },
+        },
+        {
+          type: "CopyField",
+          props: {
+            label: "API Endpoint",
+            value: "/api/plugins/demo/hook",
+            secret: true,
+          },
+        },
+      ],
+    },
+    {
+      type: "Tabs",
+      props: { activeTab: "table", ariaLabel: "Demo tabs" },
+      children: [
+        {
+          type: "Container",
+          props: { id: "table", label: "Data" },
+          children: [
+            {
+              type: "Table",
+              props: {
+                headers: ["Item", "Status"],
+                rows: [
+                  [
+                    "Backup",
+                    {
+                      type: "Badge",
+                      props: { content: "Ready", variant: "success" },
+                    },
+                  ],
+                ],
+              },
+            },
+          ],
+        },
+        {
+          type: "Container",
+          props: { id: "empty", label: "Archive" },
+          children: [
+            {
+              type: "EmptyState",
+              props: {
+                title: "Nothing archived",
+                description: "No items yet.",
+              },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      type: "CodeBlock",
+      props: { title: "CLI", content: "bsm status" },
+    },
+    {
+      type: "LogViewer",
+      props: { lines: ["[INFO] Ready"], height: 120 },
+    },
+  ],
+};
+
+function DynamicPageKitchenSink() {
+  return <DynamicPage schemaJson={DYNAMIC_PAGE_A11Y_SCHEMA} />;
+}
 vi.mock("../../src/api/transport", async (importOriginal) => {
   const { createHttpTransport, configureHttpFixtures } =
     await import("../support/httpFixtures");
@@ -113,6 +282,7 @@ describe("page accessibility structure with fixture data", () => {
     Setup,
     Register,
     Playground,
+    DynamicPage: DynamicPageKitchenSink,
   })) {
     it(
       name,

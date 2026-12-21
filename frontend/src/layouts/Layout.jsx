@@ -1,5 +1,7 @@
 import TokenAccessNotice from "../components/auth/TokenAccessNotice";
 import { getActiveInstance, subscribeInstances } from "../app/instanceProfiles";
+import { queryClient } from "../app/queryClient";
+import { queryKeys } from "../app/queryKeys";
 import InstanceSwitcher from "../components/InstanceSwitcher";
 import "../styles/instances.css";
 import RuntimeRecordingIndicator from "../components/diagnostics/RuntimeRecordingIndicator";
@@ -48,16 +50,34 @@ const Layout = () => {
     media.addEventListener("change", change);
     return () => media.removeEventListener("change", change);
   }, []);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const pluginUrl =
+    pathname === "/plugin-native-view"
+      ? new URLSearchParams(search).get("url")
+      : null;
+  const activePluginPageTitle = React.useSyncExternalStore(
+    (callback) => queryClient.getQueryCache().subscribe(callback),
+    () => {
+      if (!pluginUrl) return "";
+      const pages = queryClient.getQueryData(queryKeys.pluginPages());
+      if (!Array.isArray(pages)) return "";
+      const match = pages.find(
+        (page) => page?.path === pluginUrl && typeof page.name === "string",
+      );
+      return match?.name || "";
+    },
+    () => "",
+  );
   const { user } = useAuth();
   const { selectedServer, offlineSnapshot } = useServer();
   const online = useOnline();
   const { isConnected, isFallback } = useWebSocket();
-  const [group, title, description] = PAGE_INFO[pathname] || [
+  const [group, baseTitle, description] = PAGE_INFO[pathname] || [
     "Workspace",
     "Workspace",
     "",
   ];
+  const title = activePluginPageTitle || baseTitle;
   const mainRef = useRef(null);
   const navigationRef = useRef(null);
   const menuRef = useRef(null);

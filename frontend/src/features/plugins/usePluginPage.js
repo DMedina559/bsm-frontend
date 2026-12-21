@@ -9,26 +9,19 @@ import {
   captureStateRequest,
   reconcileResourceSnapshot,
 } from "../../app/applicationState";
+import {
+  collectWebSocketTopics,
+  normalizePageSchema,
+  normalizePluginEndpoint,
+} from "./pluginSchema";
 
 export function usePluginPage({ url, parameters, server, inline }) {
   const { user, sessionGeneration } = useAuth();
   const identity = getPreferenceIdentity(user);
   const endpoint = useMemo(() => {
-    const trimmed = typeof url === "string" ? url.trim() : "";
-    if (!trimmed || trimmed.startsWith("//") || trimmed.includes("\\"))
-      return null;
-    let result;
-    try {
-      result = new URL(trimmed, window.location.origin);
-    } catch {
-      return null;
-    }
-    if (
-      result.origin !== window.location.origin ||
-      !["http:", "https:"].includes(result.protocol)
-    ) {
-      return null;
-    }
+    const base = normalizePluginEndpoint(url);
+    if (!base) return null;
+    const result = new URL(base, window.location.origin);
     new URLSearchParams(parameters).forEach((value, key) => {
       if (key !== "url" && !result.searchParams.has(key))
         result.searchParams.append(key, value);
@@ -57,19 +50,30 @@ export function usePluginPage({ url, parameters, server, inline }) {
         ticket,
       );
     },
-    refetchInterval: (query) => {
-      const interval = Number(query.state.data?.refreshInterval);
+    refetchInterval: (activeQuery) => {
+      const { meta } = normalizePageSchema(activeQuery.state.data);
+      const interval = Number(meta.refreshInterval);
       return Number.isFinite(interval) && interval > 0
         ? Math.max(1000, interval < 1000 ? interval * 1000 : interval)
         : false;
     },
   });
+  const schema = inline ?? query.data;
+  const { nodes: pageNodes, meta: pageMeta } = useMemo(
+    () => normalizePageSchema(schema),
+    [schema],
+  );
   return {
     ...query,
     queryKey: key,
-    schema: inline ?? query.data,
+    endpoint,
+    schema,
+    pageNodes,
+    pageMeta,
     canRefresh: Boolean(endpoint) && !inline,
     loading: !inline && Boolean(endpoint) && query.isPending,
+    refreshing:
+      !inline && Boolean(endpoint) && query.isFetching && !query.isPending,
     error: inline
       ? null
       : !endpoint
@@ -77,23 +81,21 @@ export function usePluginPage({ url, parameters, server, inline }) {
           ? "Invalid schema URL"
           : "No schema URL provided"
         : query.error?.message,
-    scope: JSON.stringify(key),
+    scope: inline ? "inline" : JSON.stringify(key),
   };
 }
 
-export function usePluginSubscriptions(schema, server) {
+export function usePluginSubscriptions(
+  schema,
+  server,
+  { enabled = true } = {},
+) {
   const { isConnected, subscribe, unsubscribe } = useWebSocket();
-  const topicsKey = JSON.stringify(
-    (schema?.websocketSubscriptions ?? [])
-      .filter((topic) => typeof topic === "string")
-      .filter((topic) => !topic.includes("{server}") || Boolean(server))
-      .map((topic) => topic.replace("{server}", server || ""))
-      .filter(Boolean),
-  );
+  const topicsKey = JSON.stringify(collectWebSocketTopics(schema, server));
   useEffect(() => {
-    if (!isConnected) return;
+    if (!enabled || !isConnected) return;
     const topics = JSON.parse(topicsKey);
     topics.forEach(subscribe);
     return () => topics.forEach(unsubscribe);
-  }, [isConnected, topicsKey, subscribe, unsubscribe]);
+  }, [enabled, isConnected, topicsKey, subscribe, unsubscribe]);
 }
