@@ -75,6 +75,79 @@ pre {
   align-items: center;
   gap: var(--bsm-space-3);
 }
+.header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--bsm-space-2);
+}
+.surface-panel {
+  min-width: 0;
+  padding: var(--bsm-space-4);
+  border: 1px solid var(--border-color);
+  border-radius: var(--bsm-radius-md);
+  background: var(--bsm-surface-raised);
+}
+.mono-text {
+  font-family: var(--bsm-mono);
+  font-size: calc(12px * var(--bsm-type-scale));
+  color: var(--text-color-secondary);
+  word-break: break-all;
+}
+.muted-text {
+  color: var(--text-color-secondary);
+}
+.empty-state-box {
+  color: var(--text-color-secondary);
+  font-style: italic;
+  text-align: center;
+  padding: var(--bsm-space-5);
+}
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(5px * var(--bsm-spacing-scale));
+  padding: calc(2px * var(--bsm-spacing-scale))
+    calc(8px * var(--bsm-spacing-scale));
+  border-radius: 999px;
+  font-size: calc(11px * var(--bsm-type-scale));
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  border: 1px solid var(--border-color);
+  background: var(--bsm-surface-raised);
+  color: var(--text-color-secondary);
+}
+.status-badge-success {
+  color: var(--bsm-success);
+  border-color: color-mix(in srgb, var(--bsm-success) 38%, transparent);
+  background: color-mix(in srgb, var(--bsm-success) 14%, transparent);
+}
+.status-badge-warning {
+  color: var(--bsm-warning);
+  border-color: color-mix(in srgb, var(--bsm-warning) 40%, transparent);
+  background: color-mix(in srgb, var(--bsm-warning) 14%, transparent);
+}
+.status-badge-danger {
+  color: var(--bsm-danger);
+  border-color: color-mix(in srgb, var(--bsm-danger) 40%, transparent);
+  background: color-mix(in srgb, var(--bsm-danger) 14%, transparent);
+}
+.status-badge-info {
+  color: var(--bsm-info);
+  border-color: color-mix(in srgb, var(--bsm-info) 40%, transparent);
+  background: color-mix(in srgb, var(--bsm-info) 14%, transparent);
+}
+.status-badge-accent {
+  color: var(--bsm-accent);
+  border-color: color-mix(in srgb, var(--bsm-accent) 40%, transparent);
+  background: var(--bsm-accent-soft);
+}
+.status-badge-muted {
+  color: var(--text-color-secondary);
+  border-color: var(--border-color);
+  background: var(--bsm-surface);
+}
 .card {
   min-width: 0;
   padding: var(--bsm-card-padding);
@@ -153,6 +226,14 @@ pre.monitor-output {
   .header {
     flex-wrap: wrap;
     gap: calc(16px * var(--bsm-spacing-scale));
+  }
+}
+@media (max-width: 680px) {
+  .header-actions {
+    width: 100%;
+  }
+  .header-actions > * {
+    flex: 1 1 auto;
   }
 }
 @media (max-width: 480px) {

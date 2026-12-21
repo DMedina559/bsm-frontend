@@ -17,41 +17,40 @@
 }
 
 :where(.dynamic-page-wrapper, .plugin-native-modal) .dynamic-modal-content {
-  background-color: var(--container-background-color, #333);
+  background-color: var(--container-background-color);
   padding: 0;
-  border: 1px solid var(--border-color, #555);
-  border-radius: 8px;
-  min-width: 300px;
-  max-width: 80%;
+  border: 1px solid var(--border-color);
+  border-radius: var(--bsm-radius-md);
+  width: min(720px, calc(100vw - 32px));
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--bsm-shadow);
   animation: plugin-slideUp 0.2s ease-in-out;
 }
 
 :where(.dynamic-page-wrapper, .plugin-native-modal) .dynamic-modal-header {
   padding: calc(15px * var(--bsm-spacing-scale))
     calc(20px * var(--bsm-spacing-scale));
-  border-bottom: 1px solid var(--border-color, #555);
+  border-bottom: 1px solid var(--border-color);
   display: flex;
   justify-content: space-between;
   align-items: center;
   background-color: var(--bsm-surface-raised);
-  border-top-left-radius: 8px;
-  border-top-right-radius: 8px;
+  border-top-left-radius: var(--bsm-radius-md);
+  border-top-right-radius: var(--bsm-radius-md);
 }
 
 :where(.dynamic-page-wrapper, .plugin-native-modal) .dynamic-modal-header h3 {
   margin: 0;
   font-size: 1.25rem;
-  color: var(--header-text-color, #eee);
+  color: var(--header-text-color);
 }
 
 :where(.dynamic-page-wrapper, .plugin-native-modal) .dynamic-modal-close {
   background: none;
   border: none;
-  color: var(--text-color, #ccc);
+  color: var(--text-color);
   cursor: pointer;
   padding: calc(5px * var(--bsm-spacing-scale));
   display: flex;
@@ -93,10 +92,10 @@
 
 /* --- Accordion --- */
 :where(.dynamic-page-wrapper, .plugin-native-modal) .accordion {
-  border: 1px solid var(--border-color, #555);
-  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--bsm-radius-sm);
   margin-bottom: calc(10px * var(--bsm-spacing-scale));
-  background-color: rgba(0, 0, 0, 0.1);
+  background-color: var(--bsm-surface);
   overflow: hidden;
 }
 
@@ -119,7 +118,7 @@
 
 :where(.dynamic-page-wrapper, .plugin-native-modal) .accordion-body {
   padding: calc(15px * var(--bsm-spacing-scale));
-  border-top: 1px solid var(--border-color, #555);
+  border-top: 1px solid var(--border-color);
   background-color: transparent;
 }
 
@@ -138,7 +137,7 @@
 }
 
 :where(.dynamic-page-wrapper, .plugin-native-modal) .badge.primary {
-  background-color: var(--primary-button-background-color, #4caf50);
+  background-color: var(--primary-button-background-color);
   color: var(--bsm-on-accent);
 }
 :where(.dynamic-page-wrapper, .plugin-native-modal) .badge.secondary {
@@ -169,11 +168,11 @@
   background-color: var(--bsm-console);
   color: var(--bsm-console-text);
   padding: calc(15px * var(--bsm-spacing-scale));
-  border-radius: 4px;
-  font-family: "Consolas", "Monaco", "Courier New", monospace;
+  border-radius: var(--bsm-radius-sm);
+  font-family: var(--bsm-mono);
   font-size: 0.9rem;
   overflow-x: auto;
-  border: 1px solid #333;
+  border: 1px solid var(--border-color);
   margin: calc(10px * var(--bsm-spacing-scale)) 0;
   white-space: pre-wrap;
   position: relative;
@@ -183,7 +182,7 @@
   display: flex;
   justify-content: flex-end;
   margin-bottom: calc(5px * var(--bsm-spacing-scale));
-  border-bottom: 1px solid #333;
+  border-bottom: 1px solid var(--border-color);
   padding-bottom: calc(5px * var(--bsm-spacing-scale));
 }
 
@@ -198,15 +197,15 @@
 /* --- Divider --- */
 :where(.dynamic-page-wrapper, .plugin-native-modal) .divider {
   border: 0;
-  border-top: 1px solid var(--border-color, #555);
+  border-top: 1px solid var(--border-color);
   margin: calc(20px * var(--bsm-spacing-scale)) 0;
 }
 
 /* --- iframe --- */
 :where(.dynamic-page-wrapper, .plugin-native-modal) .dynamic-iframe {
   width: 100%;
-  border: 1px solid var(--border-color, #555);
-  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--bsm-radius-sm);
   background-color: var(--bsm-surface-raised);
 }
 
@@ -238,11 +237,11 @@
   background: var(--bsm-console);
   color: var(--bsm-console-text);
   padding: calc(10px * var(--bsm-spacing-scale));
-  font-family: "Consolas", "Monaco", "Courier New", monospace;
+  font-family: var(--bsm-mono);
   font-size: 0.85em;
   overflow-y: auto;
-  border-radius: 4px;
-  border: 1px solid var(--border-color, #555);
+  border-radius: var(--bsm-radius-sm);
+  border: 1px solid var(--border-color);
   white-space: pre-wrap;
   margin-bottom: calc(10px * var(--bsm-spacing-scale));
 }
@@ -260,10 +259,10 @@
 
 /* --- StatCard --- */
 :where(.dynamic-page-wrapper, .plugin-native-modal) .stat-card {
-  background-color: var(--server-card-background-color, #444);
+  background-color: var(--server-card-background-color);
   padding: calc(15px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color, #555);
-  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--bsm-radius-sm);
   display: flex;
   align-items: center;
   gap: calc(15px * var(--bsm-spacing-scale));
@@ -287,14 +286,13 @@
 
 :where(.dynamic-page-wrapper, .plugin-native-modal) .stat-label {
   font-size: 0.9em;
-  color: var(--text-color, #ccc);
-  opacity: 0.8;
+  color: var(--text-color-secondary);
 }
 
 :where(.dynamic-page-wrapper, .plugin-native-modal) .stat-value {
   font-size: 1.5em;
   font-weight: bold;
-  color: var(--header-text-color, #eee);
+  color: var(--header-text-color);
   display: flex;
   align-items: center;
   gap: calc(5px * var(--bsm-spacing-scale));
@@ -396,4 +394,21 @@
   color: var(--bsm-danger);
   background: color-mix(in srgb, var(--bsm-danger) 8%, var(--bsm-surface));
   border-color: var(--border-color);
+}
+
+@media (max-width: 680px) {
+  :where(.dynamic-page-wrapper, .plugin-native-modal) .dynamic-modal-content {
+    width: calc(100vw - 24px);
+    max-width: none;
+    max-height: 92dvh;
+  }
+
+  :where(.dynamic-page-wrapper, .plugin-native-modal) .dynamic-modal-header,
+  :where(.dynamic-page-wrapper, .plugin-native-modal) .dynamic-modal-body {
+    padding: calc(14px * var(--bsm-spacing-scale));
+  }
+
+  :where(.dynamic-page-wrapper, .plugin-native-modal) .stat-card {
+    min-width: 0;
+  }
 }

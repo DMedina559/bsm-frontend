@@ -29,6 +29,26 @@
     calc(16px * var(--bsm-spacing-scale)) calc(16px * var(--bsm-spacing-scale));
   position: relative;
 }
+.sidebar-status {
+  margin: 0 calc(16px * var(--bsm-spacing-scale))
+    calc(12px * var(--bsm-spacing-scale));
+  padding: calc(8px * var(--bsm-spacing-scale))
+    calc(10px * var(--bsm-spacing-scale));
+  border: 1px solid var(--border-color);
+  border-radius: var(--bsm-radius-sm);
+  background: var(--bsm-surface-raised);
+  color: var(--text-color-secondary);
+  font-size: calc(12px * var(--bsm-type-scale));
+  line-height: 1.45;
+}
+.sidebar-status-error {
+  color: var(--bsm-danger);
+  border-color: color-mix(in srgb, var(--bsm-danger) 35%, var(--border-color));
+  background: color-mix(in srgb, var(--bsm-danger) 8%, var(--bsm-surface));
+}
+.sidebar-nav.collapsed .sidebar-status {
+  display: none;
+}
 .sidebar-brand-icon {
   width: 44px;
   height: 44px;

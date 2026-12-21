@@ -80,3 +80,17 @@ it("resets drawer and restores desktop navigation on a breakpoint change", () =>
     screen.getByRole("button", { name: "Collapse sidebar" }),
   ).toBeInTheDocument();
 });
+it("shows the selected server pill on server-scoped pages and renders non-fleet breadcrumb groups as text", () => {
+  const { container } = render(
+    <MemoryRouter initialEntries={["/access-control"]}>
+      <Layout />
+    </MemoryRouter>,
+  );
+  const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+  expect(breadcrumb).toHaveTextContent("Selected Server");
+  expect(breadcrumb).toHaveTextContent("Access Control");
+  expect(breadcrumb.querySelector("a")).toBeNull();
+  expect(container.querySelector(".workspace-server")).toHaveTextContent(
+    "Survival",
+  );
+});

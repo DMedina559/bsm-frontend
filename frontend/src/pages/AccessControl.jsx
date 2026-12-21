@@ -1,55 +1,107 @@
 import { callOperation } from "../api/operations";
 import { queryKeys } from "../app/queryKeys";
 import QueryStatus from "../components/QueryStatus";
+import { useAccess } from "../app/useAccess";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
 import EmptyServerState from "../components/EmptyServerState";
 import { useDialog } from "../contexts/DialogContext";
-import React, { useEffect, useState } from "react";
-import { ArrowRight, Plus, RefreshCw, Scan, Trash2, Users } from "lucide-react";
-import { useLocation, useNavigate } from "react-router-dom";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowRight,
+  ChevronDown,
+  ChevronUp,
+  Database,
+  Plus,
+  RefreshCw,
+  Scan,
+  Search,
+  Trash2,
+  UserCheck,
+  Users,
+  X,
+} from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
-
 import { logger } from "../utils/logger";
 import {
   buildKickCommand,
   hasControlCharacters,
 } from "../utils/consoleCommand";
+import "./AccessControl.css";
+
+const normalizeName = (value) => (value || "").trim().toLowerCase();
+
 const AccessControl = () => {
   const { confirmAction } = useDialog();
-  const { selectedServer } = useServer();
+  const { selectedServer, servers } = useServer();
+  const { access } = useAccess();
   const [activeTab, setActiveTab] = useState("allowlist");
+
   const resourceQuery = useResourceQuery(
     "access",
     [selectedServer, activeTab],
     { enabled: Boolean(selectedServer) },
   );
-  const items = resourceQuery.data ?? [];
+  const items = useMemo(() => resourceQuery.data ?? [], [resourceQuery.data]);
   const loading = resourceQuery.isFetching;
+
+  const canListPlayers = access("list_players").state !== "denied";
+  const globalPlayersQuery = useResourceQuery("globalPlayers", undefined, {
+    enabled: Boolean(selectedServer) && canListPlayers,
+  });
+  const globalPlayers = useMemo(
+    () => globalPlayersQuery.data ?? [],
+    [globalPlayersQuery.data],
+  );
 
   // Add Form State
   const [playerName, setPlayerName] = useState("");
-  const [playerXuid, setPlayerXuid] = useState(""); // New state for XUID
+  const [playerXuid, setPlayerXuid] = useState("");
   const [permissionLevel, setPermissionLevel] = useState(
     /** @type {"visitor" | "member" | "operator"} */ ("member"),
   );
   const [ignoresPlayerLimit, setIgnoresPlayerLimit] = useState(false);
   const [banReason, setBanReason] = useState("");
+  const banReasonInputRef = useRef(null);
+  const permissionSelectRef = useRef(null);
+
+  // Player autocomplete & known players quick-add state
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [highlightedSuggestion, setHighlightedSuggestion] = useState(0);
+  const [showKnownPlayers, setShowKnownPlayers] = useState(false);
+  const [knownPlayersSearch, setKnownPlayersSearch] = useState("");
+  const nameFieldRef = useRef(null);
 
   // Online Players Modal State
   const [showPlayersModal, setShowPlayersModal] = useState(false);
   const [kickReasons, setKickReasons] = useState({});
-  const { servers } = useServer();
+
   const { addToast } = useToast();
   const location = useLocation();
   const navigate = useNavigate();
   const setupFlow = location.state?.setupFlow;
+
   useEffect(() => {
     if (location.state?.tab) {
       setActiveTab(location.state.tab);
     }
   }, [location.state]);
+
+  useEffect(() => {
+    const handlePointerDown = (event) => {
+      if (
+        nameFieldRef.current &&
+        !nameFieldRef.current.contains(event.target)
+      ) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, []);
+
   const write = useResourceMutation(
     ({ id, options }, { session }) =>
       callOperation(id, { ...options, session }),
@@ -61,13 +113,229 @@ const AccessControl = () => {
 
   const actionLoading = write.isPending;
 
-  const fetchItems = async () => {
-    const result = await resourceQuery.refetch();
-    if (result.error) addToast(result.error.message, "error");
-    return result.isSuccess;
+  const currentServerObj = useMemo(
+    () => servers.find((s) => s.name === selectedServer),
+    [servers, selectedServer],
+  );
+  const onlinePlayers = useMemo(
+    () => currentServerObj?.players ?? [],
+    [currentServerObj],
+  );
+
+  // Lookup indices for online and global players
+  const onlineIndex = useMemo(() => {
+    const byName = new Set();
+    const byXuid = new Set();
+    for (const player of onlinePlayers) {
+      const key = normalizeName(player.name);
+      if (key) byName.add(key);
+      if (player.xuid) byXuid.add(String(player.xuid));
+    }
+    return { byName, byXuid };
+  }, [onlinePlayers]);
+
+  const knownPlayersDirectory = useMemo(() => {
+    const byXuid = new Map();
+    const byName = new Map();
+    const list = [];
+
+    const addOrMerge = (raw, sourceOnline = false) => {
+      const name = (raw?.name || raw?.player_name || "").trim();
+      const xuid = raw?.xuid ? String(raw.xuid).trim() : "";
+      if (!name && !xuid) return;
+      const nameKey = normalizeName(name);
+      const existing =
+        (xuid && byXuid.get(xuid)) || (nameKey && byName.get(nameKey));
+      if (existing) {
+        if (!existing.name && name) existing.name = name;
+        if (!existing.xuid && xuid) existing.xuid = xuid;
+        if (sourceOnline) existing.isOnline = true;
+        if (existing.xuid) byXuid.set(existing.xuid, existing);
+        if (existing.name) byName.set(normalizeName(existing.name), existing);
+        return;
+      }
+      const entry = {
+        name,
+        xuid,
+        isOnline:
+          sourceOnline ||
+          (Boolean(xuid) && onlineIndex.byXuid.has(xuid)) ||
+          (Boolean(nameKey) && onlineIndex.byName.has(nameKey)),
+      };
+      list.push(entry);
+      if (xuid) byXuid.set(xuid, entry);
+      if (nameKey) byName.set(nameKey, entry);
+    };
+
+    for (const player of globalPlayers) {
+      addOrMerge(player, false);
+    }
+    for (const player of onlinePlayers) {
+      addOrMerge(player, true);
+    }
+
+    list.sort((a, b) => {
+      if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+      return (a.name || a.xuid).localeCompare(b.name || b.xuid);
+    });
+
+    return { list, byXuid, byName };
+  }, [globalPlayers, onlinePlayers, onlineIndex]);
+
+  const currentTabMembership = useMemo(() => {
+    const byName = new Map();
+    const byXuid = new Map();
+    for (const item of items) {
+      const nameKey = normalizeName(item.name || item.player_name);
+      const xuid = item.xuid || item.uuid ? String(item.xuid || item.uuid) : "";
+      if (nameKey) byName.set(nameKey, item);
+      if (xuid) byXuid.set(xuid, item);
+    }
+    return { byName, byXuid };
+  }, [items]);
+
+  const isInCurrentTab = (player) => {
+    const nameKey = normalizeName(player.name);
+    const xuid = player.xuid ? String(player.xuid) : "";
+    return Boolean(
+      (xuid && currentTabMembership.byXuid.has(xuid)) ||
+      (nameKey && currentTabMembership.byName.has(nameKey)),
+    );
   };
+
+  const resolvePlayerInfo = (item) => {
+    const rawName = (item.name || item.player_name || "").trim();
+    const rawXuid =
+      item.xuid || item.uuid ? String(item.xuid || item.uuid).trim() : "";
+    const matchByXuid = rawXuid
+      ? knownPlayersDirectory.byXuid.get(rawXuid)
+      : undefined;
+    const matchByName =
+      rawName && rawName.toLowerCase() !== "unknown"
+        ? knownPlayersDirectory.byName.get(normalizeName(rawName))
+        : undefined;
+    const matched = matchByXuid || matchByName;
+    const name =
+      rawName && rawName.toLowerCase() !== "unknown"
+        ? rawName
+        : matched?.name || rawName || "Unknown";
+    const xuid = rawXuid || matched?.xuid || "";
+    const isOnline =
+      Boolean(matched?.isOnline) ||
+      (Boolean(xuid) && onlineIndex.byXuid.has(xuid)) ||
+      (Boolean(name) && onlineIndex.byName.has(normalizeName(name)));
+    return { name, xuid, isOnline };
+  };
+
+  const nameSuggestions = useMemo(() => {
+    const query = playerName.trim().toLowerCase();
+    return knownPlayersDirectory.list
+      .filter((player) => {
+        if (!query) return true;
+        return (
+          player.name.toLowerCase().includes(query) ||
+          player.xuid.toLowerCase().includes(query)
+        );
+      })
+      .slice(0, 8);
+  }, [knownPlayersDirectory.list, playerName]);
+
+  const filteredKnownPlayers = useMemo(() => {
+    const query = knownPlayersSearch.trim().toLowerCase();
+    return knownPlayersDirectory.list.filter((player) => {
+      if (!query) return true;
+      return (
+        player.name.toLowerCase().includes(query) ||
+        player.xuid.toLowerCase().includes(query)
+      );
+    });
+  }, [knownPlayersDirectory.list, knownPlayersSearch]);
+
+  const availableKnownCount = useMemo(
+    () =>
+      knownPlayersDirectory.list.filter((player) => {
+        const nameKey = normalizeName(player.name);
+        const xuid = player.xuid ? String(player.xuid) : "";
+        const inTab = Boolean(
+          (xuid && currentTabMembership.byXuid.has(xuid)) ||
+          (nameKey && currentTabMembership.byName.has(nameKey)),
+        );
+        if (inTab) return false;
+        if (
+          (activeTab === "permissions" || activeTab === "bans") &&
+          !player.xuid
+        ) {
+          return false;
+        }
+        return true;
+      }).length,
+    [knownPlayersDirectory.list, currentTabMembership, activeTab],
+  );
+
+  const selectKnownPlayerForForm = (player, options = {}) => {
+    setPlayerName(player.name || "");
+    setPlayerXuid(player.xuid || "");
+    setShowSuggestions(false);
+    if (options.focusBanReason && banReasonInputRef.current) {
+      banReasonInputRef.current.focus();
+    }
+    if (options.focusPermissionLevel && permissionSelectRef.current) {
+      permissionSelectRef.current.focus();
+    }
+  };
+
+  const handlePlayerNameChange = (value) => {
+    setPlayerName(value);
+    setHighlightedSuggestion(0);
+    setShowSuggestions(true);
+    const exactMatch = knownPlayersDirectory.byName.get(normalizeName(value));
+    if (exactMatch?.xuid && !playerXuid.trim()) {
+      setPlayerXuid(exactMatch.xuid);
+    }
+  };
+
+  const handlePlayerXuidChange = (value) => {
+    setPlayerXuid(value);
+    const exactMatch = knownPlayersDirectory.byXuid.get(value.trim());
+    if (exactMatch?.name && !playerName.trim()) {
+      setPlayerName(exactMatch.name);
+    }
+  };
+
+  const handleNameKeyDown = (e) => {
+    if (!showSuggestions || nameSuggestions.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHighlightedSuggestion((prev) => (prev + 1) % nameSuggestions.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlightedSuggestion(
+        (prev) => (prev - 1 + nameSuggestions.length) % nameSuggestions.length,
+      );
+    } else if (e.key === "Enter") {
+      const selected = nameSuggestions[highlightedSuggestion];
+      if (
+        selected &&
+        selected.name.toLowerCase() !== normalizeName(playerName)
+      ) {
+        e.preventDefault();
+        selectKnownPlayerForForm(selected);
+      }
+    } else if (e.key === "Escape") {
+      setShowSuggestions(false);
+    }
+  };
+
+  const fetchItems = async () => {
+    const [tabResult] = await Promise.all([
+      resourceQuery.refetch(),
+      canListPlayers ? globalPlayersQuery.refetch() : Promise.resolve(),
+    ]);
+    if (tabResult.error) addToast(tabResult.error.message, "error");
+    return tabResult.isSuccess;
+  };
+
   const handleNextStep = () => {
-    // In setup flow, permissions usually follows allowlist, then bans, then config
     if (activeTab === "allowlist") {
       setActiveTab("permissions");
     } else if (activeTab === "permissions") {
@@ -80,10 +348,25 @@ const AccessControl = () => {
       });
     }
   };
-  const handleAdd = async (e) => {
-    e.preventDefault();
-    if (!selectedServer || !playerName) return;
-    if ((activeTab === "permissions" || activeTab === "bans") && !playerXuid) {
+
+  const submitAccessEntry = async ({
+    name,
+    xuid,
+    level = permissionLevel,
+    bypassLimit = ignoresPlayerLimit,
+    reason = banReason,
+    resetForm = false,
+  }) => {
+    const trimmedName = (name || "").trim();
+    const resolvedXuid =
+      (xuid || "").trim() ||
+      knownPlayersDirectory.byName.get(normalizeName(trimmedName))?.xuid ||
+      "";
+    if (!selectedServer || !trimmedName) return;
+    if (
+      (activeTab === "permissions" || activeTab === "bans") &&
+      !resolvedXuid
+    ) {
       addToast("XUID is required.", "error");
       return;
     }
@@ -93,43 +376,125 @@ const AccessControl = () => {
         await writeOperation("add_allowlist_players", {
           path: { server_name: selectedServer },
           body: {
-            players: [playerName],
-            ignoresPlayerLimit: ignoresPlayerLimit,
+            players: [trimmedName],
+            ignoresPlayerLimit: bypassLimit,
           },
         });
       } else if (activeTab === "bans") {
         await writeOperation("add_server_ban", {
           path: { server_name: selectedServer },
           body: {
-            player_name: playerName,
-            xuid: playerXuid,
-            reason: banReason || null,
+            player_name: trimmedName,
+            xuid: resolvedXuid,
+            reason: reason || null,
           },
         });
       } else {
         await writeOperation("set_permissions", {
           path: { server_name: selectedServer },
           body: {
-            // Permission endpoint expects a list of objects
             permissions: [
               {
-                xuid: playerXuid,
-                name: playerName,
-                permission_level: permissionLevel,
+                xuid: resolvedXuid,
+                name: trimmedName,
+                permission_level: level,
               },
             ],
           },
         });
       }
-      addToast(`${playerName} added/updated in ${activeTab}.`, "success");
-      setPlayerName("");
-      setPlayerXuid("");
-      setBanReason("");
-      setIgnoresPlayerLimit(false);
+      addToast(`${trimmedName} added/updated in ${activeTab}.`, "success");
+      if (resetForm) {
+        setPlayerName("");
+        setPlayerXuid("");
+        setBanReason("");
+        setIgnoresPlayerLimit(false);
+        setShowSuggestions(false);
+      }
     } catch (error) {
       addToast(error.message || "Failed to add item.", "error");
     }
   };
+
+  const handleAdd = async (e) => {
+    e.preventDefault();
+    await submitAccessEntry({
+      name: playerName,
+      xuid: playerXuid,
+      resetForm: true,
+    });
+  };
+
+  const handleQuickAddKnownPlayer = async (player) => {
+    if (activeTab === "bans") {
+      selectKnownPlayerForForm(player, { focusBanReason: true });
+      addToast(
+        `Filled ${player.name} into the ban form. Add an optional reason and submit to ban.`,
+        "info",
+      );
+      return;
+    }
+    if (activeTab === "permissions") {
+      selectKnownPlayerForForm(player, { focusPermissionLevel: true });
+      addToast(
+        `Selected ${player.name}. Choose a permission level and click Add to update permissions.`,
+        "info",
+      );
+      return;
+    }
+    await submitAccessEntry({
+      name: player.name,
+      xuid: player.xuid,
+      level: permissionLevel,
+      bypassLimit: ignoresPlayerLimit,
+      resetForm: false,
+    });
+  };
+
+  const handleToggleIgnoreLimit = async (item, nextIgnoreLimit) => {
+    if (!selectedServer) return;
+    const resolved = resolvePlayerInfo(item);
+    const targetName = item.name || resolved.name;
+    if (!targetName) return;
+
+    try {
+      const response = await writeOperation("add_allowlist_players", {
+        path: { server_name: selectedServer },
+        body: {
+          players: [targetName],
+          ignoresPlayerLimit: nextIgnoreLimit,
+        },
+      });
+      if (response && response.added_count === 0) {
+        await writeOperation("remove_allowlist_players", {
+          path: { server_name: selectedServer },
+          body: {
+            players: [targetName],
+          },
+        });
+        await writeOperation("add_allowlist_players", {
+          path: { server_name: selectedServer },
+          body: {
+            players: [targetName],
+            ignoresPlayerLimit: nextIgnoreLimit,
+          },
+        });
+      }
+      addToast(
+        nextIgnoreLimit
+          ? `${targetName} now ignores the player limit.`
+          : `${targetName} no longer ignores the player limit.`,
+        "success",
+      );
+    } catch (error) {
+      addToast(
+        error.message || "Failed to update ignore player limit setting.",
+        "error",
+      );
+      fetchItems();
+    }
+  };
+
   const handleKickPlayer = async (kickPlayerName) => {
     if (!selectedServer) return;
     const reason = kickReasons[kickPlayerName] || "";
@@ -172,10 +537,11 @@ const AccessControl = () => {
       addToast(error.message || `Failed to kick ${kickPlayerName}.`, "error");
     }
   };
+
   const handleRemove = async (item) => {
     if (!selectedServer) return;
-    const name =
-      item.name || item.player_name || item.xuid || item.uuid || "Unknown";
+    const resolved = resolvePlayerInfo(item);
+    const name = resolved.name || resolved.xuid || "Unknown";
     if (!(await confirmAction(`Remove ${name} from ${activeTab}?`))) return;
 
     try {
@@ -183,7 +549,7 @@ const AccessControl = () => {
         await writeOperation("remove_allowlist_players", {
           path: { server_name: selectedServer },
           body: {
-            players: [item.name || item.xuid],
+            players: [item.name || resolved.name || resolved.xuid],
           },
         });
         addToast("Player removed from allowlist.", "success");
@@ -191,7 +557,7 @@ const AccessControl = () => {
         await writeOperation("remove_server_ban", {
           path: { server_name: selectedServer },
           body: {
-            xuid: item.xuid || item.uuid,
+            xuid: item.xuid || item.uuid || resolved.xuid,
           },
         });
         addToast("Player removed from ban list.", "success");
@@ -205,8 +571,10 @@ const AccessControl = () => {
       addToast(error.message || "Failed to remove item.", "error");
     }
   };
+
   const handlePermissionChange = async (item, newLevel) => {
     if (!selectedServer) return;
+    const resolved = resolvePlayerInfo(item);
 
     try {
       await writeOperation("set_permissions", {
@@ -214,30 +582,32 @@ const AccessControl = () => {
         body: {
           permissions: [
             {
-              xuid: item.xuid,
-              name: item.name,
+              xuid: item.xuid || resolved.xuid,
+              name: resolved.name,
               permission_level: newLevel,
             },
           ],
         },
       });
-      addToast(`Updated permission for ${item.name} to ${newLevel}`, "success");
+      addToast(
+        `Updated permission for ${resolved.name} to ${newLevel}`,
+        "success",
+      );
     } catch (error) {
       addToast(error.message || "Failed to update permission.", "error");
-      fetchItems(); // Revert on error
+      fetchItems();
     }
   };
+
   const handleScanPlayers = async () => {
     try {
       await writeOperation("scan_players");
       addToast("Player scan initiated. Logs are being processed.", "success");
-      // Optionally refresh, though scan is async and updates global DB, might not affect local list immediately
     } catch (error) {
       addToast(error.message || "Failed to scan players.", "error");
     }
   };
 
-  // New helper to handle refresh with user feedback
   const handleRefresh = async () => {
     addToast(`Refreshing ${activeTab}...`, "info");
     const success = await fetchItems();
@@ -245,72 +615,50 @@ const AccessControl = () => {
       addToast(`${activeTab} refreshed.`, "success");
     }
   };
+
   if (!selectedServer) {
     return <EmptyServerState message="Please select a server." />;
   }
+
   return (
-    <div className="container">
+    <div className="container access-control-page">
       <QueryStatus query={resourceQuery} />
       <div className="header">
         <h1>Access Control: {selectedServer}</h1>
-        <div
-          style={{
-            display: "flex",
-            gap: "calc(10px * var(--bsm-spacing-scale))",
-          }}
-        >
+        <div className="header-actions">
           {!setupFlow && (
             <>
               <button
-                className="action-button secondary"
+                className="action-button secondary compact"
                 onClick={() => setShowPlayersModal(true)}
                 disabled={actionLoading}
                 title="View and kick online players"
-                style={{
-                  padding:
-                    "calc(4px * var(--bsm-spacing-scale)) calc(8px * var(--bsm-spacing-scale))",
-                  fontSize: "var(--bsm-small-size)",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "calc(5px * var(--bsm-spacing-scale))",
-                }}
                 type="button"
               >
-                <Users size={14} /> Online
+                <Users size={14} aria-hidden="true" /> Online
+                {onlinePlayers.length > 0 && ` (${onlinePlayers.length})`}
               </button>
               <button
-                className="action-button secondary"
+                className="action-button secondary compact"
                 onClick={handleScanPlayers}
                 disabled={actionLoading}
                 title="Scan server logs for player history"
-                style={{
-                  padding:
-                    "calc(4px * var(--bsm-spacing-scale)) calc(8px * var(--bsm-spacing-scale))",
-                  fontSize: "var(--bsm-small-size)",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "calc(5px * var(--bsm-spacing-scale))",
-                }}
                 type="button"
               >
-                <Scan size={14} /> Scan
+                <Scan size={14} aria-hidden="true" /> Scan
               </button>
               <button
-                className="action-button secondary"
+                className="action-button secondary compact"
                 onClick={handleRefresh}
                 disabled={loading || actionLoading}
-                title="Reload current list"
-                style={{
-                  padding:
-                    "calc(4px * var(--bsm-spacing-scale)) calc(8px * var(--bsm-spacing-scale))",
-                  fontSize: "var(--bsm-small-size)",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "calc(5px * var(--bsm-spacing-scale))",
-                }}
+                title="Reload current list and known players"
                 type="button"
               >
-                <RefreshCw size={14} className={loading ? "spin" : ""} />{" "}
+                <RefreshCw
+                  size={14}
+                  className={loading ? "spin" : ""}
+                  aria-hidden="true"
+                />{" "}
                 Refresh
               </button>
             </>
@@ -321,25 +669,14 @@ const AccessControl = () => {
               onClick={handleNextStep}
               type="button"
             >
-              Next Step{" "}
-              <ArrowRight
-                size={16}
-                style={{
-                  marginLeft: "calc(5px * var(--bsm-spacing-scale))",
-                }}
-              />
+              Next Step <ArrowRight size={16} aria-hidden="true" />
             </button>
           )}
         </div>
       </div>
 
       {setupFlow && (
-        <div
-          className="message-box message-info"
-          style={{
-            marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-          }}
-        >
+        <div className="message-box message-info">
           <strong>
             Setup Wizard (Step{" "}
             {activeTab === "allowlist"
@@ -380,56 +717,33 @@ const AccessControl = () => {
         </button>
       </div>
 
-      <div
-        className="tab-content"
-        style={{
-          background: "var(--input-background-color)",
-          padding: "calc(20px * var(--bsm-spacing-scale))",
-          borderRadius: "0 0 5px 5px",
-          border: "1px solid var(--border-color)",
-          borderTop: "none",
-        }}
-      >
-        {/* Add Form */}
-        <form
-          onSubmit={handleAdd}
-          className="form-group"
-          style={{
-            display: "flex",
-            gap: "calc(10px * var(--bsm-spacing-scale))",
-            alignItems: "flex-end",
-            marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-            flexWrap: "wrap",
-            background: "var(--bsm-surface-raised)",
-            padding: "calc(15px * var(--bsm-spacing-scale))",
-            borderRadius: "5px",
-          }}
-        >
+      <div className="access-control-panel">
+        {/* Add Form with Global Player Autocomplete */}
+        <form onSubmit={handleAdd} className="access-add-form">
           <div
-            style={{
-              flexGrow: 1,
-              minWidth: "200px",
-            }}
+            className="access-form-field access-form-field-wide"
+            ref={nameFieldRef}
           >
-            <label
-              className="form-label"
-              style={{
-                display: "block",
-                marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-              }}
-              htmlFor="accesscontrol-field-1"
-            >
+            <label className="form-label" htmlFor="accesscontrol-field-1">
               Player Name (Gamertag)
             </label>
             <input
               type="text"
               className="form-input"
               value={playerName}
-              onChange={(e) => setPlayerName(e.target.value)}
-              required
-              style={{
-                width: "100%",
+              onChange={(e) => handlePlayerNameChange(e.target.value)}
+              onFocus={() => {
+                if (knownPlayersDirectory.list.length > 0) {
+                  setShowSuggestions(true);
+                }
               }}
+              onKeyDown={handleNameKeyDown}
+              autoComplete="off"
+              role="combobox"
+              aria-expanded={showSuggestions && nameSuggestions.length > 0}
+              aria-controls="access-player-suggestions-list"
+              aria-autocomplete="list"
+              required
               placeholder={
                 activeTab === "allowlist"
                   ? "Enter Gamertag to allow..."
@@ -439,34 +753,70 @@ const AccessControl = () => {
               }
               id="accesscontrol-field-1"
             />
+            {showSuggestions && nameSuggestions.length > 0 && (
+              <ul
+                id="access-player-suggestions-list"
+                role="listbox"
+                aria-label="Known players"
+                className="access-player-suggestions"
+              >
+                {nameSuggestions.map((player, index) => {
+                  const alreadyAdded = isInCurrentTab(player);
+                  return (
+                    <li key={player.xuid || player.name} role="option">
+                      <button
+                        type="button"
+                        className={`access-suggestion-item ${index === highlightedSuggestion ? "is-active" : ""}`.trim()}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          selectKnownPlayerForForm(player);
+                        }}
+                      >
+                        <span className="access-suggestion-identity">
+                          <span className="access-suggestion-name">
+                            {player.name || "Unknown"}
+                          </span>
+                          {player.xuid && (
+                            <span className="access-suggestion-xuid">
+                              {player.xuid}
+                            </span>
+                          )}
+                        </span>
+                        <span className="access-suggestion-badges">
+                          {player.isOnline && (
+                            <span className="access-badge access-badge-success">
+                              <span
+                                className="access-badge-online-dot"
+                                aria-hidden="true"
+                              />
+                              Online
+                            </span>
+                          )}
+                          {alreadyAdded && (
+                            <span className="access-badge access-badge-muted">
+                              In list
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
 
           {(activeTab === "permissions" || activeTab === "bans") && (
-            <div
-              style={{
-                flexGrow: 1,
-                minWidth: "150px",
-              }}
-            >
-              <label
-                className="form-label"
-                style={{
-                  display: "block",
-                  marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                }}
-                htmlFor="accesscontrol-field-2"
-              >
+            <div className="access-form-field">
+              <label className="form-label" htmlFor="accesscontrol-field-2">
                 XUID
               </label>
               <input
                 type="text"
                 className="form-input"
                 value={playerXuid}
-                onChange={(e) => setPlayerXuid(e.target.value)}
+                onChange={(e) => handlePlayerXuidChange(e.target.value)}
                 required
-                style={{
-                  width: "100%",
-                }}
                 placeholder="Enter XUID..."
                 id="accesscontrol-field-2"
               />
@@ -474,58 +824,38 @@ const AccessControl = () => {
           )}
 
           {activeTab === "bans" && (
-            <div
-              style={{
-                flexGrow: 1,
-                minWidth: "150px",
-              }}
-            >
-              <label
-                className="form-label"
-                style={{
-                  display: "block",
-                  marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                }}
-                htmlFor="accesscontrol-field-3"
-              >
+            <div className="access-form-field">
+              <label className="form-label" htmlFor="accesscontrol-field-3">
                 Reason (Optional)
               </label>
               <input
+                ref={banReasonInputRef}
                 type="text"
                 className="form-input"
                 value={banReason}
                 onChange={(e) => setBanReason(e.target.value)}
-                style={{
-                  width: "100%",
-                }}
                 placeholder="Enter ban reason..."
                 id="accesscontrol-field-3"
               />
             </div>
           )}
+
           {activeTab === "permissions" && (
-            <div
-              style={{
-                minWidth: "150px",
-              }}
-            >
-              <label
-                className="form-label"
-                style={{
-                  display: "block",
-                  marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                }}
-                htmlFor="accesscontrol-field-4"
-              >
+            <div className="access-form-field">
+              <label className="form-label" htmlFor="accesscontrol-field-4">
                 Permission Level
               </label>
               <select
+                ref={permissionSelectRef}
                 className="form-input"
                 value={permissionLevel}
-                onChange={(e) => setPermissionLevel(e.target.value)}
-                style={{
-                  width: "100%",
-                }}
+                onChange={(e) =>
+                  setPermissionLevel(
+                    /** @type {"visitor" | "member" | "operator"} */ (
+                      e.target.value
+                    ),
+                  )
+                }
                 id="accesscontrol-field-4"
               >
                 <option value="visitor">Visitor</option>
@@ -536,85 +866,212 @@ const AccessControl = () => {
           )}
 
           {activeTab === "allowlist" && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                marginBottom: "calc(10px * var(--bsm-spacing-scale))",
-                minWidth: "150px",
-              }}
-            >
-              <label
-                className="checkbox-container"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  cursor: "pointer",
-                }}
-              >
+            <div className="access-checkbox-field">
+              <label className="access-checkbox-label">
                 <input
                   type="checkbox"
                   checked={ignoresPlayerLimit}
                   onChange={(e) => setIgnoresPlayerLimit(e.target.checked)}
-                  style={{
-                    marginRight: "calc(10px * var(--bsm-spacing-scale))",
-                  }}
                 />
-                <span
-                  style={{
-                    fontSize: "var(--bsm-small-size)",
-                  }}
-                >
-                  Ignore Player Limit
-                </span>
+                <span>Ignore Player Limit</span>
               </label>
             </div>
           )}
 
           <button
             type="submit"
-            className="action-button"
-            disabled={loading || actionLoading || !playerName}
-            style={{
-              height: "var(--bsm-control-height)",
-            }}
+            className="action-button primary-button access-submit-btn"
+            disabled={loading || actionLoading || !playerName.trim()}
           >
-            <Plus
-              size={16}
-              style={{
-                marginRight: "calc(5px * var(--bsm-spacing-scale))",
-              }}
-            />{" "}
-            Add
+            <Plus size={16} aria-hidden="true" /> Add
           </button>
         </form>
 
-        {/* List */}
+        {/* Known Players Quick-Pick Browser */}
+        {canListPlayers && (
+          <div className="access-known-players">
+            <div className="access-known-players-bar">
+              <button
+                type="button"
+                className="access-known-players-toggle"
+                onClick={() => setShowKnownPlayers((prev) => !prev)}
+                aria-expanded={showKnownPlayers}
+              >
+                <Database size={15} aria-hidden="true" />
+                <span>Known Players</span>
+                <span className="access-count-pill">
+                  {knownPlayersDirectory.list.length} total
+                  {availableKnownCount > 0
+                    ? ` · ${availableKnownCount} available`
+                    : ""}
+                </span>
+                {showKnownPlayers ? (
+                  <ChevronUp size={15} aria-hidden="true" />
+                ) : (
+                  <ChevronDown size={15} aria-hidden="true" />
+                )}
+              </button>
+              <div className="access-known-players-meta">
+                <Link to="/global-players" className="access-manage-link">
+                  Manage Global Players
+                </Link>
+              </div>
+            </div>
+
+            {showKnownPlayers && (
+              <div className="access-known-players-body">
+                {knownPlayersDirectory.list.length === 0 ? (
+                  <p className="access-known-empty">
+                    No players recorded in the global database yet. Click{" "}
+                    <strong>Scan</strong> to import players from server logs, or
+                    add them on the Global Players page.
+                  </p>
+                ) : (
+                  <>
+                    <div className="access-known-search-row">
+                      <div className="access-search-box">
+                        <Search
+                          size={14}
+                          className="access-search-icon"
+                          aria-hidden="true"
+                        />
+                        <input
+                          type="text"
+                          className="form-input access-search-input"
+                          value={knownPlayersSearch}
+                          onChange={(e) =>
+                            setKnownPlayersSearch(e.target.value)
+                          }
+                          placeholder="Search known players by gamertag or XUID…"
+                          aria-label="Filter known players"
+                        />
+                        {knownPlayersSearch && (
+                          <button
+                            type="button"
+                            className="access-search-clear"
+                            onClick={() => setKnownPlayersSearch("")}
+                            aria-label="Clear known players search"
+                            title="Clear search"
+                          >
+                            <X size={14} aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                      <div className="access-known-controls-right">
+                        {activeTab === "allowlist" && (
+                          <label className="access-checkbox-label">
+                            <input
+                              type="checkbox"
+                              checked={ignoresPlayerLimit}
+                              onChange={(e) =>
+                                setIgnoresPlayerLimit(e.target.checked)
+                              }
+                            />
+                            <span>Ignore Player Limit</span>
+                          </label>
+                        )}
+                        <span className="access-count-pill">
+                          Showing {filteredKnownPlayers.length} of{" "}
+                          {knownPlayersDirectory.list.length}
+                        </span>
+                      </div>
+                    </div>
+
+                    {activeTab === "permissions" && (
+                      <p className="access-known-hint">
+                        Select a player to fill the form above. Global players
+                        are not written to permissions until you choose a level
+                        and click Add.
+                      </p>
+                    )}
+
+                    {filteredKnownPlayers.length === 0 ? (
+                      <p className="access-known-empty">
+                        No known players match &ldquo;
+                        {knownPlayersSearch.trim()}&rdquo;.
+                      </p>
+                    ) : (
+                      <div className="access-known-grid">
+                        {filteredKnownPlayers.map((player) => {
+                          const alreadyAdded = isInCurrentTab(player);
+                          const missingXuid =
+                            (activeTab === "permissions" ||
+                              activeTab === "bans") &&
+                            !player.xuid;
+                          const actionLabel =
+                            activeTab === "allowlist" ? "Allow" : "Select";
+                          return (
+                            <div
+                              key={player.xuid || player.name}
+                              className={`access-known-card ${alreadyAdded ? "is-member" : ""}`.trim()}
+                            >
+                              <div className="access-known-card-info">
+                                <div className="access-known-card-name-row">
+                                  <span className="access-known-card-name">
+                                    {player.name || "Unknown"}
+                                  </span>
+                                  {player.isOnline && (
+                                    <span className="access-badge access-badge-success">
+                                      <span
+                                        className="access-badge-online-dot"
+                                        aria-hidden="true"
+                                      />
+                                      Online
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="access-known-card-xuid">
+                                  {player.xuid || "No XUID"}
+                                </span>
+                              </div>
+                              {alreadyAdded ? (
+                                <span className="access-badge access-badge-muted">
+                                  <UserCheck size={12} aria-hidden="true" />
+                                  Added
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="action-button secondary compact"
+                                  disabled={actionLoading || missingXuid}
+                                  title={
+                                    missingXuid
+                                      ? "XUID is required for this action"
+                                      : `${actionLabel} ${player.name}`
+                                  }
+                                  aria-label={`${actionLabel} ${player.name}`}
+                                  onClick={() =>
+                                    handleQuickAddKnownPlayer(player)
+                                  }
+                                >
+                                  {actionLabel}
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Active Tab List */}
         {loading ? (
-          <div
-            style={{
-              padding: "calc(40px * var(--bsm-spacing-scale))",
-              textAlign: "center",
-              color: "var(--text-color-secondary)",
-            }}
-          >
-            <div className="spinner"></div> Loading {activeTab}...
+          <div className="access-loading-state" role="status">
+            <div className="spinner" aria-hidden="true" /> Loading {activeTab}…
           </div>
         ) : (
           <div className="table-responsive-wrapper">
-            <table
-              className="server-table"
-              style={{
-                width: "100%",
-              }}
-            >
+            <table className="server-table responsive-card-table">
               <thead>
                 <tr>
                   <th>Name</th>
-                  {(activeTab === "permissions" || activeTab === "bans") && (
-                    <th>XUID</th>
-                  )}
-                  {activeTab === "allowlist" && <th>Attributes</th>}
+                  <th>XUID</th>
+                  {activeTab === "allowlist" && <th>Ignore Player Limit</th>}
                   {activeTab === "permissions" && <th>Permission Level</th>}
                   {activeTab === "bans" && <th>Reason</th>}
                   {(activeTab === "allowlist" || activeTab === "bans") && (
@@ -623,125 +1080,126 @@ const AccessControl = () => {
                 </tr>
               </thead>
               <tbody>
-                {items && items.length > 0 ? (
-                  items.map((item) => (
-                    <tr
-                      key={
-                        item.xuid ?? item.uuid ?? item.name ?? item.player_name
-                      }
-                    >
-                      <td>
-                        <span
-                          style={{
-                            fontWeight: "bold",
-                          }}
-                        >
-                          {item.name || item.player_name || "Unknown"}
-                        </span>
-                      </td>
-                      {(activeTab === "permissions" ||
-                        activeTab === "bans") && (
-                        <td>
-                          <span
-                            className="mono-text"
-                            style={{
-                              fontSize: "var(--bsm-small-size)",
-                              color: "var(--text-color-secondary)",
-                            }}
-                          >
-                            {item.xuid || item.uuid || "N/A"}
-                          </span>
-                        </td>
-                      )}
-
-                      {activeTab === "allowlist" && (
-                        <td>
-                          {item.ignoresPlayerLimit ? (
-                            <span
-                              className="badge badge-success"
-                              style={{
-                                fontSize: "var(--bsm-small-size)",
-                              }}
-                            >
-                              Bypasses Limit
-                            </span>
-                          ) : (
-                            <span
-                              style={{
-                                color: "var(--text-color-secondary)",
-                                fontSize: "var(--bsm-small-size)",
-                              }}
-                            >
-                              -
-                            </span>
-                          )}
-                        </td>
-                      )}
-
-                      {activeTab === "permissions" && (
-                        <td>
-                          <select
-                            className="form-input"
-                            value={
-                              item.permission ||
-                              item.permission_level ||
-                              "member"
-                            }
-                            onChange={(e) =>
-                              handlePermissionChange(item, e.target.value)
-                            }
-                            disabled={actionLoading}
-                            style={{
-                              padding:
-                                "calc(4px * var(--bsm-spacing-scale)) calc(8px * var(--bsm-spacing-scale))",
-                              fontSize: "var(--bsm-small-size)",
-                            }}
-                          >
-                            <option value="visitor">Visitor</option>
-                            <option value="member">Member</option>
-                            <option value="operator">Operator</option>
-                          </select>
-                        </td>
-                      )}
-
-                      {activeTab === "bans" && <td>{item.reason || "-"}</td>}
-                      {(activeTab === "allowlist" || activeTab === "bans") && (
-                        <td className="actions-column">
-                          <div className="table-actions table-actions-right">
-                            <button
-                              className="action-button danger-button"
-                              onClick={() => handleRemove(item)}
-                              title={`Remove from ${activeTab}`}
-                              style={{
-                                padding:
-                                  "calc(5px * var(--bsm-spacing-scale)) calc(12px * var(--bsm-spacing-scale))",
-                                fontSize: "var(--bsm-small-size)",
-                              }}
-                              disabled={actionLoading}
-                              type="button"
-                              aria-label={`Remove from ${activeTab}`}
-                            >
-                              <Trash2 size={14} /> Remove
-                            </button>
+                {items.length > 0 ? (
+                  items.map((item) => {
+                    const resolved = resolvePlayerInfo(item);
+                    return (
+                      <tr
+                        key={
+                          item.xuid ??
+                          item.uuid ??
+                          item.name ??
+                          item.player_name
+                        }
+                      >
+                        <td data-label="Name">
+                          <div className="access-player-cell">
+                            <div className="access-player-name-row">
+                              <span className="access-player-name">
+                                {resolved.name}
+                              </span>
+                              {resolved.isOnline && (
+                                <span className="access-badge access-badge-success">
+                                  <span
+                                    className="access-badge-online-dot"
+                                    aria-hidden="true"
+                                  />
+                                  Online
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </td>
-                      )}
-                    </tr>
-                  ))
+                        <td data-label="XUID">
+                          <span className="access-xuid-text">
+                            {resolved.xuid || "N/A"}
+                          </span>
+                        </td>
+
+                        {activeTab === "allowlist" && (
+                          <td data-label="Ignore Player Limit">
+                            <label className="access-table-checkbox-label">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(item.ignoresPlayerLimit)}
+                                disabled={actionLoading}
+                                aria-label={`Ignore player limit for ${resolved.name}`}
+                                onChange={(e) =>
+                                  handleToggleIgnoreLimit(
+                                    item,
+                                    e.target.checked,
+                                  )
+                                }
+                              />
+                              <span
+                                className={
+                                  item.ignoresPlayerLimit
+                                    ? "access-badge access-badge-success"
+                                    : "access-xuid-text"
+                                }
+                              >
+                                {item.ignoresPlayerLimit
+                                  ? "Bypasses Limit"
+                                  : "Standard"}
+                              </span>
+                            </label>
+                          </td>
+                        )}
+
+                        {activeTab === "permissions" && (
+                          <td data-label="Permission Level">
+                            <select
+                              className="form-input access-permission-select"
+                              aria-label={`Permission level for ${resolved.name}`}
+                              value={
+                                item.permission ||
+                                item.permission_level ||
+                                "member"
+                              }
+                              onChange={(e) =>
+                                handlePermissionChange(item, e.target.value)
+                              }
+                              disabled={actionLoading}
+                            >
+                              <option value="visitor">Visitor</option>
+                              <option value="member">Member</option>
+                              <option value="operator">Operator</option>
+                            </select>
+                          </td>
+                        )}
+
+                        {activeTab === "bans" && (
+                          <td data-label="Reason">{item.reason || "-"}</td>
+                        )}
+
+                        {(activeTab === "allowlist" ||
+                          activeTab === "bans") && (
+                          <td className="actions-column" data-label="Actions">
+                            <div className="table-actions table-actions-right">
+                              <button
+                                className="action-button danger-button compact"
+                                onClick={() => handleRemove(item)}
+                                title={`Remove from ${activeTab}`}
+                                disabled={actionLoading}
+                                type="button"
+                                aria-label={`Remove from ${activeTab}`}
+                              >
+                                <Trash2 size={14} aria-hidden="true" /> Remove
+                              </button>
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })
                 ) : (
                   <tr className="no-servers-row">
                     <td
-                      colSpan={activeTab === "bans" ? 4 : 3}
-                      className="no-servers"
-                      style={{
-                        textAlign: "center",
-                        color: "var(--text-color-secondary)",
-                        fontStyle: "italic",
-                        padding: "calc(30px * var(--bsm-spacing-scale))",
-                      }}
+                      colSpan={activeTab === "permissions" ? 3 : 4}
+                      className="access-empty-cell"
                     >
-                      No entries found in {activeTab}. Use the form above to add
-                      one.
+                      No entries found in {activeTab}. Use the form above or
+                      pick from Known Players to add one.
                     </td>
                   </tr>
                 )}
@@ -751,133 +1209,78 @@ const AccessControl = () => {
         )}
       </div>
 
-      {/* Players Modal */}
+      {/* Online Players Modal */}
       {showPlayersModal && (
         <Modal
           title={
             <>
-              <Users size={20} /> Online Players
+              <Users size={20} aria-hidden="true" /> Online Players
             </>
           }
           onClose={() => setShowPlayersModal(false)}
           closeDisabled={actionLoading}
         >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: "calc(15px * var(--bsm-spacing-scale))",
-              borderBottom: "1px solid var(--border-color, #555)",
-              paddingBottom: "calc(10px * var(--bsm-spacing-scale))",
-            }}
-          ></div>
-
-          <div
-            style={{
-              overflowY: "auto",
-              flexGrow: 1,
-              paddingRight: "calc(5px * var(--bsm-spacing-scale))",
-            }}
-          >
-            {(() => {
-              const currentServerObj = servers.find(
-                (s) => s.name === selectedServer,
-              );
-              const players = currentServerObj?.players || [];
-              if (!players || players.length === 0) {
+          {onlinePlayers.length === 0 ? (
+            <div className="access-empty-cell">No players online.</div>
+          ) : (
+            <div className="access-online-list">
+              {onlinePlayers.map((player) => {
+                const resolved = resolvePlayerInfo(player);
                 return (
                   <div
-                    style={{
-                      color: "var(--text-color-secondary)",
-                      fontStyle: "italic",
-                      textAlign: "center",
-                      padding: "calc(20px * var(--bsm-spacing-scale))",
-                    }}
+                    key={resolved.xuid || resolved.name}
+                    className="access-online-row"
                   >
-                    No players online.
+                    <div className="access-online-identity">
+                      <span className="access-player-name">
+                        {resolved.name}
+                      </span>
+                      {resolved.xuid && (
+                        <span className="access-xuid-text">
+                          {resolved.xuid}
+                        </span>
+                      )}
+                    </div>
+                    <div className="access-online-actions">
+                      <button
+                        type="button"
+                        className="action-button secondary compact"
+                        onClick={() => {
+                          selectKnownPlayerForForm(resolved);
+                          setShowPlayersModal(false);
+                        }}
+                        title={`Fill ${resolved.name} into ${activeTab} form`}
+                      >
+                        Use in form
+                      </button>
+                      <input
+                        type="text"
+                        placeholder="Optional reason..."
+                        value={kickReasons[player.name] || ""}
+                        onChange={(e) =>
+                          setKickReasons((prev) => ({
+                            ...prev,
+                            [player.name]: e.target.value,
+                          }))
+                        }
+                        className="form-input access-kick-input"
+                      />
+                      <button
+                        className="action-button danger-button compact"
+                        onClick={() => handleKickPlayer(player.name)}
+                        disabled={actionLoading}
+                        type="button"
+                      >
+                        Kick
+                      </button>
+                    </div>
                   </div>
                 );
-              }
-              return (
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "calc(10px * var(--bsm-spacing-scale))",
-                  }}
-                >
-                  {players.map((player) => (
-                    <div
-                      key={player.xuid ?? player.uuid ?? player.name}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        background: "var(--bsm-surface-raised)",
-                        padding: "calc(10px * var(--bsm-spacing-scale))",
-                        borderRadius: "4px",
-                        border: "1px solid var(--border-color)",
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontWeight: "bold",
-                        }}
-                      >
-                        {player.name}
-                      </span>
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: "calc(10px * var(--bsm-spacing-scale))",
-                          alignItems: "center",
-                        }}
-                      >
-                        <input
-                          type="text"
-                          placeholder="Optional reason..."
-                          value={kickReasons[player.name] || ""}
-                          onChange={(e) =>
-                            setKickReasons((prev) => ({
-                              ...prev,
-                              [player.name]: e.target.value,
-                            }))
-                          }
-                          className="form-input"
-                          style={{
-                            padding:
-                              "calc(4px * var(--bsm-spacing-scale)) calc(8px * var(--bsm-spacing-scale))",
-                            fontSize: "var(--bsm-small-size)",
-                            width: "150px",
-                          }}
-                        />
-                        <button
-                          className="action-button danger-button"
-                          onClick={() => handleKickPlayer(player.name)}
-                          disabled={actionLoading}
-                          style={{
-                            padding:
-                              "calc(4px * var(--bsm-spacing-scale)) calc(10px * var(--bsm-spacing-scale))",
-                            fontSize: "var(--bsm-small-size)",
-                          }}
-                          type="button"
-                        >
-                          Kick
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              );
-            })()}
-          </div>
+              })}
+            </div>
+          )}
         </Modal>
       )}
-
-      <style>{`
-        .badge-success { background-color: rgba(76, 175, 80, 0.2); color: #4caf50; border: 1px solid rgba(76, 175, 80, 0.4); padding: calc(2px * var(--bsm-spacing-scale)) calc(6px * var(--bsm-spacing-scale)); border-radius: 4px; }
-      `}</style>
     </div>
   );
 };

@@ -104,10 +104,6 @@
   gap: 16px;
   align-items: center;
 }
-.plugin-page-description {
-  color: var(--text-color-secondary);
-  margin: 6px 0 0;
-}
 .plugin-search {
   display: flex;
   align-items: center;

@@ -350,11 +350,54 @@ pre.monitor-output {
   color: var(--text-color-secondary);
 }
 .auth-page {
+  max-width: 420px;
+  margin-top: calc(72px * var(--bsm-spacing-scale));
   box-shadow: var(--bsm-shadow);
 }
-
-.addon-dialog {
-  width: min(100%, 800px);
+.auth-page.auth-page-wide {
+  max-width: 500px;
+  margin-top: calc(48px * var(--bsm-spacing-scale));
+}
+.auth-page.auth-page-status {
+  text-align: center;
+}
+.auth-status-spinner {
+  display: inline-block;
+  margin-right: calc(10px * var(--bsm-spacing-scale));
+  vertical-align: middle;
+}
+.auth-page .auth-header {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(8px * var(--bsm-spacing-scale));
+}
+.auth-page .auth-header .help-text {
+  margin: 0;
+}
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: calc(15px * var(--bsm-spacing-scale));
+}
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--bsm-spacing-scale));
+}
+.auth-field .form-input,
+.auth-field .form-label,
+.auth-field .form-help-text {
+  margin: 0;
+}
+.auth-submit {
+  width: 100%;
+  justify-content: center;
+}
+@media (max-width: 600px) {
+  .auth-page,
+  .auth-page.auth-page-wide {
+    margin-top: calc(24px * var(--bsm-spacing-scale));
+  }
 }
 .accordion-header {
   width: 100%;

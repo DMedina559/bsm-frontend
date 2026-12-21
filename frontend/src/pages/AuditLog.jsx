@@ -48,39 +48,26 @@ const AuditLog = () => {
   return (
     <div className="container">
       <div className="header">
-        <h1
-          style={{
-            margin: 0,
-          }}
-        >
-          System Logs & Tasks
-        </h1>
-        <button
-          className="action-button secondary"
-          onClick={handleRefresh}
-          disabled={loading && activeTab !== "app_log"}
-          type="button"
-        >
-          {activeTab === "app_log" ? (
-            <Trash2
-              size={16}
-              aria-hidden="true"
-              style={{
-                marginRight: "calc(5px * var(--bsm-spacing-scale))",
-              }}
-            />
-          ) : (
-            <RefreshCw
-              size={16}
-              aria-hidden="true"
-              style={{
-                marginRight: "calc(5px * var(--bsm-spacing-scale))",
-              }}
-              className={loading ? "spin" : ""}
-            />
-          )}
-          {activeTab === "app_log" ? "Clear" : "Refresh"}
-        </button>
+        <h1>System Logs & Tasks</h1>
+        <div className="header-actions">
+          <button
+            className="action-button secondary"
+            onClick={handleRefresh}
+            disabled={loading && activeTab !== "app_log"}
+            type="button"
+          >
+            {activeTab === "app_log" ? (
+              <Trash2 size={16} aria-hidden="true" />
+            ) : (
+              <RefreshCw
+                size={16}
+                aria-hidden="true"
+                className={loading ? "spin" : ""}
+              />
+            )}
+            {activeTab === "app_log" ? "Clear" : "Refresh"}
+          </button>
+        </div>
       </div>
 
       <div className="tabs">
@@ -90,12 +77,7 @@ const AuditLog = () => {
           type="button"
           aria-pressed={activeTab === "users"}
         >
-          <User
-            size={16}
-            style={{
-              marginRight: "calc(5px * var(--bsm-spacing-scale))",
-            }}
-          />{" "}
+          <User size={16} aria-hidden="true" />
           User Actions
         </button>
         <button
@@ -104,12 +86,7 @@ const AuditLog = () => {
           type="button"
           aria-pressed={activeTab === "app_log"}
         >
-          <FileText
-            size={16}
-            style={{
-              marginRight: "calc(5px * var(--bsm-spacing-scale))",
-            }}
-          />{" "}
+          <FileText size={16} aria-hidden="true" />
           App Log
         </button>
         <button
@@ -118,12 +95,7 @@ const AuditLog = () => {
           type="button"
           aria-pressed={activeTab === "tasks"}
         >
-          <Activity
-            size={16}
-            style={{
-              marginRight: "calc(5px * var(--bsm-spacing-scale))",
-            }}
-          />{" "}
+          <Activity size={16} aria-hidden="true" />
           Background Tasks
         </button>
       </div>
@@ -166,14 +138,7 @@ const AuditLog = () => {
               </p>
             )}
             {loading && logs.length === 0 ? (
-              <div
-                role="status"
-                className="container"
-                style={{
-                  textAlign: "center",
-                  padding: "calc(20px * var(--bsm-spacing-scale))",
-                }}
-              >
+              <div role="status" className="empty-state-box">
                 Loading logs…
               </div>
             ) : (
@@ -220,14 +185,7 @@ const AuditLog = () => {
         {activeTab === "tasks" && (
           <>
             {loading && tasks.length === 0 ? (
-              <div
-                role="status"
-                className="container"
-                style={{
-                  textAlign: "center",
-                  padding: "calc(20px * var(--bsm-spacing-scale))",
-                }}
-              >
+              <div role="status" className="empty-state-box">
                 Loading tasks…
               </div>
             ) : (
