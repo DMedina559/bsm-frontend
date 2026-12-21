@@ -1,52 +1,55 @@
+export const FLEET_GROUP = "Fleet";
+export const SELECTED_SERVER_GROUP = "Selected Server";
+
 export const PAGE_INFO = {
-  "/": ["Fleet", "Overview", "View server status and run common actions."],
+  "/": [FLEET_GROUP, "Overview", "View server status and run common actions."],
   "/application-monitor": [
-    "Global",
+    FLEET_GROUP,
     "Application Monitor",
     "Monitor application health, performance and diagnostics.",
   ],
   "/monitor": [
-    "Selected Server",
+    SELECTED_SERVER_GROUP,
     "Monitor",
     "Monitor server status, resources and logs.",
   ],
   "/backups": [
-    "Selected Server",
+    SELECTED_SERVER_GROUP,
     "Backups",
     "Create recovery points and restore server data.",
   ],
   "/scheduler": [
-    "Global",
+    "Administration",
     "Scheduler",
     "Schedule backups and verification across servers.",
   ],
   "/server-properties": [
-    "Selected Server",
+    SELECTED_SERVER_GROUP,
     "Properties",
     "Configure gameplay, networking, and world settings.",
   ],
   "/server-config": [
-    "Selected Server",
+    SELECTED_SERVER_GROUP,
     "Settings",
     "Configure server startup, updates and settings.",
   ],
   "/access-control": [
-    "Selected Server",
+    SELECTED_SERVER_GROUP,
     "Access Control",
-    "Manage your allowlist and player permissions.",
+    "Manage your allowlist, player permissions, and bans.",
   ],
   "/online-players": [
-    "Selected Server",
+    SELECTED_SERVER_GROUP,
     "Online Players",
     "View, transfer and moderate online players.",
   ],
   "/content": [
-    "Selected Server",
+    SELECTED_SERVER_GROUP,
     "Content",
     "Upload, browse, and install worlds and add-on packages.",
   ],
   "/installed-addons": [
-    "Selected Server",
+    SELECTED_SERVER_GROUP,
     "Installed Addons",
     "Enable, configure subpacks, and reorder installed behavior and resource packs.",
   ],
@@ -67,8 +70,8 @@ export const PAGE_INFO = {
   ],
   "/users": ["Administration", "Users", "Manage accounts and invitations."],
   "/global-players": [
+    "Global",
     "Players",
-    "Player Database",
     "Known players across your server fleet.",
   ],
   "/audit-log": [
@@ -83,29 +86,28 @@ export const PAGE_INFO = {
   ],
   "/frontend-settings": [
     "Workspace",
-    "Frontend settings",
+    "Frontend Settings",
     "Appearance, display, browser recovery, and connections.",
   ],
-  "/appearance": [
-    "Workspace",
-    "Appearance",
-    "Choose themes, create palettes, and adjust display preferences.",
-  ],
   "/server-install": [
-    "Fleet",
+    FLEET_GROUP,
     "Install Server",
     "Create a Bedrock server and configure its workspace.",
   ],
   "/instances": ["Global", "Instances", "Manage independent BSM connections."],
   "/api-explorer": [
-    "Global",
+    "Experimental",
     "API Explorer",
     "Inspect and call OpenAPI operations.",
   ],
-  "/playground": ["Global", "Playground", "Preview native plugin components."],
+  "/playground": [
+    "Experimental",
+    "Playground",
+    "Preview native plugin components.",
+  ],
   "/plugin-native-view": [
     "Plugins",
-    "Plugin workspace",
+    "Plugin Workspace",
     "An interface provided by an installed plugin.",
   ],
 };

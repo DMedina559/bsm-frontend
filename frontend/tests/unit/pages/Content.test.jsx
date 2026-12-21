@@ -121,4 +121,22 @@ describe("Content", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear file filter" }));
     expect(screen.getByText("survival.mcworld")).toBeInTheDocument();
   });
+
+  it("uploads a world via the shared drag-and-drop dropzone", async () => {
+    const { container } = render(<Content />);
+    await screen.findByText("world.zip");
+
+    const file = new File(["world-data"], "dropped.mcworld", {
+      type: "application/zip",
+    });
+    const dropzone = container.querySelector(".file-upload-dropzone");
+    fireEvent.drop(dropzone, { dataTransfer: { files: [file] } });
+
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/content/upload",
+        expect.any(FormData),
+      ),
+    );
+  });
 });

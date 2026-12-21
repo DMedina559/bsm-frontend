@@ -7,6 +7,7 @@ import React, { useState } from "react";
 
 import { useToast } from "../contexts/ToastContext";
 import { RefreshCw, Plus, Scan } from "lucide-react";
+import "../styles/players.css";
 const GlobalPlayers = () => {
   const resourceQuery = useResourceQuery("globalPlayers");
   const players = resourceQuery.data ?? [];
@@ -92,12 +93,7 @@ const GlobalPlayers = () => {
       <TaskOutcome result={write.data} error={write.error?.data?.error} />
       <div className="header">
         <h1>Global Player Database</h1>
-        <div
-          style={{
-            display: "flex",
-            gap: "calc(10px * var(--bsm-spacing-scale))",
-          }}
-        >
+        <div className="header-actions">
           <button
             className="action-button secondary"
             onClick={handleScan}
@@ -108,10 +104,8 @@ const GlobalPlayers = () => {
           >
             <Scan
               size={16}
-              style={{
-                marginRight: "calc(5px * var(--bsm-spacing-scale))",
-              }}
               className={scanLoading ? "spin" : ""}
+              aria-hidden="true"
             />
             {scanLoading ? "Scanning..." : "Scan Logs"}
           </button>
@@ -123,61 +117,24 @@ const GlobalPlayers = () => {
           >
             <RefreshCw
               size={16}
-              style={{
-                marginRight: "calc(5px * var(--bsm-spacing-scale))",
-              }}
               className={loading ? "spin" : ""}
-            />{" "}
+              aria-hidden="true"
+            />
             Refresh
           </button>
         </div>
       </div>
 
-      <div
-        style={{
-          background: "var(--input-background-color)",
-          padding: "calc(20px * var(--bsm-spacing-scale))",
-          borderRadius: "5px",
-          border: "1px solid var(--border-color)",
-        }}
-      >
-        <p
-          style={{
-            marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-            color: "var(--text-color-secondary)",
-          }}
-        >
+      <div className="players-panel">
+        <p className="players-panel-intro">
           Player records shared across servers. Add players here for access
           management.
         </p>
 
         {/* Add Form */}
-        <form
-          onSubmit={handleAdd}
-          className="form-group"
-          style={{
-            display: "flex",
-            gap: "calc(10px * var(--bsm-spacing-scale))",
-            alignItems: "flex-end",
-            marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-            background: "var(--bsm-surface-raised)",
-            padding: "calc(15px * var(--bsm-spacing-scale))",
-            borderRadius: "5px",
-          }}
-        >
-          <div
-            style={{
-              flexGrow: 1,
-            }}
-          >
-            <label
-              className="form-label"
-              style={{
-                display: "block",
-                marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-              }}
-              htmlFor="globalplayers-field-1"
-            >
+        <form onSubmit={handleAdd} className="players-add-form">
+          <div className="players-add-field">
+            <label className="form-label" htmlFor="globalplayers-field-1">
               Add Players (Format: <code>Gamertag:XUID</code>)
             </label>
             <input
@@ -186,47 +143,28 @@ const GlobalPlayers = () => {
               value={newPlayerString}
               onChange={(e) => setNewPlayerString(e.target.value)}
               placeholder="e.g. Steve:123456789, Alex:987654321"
-              style={{
-                width: "100%",
-              }}
               id="globalplayers-field-1"
             />
           </div>
           <button
             type="submit"
-            className="action-button"
+            className="action-button primary-button"
             disabled={addLoading || !newPlayerString}
           >
-            <Plus
-              size={16}
-              style={{
-                marginRight: "calc(5px * var(--bsm-spacing-scale))",
-              }}
-            />{" "}
+            <Plus size={16} aria-hidden="true" />
             Add / Update
           </button>
         </form>
 
         {/* List */}
         {initialLoading ? (
-          <div
-            className="loader-container"
-            style={{
-              textAlign: "center",
-              padding: "calc(40px * var(--bsm-spacing-scale))",
-            }}
-          >
-            <div className="spinner"></div>
+          <div className="players-loading-state">
+            <div className="spinner" aria-hidden="true" />
             <p role="status">Loading players…</p>
           </div>
         ) : (
           <div className="table-responsive-wrapper">
-            <table
-              className="server-table"
-              style={{
-                width: "100%",
-              }}
-            >
+            <table className="server-table responsive-card-table">
               <thead>
                 <tr>
                   <th>Gamertag</th>
@@ -237,28 +175,17 @@ const GlobalPlayers = () => {
                 {players.length > 0 ? (
                   players.map((p) => (
                     <tr key={p.xuid ?? p.uuid ?? p.name}>
-                      <td
-                        style={{
-                          fontWeight: "bold",
-                        }}
-                      >
+                      <td className="players-name-cell" data-label="Gamertag">
                         {p.name}
                       </td>
-                      <td className="mono-text">{p.xuid}</td>
+                      <td className="mono-text" data-label="XUID">
+                        {p.xuid}
+                      </td>
                     </tr>
                   ))
                 ) : (
                   <tr className="no-servers-row">
-                    <td
-                      colSpan={2}
-                      className="no-servers"
-                      style={{
-                        textAlign: "center",
-                        padding: "calc(30px * var(--bsm-spacing-scale))",
-                        fontStyle: "italic",
-                        color: "var(--text-color-secondary)",
-                      }}
-                    >
+                    <td colSpan={2} className="empty-state-box">
                       No players found in database. Scan logs or add manually.
                     </td>
                   </tr>

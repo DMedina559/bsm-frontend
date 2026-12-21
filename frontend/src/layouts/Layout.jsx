@@ -17,7 +17,11 @@ import { Menu, ChevronRight, Radio } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useServer } from "../contexts/ServerContext";
 import { useWebSocket } from "../contexts/WebSocketContext";
-import { PAGE_INFO } from "../utils/navigation";
+import {
+  FLEET_GROUP,
+  PAGE_INFO,
+  SELECTED_SERVER_GROUP,
+} from "../utils/navigation";
 import { useFocusTrap } from "../utils/useFocusTrap";
 
 const Layout = () => {
@@ -107,7 +111,13 @@ const Layout = () => {
             <Menu size={20} aria-hidden="true" />
           </button>
           <nav className="breadcrumbs" aria-label="Breadcrumb">
-            <Link to="/">{group}</Link>
+            {group === FLEET_GROUP ? (
+              <Link className="breadcrumb-group" to="/">
+                {group}
+              </Link>
+            ) : (
+              <span className="breadcrumb-group">{group}</span>
+            )}
             <ChevronRight size={12} aria-hidden="true" />
             <span aria-current="page">{title}</span>
           </nav>
@@ -149,7 +159,7 @@ const Layout = () => {
           {!["/", "/account", "/frontend-settings"].includes(pathname) && (
             <div className="page-context">
               <span>{description}</span>
-              {group === "Selected server" && (
+              {group === SELECTED_SERVER_GROUP && (
                 <span className="workspace-server">
                   {selectedServer || "No server selected"}
                 </span>

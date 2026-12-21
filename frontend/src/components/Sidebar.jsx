@@ -1,3 +1,4 @@
+import { FLEET_GROUP, SELECTED_SERVER_GROUP } from "../utils/navigation";
 import { navigationLabel } from "../utils/navigationLabel";
 import { useAccess } from "../app/useAccess";
 import { sessionSettings } from "../app/browserStorage";
@@ -74,7 +75,7 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
   };
   const groups = [
     {
-      label: "Fleet",
+      label: FLEET_GROUP,
       items: [
         {
           path: "/",
@@ -99,7 +100,7 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
       ],
     },
     {
-      label: "Selected Server",
+      label: SELECTED_SERVER_GROUP,
       items: [
         {
           path: "/monitor",
@@ -261,13 +262,6 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
       aria-label="Main navigation"
       className={`sidebar-nav ${effectiveCollapsed ? "collapsed" : ""} ${mobileOpen ? "mobile-open" : ""}`}
     >
-      {accessLoading && <p role="status">Loading access permissions…</p>}
-      {accessError && (
-        <p role="status">
-          Access permissions could not be loaded. Protected controls are
-          unavailable.
-        </p>
-      )}
       <header className="sidebar-header">
         <img
           className="sidebar-brand-icon"
@@ -306,6 +300,17 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           )}
         </button>
       </header>
+      {accessLoading && (
+        <p className="sidebar-status" role="status">
+          Loading access permissions…
+        </p>
+      )}
+      {accessError && (
+        <p className="sidebar-status sidebar-status-error" role="status">
+          Access permissions could not be loaded. Protected controls are
+          unavailable.
+        </p>
+      )}
       {!effectiveCollapsed && (
         <>
           {splashText && <p className="sidebar-splash">{splashText}</p>}
@@ -411,9 +416,13 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           to="/frontend-settings"
           className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
           onClick={handleNavClick}
-          title={navigationLabel("Frontend settings")}
+          title={
+            effectiveCollapsed
+              ? navigationLabel("Frontend settings")
+              : undefined
+          }
         >
-          <Settings2 size={18} />
+          <Settings2 size={18} aria-hidden="true" />
           {effectiveCollapsed ? (
             <span className="sr-only">
               {navigationLabel("Frontend settings")}
@@ -426,8 +435,9 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           to="/account"
           className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
           onClick={handleNavClick}
+          title={effectiveCollapsed ? "Account" : undefined}
         >
-          <User size={18} />
+          <User size={18} aria-hidden="true" />
           {effectiveCollapsed ? (
             <span className="sr-only">Account</span>
           ) : (
@@ -440,9 +450,10 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
             handleNavClick();
             logout();
           }}
+          title={effectiveCollapsed ? "Logout" : undefined}
           type="button"
         >
-          <LogOut size={18} />
+          <LogOut size={18} aria-hidden="true" />
           {effectiveCollapsed ? (
             <span className="sr-only">Logout</span>
           ) : (

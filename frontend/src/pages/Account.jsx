@@ -157,13 +157,10 @@ export default function Account() {
         <div>
           <p className="workspace-eyebrow">YOUR ACCOUNT</p>
           <h1>My Account</h1>
-          <p className="form-help-text">
-            Manage your profile, sign-ins, and account security.
-          </p>
         </div>
         <Link className="action-button secondary" to="/frontend-settings">
-          <Settings2 size={16} />
-          Frontend settings
+          <Settings2 size={16} aria-hidden="true" />
+          Frontend Settings
         </Link>
       </header>
       <section className="account-identity" aria-label="Profile">

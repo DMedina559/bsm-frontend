@@ -1,121 +1,6 @@
-.content-page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: calc(14px * var(--bsm-spacing-scale));
-  margin-bottom: calc(18px * var(--bsm-spacing-scale));
-}
-
-.content-page-heading {
-  display: flex;
-  flex-direction: column;
-  gap: calc(4px * var(--bsm-spacing-scale));
-  min-width: 0;
-}
-
-.content-page-heading h1 {
-  margin: 0;
-}
-
-.content-page-subtitle {
-  margin: 0;
-  color: var(--text-color-secondary);
-  font-size: var(--bsm-small-size);
-}
-
-.content-header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: calc(8px * var(--bsm-spacing-scale));
-}
-
-/* Upload dropzone */
-.content-upload-card {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(14px * var(--bsm-spacing-scale));
+/* Upload dropzone spacing */
+.content-upload-dropzone {
   margin-bottom: calc(20px * var(--bsm-spacing-scale));
-  padding: calc(16px * var(--bsm-spacing-scale))
-    calc(18px * var(--bsm-spacing-scale));
-  border: 1px dashed var(--border-color);
-  border-radius: var(--bsm-radius-md);
-  background: var(--bsm-input);
-  transition:
-    border-color 0.15s,
-    background-color 0.15s;
-}
-
-.content-upload-card.is-dragging {
-  border-color: var(--bsm-accent);
-  background: var(--bsm-accent-soft);
-}
-
-.content-upload-info {
-  display: flex;
-  align-items: center;
-  gap: calc(12px * var(--bsm-spacing-scale));
-  min-width: 0;
-  flex: 1;
-}
-
-.content-upload-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--bsm-radius-md);
-  background: var(--bsm-surface-raised);
-  color: var(--bsm-accent);
-  flex-shrink: 0;
-}
-
-.content-upload-copy {
-  display: flex;
-  flex-direction: column;
-  gap: calc(3px * var(--bsm-spacing-scale));
-  min-width: 0;
-}
-
-.content-upload-copy h3 {
-  margin: 0;
-  font-size: calc(14px * var(--bsm-type-scale));
-  line-height: 1.3;
-}
-
-.content-upload-copy p {
-  margin: 0;
-  font-size: var(--bsm-small-size);
-  color: var(--text-color-secondary);
-  line-height: 1.4;
-}
-
-.content-upload-picker {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.content-upload-input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.content-upload-input:focus-visible + .content-upload-trigger {
-  outline: 2px solid var(--bsm-focus);
-  outline-offset: 2px;
 }
 
 /* Library card & toolbar */
@@ -249,90 +134,15 @@
 }
 
 @media (max-width: 680px) {
-  .content-header-actions {
-    width: 100%;
-  }
-
-  .content-header-actions > * {
-    flex: 1 1 auto;
-  }
-
   .content-page .tabs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .content-upload-card {
-    flex-direction: column;
-    align-items: stretch;
-    padding: calc(14px * var(--bsm-spacing-scale));
-  }
-
-  .content-upload-info {
-    align-items: flex-start;
-  }
-
-  .content-upload-picker,
-  .content-upload-trigger {
-    width: 100%;
   }
 
   .content-search-box {
     max-width: none;
     min-width: 0;
     width: 100%;
-  }
-
-  /* Responsive card rows so file browser needs zero horizontal scrolling on mobile */
-  .content-library-table-wrapper {
-    border: none;
-    overflow: visible;
-  }
-
-  .content-library-table {
-    min-width: 0 !important;
-    display: block;
-  }
-
-  .content-library-table thead {
-    display: none;
-  }
-
-  .content-library-table tbody {
-    display: flex;
-    flex-direction: column;
-    gap: calc(10px * var(--bsm-spacing-scale));
-  }
-
-  .content-library-table tr {
-    display: flex;
-    flex-direction: column;
-    border: 1px solid var(--table-border-color);
-    border-radius: var(--bsm-radius-md);
-    background: var(--container-background-color);
-    overflow: hidden;
-  }
-
-  .content-library-table td {
-    display: block;
-    width: 100%;
-    border-top: none;
-    padding: calc(12px * var(--bsm-spacing-scale));
-  }
-
-  .content-library-table td.actions-column {
-    width: 100%;
-    text-align: left;
-    border-top: 1px solid var(--table-border-color);
-    background: var(--bsm-surface-raised);
-    padding: calc(10px * var(--bsm-spacing-scale));
-  }
-
-  .content-library-table .table-actions {
-    display: flex;
-    flex-wrap: wrap;
-    width: 100%;
-    justify-content: stretch;
   }
 
   .content-library-table .content-row-action {

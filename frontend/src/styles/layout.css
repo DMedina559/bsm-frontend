@@ -39,14 +39,18 @@
   color: var(--text-color-secondary);
   min-width: 0;
 }
-.breadcrumbs a {
+.breadcrumbs a,
+.breadcrumbs .breadcrumb-group {
   color: inherit;
   text-decoration: none;
+  flex-shrink: 0;
 }
-.breadcrumbs span {
+.breadcrumbs a:hover {
   color: var(--text-color);
 }
-.breadcrumbs > span {
+.breadcrumbs > span[aria-current="page"] {
+  color: var(--text-color);
+  font-weight: 500;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -124,14 +128,25 @@
 .page-context {
   display: flex;
   justify-content: space-between;
-  gap: calc(16px * var(--bsm-spacing-scale));
+  align-items: center;
+  gap: calc(12px * var(--bsm-spacing-scale));
   margin-bottom: calc(20px * var(--bsm-spacing-scale));
   font-size: calc(12px * var(--bsm-type-scale));
   color: var(--text-color-secondary);
 }
 .workspace-server {
+  display: inline-flex;
+  align-items: center;
+  padding: calc(2px * var(--bsm-spacing-scale))
+    calc(10px * var(--bsm-spacing-scale));
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bsm-surface);
   color: var(--text-color);
   font-family: var(--bsm-mono);
+  font-size: calc(11px * var(--bsm-type-scale));
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .skip-link {
   position: fixed;
@@ -233,6 +248,7 @@
   }
   .account-chip > span:last-child,
   .breadcrumbs > a,
+  .breadcrumbs > .breadcrumb-group,
   .breadcrumbs > svg {
     display: none;
   }

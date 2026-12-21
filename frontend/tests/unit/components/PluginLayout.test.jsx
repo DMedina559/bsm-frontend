@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { displayComponents } from "../../../src/features/plugins/components/display";
 import { layoutComponents } from "../../../src/features/plugins/components/layout";
+import PluginRenderer from "../../../src/features/plugins/PluginRenderer";
 
 vi.mock("../../../src/utils/pluginUrl", () => ({
   resolvePluginUrl: (url) => url,
@@ -46,9 +47,7 @@ it("renders nested tab children and ignores conditional empty children", () => {
   expect(screen.queryByText("First content")).not.toBeInTheDocument();
 });
 
-it("safely ignores Object.prototype component names and evaluates visibleIf on StatCard", async () => {
-  const { default: PluginRenderer } =
-    await import("../../../src/features/plugins/PluginRenderer");
+it("safely ignores Object.prototype component names and evaluates visibleIf on StatCard", () => {
   render(
     <PluginRenderer
       schema={[

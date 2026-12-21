@@ -83,28 +83,23 @@ const Plugins = () => {
     <div className="container plugins-page">
       <QueryStatus query={resourceQuery} />
       <div className="header">
-        <div>
-          <h1>Plugin Management</h1>
-          <p className="plugin-page-description">
-            Manage installed plugins and inspect their capabilities.
-          </p>
+        <h1>Plugin Management</h1>
+        <div className="header-actions">
+          <button
+            className="action-button secondary"
+            onClick={handleReload}
+            disabled={loading}
+            title="Reload all plugins"
+            type="button"
+          >
+            <RefreshCw
+              size={16}
+              className={loading ? "spin" : ""}
+              aria-hidden="true"
+            />
+            Reload Plugins
+          </button>
         </div>
-        <button
-          className="action-button secondary"
-          onClick={handleReload}
-          disabled={loading}
-          title="Reload all plugins"
-          type="button"
-        >
-          <RefreshCw
-            size={16}
-            style={{
-              marginRight: "calc(5px * var(--bsm-spacing-scale))",
-            }}
-            className={loading ? "spin" : ""}
-          />{" "}
-          Reload Plugins
-        </button>
       </div>
 
       <div className="plugin-toolbar">

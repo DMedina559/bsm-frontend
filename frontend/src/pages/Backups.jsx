@@ -25,6 +25,7 @@ import { callOperation } from "../api/operations";
 import QueryStatus from "../components/QueryStatus";
 import Modal from "../components/Modal";
 import EmptyServerState from "../components/EmptyServerState";
+import FileUploadDropzone from "../components/FileUploadDropzone";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import { useDialog } from "../contexts/DialogContext";
@@ -414,10 +415,8 @@ function ServerBackups({ prepared, onPrepared }) {
       setTransferMessage("");
     }
   };
-  const upload = async (event) => {
-    const file = event.target.files?.[0];
+  const uploadFile = async (file) => {
     if (!file || transferringRef.current) {
-      event.target.value = "";
       return;
     }
     transferringRef.current = true;
@@ -444,7 +443,6 @@ function ServerBackups({ prepared, onPrepared }) {
       transferringRef.current = false;
       setTransferring(false);
       setTransferMessage("");
-      event.target.value = "";
     }
   };
   if (!selectedServer)
@@ -452,15 +450,10 @@ function ServerBackups({ prepared, onPrepared }) {
   return (
     <div className="container backups-page">
       <div className="header">
-        <div>
-          <h1>
-            <Archive size={24} aria-hidden="true" /> Backups: {selectedServer}
-          </h1>
-          <p className="backup-page-subtitle">
-            Create, inspect and restore recovery points.
-          </p>
-        </div>
-        <div className="button-group">
+        <h1>
+          <Archive size={24} aria-hidden="true" /> Backups: {selectedServer}
+        </h1>
+        <div className="header-actions">
           <button
             type="button"
             className="action-button secondary"
@@ -721,16 +714,25 @@ function ServerBackups({ prepared, onPrepared }) {
                 />
               </label>
             </form>
-            <label>
-              Backup file{" "}
-              <input
-                className="form-input"
-                type="file"
-                accept=".bsmbackup,.tar"
-                disabled={busy || transferring}
-                onChange={upload}
-              />
-            </label>
+            <FileUploadDropzone
+              compact
+              title="Import Backup (.bsmbackup, .tar)"
+              description="Drag and drop a backup archive here, or choose one from your device."
+              uploadingDescription={
+                transferMessage || "Uploading and validating backup…"
+              }
+              inputLabel="Backup file"
+              accept=".bsmbackup,.tar"
+              uploading={transferring}
+              disabled={busy || transferring}
+              onFileSelect={uploadFile}
+              onInvalidFile={(file) =>
+                addToast(
+                  `Unsupported file "${file.name}". Expected .bsmbackup or .tar.`,
+                  "error",
+                )
+              }
+            />
           </details>
         </section>
       </div>
@@ -810,13 +812,13 @@ function ServerBackups({ prepared, onPrepared }) {
         </p>
       )}
       <div className="backup-history-table" aria-busy={snapshots.isFetching}>
-        <table className="table">
+        <table className="table responsive-card-table">
           <thead>
             <tr>
               <th>Archive</th>
               <th>Size</th>
               <th>Protection</th>
-              <th>Actions</th>
+              <th className="actions-column">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -825,7 +827,7 @@ function ServerBackups({ prepared, onPrepared }) {
                 {(index === 0 ||
                   date(item.created_at ?? 0) !==
                     date(visibleSnapshots[index - 1].created_at ?? 0)) && (
-                  <tr className="backup-date-group">
+                  <tr className="backup-date-group table-group-row">
                     <th colSpan={4} scope="colgroup">
                       {item.created_at
                         ? date(item.created_at)
@@ -834,142 +836,160 @@ function ServerBackups({ prepared, onPrepared }) {
                   </tr>
                 )}
                 <tr>
-                  <td>
-                    <strong>
-                      {item.label ||
-                        (item.created_at ? (
-                          <Timestamp value={item.created_at} />
-                        ) : (
-                          "Server backup"
-                        ))}
-                    </strong>
-                    <small className="archive-filename" title={item.filename}>
-                      {item.filename}
-                    </small>
+                  <td data-label="Archive" className="backup-archive-cell">
+                    <div className="backup-archive-meta">
+                      <strong>
+                        {item.label ||
+                          (item.created_at ? (
+                            <Timestamp value={item.created_at} />
+                          ) : (
+                            "Server backup"
+                          ))}
+                      </strong>
+                      <small className="archive-filename" title={item.filename}>
+                        {item.filename}
+                      </small>
 
-                    {item.notes && <p>{item.notes}</p>}
-                    {item.drill && (
-                      <small>Recovery drill: {item.drill.status}</small>
-                    )}
-                    <small>
-                      {item.origin === "imported"
-                        ? "Imported"
-                        : ({
-                            manual: "Manual backup",
-                            scheduled: "Scheduled backup",
-                            pre_update: "Before update",
-                            pre_start: "Before start",
-                            pre_restore: "Restore safety backup",
-                          }[item.purpose] ?? "Archive")}
-                    </small>
-                    {item.error && <p role="alert">{item.error}</p>}
+                      {item.notes && <p>{item.notes}</p>}
+                      {item.drill && (
+                        <small>Recovery drill: {item.drill.status}</small>
+                      )}
+                      <small>
+                        {item.origin === "imported"
+                          ? "Imported"
+                          : ({
+                              manual: "Manual backup",
+                              scheduled: "Scheduled backup",
+                              pre_update: "Before update",
+                              pre_start: "Before start",
+                              pre_restore: "Restore safety backup",
+                            }[item.purpose] ?? "Archive")}
+                      </small>
+                      {item.error && <p role="alert">{item.error}</p>}
+                    </div>
                   </td>
-                  <td>{bytes(item.size)}</td>
-                  <td>
-                    {item.encrypted ? "Encrypted" : "Unencrypted"}
-                    <br />
-                    {item.verification?.status ?? "unverified"}
-                    {item.verification?.verified_at && (
-                      <span>
-                        {" "}
-                        · {<Timestamp value={item.verification.verified_at} />}
-                      </span>
-                    )}
-                    {item.pinned && <span> · Pinned</span>}
-                    {item.protected_until && (
-                      <span>
-                        {" "}
-                        · Protected until{" "}
-                        {<Timestamp value={item.protected_until} />}
-                      </span>
-                    )}
-                    {Object.entries(item.copies ?? {}).map(([name, copy]) => (
-                      <p key={name}>
-                        {name}: {copy.status}
-                        {copy.error ? ` — ${copy.error}` : ""}
-                      </p>
-                    ))}
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="action-button secondary"
-                      disabled={reading || transferring}
-                      onClick={() => download(item)}
-                    >
-                      <Download size={14} aria-hidden="true" /> Download
-                    </button>{" "}
-                    <button
-                      type="button"
-                      className="action-button"
-                      disabled={!!item.error}
-                      onClick={() => {
-                        reset();
-                        setSelected(item);
-                        setLabel(item.label ?? "");
-                        setNotes(item.notes ?? "");
-                      }}
-                    >
-                      <RotateCcw size={14} aria-hidden="true" /> Inspect
-                    </button>{" "}
-                    <button
-                      type="button"
-                      className="action-button secondary"
-                      disabled={busy}
-                      onClick={() => manage(item, "verify")}
-                    >
-                      <ShieldCheck size={14} aria-hidden="true" /> Verify
-                    </button>
-                    <ActionMenu
-                      label={`More options for ${item.label || item.filename}`}
-                      disabled={busy}
-                      items={[
-                        {
-                          label: "Recovery drill",
-                          Icon: ShieldCheck,
-                          disabled: !!item.error,
-                          onClick: () => manage(item, "drill"),
-                        },
-                        {
-                          label: item.pinned ? "Unpin" : "Pin",
-                          Icon: item.pinned ? PinOff : Pin,
-                          onClick: () =>
-                            manage(item, item.pinned ? "unpin" : "pin"),
-                        },
-                        {
-                          label: "Delete",
-                          Icon: Trash2,
-                          disabled: Boolean(item.pinned),
-                          onClick: async () => {
-                            if (
-                              await confirmAction(
-                                `Permanently delete backup ${item.label || item.filename}?`,
-                              )
-                            ) {
-                              const result = await perform(
-                                "delete_server_snapshot",
-                                {
-                                  path: { ...path, backup_id: item.backup_id },
-                                },
-                                false,
-                              );
-                              if (result) {
-                                if (selected?.backup_id === item.backup_id)
-                                  reset();
-                                await health.refetch();
-                                addToast("Backup deleted.", "success");
-                              }
+                  <td data-label="Size">{bytes(item.size)}</td>
+                  <td
+                    data-label="Protection"
+                    className="backup-protection-cell"
+                  >
+                    <div className="backup-protection-meta">
+                      <div>{item.encrypted ? "Encrypted" : "Unencrypted"}</div>
+                      <div>
+                        {item.verification?.status ?? "unverified"}
+                        {item.verification?.verified_at && (
+                          <span>
+                            {" "}
+                            ·{" "}
+                            {
+                              <Timestamp
+                                value={item.verification.verified_at}
+                              />
                             }
+                          </span>
+                        )}
+                        {item.pinned && <span> · Pinned</span>}
+                        {item.protected_until && (
+                          <span>
+                            {" "}
+                            · Protected until{" "}
+                            {<Timestamp value={item.protected_until} />}
+                          </span>
+                        )}
+                      </div>
+                      {Object.entries(item.copies ?? {}).map(([name, copy]) => (
+                        <p key={name}>
+                          {name}: {copy.status}
+                          {copy.error ? ` — ${copy.error}` : ""}
+                        </p>
+                      ))}
+                    </div>
+                  </td>
+                  <td className="actions-column">
+                    <div className="table-actions table-actions-right">
+                      <button
+                        type="button"
+                        className="action-button secondary compact"
+                        disabled={reading || transferring}
+                        onClick={() => download(item)}
+                      >
+                        <Download size={14} aria-hidden="true" /> Download
+                      </button>
+                      <button
+                        type="button"
+                        className="action-button compact"
+                        disabled={!!item.error}
+                        onClick={() => {
+                          reset();
+                          setSelected(item);
+                          setLabel(item.label ?? "");
+                          setNotes(item.notes ?? "");
+                        }}
+                      >
+                        <RotateCcw size={14} aria-hidden="true" /> Inspect
+                      </button>
+                      <button
+                        type="button"
+                        className="action-button secondary compact"
+                        disabled={busy}
+                        onClick={() => manage(item, "verify")}
+                      >
+                        <ShieldCheck size={14} aria-hidden="true" /> Verify
+                      </button>
+                      <ActionMenu
+                        label={`More options for ${item.label || item.filename}`}
+                        disabled={busy}
+                        items={[
+                          {
+                            label: "Recovery drill",
+                            Icon: ShieldCheck,
+                            disabled: !!item.error,
+                            onClick: () => manage(item, "drill"),
                           },
-                        },
-                      ]}
-                    />
+                          {
+                            label: item.pinned ? "Unpin" : "Pin",
+                            Icon: item.pinned ? PinOff : Pin,
+                            onClick: () =>
+                              manage(item, item.pinned ? "unpin" : "pin"),
+                          },
+                          {
+                            label: "Delete",
+                            Icon: Trash2,
+                            disabled: Boolean(item.pinned),
+                            onClick: async () => {
+                              if (
+                                await confirmAction(
+                                  `Permanently delete backup ${item.label || item.filename}?`,
+                                )
+                              ) {
+                                const result = await perform(
+                                  "delete_server_snapshot",
+                                  {
+                                    path: {
+                                      ...path,
+                                      backup_id: item.backup_id,
+                                    },
+                                  },
+                                  false,
+                                );
+                                if (result) {
+                                  if (selected?.backup_id === item.backup_id)
+                                    reset();
+                                  await health.refetch();
+                                  addToast("Backup deleted.", "success");
+                                }
+                              }
+                            },
+                          },
+                        ]}
+                      />
+                    </div>
                   </td>
                 </tr>
               </React.Fragment>
             ))}
             {visibleSnapshots.length === 0 && (
-              <tr>
+              <tr className="no-servers-row">
                 <td colSpan={4} className="backup-list-state">
                   {snapshots.data === undefined && !snapshots.error ? (
                     <span role="status">Loading recovery points…</span>

@@ -17,7 +17,12 @@ describe("AccessControl", () => {
       if (url === "/api/servers")
         return Promise.resolve({
           status: "success",
-          servers: [{ name: "TestServer" }],
+          servers: [
+            {
+              name: "TestServer",
+              players: [{ name: "Steve", xuid: "" }],
+            },
+          ],
         });
       if (url === "/api/account")
         return Promise.resolve({ username: "admin", role: "admin" });
@@ -25,6 +30,16 @@ describe("AccessControl", () => {
     });
 
     api.get.mockImplementation((url) => {
+      if (url.includes("/players/get")) {
+        return Promise.resolve({
+          status: "success",
+          players: [
+            { name: "Player1", xuid: "1111111111111111" },
+            { name: "Steve", xuid: "2222222222222222" },
+            { name: "Alex", xuid: "3333333333333333" },
+          ],
+        });
+      }
       if (url.includes("/allowlist/get")) {
         return Promise.resolve({
           status: "success",
@@ -36,7 +51,18 @@ describe("AccessControl", () => {
           status: "success",
           permissions: [
             { xuid: "123", name: "AdminPlayer", permission_level: "operator" },
+            {
+              xuid: "3333333333333333",
+              name: "Unknown",
+              permission_level: "member",
+            },
           ],
+        });
+      }
+      if (url.includes("/bans/get")) {
+        return Promise.resolve({
+          status: "success",
+          bans: [],
         });
       }
       return Promise.resolve({});
@@ -57,39 +83,32 @@ describe("AccessControl", () => {
     );
     expect(api.post).not.toHaveBeenCalledWith("/api/players/scan");
   });
-  it("renders allowlist", async () => {
+
+  it("renders allowlist enriched with global player XUID", async () => {
     render(<AccessControl />);
 
-    await waitFor(() => {
-      expect(screen.getByText("Player1")).toBeInTheDocument();
-    });
+    expect(await screen.findByText("Player1")).toBeInTheDocument();
+    expect(await screen.findByText("1111111111111111")).toBeInTheDocument();
   });
 
-  it("switches to permissions tab", async () => {
+  it("switches to permissions tab and resolves unknown names from global players", async () => {
     render(<AccessControl />);
 
-    await waitFor(() => {
-      expect(screen.getByText("Player1")).toBeInTheDocument();
-    });
-
+    await screen.findByText("Player1");
     fireEvent.click(screen.getByText("Permissions"));
 
-    await waitFor(() => {
-      expect(screen.getByText("AdminPlayer")).toBeInTheDocument();
-    });
+    expect(await screen.findByText("AdminPlayer")).toBeInTheDocument();
+    expect(await screen.findByText("Alex")).toBeInTheDocument();
   });
 
   it("adds player to allowlist", async () => {
     render(<AccessControl />);
 
-    await waitFor(() => {
-      expect(screen.getByText("Player1")).toBeInTheDocument();
-    });
+    await screen.findByText("Player1");
 
     const input = screen.getByPlaceholderText("Enter Gamertag to allow...");
     fireEvent.change(input, { target: { value: "NewPlayer" } });
 
-    // Ensure state is updated
     expect(input.value).toBe("NewPlayer");
 
     const addBtn = screen.getByText("Add");
@@ -105,5 +124,143 @@ describe("AccessControl", () => {
         expect.anything(),
       );
     });
+  });
+
+  it("auto-fills gamertag and XUID from global player autocomplete on permissions and bans", async () => {
+    render(<AccessControl />);
+    await screen.findByText("Player1");
+
+    fireEvent.click(screen.getByText("Permissions"));
+    await screen.findByText("AdminPlayer");
+
+    const nameInput = screen.getByPlaceholderText("Enter Gamertag...");
+    fireEvent.focus(nameInput);
+    fireEvent.change(nameInput, { target: { value: "Ste" } });
+
+    const suggestion = await screen.findByRole("button", { name: /Steve/ });
+    fireEvent.mouseDown(suggestion);
+
+    expect(nameInput).toHaveValue("Steve");
+    expect(screen.getByPlaceholderText("Enter XUID...")).toHaveValue(
+      "2222222222222222",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/server/TestServer/permissions/set",
+        {
+          permissions: [
+            {
+              xuid: "2222222222222222",
+              name: "Steve",
+              permission_level: "member",
+            },
+          ],
+        },
+      ),
+    );
+  });
+
+  it("supports toggling ignore player limit in known players and per-row on allowlist, and keeps permissions select-only", async () => {
+    api.del.mockResolvedValue({ status: "success" });
+    render(<AccessControl />);
+    await screen.findByText("Player1");
+    await screen.findByText("1111111111111111");
+
+    // Expand Known Players panel
+    fireEvent.click(screen.getByRole("button", { name: /Known Players/ }));
+    expect(
+      screen.getByRole("link", { name: "Manage Global Players" }),
+    ).toHaveAttribute("href", "/global-players");
+
+    // Toggle Ignore Player Limit inside Known Players and quick-add Steve
+    const ignoreCheckboxes = screen.getAllByLabelText("Ignore Player Limit");
+    fireEvent.click(ignoreCheckboxes[ignoreCheckboxes.length - 1]);
+    fireEvent.click(screen.getByRole("button", { name: "Allow Steve" }));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/server/TestServer/allowlist/add",
+        {
+          players: ["Steve"],
+          ignoresPlayerLimit: true,
+        },
+      ),
+    );
+
+    // Toggle Ignore Player Limit directly on an existing allowlist row
+    api.post.mockClear();
+    api.post.mockResolvedValueOnce({ status: "success", added_count: 0 });
+    api.post.mockResolvedValueOnce({ status: "success", added_count: 1 });
+    fireEvent.click(screen.getByLabelText("Ignore player limit for Player1"));
+    await waitFor(() =>
+      expect(api.del).toHaveBeenCalledWith(
+        "/api/server/TestServer/allowlist/remove",
+        { body: { players: ["Player1"] } },
+      ),
+    );
+    await waitFor(() =>
+      expect(api.post).toHaveBeenLastCalledWith(
+        "/api/server/TestServer/allowlist/add",
+        {
+          players: ["Player1"],
+          ignoresPlayerLimit: true,
+        },
+      ),
+    );
+
+    // On Permissions tab, selecting a known player only fills the form (does not auto-write permissions.json)
+    api.post.mockClear();
+    fireEvent.click(screen.getByText("Permissions"));
+    await screen.findByText("AdminPlayer");
+
+    fireEvent.click(screen.getByRole("button", { name: "Select Steve" }));
+    expect(screen.getByPlaceholderText("Enter Gamertag...")).toHaveValue(
+      "Steve",
+    );
+    expect(screen.getByPlaceholderText("Enter XUID...")).toHaveValue(
+      "2222222222222222",
+    );
+    expect(api.post).not.toHaveBeenCalled();
+
+    // Switch to Bans tab and select Alex to pre-fill ban form
+    fireEvent.click(screen.getByText("Bans"));
+    await waitFor(() =>
+      expect(
+        screen.getByPlaceholderText("Enter Gamertag to ban..."),
+      ).toBeInTheDocument(),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Select Alex" }));
+    expect(screen.getByPlaceholderText("Enter Gamertag to ban...")).toHaveValue(
+      "Alex",
+    );
+    expect(screen.getByPlaceholderText("Enter XUID...")).toHaveValue(
+      "3333333333333333",
+    );
+  });
+
+  it("enriches online players modal with global XUID and allows using a player in the form", async () => {
+    render(<AccessControl />);
+    await screen.findByText("Player1");
+    await screen.findByText("1111111111111111");
+
+    fireEvent.click(screen.getByText("Bans"));
+    await waitFor(() =>
+      expect(
+        screen.getByPlaceholderText("Enter Gamertag to ban..."),
+      ).toBeInTheDocument(),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Online \(1\)/ }));
+    expect(await screen.findByText("2222222222222222")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Use in form" }));
+    expect(screen.getByPlaceholderText("Enter Gamertag to ban...")).toHaveValue(
+      "Steve",
+    );
+    expect(screen.getByPlaceholderText("Enter XUID...")).toHaveValue(
+      "2222222222222222",
+    );
   });
 });

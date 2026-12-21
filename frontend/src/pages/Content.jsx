@@ -5,8 +5,9 @@ import { queryKeys } from "../app/queryKeys";
 import QueryStatus from "../components/QueryStatus";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import EmptyServerState from "../components/EmptyServerState";
+import FileUploadDropzone from "../components/FileUploadDropzone";
 import { useDialog } from "../contexts/DialogContext";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
@@ -22,7 +23,6 @@ import {
   Search,
   Settings,
   Trash2,
-  Upload,
   X,
 } from "lucide-react";
 import "./Content.css";
@@ -32,8 +32,6 @@ const Content = () => {
   const { selectedServer } = useServer();
   const [activeTab, setActiveTab] = useState("worlds");
   const [fileSearch, setFileSearch] = useState("");
-  const [isDraggingUpload, setIsDraggingUpload] = useState(false);
-  const uploadInputRef = useRef(null);
 
   const contentQuery = useResourceQuery(
     "content",
@@ -207,24 +205,7 @@ const Content = () => {
       }
     } catch (error) {
       addToast(error?.message || "Upload failed.", "error");
-    } finally {
-      if (uploadInputRef.current) {
-        uploadInputRef.current.value = "";
-      }
     }
-  };
-
-  const handleUpload = async (e) => {
-    const file = e.target.files?.[0];
-    await uploadFile(file);
-  };
-
-  const handleDropUpload = async (e) => {
-    e.preventDefault();
-    setIsDraggingUpload(false);
-    if (loading || actionLoading) return;
-    const file = e.dataTransfer?.files?.[0];
-    await uploadFile(file);
   };
 
   if (!selectedServer) {
@@ -234,15 +215,9 @@ const Content = () => {
   return (
     <div className="container content-page">
       <QueryStatus query={contentQuery} />
-      <div className="content-page-header">
-        <div className="content-page-heading">
-          <h1>Content Management: {selectedServer}</h1>
-          <p className="content-page-subtitle">
-            Upload, browse, and install worlds and add-on packages for this
-            server.
-          </p>
-        </div>
-        <div className="content-header-actions">
+      <div className="header">
+        <h1>Content Management: {selectedServer}</h1>
+        <div className="header-actions">
           <button
             className="action-button secondary"
             onClick={handleRefresh}
@@ -314,61 +289,33 @@ const Content = () => {
 
       <div className="tab-content">
         {isUploadEnabled && (
-          <div
-            className={`content-upload-card ${isDraggingUpload ? "is-dragging" : ""}`.trim()}
-            onDragOver={(e) => {
-              e.preventDefault();
-              if (!loading && !actionLoading) setIsDraggingUpload(true);
-            }}
-            onDragLeave={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget)) {
-                setIsDraggingUpload(false);
-              }
-            }}
-            onDrop={handleDropUpload}
-          >
-            <div className="content-upload-info">
-              <div className="content-upload-icon" aria-hidden="true">
-                <Upload size={20} />
-              </div>
-              <div className="content-upload-copy">
-                <h3>
-                  Upload{" "}
-                  {activeTab === "worlds"
-                    ? "World (.mcworld)"
-                    : "Addon (.mcpack, .mcaddon)"}
-                </h3>
-                <p>
-                  {upload.isPending
-                    ? "Uploading file…"
-                    : "Drag and drop a file here, or choose one from your device. Uploaded files appear in the library below."}
-                </p>
-              </div>
-            </div>
-            <div className="content-upload-picker">
-              <input
-                ref={uploadInputRef}
-                id="content-upload-input"
-                type="file"
-                aria-label="Upload world or addon"
-                accept={
+          <FileUploadDropzone
+            id="content-upload-input"
+            className="content-upload-dropzone"
+            title={`Upload ${
+              activeTab === "worlds"
+                ? "World (.mcworld)"
+                : "Addon (.mcpack, .mcaddon)"
+            }`}
+            description="Drag and drop a file here, or choose one from your device. Uploaded files appear in the library below."
+            inputLabel="Upload world or addon"
+            accept={
+              activeTab === "worlds" ? ".mcworld,.zip" : ".mcpack,.mcaddon,.zip"
+            }
+            uploading={upload.isPending}
+            disabled={loading || actionLoading}
+            onFileSelect={uploadFile}
+            onInvalidFile={(file) =>
+              addToast(
+                `Unsupported file "${file.name}". Expected ${
                   activeTab === "worlds"
-                    ? ".mcworld,.zip"
-                    : ".mcpack,.mcaddon,.zip"
-                }
-                onChange={handleUpload}
-                disabled={loading || actionLoading}
-                className="content-upload-input"
-              />
-              <label
-                htmlFor="content-upload-input"
-                className={`action-button secondary content-upload-trigger ${loading || actionLoading ? "disabled" : ""}`.trim()}
-              >
-                <Upload size={15} aria-hidden="true" />
-                {upload.isPending ? "Uploading…" : "Choose File"}
-              </label>
-            </div>
-          </div>
+                    ? ".mcworld or .zip"
+                    : ".mcpack, .mcaddon, or .zip"
+                }.`,
+                "error",
+              )
+            }
+          />
         )}
 
         <div className="content-library-card">
@@ -418,7 +365,7 @@ const Content = () => {
             </div>
           ) : (
             <div className="table-responsive-wrapper content-library-table-wrapper">
-              <table className="server-table content-library-table">
+              <table className="server-table responsive-card-table content-library-table">
                 <thead>
                   <tr>
                     <th>File Name</th>
@@ -429,7 +376,7 @@ const Content = () => {
                   {filteredItems.length > 0 ? (
                     filteredItems.map((item) => (
                       <tr key={item.uuid ?? item.name}>
-                        <td>
+                        <td data-label="File Name">
                           <div className="content-file-cell">
                             {activeTab === "worlds" ? (
                               <Folder

@@ -23,6 +23,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Light as SyntaxHighlighter } from "react-syntax-highlighter";
 import propertiesLang from "react-syntax-highlighter/dist/esm/languages/hljs/properties";
 import atomOneDark from "react-syntax-highlighter/dist/esm/styles/hljs/atom-one-dark";
+import "../styles/server-forms.css";
 SyntaxHighlighter.registerLanguage("properties", propertiesLang);
 
 // Categorize common properties for better organization
@@ -354,24 +355,9 @@ const ServerProperties = () => {
     <div className="container">
       <QueryStatus query={resourceQuery} />
       <DraftConflictNotice draft={draft} />
-      <div
-        className="header"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-        }}
-      >
+      <div className="header">
         <h1>Server Properties: {selectedServer}</h1>
-        <div
-          style={{
-            display: "flex",
-            gap: "calc(10px * var(--bsm-spacing-scale))",
-            flexWrap: "wrap",
-            justifyContent: "flex-end",
-          }}
-        >
+        <div className="header-actions">
           {!setupFlow && (
             <button
               className="action-button secondary"
@@ -382,11 +368,9 @@ const ServerProperties = () => {
             >
               <RefreshCw
                 size={16}
-                style={{
-                  marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                }}
+                aria-hidden="true"
                 className={loading ? "spin" : ""}
-              />{" "}
+              />
               Refresh
             </button>
           )}
@@ -396,12 +380,7 @@ const ServerProperties = () => {
             title="View Properties File"
             type="button"
           >
-            <FileText
-              size={16}
-              style={{
-                marginRight: "calc(5px * var(--bsm-spacing-scale))",
-              }}
-            />{" "}
+            <FileText size={16} aria-hidden="true" />
             View File
           </button>
           <button
@@ -412,22 +391,12 @@ const ServerProperties = () => {
           >
             {setupFlow ? (
               <>
-                Save & Continue{" "}
-                <ArrowRight
-                  size={16}
-                  style={{
-                    marginLeft: "calc(5px * var(--bsm-spacing-scale))",
-                  }}
-                />
+                Save & Continue
+                <ArrowRight size={16} aria-hidden="true" />
               </>
             ) : (
               <>
-                <Save
-                  size={16}
-                  style={{
-                    marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                  }}
-                />{" "}
+                <Save size={16} aria-hidden="true" />
                 Save Changes
               </>
             )}
@@ -436,12 +405,7 @@ const ServerProperties = () => {
       </div>
 
       {setupFlow && (
-        <div
-          className="message-box message-info"
-          style={{
-            marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-          }}
-        >
+        <div className="message-box message-info server-setup-banner">
           <strong>Setup Wizard (Step 1/5):</strong> Configure your server
           properties below.
         </div>
@@ -454,21 +418,11 @@ const ServerProperties = () => {
           </p>
         )}
       {/* Search Bar */}
-      <div
-        style={{
-          marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-          position: "relative",
-        }}
-      >
+      <div className="properties-search-bar">
         <Search
           size={18}
-          style={{
-            position: "absolute",
-            left: "10px",
-            top: "50%",
-            transform: "translateY(-50%)",
-            color: "var(--text-color-secondary)",
-          }}
+          className="properties-search-icon"
+          aria-hidden="true"
         />
         <input
           type="text"
@@ -476,23 +430,13 @@ const ServerProperties = () => {
           aria-label="Filter server properties"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="form-input"
-          style={{
-            paddingLeft: "calc(35px * var(--bsm-spacing-scale))",
-            width: "100%",
-            maxWidth: "400px",
-          }}
+          className="form-input properties-search-input"
         />
       </div>
 
       {loading && properties.length === 0 ? (
-        <div
-          style={{
-            textAlign: "center",
-            padding: "calc(20px * var(--bsm-spacing-scale))",
-          }}
-        >
-          <div className="spinner"></div> Loading properties…
+        <div className="server-loading-state" role="status">
+          <div className="spinner" aria-hidden="true" /> Loading properties…
         </div>
       ) : (
         <form
@@ -510,72 +454,30 @@ const ServerProperties = () => {
                 if (groupProps.length === 0) return null;
                 const isCollapsed = collapsedSections[groupName];
                 return (
-                  <div
-                    key={groupName}
-                    style={{
-                      marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-                      border: "1px solid var(--border-color)",
-                      borderRadius: "5px",
-                      background: "var(--container-background-color)",
-                      overflow: "hidden",
-                    }}
-                  >
+                  <div key={groupName} className="property-section-card">
                     <button
                       type="button"
                       aria-expanded={!isCollapsed}
-                      className="property-section-toggle"
+                      className={`property-section-toggle ${isCollapsed ? "is-collapsed" : ""}`.trim()}
                       onClick={() => toggleSection(groupName)}
-                      style={{
-                        padding:
-                          "calc(10px * var(--bsm-spacing-scale)) calc(15px * var(--bsm-spacing-scale))",
-                        background: "var(--bsm-surface-raised)",
-                        borderBottom: isCollapsed
-                          ? "none"
-                          : "1px solid var(--border-color)",
-                        cursor: "pointer",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        fontWeight: "bold",
-                      }}
                     >
                       <span>
                         {groupName} Properties ({groupProps.length})
                       </span>
                       {isCollapsed ? (
-                        <ChevronDown size={18} />
+                        <ChevronDown size={18} aria-hidden="true" />
                       ) : (
-                        <ChevronUp size={18} />
+                        <ChevronUp size={18} aria-hidden="true" />
                       )}
                     </button>
 
                     {!isCollapsed && (
-                      <div
-                        style={{
-                          padding: "calc(20px * var(--bsm-spacing-scale))",
-                          display: "grid",
-                          gridTemplateColumns:
-                            "repeat(auto-fill, minmax(min(100%, 280px), 1fr))",
-                          gap: "calc(20px * var(--bsm-spacing-scale))",
-                        }}
-                      >
+                      <div className="property-section-grid">
                         {groupProps.map((prop) => (
-                          <div
-                            key={prop.key}
-                            style={{
-                              display: "flex",
-                              flexDirection: "column",
-                            }}
-                          >
+                          <div key={prop.key} className="property-field">
                             <label
                               htmlFor={prop.key}
                               className="form-label"
-                              style={{
-                                marginBottom:
-                                  "calc(5px * var(--bsm-spacing-scale))",
-                                fontSize: "var(--bsm-small-size)",
-                                color: "var(--text-color-secondary)",
-                              }}
                               title={prop.key}
                             >
                               {prop.key.replace(/-/g, " ")}
@@ -591,127 +493,62 @@ const ServerProperties = () => {
             )}
 
             {/* Custom Property Section */}
-            <div
-              style={{
-                marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-                border: "1px solid var(--border-color)",
-                borderRadius: "5px",
-                background: "var(--container-background-color)",
-                overflow: "hidden",
-              }}
-            >
-              <div
-                style={{
-                  padding:
-                    "calc(10px * var(--bsm-spacing-scale)) calc(15px * var(--bsm-spacing-scale))",
-                  background: "var(--bsm-surface-raised)",
-                  borderBottom: "1px solid var(--border-color)",
-                  fontWeight: "bold",
-                }}
-              >
-                Add Custom Property
-              </div>
-              <div
-                style={{
-                  padding: "calc(20px * var(--bsm-spacing-scale))",
-                  display: "flex",
-                  gap: "calc(10px * var(--bsm-spacing-scale))",
-                  alignItems: "flex-end",
-                  flexWrap: "wrap",
-                }}
-              >
-                <div
-                  style={{
-                    flex: 1,
-                    minWidth: "200px",
-                  }}
-                >
-                  <label
-                    className="form-label"
-                    style={{
-                      display: "block",
-                      marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                      fontSize: "var(--bsm-small-size)",
-                    }}
-                    htmlFor="serverproperties-field-1"
+            <div className="property-section-card">
+              <div className="property-section-header">Add Custom Property</div>
+              <div className="property-custom-body">
+                <div className="custom-entry-row">
+                  <div className="custom-entry-field">
+                    <label
+                      className="form-label"
+                      htmlFor="serverproperties-field-1"
+                    >
+                      Property Key
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g. max-threads"
+                      value={newPropKey}
+                      onChange={(e) => setNewPropKey(e.target.value)}
+                      id="serverproperties-field-1"
+                    />
+                  </div>
+                  <div className="custom-entry-field">
+                    <label
+                      className="form-label"
+                      htmlFor="serverproperties-field-2"
+                    >
+                      Value
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="Value"
+                      value={newPropValue}
+                      onChange={(e) => setNewPropValue(e.target.value)}
+                      id="serverproperties-field-2"
+                    />
+                  </div>
+                  <button
+                    className="action-button secondary"
+                    onClick={handleAddCustomProperty}
+                    type="button"
                   >
-                    Property Key
-                  </label>
-                  <input
-                    type="text"
-                    className="form-input"
-                    placeholder="e.g. max-threads"
-                    value={newPropKey}
-                    onChange={(e) => setNewPropKey(e.target.value)}
-                    style={{
-                      width: "100%",
-                    }}
-                    id="serverproperties-field-1"
-                  />
+                    Add Property
+                  </button>
                 </div>
-                <div
-                  style={{
-                    flex: 1,
-                    minWidth: "200px",
-                  }}
-                >
-                  <label
-                    className="form-label"
-                    style={{
-                      display: "block",
-                      marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                      fontSize: "var(--bsm-small-size)",
-                    }}
-                    htmlFor="serverproperties-field-2"
-                  >
-                    Value
-                  </label>
-                  <input
-                    type="text"
-                    className="form-input"
-                    placeholder="Value"
-                    value={newPropValue}
-                    onChange={(e) => setNewPropValue(e.target.value)}
-                    style={{
-                      width: "100%",
-                    }}
-                    id="serverproperties-field-2"
-                  />
-                </div>
-                <button
-                  className="action-button secondary"
-                  onClick={handleAddCustomProperty}
-                  style={{
-                    marginBottom: "calc(1px * var(--bsm-spacing-scale))",
-                  }}
-                  type="button"
-                >
-                  Add Property
-                </button>
               </div>
             </div>
 
             {/* Bottom Save Button for convenience */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                marginTop: "calc(20px * var(--bsm-spacing-scale))",
-                gap: "calc(10px * var(--bsm-spacing-scale))",
-              }}
-            >
+            <div className="server-form-footer">
               <button
                 type="button"
                 className="action-button secondary"
                 onClick={() => setShowRawModal(true)}
                 title="View Properties File"
               >
-                <FileText
-                  size={16}
-                  style={{
-                    marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                  }}
-                />{" "}
+                <FileText size={16} aria-hidden="true" />
                 View File
               </button>
               <button
@@ -721,22 +558,12 @@ const ServerProperties = () => {
               >
                 {setupFlow ? (
                   <>
-                    Save & Continue{" "}
-                    <ArrowRight
-                      size={16}
-                      style={{
-                        marginLeft: "calc(5px * var(--bsm-spacing-scale))",
-                      }}
-                    />
+                    Save & Continue
+                    <ArrowRight size={16} aria-hidden="true" />
                   </>
                 ) : (
                   <>
-                    <Save
-                      size={16}
-                      style={{
-                        marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                      }}
-                    />{" "}
+                    <Save size={16} aria-hidden="true" />
                     {saving ? "Saving…" : "Save Changes"}
                   </>
                 )}
@@ -751,12 +578,7 @@ const ServerProperties = () => {
         <Modal
           title={
             <>
-              <FileText
-                size={20}
-                style={{
-                  marginRight: "calc(10px * var(--bsm-spacing-scale))",
-                }}
-              />
+              <FileText size={20} aria-hidden="true" />
               Raw server.properties
             </>
           }
@@ -764,14 +586,7 @@ const ServerProperties = () => {
           closeDisabled={saving}
           className="addon-dialog"
         >
-          <div
-            style={{
-              padding: "calc(20px * var(--bsm-spacing-scale))",
-              overflowY: "auto",
-              flex: 1,
-              textAlign: "left",
-            }}
-          >
+          <div className="raw-modal-body">
             <QueryStatus query={rawQuery} />
             {rawQuery.isPending ? (
               <p role="status">Loading raw properties…</p>
@@ -794,25 +609,10 @@ const ServerProperties = () => {
                 {rawContent}
               </SyntaxHighlighter>
             ) : (
-              <div
-                style={{
-                  textAlign: "center",
-                  color: "var(--text-color-secondary)",
-                }}
-              >
-                No raw content available.
-              </div>
+              <div className="empty-state-box">No raw content available.</div>
             )}
           </div>
-          <div
-            style={{
-              padding:
-                "calc(15px * var(--bsm-spacing-scale)) calc(20px * var(--bsm-spacing-scale))",
-              borderTop: "1px solid var(--border-color, #555)",
-              display: "flex",
-              justifyContent: "flex-end",
-            }}
-          >
+          <div className="raw-modal-footer">
             <button
               className="action-button secondary"
               onClick={() => setShowRawModal(false)}

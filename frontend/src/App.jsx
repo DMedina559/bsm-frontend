@@ -55,7 +55,11 @@ const PrivateRoute = ({ children }) => {
   const location = useLocation();
 
   if (loading) {
-    return <div role="status">Loading…</div>;
+    return (
+      <div className="app-loading" role="status">
+        Loading…
+      </div>
+    );
   }
 
   if (needsSetup) {
@@ -101,7 +105,11 @@ const AppRoutes = () => {
     );
 
   if (loading && location.pathname !== "/instances") {
-    return <div role="status">Loading…</div>;
+    return (
+      <div className="app-loading" role="status">
+        Loading…
+      </div>
+    );
   }
 
   return (

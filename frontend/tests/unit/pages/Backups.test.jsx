@@ -580,3 +580,48 @@ it("opens the prepared target archive for restore review after switching servers
     ),
   ).toBe(false);
 });
+
+it("imports a backup file via drag-and-drop dropzone", async () => {
+  localStorage.setItem("selectedServer", "TestServer");
+  api.request.mockImplementation((url) =>
+    Promise.resolve(
+      url === "/api/account"
+        ? accessUser("admin", { username: "testuser" })
+        : url === "/api/servers"
+          ? { status: "success", servers: [{ name: "TestServer" }] }
+          : {},
+    ),
+  );
+  api.get.mockImplementation((url) => {
+    if (url.endsWith("/backups/recovery"))
+      return Promise.resolve({ recovery: { active: false } });
+    if (url.endsWith("/backups"))
+      return Promise.resolve({ backups: [archive] });
+    if (url.includes("/api/tasks/status/"))
+      return Promise.resolve({
+        status: "completed",
+        message: "Completed",
+        result: { backup: archive },
+      });
+    return Promise.resolve({});
+  });
+  api.post.mockResolvedValue({ status: "accepted", task_id: "import" });
+
+  const { container } = render(<Backups />);
+  await screen.findByText("snapshot.bsmbackup");
+  fireEvent.click(screen.getByText("Import a backup"));
+
+  const dropzone = container.querySelector(".file-upload-dropzone");
+  const file = new File(["archive"], "imported.bsmbackup", {
+    type: "application/octet-stream",
+  });
+  fireEvent.drop(dropzone, { dataTransfer: { files: [file] } });
+
+  await waitFor(() =>
+    expect(
+      api.post.mock.calls.some(([url]) =>
+        url.endsWith("/server/TestServer/backups/import"),
+      ),
+    ).toBe(true),
+  );
+});

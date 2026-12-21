@@ -4,36 +4,8 @@
   gap: calc(18px * var(--bsm-spacing-scale));
 }
 
-.installed-addons-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: calc(12px * var(--bsm-spacing-scale));
-}
-
-.installed-addons-heading {
-  display: flex;
-  flex-direction: column;
-  gap: calc(4px * var(--bsm-spacing-scale));
-  min-width: 0;
-}
-
-.installed-addons-heading h1 {
-  margin: 0;
-}
-
-.installed-addons-subtitle {
-  margin: 0;
-  color: var(--text-color-secondary);
-  font-size: var(--bsm-small-size);
-}
-
-.installed-addons-header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: calc(8px * var(--bsm-spacing-scale));
+.installed-addons-page .header {
+  margin-bottom: 0;
 }
 
 /* Pack-type tabs & controls */
@@ -581,14 +553,6 @@
 }
 
 @media (max-width: 680px) {
-  .installed-addons-header-actions {
-    width: 100%;
-  }
-
-  .installed-addons-header-actions > * {
-    flex: 1 1 auto;
-  }
-
   .addons-pack-tab {
     flex-direction: column;
     gap: calc(3px * var(--bsm-spacing-scale));

@@ -5,6 +5,7 @@ import { useToast } from "../contexts/ToastContext";
 import { useServer } from "../contexts/ServerContext";
 import { useNavigate } from "react-router-dom";
 import { PlusSquare, RefreshCw } from "lucide-react";
+import "../styles/server-forms.css";
 const ServerInstall = () => {
   const { addToast } = useToast();
   const navigate = useNavigate();
@@ -76,22 +77,9 @@ const ServerInstall = () => {
         <h1>Install New Server</h1>
       </div>
 
-      <div
-        style={{
-          maxWidth: "600px",
-          margin: "0 auto",
-          background: "var(--container-background-color)",
-          padding: "calc(30px * var(--bsm-spacing-scale))",
-          border: "1px solid var(--border-color)",
-          borderRadius: "8px",
-        }}
-      >
-        <form onSubmit={handleSubmit} className="form-group">
-          <div
-            style={{
-              marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-            }}
-          >
+      <div className="server-install-card">
+        <form onSubmit={handleSubmit} className="server-install-form">
+          <div className="server-install-field">
             <label className="form-label" htmlFor="server_name">
               Server Name
             </label>
@@ -108,20 +96,12 @@ const ServerInstall = () => {
               title="Letters, numbers, underscores, and hyphens only."
               disabled={loading}
             />
-            <small
-              style={{
-                color: "var(--text-color-secondary)",
-              }}
-            >
+            <small className="muted-text">
               Unique name for the server instance.
             </small>
           </div>
 
-          <div
-            style={{
-              marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-            }}
-          >
+          <div className="server-install-field">
             <label className="form-label" htmlFor="server_version">
               Server Version
             </label>
@@ -143,15 +123,7 @@ const ServerInstall = () => {
           </div>
 
           {formData.server_version === "SPECIFIC" && (
-            <div
-              style={{
-                marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-                padding: "calc(15px * var(--bsm-spacing-scale))",
-                background: "var(--bsm-surface-raised)",
-                border: "1px solid var(--border-color)",
-                borderRadius: "5px",
-              }}
-            >
+            <div className="server-install-subpanel">
               <label className="form-label" htmlFor="specificVersion">
                 Enter Version Number
               </label>
@@ -165,26 +137,14 @@ const ServerInstall = () => {
                 required
                 disabled={loading}
               />
-              <small
-                style={{
-                  color: "var(--text-color-secondary)",
-                }}
-              >
+              <small className="muted-text">
                 Must be a valid version number available from Mojang.
               </small>
             </div>
           )}
 
           {formData.server_version === "CUSTOM" && (
-            <div
-              style={{
-                marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-                padding: "calc(15px * var(--bsm-spacing-scale))",
-                background: "var(--bsm-surface-raised)",
-                border: "1px solid var(--border-color)",
-                borderRadius: "5px",
-              }}
-            >
+            <div className="server-install-subpanel">
               <label className="form-label" htmlFor="server_zip_path">
                 Select Custom ZIP
               </label>
@@ -206,11 +166,7 @@ const ServerInstall = () => {
                   ))}
                 </select>
               ) : (
-                <div
-                  style={{
-                    color: "var(--bsm-danger)",
-                  }}
-                >
+                <div className="server-install-danger-note">
                   No custom ZIP files found in <code>downloads/custom/</code>.
                   Please upload one first.
                 </div>
@@ -218,27 +174,13 @@ const ServerInstall = () => {
             </div>
           )}
 
-          <div
-            style={{
-              marginBottom: "calc(30px * var(--bsm-spacing-scale))",
-            }}
-          >
-            <label
-              className="form-label"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                cursor: "pointer",
-              }}
-            >
+          <div className="server-install-field">
+            <label className="form-label server-install-checkbox">
               <input
                 type="checkbox"
                 name="overwrite"
                 checked={formData.overwrite}
                 onChange={handleChange}
-                style={{
-                  marginRight: "calc(10px * var(--bsm-spacing-scale))",
-                }}
                 disabled={loading}
               />
               Overwrite existing server if name conflicts?
@@ -247,28 +189,13 @@ const ServerInstall = () => {
 
           <button
             type="submit"
-            className="action-button"
+            className="action-button primary-button server-install-submit"
             disabled={loading}
-            style={{
-              width: "100%",
-              justifyContent: "center",
-            }}
           >
             {loading ? (
-              <RefreshCw
-                className="spin"
-                size={20}
-                style={{
-                  marginRight: "calc(8px * var(--bsm-spacing-scale))",
-                }}
-              />
+              <RefreshCw className="spin" size={20} aria-hidden="true" />
             ) : (
-              <PlusSquare
-                size={20}
-                style={{
-                  marginRight: "calc(8px * var(--bsm-spacing-scale))",
-                }}
-              />
+              <PlusSquare size={20} aria-hidden="true" />
             )}
             {loading ? "Installing..." : "Install Server"}
           </button>

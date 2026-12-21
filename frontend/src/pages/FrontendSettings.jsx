@@ -123,7 +123,7 @@ export default function FrontendSettings() {
       <header className="account-heading">
         <div>
           <p className="workspace-eyebrow">YOUR WORKSPACE</p>
-          <h1>Frontend settings</h1>
+          <h1>Frontend Settings</h1>
           <p className="form-help-text">
             Customize this interface in one place. Preferences are saved for
             this account and browser; your selected theme follows your account.
