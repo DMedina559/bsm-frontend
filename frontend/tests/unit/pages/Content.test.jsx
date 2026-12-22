@@ -139,4 +139,63 @@ describe("Content", () => {
       ),
     );
   });
+
+  it("installs a single addon using the batch payload with stop_start_server defaulting to false", async () => {
+    render(<Content />);
+    await screen.findByText("world.zip");
+
+    fireEvent.click(screen.getByRole("button", { name: "Addons" }));
+    await screen.findByText("addon.mcpack");
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Install addon.mcpack to TestServer",
+      }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/server/TestServer/addon/install",
+        { files: ["addon.mcpack"], stop_start_server: false },
+      ),
+    );
+  });
+
+  it("installs multiple selected addons in one batch request with optional server restart", async () => {
+    const previous = api.get.getMockImplementation();
+    api.get.mockImplementation((url, ...args) =>
+      url.includes("/content/addons")
+        ? Promise.resolve({
+            status: "success",
+            files: ["pack-a.mcpack", "pack-b.mcaddon"],
+          })
+        : previous(url, ...args),
+    );
+
+    render(<Content />);
+    await screen.findByText("world.zip");
+
+    fireEvent.click(screen.getByRole("button", { name: "Addons" }));
+    await screen.findByText("pack-a.mcpack");
+
+    fireEvent.click(screen.getByLabelText("Select pack-a.mcpack"));
+    fireEvent.click(screen.getByLabelText("Select pack-b.mcaddon"));
+    fireEvent.click(screen.getByLabelText("Stop and restart server"));
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Install Selected \(2\)/ }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/server/TestServer/addon/install",
+        {
+          files: ["pack-a.mcpack", "pack-b.mcaddon"],
+          stop_start_server: true,
+        },
+      ),
+    );
+  });
 });
