@@ -32,6 +32,8 @@ const Content = () => {
   const { selectedServer } = useServer();
   const [activeTab, setActiveTab] = useState("worlds");
   const [fileSearch, setFileSearch] = useState("");
+  const [selectedAddons, setSelectedAddons] = useState([]);
+  const [stopStartServer, setStopStartServer] = useState(false);
 
   const contentQuery = useResourceQuery(
     "content",
@@ -53,6 +55,15 @@ const Content = () => {
       (item.name || "").toLowerCase().includes(query),
     );
   }, [items, fileSearch]);
+  const validSelectedAddons = useMemo(() => {
+    if (activeTab !== "addons") return [];
+    const available = new Set(items.map((item) => item.name));
+    return selectedAddons.filter((name) => available.has(name));
+  }, [activeTab, items, selectedAddons]);
+  const allVisibleAddonsSelected =
+    activeTab === "addons" &&
+    filteredItems.length > 0 &&
+    filteredItems.every((item) => validSelectedAddons.includes(item.name));
   const loading = contentQuery.isFetching;
   const isUploadEnabled = true;
 
@@ -103,23 +114,78 @@ const Content = () => {
       );
     }
   };
+  const toggleAddonSelection = (filename) => {
+    setSelectedAddons((prev) =>
+      prev.includes(filename)
+        ? prev.filter((name) => name !== filename)
+        : [...prev, filename],
+    );
+  };
+  const toggleSelectAllVisibleAddons = () => {
+    const visibleNames = filteredItems.map((item) => item.name);
+    if (allVisibleAddonsSelected) {
+      const visibleSet = new Set(visibleNames);
+      setSelectedAddons((prev) => prev.filter((name) => !visibleSet.has(name)));
+    } else {
+      setSelectedAddons((prev) =>
+        Array.from(new Set([...prev, ...visibleNames])),
+      );
+    }
+  };
   const handleInstall = async (item) => {
+    const restartNotice =
+      activeTab === "worlds" || stopStartServer ? " Server will restart." : "";
     if (
       !(await confirmAction(
-        `Install ${item.name} to server ${selectedServer}? Server will restart.`,
+        `Install ${item.name} to server ${selectedServer}?${restartNotice}`,
       ))
     )
       return;
 
     try {
-      await writeOperation(
-        activeTab === "worlds" ? "install_world" : "install_addon",
-        {
+      if (activeTab === "worlds") {
+        await writeOperation("install_world", {
           path: { server_name: selectedServer },
           body: { filename: item.name },
-        },
-      );
+        });
+      } else {
+        await writeOperation("install_addon", {
+          path: { server_name: selectedServer },
+          body: {
+            files: [item.name],
+            stop_start_server: stopStartServer,
+          },
+        });
+      }
       addToast(`Installation of ${item.name} started.`, "success");
+    } catch (error) {
+      addToast(error.message || "Installation failed.", "error");
+    }
+  };
+  const handleBatchInstallAddons = async () => {
+    if (validSelectedAddons.length === 0) return;
+    const count = validSelectedAddons.length;
+    const restartNotice = stopStartServer ? " Server will restart." : "";
+    if (
+      !(await confirmAction(
+        `Install ${count} selected addon${count === 1 ? "" : "s"} to server ${selectedServer}?${restartNotice}`,
+      ))
+    )
+      return;
+
+    try {
+      await writeOperation("install_addon", {
+        path: { server_name: selectedServer },
+        body: {
+          files: validSelectedAddons,
+          stop_start_server: stopStartServer,
+        },
+      });
+      setSelectedAddons([]);
+      addToast(
+        `Installation of ${count} addon${count === 1 ? "" : "s"} started.`,
+        "success",
+      );
     } catch (error) {
       addToast(error.message || "Installation failed.", "error");
     }
@@ -268,6 +334,7 @@ const Content = () => {
           onClick={() => {
             setActiveTab("worlds");
             setFileSearch("");
+            setSelectedAddons([]);
           }}
           type="button"
           aria-pressed={activeTab === "worlds"}
@@ -279,6 +346,7 @@ const Content = () => {
           onClick={() => {
             setActiveTab("addons");
             setFileSearch("");
+            setSelectedAddons([]);
           }}
           type="button"
           aria-pressed={activeTab === "addons"}
@@ -358,6 +426,44 @@ const Content = () => {
             </div>
           </div>
 
+          {activeTab === "addons" && (
+            <div className="content-batch-bar">
+              <label className="content-restart-toggle">
+                <input
+                  type="checkbox"
+                  checked={stopStartServer}
+                  onChange={(e) => setStopStartServer(e.target.checked)}
+                  disabled={actionLoading}
+                />
+                <span>Stop and restart server</span>
+              </label>
+              {validSelectedAddons.length > 0 && (
+                <div className="content-batch-actions">
+                  <span className="content-count-pill">
+                    {validSelectedAddons.length} selected
+                  </span>
+                  <button
+                    type="button"
+                    className="action-button primary-button content-row-action"
+                    onClick={handleBatchInstallAddons}
+                    disabled={actionLoading}
+                  >
+                    <HardDriveDownload size={14} aria-hidden="true" /> Install
+                    Selected ({validSelectedAddons.length})
+                  </button>
+                  <button
+                    type="button"
+                    className="action-button secondary content-row-action"
+                    onClick={() => setSelectedAddons([])}
+                    disabled={actionLoading}
+                  >
+                    Clear
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           {loading && items.length === 0 ? (
             <div className="content-loading-state" role="status">
               <div className="spinner" aria-hidden="true" />
@@ -368,6 +474,17 @@ const Content = () => {
               <table className="server-table responsive-card-table content-library-table">
                 <thead>
                   <tr>
+                    {activeTab === "addons" && (
+                      <th className="content-select-col">
+                        <input
+                          type="checkbox"
+                          checked={allVisibleAddonsSelected}
+                          onChange={toggleSelectAllVisibleAddons}
+                          disabled={filteredItems.length === 0 || actionLoading}
+                          aria-label="Select all visible addons"
+                        />
+                      </th>
+                    )}
                     <th>File Name</th>
                     <th className="actions-column">Actions</th>
                   </tr>
@@ -376,6 +493,20 @@ const Content = () => {
                   {filteredItems.length > 0 ? (
                     filteredItems.map((item) => (
                       <tr key={item.uuid ?? item.name}>
+                        {activeTab === "addons" && (
+                          <td
+                            className="content-select-col"
+                            data-label="Select"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={validSelectedAddons.includes(item.name)}
+                              onChange={() => toggleAddonSelection(item.name)}
+                              disabled={actionLoading}
+                              aria-label={`Select ${item.name}`}
+                            />
+                          </td>
+                        )}
                         <td data-label="File Name">
                           <div className="content-file-cell">
                             {activeTab === "worlds" ? (
@@ -438,7 +569,10 @@ const Content = () => {
                     ))
                   ) : (
                     <tr className="no-servers-row">
-                      <td colSpan={2} className="content-empty-cell">
+                      <td
+                        colSpan={activeTab === "addons" ? 3 : 2}
+                        className="content-empty-cell"
+                      >
                         <div className="content-empty-inner">
                           {items.length > 0 ? (
                             <>

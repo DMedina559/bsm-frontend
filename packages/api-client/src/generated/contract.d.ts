@@ -1586,7 +1586,7 @@ export interface paths {
     put?: never;
     /**
      * Post Disable Addon
-     * @description Initiates a background task to disable an addon on a server.
+     * @description Initiates a background task to disable one or more addons on a server.
      */
     post: operations["disable_addon"];
     delete?: never;
@@ -1606,7 +1606,7 @@ export interface paths {
     put?: never;
     /**
      * Post Enable Addon
-     * @description Initiates a background task to enable an addon on a server.
+     * @description Initiates a background task to enable one or more addons on a server.
      */
     post: operations["enable_addon"];
     delete?: never;
@@ -1646,7 +1646,7 @@ export interface paths {
     put?: never;
     /**
      * Post Install Addon
-     * @description Initiates a background task to install an addon from a .mcaddon or .mcpack file to a server.
+     * @description Initiates a background task to install one or more addons from .mcaddon or .mcpack files.
      */
     post: operations["install_addon"];
     delete?: never;
@@ -1707,7 +1707,7 @@ export interface paths {
     post?: never;
     /**
      * Delete Uninstall Addon
-     * @description Initiates a background task to uninstall an addon on a server.
+     * @description Initiates a background task to uninstall one or more addons on a server.
      */
     delete: operations["uninstall_addon"];
     options?: never;
@@ -3144,10 +3144,10 @@ export interface components {
       status?: "success" | "partial" | "skipped" | "failed";
     };
     /**
-     * AddonActionPayload
-     * @description Request model for modifying a specific addon (e.g. enable, disable, uninstall).
+     * AddonActionItem
+     * @description Identifies one installed addon pack for a batch action.
      */
-    AddonActionPayload: {
+    AddonActionItem: {
       /**
        * Pack Type
        * @description The type of the pack: 'behavior' or 'resource'.
@@ -3160,6 +3160,52 @@ export interface components {
       pack_uuid: string;
     };
     /**
+     * AddonBatchActionPayload
+     * @description Request model for batch addon mutations (enable, disable, uninstall).
+     */
+    AddonBatchActionPayload: {
+      /**
+       * Addons
+       * @description One or more addons to modify in a single batch.
+       */
+      addons: components["schemas"]["AddonActionItem"][];
+      /**
+       * Restart Only On Success
+       * @description Only restart the server after stopping if the operation succeeds.
+       * @default true
+       */
+      restart_only_on_success?: boolean;
+      /**
+       * Stop Start Server
+       * @description Stop the server before applying addon changes and restart it afterward.
+       * @default false
+       */
+      stop_start_server?: boolean;
+    };
+    /**
+     * AddonInstallPayload
+     * @description Request model for batch installing addon archive files.
+     */
+    AddonInstallPayload: {
+      /**
+       * Files
+       * @description One or more .mcaddon or .mcpack filenames from the content addons directory.
+       */
+      files: string[];
+      /**
+       * Restart Only On Success
+       * @description Only restart the server after stopping if installation succeeds.
+       * @default true
+       */
+      restart_only_on_success?: boolean;
+      /**
+       * Stop Start Server
+       * @description Stop the server before installing addons and restart it afterward.
+       * @default false
+       */
+      stop_start_server?: boolean;
+    };
+    /**
      * AddonReorderPayload
      * @description Request model for reordering active addons.
      */
@@ -3169,6 +3215,18 @@ export interface components {
        * @description The type of the pack: 'behavior' or 'resource'.
        */
       pack_type: "behavior" | "resource";
+      /**
+       * Restart Only On Success
+       * @description Only restart the server after stopping if the reorder succeeds.
+       * @default true
+       */
+      restart_only_on_success?: boolean;
+      /**
+       * Stop Start Server
+       * @description Stop the server before reordering addons and restart it afterward.
+       * @default false
+       */
+      stop_start_server?: boolean;
       /**
        * Uuids
        * @description The exact list of currently active UUIDs in the new desired order.
@@ -3190,6 +3248,18 @@ export interface components {
        * @description The UUID of the pack.
        */
       pack_uuid: string;
+      /**
+       * Restart Only On Success
+       * @description Only restart the server after stopping if the update succeeds.
+       * @default true
+       */
+      restart_only_on_success?: boolean;
+      /**
+       * Stop Start Server
+       * @description Stop the server before updating the subpack and restart it afterward.
+       * @default false
+       */
+      stop_start_server?: boolean;
       /**
        * Subpack Name
        * @description The folder name of the subpack to activate.
@@ -17059,7 +17129,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["AddonActionPayload"];
+        "application/json": components["schemas"]["AddonBatchActionPayload"];
       };
     };
     responses: {
@@ -17166,7 +17236,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["AddonActionPayload"];
+        "application/json": components["schemas"]["AddonBatchActionPayload"];
       };
     };
     responses: {
@@ -17381,7 +17451,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["FileNamePayload"];
+        "application/json": components["schemas"]["AddonInstallPayload"];
       };
     };
     responses: {
@@ -17702,7 +17772,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["AddonActionPayload"];
+        "application/json": components["schemas"]["AddonBatchActionPayload"];
       };
     };
     responses: {

@@ -85,6 +85,40 @@
   background: var(--bsm-surface-raised);
 }
 
+.content-batch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: calc(10px * var(--bsm-spacing-scale));
+  padding: calc(10px * var(--bsm-spacing-scale))
+    calc(12px * var(--bsm-spacing-scale));
+  border: 1px solid var(--border-color);
+  border-radius: var(--bsm-radius-md);
+  background: var(--bsm-surface-raised);
+}
+
+.content-restart-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8px * var(--bsm-spacing-scale));
+  font-size: var(--bsm-small-size);
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.content-batch-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(8px * var(--bsm-spacing-scale));
+}
+
+.content-select-col {
+  width: 40px;
+  text-align: center;
+}
+
 .content-loading-state {
   display: flex;
   flex-direction: column;
