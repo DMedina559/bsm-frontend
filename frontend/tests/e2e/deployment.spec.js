@@ -139,24 +139,32 @@ test("production login opens and reloads on a non-secure HTTP origin", async ({
     });
     return route.fulfill({ response });
   });
-  await page.goto(`${origin}/app/login`);
-  expect(
-    await page.evaluate(() => ({
-      secure: isSecureContext,
-      locks: typeof navigator.locks,
-      uuid: typeof crypto.randomUUID,
-    })),
-  ).toEqual({ secure: false, locks: "undefined", uuid: "undefined" });
-  await expect(
-    page.getByRole("button", { name: "Sign In", exact: true }),
-  ).toBeVisible();
-  await expect(page.locator(".auth-brand img")).toHaveJSProperty(
-    "naturalWidth",
-    512,
-  );
-  await page.reload();
-  await expect(
-    page.getByRole("button", { name: "Sign In", exact: true }),
-  ).toBeVisible();
-  expect(errors).toEqual([]);
+  try {
+    await page.goto(`${origin}/app/login`);
+    expect(
+      await page.evaluate(() => ({
+        secure: isSecureContext,
+        locks: typeof navigator.locks,
+        uuid: typeof crypto.randomUUID,
+      })),
+    ).toEqual({ secure: false, locks: "undefined", uuid: "undefined" });
+    await expect(
+      page.getByRole("button", { name: "Sign In", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".auth-brand img")).toHaveJSProperty(
+      "naturalWidth",
+      512,
+    );
+    await page.reload();
+    await expect(
+      page.getByRole("button", { name: "Sign In", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".auth-brand img")).toHaveJSProperty(
+      "naturalWidth",
+      512,
+    );
+    expect(errors).toEqual([]);
+  } finally {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
 });
