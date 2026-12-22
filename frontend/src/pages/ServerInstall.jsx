@@ -1,13 +1,33 @@
-import { useResourceQuery } from "../app/resourceQueries";
+import { callOperation } from "../api/operations";
+import { queryKeys } from "../app/queryKeys";
+import { useResourceMutation, useResourceQuery } from "../app/resourceQueries";
+import { useAccess } from "../app/useAccess";
+import FileUploadDropzone from "../components/FileUploadDropzone";
+import Timestamp from "../components/Timestamp";
+import { useDialog } from "../contexts/DialogContext";
 import { useServerInstallation } from "../features/servers/useServerInstallation";
+import { formatByteValue } from "../utils/metricUnits";
 import React, { useState, useCallback } from "react";
 import { useToast } from "../contexts/ToastContext";
 import { useServer } from "../contexts/ServerContext";
 import { useNavigate } from "react-router-dom";
-import { PlusSquare, RefreshCw } from "lucide-react";
+import { FileArchive, PlusSquare, RefreshCw, Trash2 } from "lucide-react";
 import "../styles/server-forms.css";
+
+function formatCustomZipOption(item) {
+  const details = [];
+  if (item.detected_version) details.push(`v${item.detected_version}`);
+  if (typeof item.size_bytes === "number")
+    details.push(formatByteValue(item.size_bytes));
+  return details.length > 0
+    ? `${item.filename} (${details.join(" · ")})`
+    : item.filename;
+}
+
 const ServerInstall = () => {
   const { addToast } = useToast();
+  const { confirmAction } = useDialog();
+  const { access } = useAccess();
   const navigate = useNavigate();
   const { refreshServers, setSelectedServer } = useServer();
   const onInstalled = useCallback(
@@ -31,6 +51,126 @@ const ServerInstall = () => {
   const [specificVersion, setSpecificVersion] = useState("");
   const downloadsQuery = useResourceQuery("downloads");
   const customZips = downloadsQuery.data ?? [];
+
+  const uploadAccessState = access("upload_custom_zip").state;
+  const deleteAccessState = access("delete_custom_zip").state;
+  const canUploadCustomZip =
+    uploadAccessState !== "denied" && uploadAccessState !== "unsupported";
+  const canDeleteCustomZip =
+    deleteAccessState !== "denied" && deleteAccessState !== "unsupported";
+
+  const uploadCustomZip = useResourceMutation(
+    ({ file, overwrite = false }, { session, signal }) => {
+      const body = new FormData();
+      body.append("file", file);
+      return callOperation("upload_custom_zip", {
+        body,
+        ...(overwrite ? { query: { overwrite: true } } : {}),
+        session,
+        signal,
+      });
+    },
+    [queryKeys.downloads()],
+  );
+
+  const deleteCustomZip = useResourceMutation(
+    (filename, { session, signal }) =>
+      callOperation("delete_custom_zip", {
+        path: { filename },
+        session,
+        signal,
+      }),
+    [queryKeys.downloads()],
+  );
+
+  const zipActionBusy =
+    loading || uploadCustomZip.isPending || deleteCustomZip.isPending;
+
+  const handleUploadCustomZip = async (file) => {
+    if (!file) return;
+    try {
+      const uploaded = await uploadCustomZip.mutateAsync({ file });
+      const uploadedName = uploaded?.filename || file.name;
+      setFormData((previous) => ({
+        ...previous,
+        server_zip_path: uploadedName,
+      }));
+      addToast(
+        uploaded?.message || `Uploaded custom install ZIP "${uploadedName}".`,
+        "success",
+      );
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+      if (error?.status === 409) {
+        const confirmed = await confirmAction(
+          `A custom install ZIP named "${file.name}" already exists. Overwrite it?`,
+        );
+        if (!confirmed) return;
+        try {
+          const replaced = await uploadCustomZip.mutateAsync({
+            file,
+            overwrite: true,
+          });
+          const uploadedName = replaced?.filename || file.name;
+          setFormData((previous) => ({
+            ...previous,
+            server_zip_path: uploadedName,
+          }));
+          addToast(
+            replaced?.message ||
+              `Uploaded custom install ZIP "${uploadedName}".`,
+            "success",
+          );
+        } catch (retryError) {
+          if (retryError?.name !== "AbortError") {
+            addToast(
+              retryError?.message || "Failed to upload custom install ZIP.",
+              "error",
+            );
+          }
+        }
+        return;
+      }
+      addToast(
+        error?.message || "Failed to upload custom install ZIP.",
+        "error",
+      );
+    }
+  };
+
+  const handleDeleteCustomZip = async (filename) => {
+    const confirmed = await confirmAction(
+      `Delete custom install ZIP "${filename}"? This cannot be undone.`,
+    );
+    if (!confirmed) return;
+    try {
+      await deleteCustomZip.mutateAsync(filename);
+      setFormData((previous) =>
+        previous.server_zip_path === filename
+          ? { ...previous, server_zip_path: "" }
+          : previous,
+      );
+      addToast(`Deleted custom install ZIP "${filename}".`, "success");
+    } catch (error) {
+      if (error?.name !== "AbortError") {
+        addToast(
+          error?.message || "Failed to delete custom install ZIP.",
+          "error",
+        );
+      }
+    }
+  };
+
+  const handleRefreshDownloads = async () => {
+    const result = await downloadsQuery.refetch();
+    if (result.error) {
+      addToast(
+        result.error.message || "Failed to refresh custom ZIPs.",
+        "error",
+      );
+    }
+  };
+
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target;
     setFormData((previous) => ({
@@ -145,30 +285,144 @@ const ServerInstall = () => {
 
           {formData.server_version === "CUSTOM" && (
             <div className="server-install-subpanel">
-              <label className="form-label" htmlFor="server_zip_path">
-                Select Custom ZIP
-              </label>
-              {customZips.length > 0 ? (
-                <select
-                  id="server_zip_path"
-                  name="server_zip_path"
-                  className="form-input"
-                  value={formData.server_zip_path}
-                  onChange={handleChange}
-                  required
-                  disabled={loading}
+              {canUploadCustomZip && (
+                <FileUploadDropzone
+                  id="custom-zip-upload-input"
+                  compact
+                  title="Upload Custom Install ZIP"
+                  description="Drag and drop a Bedrock server .zip archive here, or choose one from your device."
+                  uploadingDescription="Uploading and validating ZIP archive…"
+                  buttonLabel="Upload ZIP"
+                  inputLabel="Upload custom install ZIP"
+                  accept=".zip"
+                  uploading={uploadCustomZip.isPending}
+                  disabled={zipActionBusy}
+                  onFileSelect={handleUploadCustomZip}
+                  onInvalidFile={(file) =>
+                    addToast(
+                      `Unsupported file "${file.name}". Please select a .zip archive.`,
+                      "error",
+                    )
+                  }
+                />
+              )}
+
+              <div className="server-install-zip-header">
+                <label className="form-label" htmlFor="server_zip_path">
+                  Select Custom ZIP
+                </label>
+                <button
+                  type="button"
+                  className="action-button secondary server-install-zip-refresh"
+                  onClick={handleRefreshDownloads}
+                  disabled={downloadsQuery.isFetching || zipActionBusy}
+                  aria-label="Refresh custom ZIP list"
                 >
-                  <option value="">-- Select ZIP File --</option>
-                  {customZips.map((zip) => (
-                    <option key={zip} value={zip}>
-                      {zip}
-                    </option>
-                  ))}
-                </select>
+                  <RefreshCw
+                    size={14}
+                    className={downloadsQuery.isFetching ? "spin" : ""}
+                    aria-hidden="true"
+                  />
+                  Refresh
+                </button>
+              </div>
+
+              {customZips.length > 0 ? (
+                <>
+                  <select
+                    id="server_zip_path"
+                    name="server_zip_path"
+                    className="form-input"
+                    value={formData.server_zip_path}
+                    onChange={handleChange}
+                    required
+                    disabled={zipActionBusy}
+                  >
+                    <option value="">-- Select ZIP File --</option>
+                    {customZips.map((zip) => (
+                      <option key={zip.filename} value={zip.filename}>
+                        {formatCustomZipOption(zip)}
+                      </option>
+                    ))}
+                  </select>
+
+                  <ul
+                    className="server-install-zip-list"
+                    aria-label="Available custom install ZIPs"
+                  >
+                    {customZips.map((zip) => {
+                      const isSelected =
+                        formData.server_zip_path === zip.filename;
+                      return (
+                        <li
+                          key={zip.filename}
+                          className={`server-install-zip-item${isSelected ? " is-selected" : ""}`}
+                        >
+                          <button
+                            type="button"
+                            className="server-install-zip-select"
+                            onClick={() =>
+                              setFormData((previous) => ({
+                                ...previous,
+                                server_zip_path: zip.filename,
+                              }))
+                            }
+                            disabled={zipActionBusy}
+                            aria-pressed={isSelected}
+                          >
+                            <FileArchive
+                              size={15}
+                              className="server-install-zip-icon"
+                              aria-hidden="true"
+                            />
+                            <span className="server-install-zip-details">
+                              <span className="server-install-zip-name">
+                                {zip.filename}
+                              </span>
+                              {(zip.detected_version ||
+                                typeof zip.size_bytes === "number" ||
+                                zip.modified_at) && (
+                                <span className="server-install-zip-meta">
+                                  {zip.detected_version && (
+                                    <span>v{zip.detected_version}</span>
+                                  )}
+                                  {typeof zip.size_bytes === "number" && (
+                                    <span>
+                                      {formatByteValue(zip.size_bytes)}
+                                    </span>
+                                  )}
+                                  {zip.modified_at && (
+                                    <Timestamp value={zip.modified_at} />
+                                  )}
+                                </span>
+                              )}
+                            </span>
+                          </button>
+                          {canDeleteCustomZip && (
+                            <button
+                              type="button"
+                              className="action-button danger-button server-install-zip-delete"
+                              onClick={() =>
+                                handleDeleteCustomZip(zip.filename)
+                              }
+                              disabled={zipActionBusy}
+                              aria-label={`Delete ${zip.filename}`}
+                              title={`Delete ${zip.filename}`}
+                            >
+                              <Trash2 size={14} aria-hidden="true" />
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
               ) : (
                 <div className="server-install-danger-note">
                   No custom ZIP files found in <code>downloads/custom/</code>.
-                  Please upload one first.
+                  {canUploadCustomZip
+                    ? " Upload one above to install a custom build."
+                    : " Please upload one first."}
                 </div>
               )}
             </div>
@@ -190,7 +444,7 @@ const ServerInstall = () => {
           <button
             type="submit"
             className="action-button primary-button server-install-submit"
-            disabled={loading}
+            disabled={zipActionBusy}
           >
             {loading ? (
               <RefreshCw className="spin" size={20} aria-hidden="true" />

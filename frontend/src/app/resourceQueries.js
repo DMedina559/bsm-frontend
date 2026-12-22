@@ -197,7 +197,17 @@ const resources = {
   downloads: {
     key: queryKeys.downloads,
     load: (_target, options) => callOperation("list_downloads", { ...options }),
-    select: (data) => array(data?.custom_zips, "downloads"),
+    select: (data) => {
+      if (Array.isArray(data?.items) && data.items.length > 0) {
+        return data.items;
+      }
+      return array(data?.custom_zips, "downloads").map((filename) => ({
+        filename,
+        size_bytes: null,
+        modified_at: null,
+        detected_version: null,
+      }));
+    },
   },
   monitor: {
     key: queryKeys.serverMonitor,

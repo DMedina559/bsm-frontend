@@ -1954,6 +1954,76 @@
     "bodyTypes": [],
     "responseType": "json"
   },
+  "upload_custom_zip": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["downloads:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["downloads:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/downloads/custom/upload",
+    "parameters": [
+      {
+        "name": "overwrite",
+        "in": "query",
+        "required": false
+      }
+    ],
+    "bodyRequired": true,
+    "bodyTypes": ["multipart/form-data"],
+    "responseType": "json"
+  },
+  "delete_custom_zip": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["downloads:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["downloads:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "DELETE",
+    "path": "/api/downloads/custom/{filename}",
+    "parameters": [
+      {
+        "name": "filename",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
   "list_downloads": {
     "security": [
       {
