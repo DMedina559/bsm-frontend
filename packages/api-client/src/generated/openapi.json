@@ -1524,6 +1524,19 @@
         "title": "Body_upload_content_file",
         "type": "object"
       },
+      "Body_upload_custom_zip": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": ["file"],
+        "title": "Body_upload_custom_zip",
+        "type": "object"
+      },
       "ChangePasswordPayload": {
         "additionalProperties": false,
         "description": "Request payload for changing the user's password.\n\n:ivar current_password: The current password for verification.\n\n:ivar new_password: The new password.",
@@ -2106,6 +2119,81 @@
         "title": "CurrentAccountResponse",
         "type": "object"
       },
+      "CustomZipInfo": {
+        "additionalProperties": false,
+        "description": "Metadata describing a custom Bedrock server installer ZIP.",
+        "properties": {
+          "detected_version": {
+            "minLength": 1,
+            "pattern": ".*\\S.*",
+            "title": "Detected Version",
+            "type": "string"
+          },
+          "filename": {
+            "minLength": 1,
+            "pattern": ".*\\S.*",
+            "title": "Filename",
+            "type": "string"
+          },
+          "modified_at": {
+            "format": "date-time",
+            "title": "Modified At",
+            "type": "string"
+          },
+          "size_bytes": {
+            "minimum": 0.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "filename",
+          "size_bytes",
+          "modified_at",
+          "detected_version"
+        ],
+        "title": "CustomZipInfo",
+        "type": "object"
+      },
+      "CustomZipUploadResponse": {
+        "additionalProperties": false,
+        "description": "Response model for uploading a custom Bedrock server install ZIP.",
+        "properties": {
+          "detected_version": {
+            "title": "Detected Version",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "size_bytes": {
+            "minimum": 0.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["filename", "size_bytes", "detected_version"],
+        "title": "CustomZipUploadResponse",
+        "type": "object"
+      },
       "CustomZipsResponse": {
         "additionalProperties": false,
         "description": "Response model for custom zips list.",
@@ -2115,6 +2203,13 @@
               "type": "string"
             },
             "title": "Custom Zips",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CustomZipInfo"
+            },
+            "title": "Items",
             "type": "array"
           },
           "message": {
@@ -4896,7 +4991,7 @@
                 "type": "null"
               }
             ],
-            "description": "Path to a custom ZIP file, if 'CUSTOM' version is selected.",
+            "description": "Filename of a custom ZIP in the custom downloads directory, if 'CUSTOM' version is selected.",
             "title": "Server Zip Path"
           }
         },
@@ -10549,6 +10644,7 @@
               "content:manage": "Upload or delete shared world and add-on template files",
               "content:read": "Read shared world and add-on template libraries",
               "diagnostics:read": "Inspect runtime, event and activity diagnostics",
+              "downloads:manage": "Upload or delete custom server installer archives",
               "downloads:prune": "Prune cached server download archives",
               "downloads:read": "Read cached custom server download archives",
               "health:read": "Check application health and readiness",
@@ -19165,6 +19261,303 @@
           "classification": "permission",
           "integration_tokens": "supported",
           "required_permissions": ["diagnostics:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/downloads/custom/upload": {
+      "post": {
+        "description": "Stream and validate a custom Bedrock server installer ZIP into ``paths.downloads/custom``.",
+        "operationId": "upload_custom_zip",
+        "parameters": [
+          {
+            "description": "Overwrite an existing custom ZIP with the same filename.",
+            "in": "query",
+            "name": "overwrite",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Overwrite an existing custom ZIP with the same filename.",
+              "title": "Overwrite",
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_custom_zip"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomZipUploadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["downloads:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Post Upload Custom Zip",
+        "tags": ["Downloads"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["downloads:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/downloads/custom/{filename}": {
+      "delete": {
+        "description": "Delete a custom Bedrock server installer ZIP from ``paths.downloads/custom``.",
+        "operationId": "delete_custom_zip",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "filename",
+            "required": true,
+            "schema": {
+              "title": "Filename",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseApiResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["downloads:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Delete Custom Zip",
+        "tags": ["Downloads"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["downloads:manage"],
           "resource_scope": "global",
           "version": 1
         }

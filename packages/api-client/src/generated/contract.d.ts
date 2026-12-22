@@ -976,6 +976,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/downloads/custom/upload": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Upload Custom Zip
+     * @description Stream and validate a custom Bedrock server installer ZIP into ``paths.downloads/custom``.
+     */
+    post: operations["upload_custom_zip"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/downloads/custom/{filename}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Custom Zip
+     * @description Delete a custom Bedrock server installer ZIP from ``paths.downloads/custom``.
+     */
+    delete: operations["delete_custom_zip"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/downloads/list": {
     parameters: {
       query?: never;
@@ -3643,6 +3683,14 @@ export interface components {
        */
       file: string;
     };
+    /** Body_upload_custom_zip */
+    Body_upload_custom_zip: {
+      /**
+       * File
+       * Format: binary
+       */
+      file: string;
+    };
     /**
      * ChangePasswordPayload
      * @description Request payload for changing the user's password.
@@ -3912,12 +3960,51 @@ export interface components {
       username: string;
     };
     /**
+     * CustomZipInfo
+     * @description Metadata describing a custom Bedrock server installer ZIP.
+     */
+    CustomZipInfo: {
+      /** Detected Version */
+      detected_version: string;
+      /** Filename */
+      filename: string;
+      /**
+       * Modified At
+       * Format: date-time
+       */
+      modified_at: string;
+      /** Size Bytes */
+      size_bytes: number;
+    };
+    /**
+     * CustomZipUploadResponse
+     * @description Response model for uploading a custom Bedrock server install ZIP.
+     */
+    CustomZipUploadResponse: {
+      /** Detected Version */
+      detected_version: string;
+      /** Filename */
+      filename: string;
+      /** Message */
+      message?: string | null;
+      /** Size Bytes */
+      size_bytes: number;
+      /**
+       * Status
+       * @default success
+       * @constant
+       */
+      status?: "success";
+    };
+    /**
      * CustomZipsResponse
      * @description Response model for custom zips list.
      */
     CustomZipsResponse: {
       /** Custom Zips */
       custom_zips: string[];
+      /** Items */
+      items?: components["schemas"]["CustomZipInfo"][];
       /** Message */
       message?: string | null;
       /**
@@ -5068,7 +5155,7 @@ export interface components {
       server_version?: string;
       /**
        * Server Zip Path
-       * @description Path to a custom ZIP file, if 'CUSTOM' version is selected.
+       * @description Filename of a custom ZIP in the custom downloads directory, if 'CUSTOM' version is selected.
        */
       server_zip_path?: string | null;
     };
@@ -13690,6 +13777,217 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["GetApplicationDiagnosticsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  upload_custom_zip: {
+    parameters: {
+      query?: {
+        /** @description Overwrite an existing custom ZIP with the same filename. */
+        overwrite?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_upload_custom_zip"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CustomZipUploadResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  delete_custom_zip: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        filename: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BaseApiResponse"];
         };
       };
       /** @description Bad Request */

@@ -3,9 +3,6 @@ import { callOperation } from "../../../src/api/operations";
 import { operationCoordinator } from "../../../src/app/operationCoordinator";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "../../../src/app/queryClient";
-vi.mock("../../../src/contexts/AuthContext", () => ({
-  useAuth: () => ({ user: { username: "admin" } }),
-}));
 import {
   render,
   screen,
@@ -22,17 +19,22 @@ const mocks = vi.hoisted(() => ({
   refreshServers: vi.fn(),
   setSelectedServer: vi.fn(),
   addToast: vi.fn(),
+  confirmAction: vi.fn(),
   subscribe: vi.fn(),
   unsubscribe: vi.fn(),
   listeners: new Set(),
   addMessageListener: vi.fn(),
+  authUser: { username: "admin" },
+}));
+vi.mock("../../../src/contexts/AuthContext", () => ({
+  useAuth: () => ({ user: mocks.authUser }),
 }));
 vi.mock("../../../src/api/transport", async (importOriginal) => {
   const { createHttpTransport } = await import("../../support/httpFixtures");
   return createHttpTransport(await importOriginal());
 });
 vi.mock("../../../src/contexts/DialogContext", () => ({
-  useDialog: () => ({ confirmAction: vi.fn() }),
+  useDialog: () => ({ confirmAction: mocks.confirmAction }),
 }));
 vi.mock("react-router-dom", () => ({ useNavigate: () => mocks.navigate }));
 vi.mock("../../../src/contexts/ToastContext", () => ({
@@ -51,6 +53,8 @@ describe("ServerInstall", () => {
     queryClient.clear();
     operationCoordinator.clear();
     mocks.listeners.clear();
+    mocks.authUser = { username: "admin" };
+    mocks.confirmAction.mockResolvedValue(true);
     mocks.addMessageListener.mockImplementation((listener) => {
       mocks.listeners.add(listener);
       return () => mocks.listeners.delete(listener);
@@ -226,5 +230,194 @@ describe("ServerInstall", () => {
     emit("completed");
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledTimes(1));
     expect(mocks.refreshServers).toHaveBeenCalledTimes(1);
+  });
+
+  it("uploads a custom install ZIP and auto-selects it", async () => {
+    let zips = [];
+    api.get.mockImplementation((url) =>
+      Promise.resolve(
+        url === "/api/downloads/list"
+          ? {
+              status: "success",
+              custom_zips: zips.map((z) => z.filename),
+              items: zips,
+            }
+          : { id: "install-task", status: "running" },
+      ),
+    );
+    api.post.mockImplementation((url) => {
+      if (url === "/api/downloads/custom/upload") {
+        zips = [
+          {
+            filename: "bedrock-server-1.26.45.1.zip",
+            size_bytes: 2048,
+            modified_at: "2026-12-21T12:00:00Z",
+            detected_version: "1.26.45.1",
+          },
+        ];
+        return Promise.resolve({
+          status: "success",
+          filename: "bedrock-server-1.26.45.1.zip",
+          size_bytes: 2048,
+          detected_version: "1.26.45.1",
+          message:
+            "Uploaded custom install ZIP 'bedrock-server-1.26.45.1.zip'.",
+        });
+      }
+      return Promise.resolve({ status: "accepted", task_id: "install-task" });
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ServerInstall />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText("Server Version"), {
+      target: { value: "CUSTOM" },
+    });
+
+    const fileInput = screen.getByLabelText("Upload custom install ZIP");
+    const zipFile = new File(["zip-data"], "bedrock-server-1.26.45.1.zip", {
+      type: "application/zip",
+    });
+    fireEvent.change(fileInput, { target: { files: [zipFile] } });
+
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/downloads/custom/upload",
+        expect.any(FormData),
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("Select Custom ZIP")).toHaveValue(
+        "bedrock-server-1.26.45.1.zip",
+      ),
+    );
+    expect(screen.getByText("v1.26.45.1")).toBeInTheDocument();
+    expect(screen.getByText("2.0 KiB")).toBeInTheDocument();
+  });
+
+  it("prompts to overwrite on 409 conflict and retries with overwrite=true", async () => {
+    const conflictError = Object.assign(new Error("Already exists"), {
+      status: 409,
+    });
+    api.post.mockRejectedValueOnce(conflictError).mockResolvedValueOnce({
+      status: "success",
+      filename: "custom.zip",
+      size_bytes: 1024,
+      detected_version: "custom",
+      message: "Uploaded custom install ZIP 'custom.zip'.",
+    });
+    mocks.confirmAction.mockResolvedValueOnce(true);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ServerInstall />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText("Server Version"), {
+      target: { value: "CUSTOM" },
+    });
+    const zipFile = new File(["zip-data"], "custom.zip", {
+      type: "application/zip",
+    });
+    fireEvent.change(screen.getByLabelText("Upload custom install ZIP"), {
+      target: { files: [zipFile] },
+    });
+
+    await waitFor(() =>
+      expect(mocks.confirmAction).toHaveBeenCalledWith(
+        'A custom install ZIP named "custom.zip" already exists. Overwrite it?',
+      ),
+    );
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/downloads/custom/upload?overwrite=true",
+        expect.any(FormData),
+      ),
+    );
+  });
+
+  it("deletes a custom install ZIP and clears selection when active", async () => {
+    let zips = [
+      {
+        filename: "custom.zip",
+        size_bytes: 1024,
+        modified_at: "2026-12-21T12:00:00Z",
+        detected_version: "1.26.45.1",
+      },
+    ];
+    api.get.mockImplementation((url) =>
+      Promise.resolve(
+        url === "/api/downloads/list"
+          ? {
+              status: "success",
+              custom_zips: zips.map((z) => z.filename),
+              items: zips,
+            }
+          : { id: "install-task", status: "running" },
+      ),
+    );
+    api.del.mockImplementation(() => {
+      zips = [];
+      return Promise.resolve({ status: "success", message: "Deleted." });
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ServerInstall />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText("Server Version"), {
+      target: { value: "CUSTOM" },
+    });
+    await waitFor(() =>
+      expect(screen.getByLabelText("Select Custom ZIP")).toBeInTheDocument(),
+    );
+    fireEvent.change(screen.getByLabelText("Select Custom ZIP"), {
+      target: { value: "custom.zip" },
+    });
+    expect(screen.getByLabelText("Select Custom ZIP")).toHaveValue(
+      "custom.zip",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete custom.zip" }));
+    await waitFor(() =>
+      expect(api.del).toHaveBeenCalledWith("/api/downloads/custom/custom.zip"),
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/No custom ZIP files found/)).toBeInTheDocument(),
+    );
+  });
+
+  it("hides custom ZIP upload and delete controls without downloads:manage permission", async () => {
+    mocks.authUser = {
+      username: "mod",
+      role: "moderator",
+      permissions: ["servers:install", "downloads:read"],
+      server_access: "all",
+    };
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ServerInstall />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText("Server Version"), {
+      target: { value: "CUSTOM" },
+    });
+
+    await waitFor(() =>
+      expect(
+        screen.queryByLabelText("Upload custom install ZIP"),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Delete custom.zip" }),
+    ).not.toBeInTheDocument();
   });
 });
