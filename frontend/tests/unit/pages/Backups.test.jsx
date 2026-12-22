@@ -625,3 +625,67 @@ it("imports a backup file via drag-and-drop dropzone", async () => {
     ).toBe(true),
   );
 });
+
+it("confirms and sends stop_start_server when the backup restart option is checked", async () => {
+  vi.clearAllMocks();
+  localStorage.setItem("selectedServer", "TestServer");
+  api.request.mockImplementation((url) =>
+    Promise.resolve(
+      url === "/api/account"
+        ? accessUser("admin", { username: "testuser" })
+        : url === "/api/servers"
+          ? { status: "success", servers: [{ name: "TestServer" }] }
+          : {},
+    ),
+  );
+  api.get.mockImplementation((url) => {
+    if (url.endsWith("/backups/recovery"))
+      return Promise.resolve({ recovery: { active: false } });
+    if (url.endsWith("/backups"))
+      return Promise.resolve({ backups: [archive] });
+    if (url.includes("/api/tasks/status/"))
+      return Promise.resolve({
+        status: "completed",
+        message: "Completed",
+        result: { backup: archive },
+      });
+    return Promise.resolve({});
+  });
+  api.post.mockResolvedValue({ status: "accepted", task_id: "create" });
+
+  render(<Backups />);
+  await screen.findByText("snapshot.bsmbackup");
+
+  const toggle = screen.getByLabelText("Stop and restart server during backup");
+  expect(toggle).not.toBeChecked();
+
+  fireEvent.click(toggle);
+  expect(toggle).toBeChecked();
+
+  fireEvent.click(screen.getByRole("button", { name: "Create backup" }));
+  expect(
+    await screen.findByText(/Stop TestServer before backing up/),
+  ).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() =>
+    expect(
+      screen.queryByText(/Stop TestServer before backing up/),
+    ).not.toBeInTheDocument(),
+  );
+  expect(api.post).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Create backup" }));
+  await screen.findByText(/Stop TestServer before backing up/);
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+  await waitFor(() =>
+    expect(api.post).toHaveBeenCalledWith(
+      "/api/server/TestServer/backups",
+      expect.objectContaining({
+        encrypted: null,
+        stop_start_server: true,
+      }),
+    ),
+  );
+});
