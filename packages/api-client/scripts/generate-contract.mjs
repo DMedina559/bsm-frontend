@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { buildOperationRegistry } from "../src/operationRegistry.js";
+import { emitContractDts } from "./openapi-to-dts.mjs";
 import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 const require = createRequire(new URL("../package.json", import.meta.url));
 const { format, resolveConfig } = require("prettier");
-const { default: openapiTS, astToString } = require("openapi-typescript");
 const source = new URL("../src/generated/openapi.json", import.meta.url);
 const schema = JSON.parse(await fs.readFile(source, "utf8"));
 const operations = buildOperationRegistry(schema);
@@ -39,9 +39,7 @@ const files = {
       "DMedina559/bedrock-server-manager: bedrock_server_manager.web.contract",
     operations: Object.keys(operations).sort(),
   }),
-  "contract.d.ts": astToString(
-    await openapiTS(schema, { defaultNonNullable: false }),
-  ),
+  "contract.d.ts": emitContractDts(schema),
   "operations.json": `${JSON.stringify(operations, null, 2)}\n`,
 };
 const formatting = await resolveConfig(fileURLToPath(source));
