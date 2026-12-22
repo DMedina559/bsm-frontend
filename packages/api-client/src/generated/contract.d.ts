@@ -2222,9 +2222,9 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Put Permissions Set */
-    put: operations["set_permissions"];
-    post?: never;
+    put?: never;
+    /** Post Permissions Set */
+    post: operations["set_permissions"];
     delete?: never;
     options?: never;
     head?: never;

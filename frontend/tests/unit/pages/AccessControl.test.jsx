@@ -162,7 +162,7 @@ describe("AccessControl", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     await waitFor(() =>
-      expect(api.put).toHaveBeenCalledWith(
+      expect(api.post).toHaveBeenCalledWith(
         "/api/server/TestServer/permissions/set",
         {
           players: [
@@ -302,7 +302,7 @@ describe("AccessControl", () => {
     );
 
     await waitFor(() =>
-      expect(api.put).toHaveBeenCalledWith(
+      expect(api.post).toHaveBeenCalledWith(
         "/api/server/TestServer/permissions/set",
         {
           players: [

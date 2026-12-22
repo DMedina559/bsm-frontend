@@ -4455,7 +4455,7 @@
       "resource_scope": "server",
       "version": 1
     },
-    "method": "PUT",
+    "method": "POST",
     "path": "/api/server/{server_name}/permissions/set",
     "parameters": [
       {
