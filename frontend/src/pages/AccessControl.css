@@ -509,3 +509,34 @@
     flex: 1 1 120px;
   }
 }
+
+/* Bulk Actions Bar */
+.access-bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(10px * var(--bsm-spacing-scale));
+  padding: calc(10px * var(--bsm-spacing-scale))
+    calc(14px * var(--bsm-spacing-scale));
+  border: 1px solid var(--border-color);
+  border-radius: var(--bsm-radius-md);
+  background: var(--bsm-surface-raised);
+}
+
+.access-bulk-count {
+  font-size: var(--bsm-small-size);
+  font-weight: 600;
+}
+
+.access-bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(8px * var(--bsm-spacing-scale));
+}
+
+.access-select-col {
+  width: 36px;
+  text-align: center;
+}

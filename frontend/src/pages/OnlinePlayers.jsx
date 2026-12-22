@@ -89,9 +89,13 @@ const OnlinePlayersWorkspace = () => {
       await writeOperation("add_server_ban", {
         path: { server_name: selectedServer },
         body: {
-          player_name: selectedPlayer,
-          xuid: selectedPlayerXuid,
-          reason: banReason || null,
+          players: [
+            {
+              name: selectedPlayer,
+              xuid: selectedPlayerXuid,
+              reason: banReason || null,
+            },
+          ],
         },
       });
       addToast(`${selectedPlayer} has been banned.`, "success");

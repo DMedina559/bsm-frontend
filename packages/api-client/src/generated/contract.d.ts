@@ -2126,7 +2126,7 @@ export interface paths {
     put?: never;
     /**
      * Post Add Server Ban
-     * @description Add a player to the server ban list.
+     * @description Add or update players on the server ban list.
      */
     post: operations["add_server_ban"];
     delete?: never;
@@ -2167,7 +2167,7 @@ export interface paths {
     post?: never;
     /**
      * Delete Remove Server Ban
-     * @description Remove a player from the server ban list.
+     * @description Remove players from the server ban list.
      */
     delete: operations["remove_server_ban"];
     options?: never;
@@ -3105,27 +3105,43 @@ export interface components {
     };
     /** AddServerBanResponse */
     AddServerBanResponse: {
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
       /** Message */
       message: string;
       /** Server Name */
       server_name: string;
+      /** Skipped */
+      skipped?: string[];
       /**
        * Status
        * @default success
        */
-      status?: "success" | "skipped" | "partial";
+      status?: "success" | "partial" | "skipped" | "failed";
     };
     /** AddToAllowlistResponse */
     AddToAllowlistResponse: {
-      /** Added Count */
-      added_count: number;
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
       /** Message */
-      message?: string | null;
+      message: string;
+      /** Server Name */
+      server_name: string;
+      /** Skipped */
+      skipped?: string[];
       /**
        * Status
        * @default success
        */
-      status?: "success";
+      status?: "success" | "partial" | "skipped" | "failed";
     };
     /**
      * AddonActionPayload
@@ -3186,16 +3202,10 @@ export interface components {
      */
     AllowlistAddPayload: {
       /**
-       * Ignoresplayerlimit
-       * @description Set 'ignoresPlayerLimit' for these players.
-       * @default false
-       */
-      ignoresPlayerLimit?: boolean;
-      /**
        * Players
-       * @description List of player gamertags to add.
+       * @description List of players to add to the allowlist.
        */
-      players: string[];
+      players: components["schemas"]["AllowlistPlayerPayload"][];
     };
     /** AllowlistPlayer */
     AllowlistPlayer: {
@@ -3209,12 +3219,20 @@ export interface components {
       /** Xuid */
       xuid?: string | null;
     };
-    /** AllowlistRemovalDetails */
-    AllowlistRemovalDetails: {
-      /** Not Found */
-      not_found: string[];
-      /** Removed */
-      removed: string[];
+    /**
+     * AllowlistPlayerPayload
+     * @description Single player entry for allowlist batch addition.
+     */
+    AllowlistPlayerPayload: {
+      /**
+       * Ignoresplayerlimit
+       * @default false
+       */
+      ignoresPlayerLimit?: boolean;
+      /** Name */
+      name: string;
+      /** Xuid */
+      xuid?: string | null;
     };
     /**
      * AllowlistRemovePayload
@@ -3544,14 +3562,16 @@ export interface components {
       /** Without Backup */
       without_backup: number;
     };
-    /** BanAddRequest */
+    /**
+     * BanAddRequest
+     * @description Request model for adding or updating server bans.
+     */
     BanAddRequest: {
-      /** Player Name */
-      player_name: string;
-      /** Reason */
-      reason?: string | null;
-      /** Xuid */
-      xuid: string;
+      /**
+       * Players
+       * @description List of players to ban.
+       */
+      players: components["schemas"]["BanPlayerPayload"][];
     };
     /** BanEnforcementStatus */
     BanEnforcementStatus: {
@@ -3571,10 +3591,28 @@ export interface components {
       /** Xuid */
       xuid: string;
     };
-    /** BanRemoveRequest */
-    BanRemoveRequest: {
+    /**
+     * BanPlayerPayload
+     * @description Single player entry for server ban batch addition.
+     */
+    BanPlayerPayload: {
+      /** Name */
+      name: string;
+      /** Reason */
+      reason?: string | null;
       /** Xuid */
       xuid: string;
+    };
+    /**
+     * BanRemoveRequest
+     * @description Request model for removing server bans by XUID.
+     */
+    BanRemoveRequest: {
+      /**
+       * Players
+       * @description List of player XUIDs to unban.
+       */
+      players: string[];
     };
     /** BaseApiResponse */
     BaseApiResponse: {
@@ -3794,20 +3832,6 @@ export interface components {
       };
       /** Name */
       name?: string | null;
-    };
-    /** CompletedItem */
-    CompletedItem: {
-      /** Error */
-      error?: null;
-      /**
-       * Outcome
-       * @default completed
-       */
-      outcome: "completed";
-      /** Path */
-      path?: string | null;
-      /** Reason */
-      reason?: null;
     };
     /**
      * ContentUploadResponse
@@ -4549,19 +4573,6 @@ export interface components {
       qr_svg: string;
       /** Secret */
       secret: string;
-    };
-    /** FailedItem */
-    FailedItem: {
-      error: components["schemas"]["FailureInfo"];
-      /**
-       * Outcome
-       * @default failed
-       */
-      outcome: "failed";
-      /** Path */
-      path?: null;
-      /** Reason */
-      reason?: string | null;
     };
     /** FailureInfo */
     FailureInfo: {
@@ -5523,36 +5534,10 @@ export interface components {
      */
     PermissionsSetPayload: {
       /**
-       * Permissions
+       * Players
        * @description List of player permission entries.
        */
-      permissions: components["schemas"]["PlayerPermissionPayload"][];
-    };
-    /**
-     * PermissionsUpdateResponse
-     * @description Response model for permissions update.
-     */
-    PermissionsUpdateResponse: {
-      /** Errors */
-      errors?: {
-        [key: string]: string;
-      } | null;
-      /** Message */
-      message?: string | null;
-      /** Outcomes */
-      outcomes?: {
-        [key: string]:
-          | components["schemas"]["CompletedItem"]
-          | components["schemas"]["SkippedItem"]
-          | components["schemas"]["FailedItem"];
-      };
-      /** Status */
-      status: "success" | "skipped" | "partial";
-      /**
-       * Updated
-       * @default 0
-       */
-      updated?: number;
+      players: components["schemas"]["PlayerPermissionPayload"][];
     };
     /** PersistenceDiagnostics */
     PersistenceDiagnostics: {
@@ -5607,13 +5592,13 @@ export interface components {
     };
     /**
      * PlayerPermissionPayload
-     * @description Represent a single player's permission data sent from the client.
+     * @description Represent a single player's permission entry sent from the client.
      */
     PlayerPermissionPayload: {
       /** Name */
-      name: string;
-      /** Permission Level */
-      permission_level: "visitor" | "member" | "operator";
+      name?: string | null;
+      /** Permission */
+      permission: "visitor" | "member" | "operator";
       /** Xuid */
       xuid: string;
     };
@@ -6326,26 +6311,43 @@ export interface components {
     };
     /** RemoveFromAllowlistResponse */
     RemoveFromAllowlistResponse: {
-      details: components["schemas"]["AllowlistRemovalDetails"];
-      /** Message */
-      message?: string | null;
-      /**
-       * Status
-       * @default success
-       */
-      status?: "success";
-    };
-    /** RemoveServerBanResponse */
-    RemoveServerBanResponse: {
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
       /** Message */
       message: string;
       /** Server Name */
       server_name: string;
+      /** Skipped */
+      skipped?: string[];
       /**
        * Status
        * @default success
        */
-      status?: "success" | "skipped" | "partial";
+      status?: "success" | "partial" | "skipped" | "failed";
+    };
+    /** RemoveServerBanResponse */
+    RemoveServerBanResponse: {
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
+      /** Message */
+      message: string;
+      /** Server Name */
+      server_name: string;
+      /** Skipped */
+      skipped?: string[];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "partial" | "skipped" | "failed";
     };
     /** RenamePasskey */
     RenamePasskey: {
@@ -6765,6 +6767,26 @@ export interface components {
        */
       status?: "success" | "skipped" | "partial";
     };
+    /** SetPermissionsResponse */
+    SetPermissionsResponse: {
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
+      /** Message */
+      message: string;
+      /** Server Name */
+      server_name: string;
+      /** Skipped */
+      skipped?: string[];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "partial" | "skipped" | "failed";
+    };
     /** SetPluginSettingResponse */
     SetPluginSettingResponse: {
       /** Message */
@@ -6856,20 +6878,6 @@ export interface components {
        * @default accepted
        */
       status?: "accepted";
-    };
-    /** SkippedItem */
-    SkippedItem: {
-      /** Error */
-      error?: null;
-      /**
-       * Outcome
-       * @default skipped
-       */
-      outcome: "skipped";
-      /** Path */
-      path?: null;
-      /** Reason */
-      reason: string;
     };
     /** SnapshotCopyPayload */
     SnapshotCopyPayload: {
@@ -20658,7 +20666,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["PermissionsUpdateResponse"];
+          "application/json": components["schemas"]["SetPermissionsResponse"];
         };
       };
       /** @description Bad Request */
