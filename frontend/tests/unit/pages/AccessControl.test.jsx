@@ -68,7 +68,22 @@ describe("AccessControl", () => {
       return Promise.resolve({});
     });
 
-    api.post.mockResolvedValue({ status: "success" });
+    api.post.mockResolvedValue({
+      status: "success",
+      server_name: "TestServer",
+      message: "ok",
+      applied: ["NewPlayer"],
+      skipped: [],
+      failed: {},
+    });
+    api.put.mockResolvedValue({
+      status: "success",
+      server_name: "TestServer",
+      message: "ok",
+      applied: ["2222222222222222"],
+      skipped: [],
+      failed: {},
+    });
   });
 
   it("scans players using the OpenAPI PUT operation", async () => {
@@ -147,14 +162,14 @@ describe("AccessControl", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith(
+      expect(api.put).toHaveBeenCalledWith(
         "/api/server/TestServer/permissions/set",
         {
-          permissions: [
+          players: [
             {
               xuid: "2222222222222222",
               name: "Steve",
-              permission_level: "member",
+              permission: "member",
             },
           ],
         },
@@ -163,7 +178,14 @@ describe("AccessControl", () => {
   });
 
   it("supports toggling ignore player limit in known players and per-row on allowlist, and keeps permissions select-only", async () => {
-    api.del.mockResolvedValue({ status: "success" });
+    api.del.mockResolvedValue({
+      status: "success",
+      server_name: "TestServer",
+      message: "ok",
+      applied: ["Player1"],
+      skipped: [],
+      failed: {},
+    });
     render(<AccessControl />);
     await screen.findByText("Player1");
     await screen.findByText("1111111111111111");
@@ -182,16 +204,35 @@ describe("AccessControl", () => {
       expect(api.post).toHaveBeenCalledWith(
         "/api/server/TestServer/allowlist/add",
         {
-          players: ["Steve"],
-          ignoresPlayerLimit: true,
+          players: [
+            {
+              name: "Steve",
+              ignoresPlayerLimit: true,
+              xuid: "2222222222222222",
+            },
+          ],
         },
       ),
     );
 
     // Toggle Ignore Player Limit directly on an existing allowlist row
     api.post.mockClear();
-    api.post.mockResolvedValueOnce({ status: "success", added_count: 0 });
-    api.post.mockResolvedValueOnce({ status: "success", added_count: 1 });
+    api.post.mockResolvedValueOnce({
+      status: "skipped",
+      server_name: "TestServer",
+      message: "skipped",
+      applied: [],
+      skipped: ["Player1"],
+      failed: {},
+    });
+    api.post.mockResolvedValueOnce({
+      status: "success",
+      server_name: "TestServer",
+      message: "ok",
+      applied: ["Player1"],
+      skipped: [],
+      failed: {},
+    });
     fireEvent.click(screen.getByLabelText("Ignore player limit for Player1"));
     await waitFor(() =>
       expect(api.del).toHaveBeenCalledWith(
@@ -203,14 +244,19 @@ describe("AccessControl", () => {
       expect(api.post).toHaveBeenLastCalledWith(
         "/api/server/TestServer/allowlist/add",
         {
-          players: ["Player1"],
-          ignoresPlayerLimit: true,
+          players: [
+            {
+              name: "Player1",
+              ignoresPlayerLimit: true,
+              xuid: "1111111111111111",
+            },
+          ],
         },
       ),
     );
 
     // On Permissions tab, selecting a known player only fills the form (does not auto-write permissions.json)
-    api.post.mockClear();
+    api.put.mockClear();
     fireEvent.click(screen.getByText("Permissions"));
     await screen.findByText("AdminPlayer");
 
@@ -221,7 +267,7 @@ describe("AccessControl", () => {
     expect(screen.getByPlaceholderText("Enter XUID...")).toHaveValue(
       "2222222222222222",
     );
-    expect(api.post).not.toHaveBeenCalled();
+    expect(api.put).not.toHaveBeenCalled();
 
     // Switch to Bans tab and select Alex to pre-fill ban form
     fireEvent.click(screen.getByText("Bans"));
@@ -237,6 +283,38 @@ describe("AccessControl", () => {
     );
     expect(screen.getByPlaceholderText("Enter XUID...")).toHaveValue(
       "3333333333333333",
+    );
+  });
+
+  it("supports bulk permission updates across multiple selected rows", async () => {
+    render(<AccessControl />);
+    await screen.findByText("Player1");
+
+    fireEvent.click(screen.getByText("Permissions"));
+    await screen.findByText("AdminPlayer");
+
+    fireEvent.click(screen.getByLabelText("Select all entries"));
+    fireEvent.change(screen.getByLabelText("Bulk permission level"), {
+      target: { value: "visitor" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Apply to Selected (2)" }),
+    );
+
+    await waitFor(() =>
+      expect(api.put).toHaveBeenCalledWith(
+        "/api/server/TestServer/permissions/set",
+        {
+          players: [
+            { xuid: "123", name: "AdminPlayer", permission: "visitor" },
+            {
+              xuid: "3333333333333333",
+              name: "Alex",
+              permission: "visitor",
+            },
+          ],
+        },
+      ),
     );
   });
 

@@ -78,6 +78,14 @@ const AccessControl = () => {
   const [showPlayersModal, setShowPlayersModal] = useState(false);
   const [kickReasons, setKickReasons] = useState({});
 
+  // Multi-select bulk actions state
+  const [selectedKeys, setSelectedKeys] = useState(
+    /** @type {string[]} */ ([]),
+  );
+  const [bulkPermissionLevel, setBulkPermissionLevel] = useState(
+    /** @type {"visitor" | "member" | "operator"} */ ("member"),
+  );
+
   const { addToast } = useToast();
   const location = useLocation();
   const navigate = useNavigate();
@@ -349,6 +357,86 @@ const AccessControl = () => {
     }
   };
 
+  useEffect(() => {
+    setSelectedKeys([]);
+  }, [activeTab, selectedServer]);
+
+  const getItemKey = (item) => {
+    if (activeTab === "allowlist") {
+      return item.name || item.player_name || item.xuid || item.uuid || "";
+    }
+    return String(
+      item.xuid || item.uuid || item.name || item.player_name || "",
+    );
+  };
+
+  const itemKeys = useMemo(
+    () => items.map((item) => getItemKey(item)).filter(Boolean),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, activeTab],
+  );
+
+  const selectedKeySet = useMemo(() => new Set(selectedKeys), [selectedKeys]);
+  const selectedItems = useMemo(
+    () => items.filter((item) => selectedKeySet.has(getItemKey(item))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, selectedKeySet, activeTab],
+  );
+  const allSelected =
+    itemKeys.length > 0 && itemKeys.every((key) => selectedKeySet.has(key));
+
+  const toggleSelectRow = (key) => {
+    setSelectedKeys((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (allSelected) {
+      setSelectedKeys([]);
+    } else {
+      setSelectedKeys(itemKeys);
+    }
+  };
+
+  const reportBatchResult = (response, fallbackSuccessMessage) => {
+    const appliedCount = Array.isArray(response?.applied)
+      ? response.applied.length
+      : 0;
+    const skippedCount = Array.isArray(response?.skipped)
+      ? response.skipped.length
+      : 0;
+    const failedCount =
+      response?.failed && typeof response.failed === "object"
+        ? Object.keys(response.failed).length
+        : 0;
+
+    if (failedCount > 0) {
+      addToast(
+        response?.message ||
+          `Completed with ${appliedCount} applied, ${skippedCount} skipped, ${failedCount} failed.`,
+        "warning",
+      );
+      return;
+    }
+    if (appliedCount === 0 && skippedCount > 0) {
+      addToast(
+        response?.message || `No changes applied (${skippedCount} skipped).`,
+        "info",
+      );
+      return;
+    }
+    if (appliedCount > 0 && skippedCount > 0) {
+      addToast(
+        response?.message ||
+          `Applied to ${appliedCount} player(s) (${skippedCount} skipped).`,
+        "success",
+      );
+      return;
+    }
+    addToast(fallbackSuccessMessage || response?.message || "Done.", "success");
+  };
+
   const submitAccessEntry = async ({
     name,
     xuid,
@@ -372,38 +460,51 @@ const AccessControl = () => {
     }
 
     try {
+      let response;
       if (activeTab === "allowlist") {
-        await writeOperation("add_allowlist_players", {
+        response = await writeOperation("add_allowlist_players", {
           path: { server_name: selectedServer },
           body: {
-            players: [trimmedName],
-            ignoresPlayerLimit: bypassLimit,
+            players: [
+              {
+                name: trimmedName,
+                ignoresPlayerLimit: bypassLimit,
+                ...(resolvedXuid ? { xuid: resolvedXuid } : {}),
+              },
+            ],
           },
         });
       } else if (activeTab === "bans") {
-        await writeOperation("add_server_ban", {
+        response = await writeOperation("add_server_ban", {
           path: { server_name: selectedServer },
           body: {
-            player_name: trimmedName,
-            xuid: resolvedXuid,
-            reason: reason || null,
-          },
-        });
-      } else {
-        await writeOperation("set_permissions", {
-          path: { server_name: selectedServer },
-          body: {
-            permissions: [
+            players: [
               {
                 xuid: resolvedXuid,
                 name: trimmedName,
-                permission_level: level,
+                reason: reason || null,
+              },
+            ],
+          },
+        });
+      } else {
+        response = await writeOperation("set_permissions", {
+          path: { server_name: selectedServer },
+          body: {
+            players: [
+              {
+                xuid: resolvedXuid,
+                name: trimmedName,
+                permission: level,
               },
             ],
           },
         });
       }
-      addToast(`${trimmedName} added/updated in ${activeTab}.`, "success");
+      reportBatchResult(
+        response,
+        `${trimmedName} added/updated in ${activeTab}.`,
+      );
       if (resetForm) {
         setPlayerName("");
         setPlayerXuid("");
@@ -458,14 +559,22 @@ const AccessControl = () => {
     if (!targetName) return;
 
     try {
+      const playerEntry = {
+        name: targetName,
+        ignoresPlayerLimit: nextIgnoreLimit,
+        ...(resolved.xuid ? { xuid: resolved.xuid } : {}),
+      };
       const response = await writeOperation("add_allowlist_players", {
         path: { server_name: selectedServer },
         body: {
-          players: [targetName],
-          ignoresPlayerLimit: nextIgnoreLimit,
+          players: [playerEntry],
         },
       });
-      if (response && response.added_count === 0) {
+      if (
+        response &&
+        Array.isArray(response.applied) &&
+        response.applied.length === 0
+      ) {
         await writeOperation("remove_allowlist_players", {
           path: { server_name: selectedServer },
           body: {
@@ -475,8 +584,7 @@ const AccessControl = () => {
         await writeOperation("add_allowlist_players", {
           path: { server_name: selectedServer },
           body: {
-            players: [targetName],
-            ignoresPlayerLimit: nextIgnoreLimit,
+            players: [playerEntry],
           },
         });
       }
@@ -546,21 +654,21 @@ const AccessControl = () => {
 
     try {
       if (activeTab === "allowlist") {
-        await writeOperation("remove_allowlist_players", {
+        const response = await writeOperation("remove_allowlist_players", {
           path: { server_name: selectedServer },
           body: {
             players: [item.name || resolved.name || resolved.xuid],
           },
         });
-        addToast("Player removed from allowlist.", "success");
+        reportBatchResult(response, "Player removed from allowlist.");
       } else if (activeTab === "bans") {
-        await writeOperation("remove_server_ban", {
+        const response = await writeOperation("remove_server_ban", {
           path: { server_name: selectedServer },
           body: {
-            xuid: item.xuid || item.uuid || resolved.xuid,
+            players: [item.xuid || item.uuid || resolved.xuid],
           },
         });
-        addToast("Player removed from ban list.", "success");
+        reportBatchResult(response, "Player removed from ban list.");
       } else {
         addToast(
           "To remove permission, please set level to 'Member' (Default).",
@@ -572,26 +680,105 @@ const AccessControl = () => {
     }
   };
 
+  const handleBulkRemove = async () => {
+    if (!selectedServer || selectedItems.length === 0) return;
+    const count = selectedItems.length;
+    const label = activeTab === "bans" ? "ban list" : "allowlist";
+    if (
+      !(await confirmAction(
+        `Remove ${count} selected player(s) from ${label}?`,
+      ))
+    ) {
+      return;
+    }
+
+    try {
+      let response;
+      if (activeTab === "allowlist") {
+        const names = selectedItems
+          .map((item) => item.name || resolvePlayerInfo(item).name)
+          .filter(Boolean);
+        if (names.length === 0) return;
+        response = await writeOperation("remove_allowlist_players", {
+          path: { server_name: selectedServer },
+          body: { players: names },
+        });
+        reportBatchResult(
+          response,
+          `Removed ${names.length} player(s) from allowlist.`,
+        );
+      } else if (activeTab === "bans") {
+        const xuids = selectedItems
+          .map((item) => item.xuid || item.uuid || resolvePlayerInfo(item).xuid)
+          .filter(Boolean);
+        if (xuids.length === 0) return;
+        response = await writeOperation("remove_server_ban", {
+          path: { server_name: selectedServer },
+          body: { players: xuids },
+        });
+        reportBatchResult(
+          response,
+          `Removed ${xuids.length} player(s) from ban list.`,
+        );
+      }
+      setSelectedKeys([]);
+    } catch (error) {
+      addToast(error.message || "Bulk removal failed.", "error");
+    }
+  };
+
+  const handleBulkPermissionApply = async () => {
+    if (!selectedServer || selectedItems.length === 0) return;
+    const playersPayload = selectedItems
+      .map((item) => {
+        const resolved = resolvePlayerInfo(item);
+        const xuid = item.xuid || resolved.xuid;
+        if (!xuid) return null;
+        return {
+          xuid,
+          name: resolved.name || null,
+          permission: bulkPermissionLevel,
+        };
+      })
+      .filter(Boolean);
+    if (playersPayload.length === 0) return;
+
+    try {
+      const response = await writeOperation("set_permissions", {
+        path: { server_name: selectedServer },
+        body: { players: playersPayload },
+      });
+      reportBatchResult(
+        response,
+        `Updated permissions for ${playersPayload.length} player(s) to ${bulkPermissionLevel}.`,
+      );
+      setSelectedKeys([]);
+    } catch (error) {
+      addToast(error.message || "Failed to update permissions.", "error");
+      fetchItems();
+    }
+  };
+
   const handlePermissionChange = async (item, newLevel) => {
     if (!selectedServer) return;
     const resolved = resolvePlayerInfo(item);
 
     try {
-      await writeOperation("set_permissions", {
+      const response = await writeOperation("set_permissions", {
         path: { server_name: selectedServer },
         body: {
-          permissions: [
+          players: [
             {
               xuid: item.xuid || resolved.xuid,
               name: resolved.name,
-              permission_level: newLevel,
+              permission: newLevel,
             },
           ],
         },
       });
-      addToast(
+      reportBatchResult(
+        response,
         `Updated permission for ${resolved.name} to ${newLevel}`,
-        "success",
       );
     } catch (error) {
       addToast(error.message || "Failed to update permission.", "error");
@@ -1060,6 +1247,69 @@ const AccessControl = () => {
         )}
 
         {/* Active Tab List */}
+        {selectedItems.length > 0 && (
+          <div
+            className="access-bulk-bar"
+            role="region"
+            aria-label="Bulk actions"
+          >
+            <span className="access-bulk-count">
+              {selectedItems.length} selected
+            </span>
+            <div className="access-bulk-actions">
+              {activeTab === "permissions" ? (
+                <>
+                  <select
+                    className="form-input access-permission-select"
+                    aria-label="Bulk permission level"
+                    value={bulkPermissionLevel}
+                    onChange={(e) =>
+                      setBulkPermissionLevel(
+                        /** @type {"visitor" | "member" | "operator"} */ (
+                          e.target.value
+                        ),
+                      )
+                    }
+                    disabled={actionLoading}
+                  >
+                    <option value="visitor">Visitor</option>
+                    <option value="member">Member</option>
+                    <option value="operator">Operator</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="action-button primary-button compact"
+                    onClick={handleBulkPermissionApply}
+                    disabled={actionLoading}
+                  >
+                    Apply to Selected ({selectedItems.length})
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="action-button danger-button compact"
+                  onClick={handleBulkRemove}
+                  disabled={actionLoading}
+                >
+                  <Trash2 size={14} aria-hidden="true" />{" "}
+                  {activeTab === "bans"
+                    ? `Unban Selected (${selectedItems.length})`
+                    : `Remove Selected (${selectedItems.length})`}
+                </button>
+              )}
+              <button
+                type="button"
+                className="action-button secondary compact"
+                onClick={() => setSelectedKeys([])}
+                disabled={actionLoading}
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+        )}
+
         {loading ? (
           <div className="access-loading-state" role="status">
             <div className="spinner" aria-hidden="true" /> Loading {activeTab}…
@@ -1069,6 +1319,15 @@ const AccessControl = () => {
             <table className="server-table responsive-card-table">
               <thead>
                 <tr>
+                  <th className="access-select-col">
+                    <input
+                      type="checkbox"
+                      checked={allSelected}
+                      onChange={toggleSelectAll}
+                      disabled={items.length === 0 || actionLoading}
+                      aria-label="Select all entries"
+                    />
+                  </th>
                   <th>Name</th>
                   <th>XUID</th>
                   {activeTab === "allowlist" && <th>Ignore Player Limit</th>}
@@ -1083,15 +1342,19 @@ const AccessControl = () => {
                 {items.length > 0 ? (
                   items.map((item) => {
                     const resolved = resolvePlayerInfo(item);
+                    const rowKey = getItemKey(item);
+                    const isSelected = selectedKeySet.has(rowKey);
                     return (
-                      <tr
-                        key={
-                          item.xuid ??
-                          item.uuid ??
-                          item.name ??
-                          item.player_name
-                        }
-                      >
+                      <tr key={rowKey}>
+                        <td className="access-select-col" data-label="Select">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleSelectRow(rowKey)}
+                            disabled={actionLoading}
+                            aria-label={`Select ${resolved.name}`}
+                          />
+                        </td>
                         <td data-label="Name">
                           <div className="access-player-cell">
                             <div className="access-player-name-row">
@@ -1195,7 +1458,7 @@ const AccessControl = () => {
                 ) : (
                   <tr className="no-servers-row">
                     <td
-                      colSpan={activeTab === "permissions" ? 3 : 4}
+                      colSpan={activeTab === "permissions" ? 4 : 5}
                       className="access-empty-cell"
                     >
                       No entries found in {activeTab}. Use the form above or
