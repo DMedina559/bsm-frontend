@@ -111,6 +111,7 @@ function ServerBackups({ prepared, onPrepared }) {
   const [backupComponents, setBackupComponents] = useState(
     defaultBackupComponents,
   );
+  const [stopStartServer, setStopStartServer] = useState(false);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [label, setLabel] = useState("");
@@ -275,6 +276,13 @@ function ServerBackups({ prepared, onPrepared }) {
     ? { ...path, backup_id: selected.backup_id }
     : path;
   const create = async () => {
+    if (
+      stopStartServer &&
+      !(await confirmAction(
+        `Stop ${selectedServer} before backing up and restart it afterward? Active players will be disconnected briefly.`,
+      ))
+    )
+      return;
     const encrypted =
       encryption === "default" ? null : encryption === "encrypted";
     const result = await perform("create_server_snapshot", {
@@ -283,6 +291,7 @@ function ServerBackups({ prepared, onPrepared }) {
         encrypted,
         ...(backupMode === "default" ? {} : { mode: backupMode }),
         ...(backupMode === "selected" ? { components: backupComponents } : {}),
+        ...(stopStartServer ? { stop_start_server: true } : {}),
       },
     });
     if (result) {
@@ -685,6 +694,15 @@ function ServerBackups({ prepared, onPrepared }) {
               <option value="encrypted">Encrypted</option>
               <option value="plain">Unencrypted</option>
             </select>
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={stopStartServer}
+              disabled={busy}
+              onChange={(e) => setStopStartServer(e.target.checked)}
+            />{" "}
+            Stop and restart server during backup
           </label>{" "}
           <button
             type="button"

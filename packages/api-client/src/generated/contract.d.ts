@@ -6908,6 +6908,11 @@ export interface components {
       encrypted?: boolean | null;
       /** Mode */
       mode?: "world" | "selected" | "full" | null;
+      /**
+       * Stop Start Server
+       * @default false
+       */
+      stop_start_server?: boolean;
     };
     /** SnapshotInspectPayload */
     SnapshotInspectPayload: {
