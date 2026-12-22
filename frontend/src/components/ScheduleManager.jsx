@@ -501,21 +501,37 @@ export default function ScheduleManager({
                 />
               </label>
               {isBackupTask(config.task) && (
-                <BackupContents
-                  mode={config.options?.mode ?? "default"}
-                  components={
-                    config.options?.components ?? defaultBackupComponents
-                  }
-                  allowDefault
-                  disabled={busy}
-                  onChange={(mode, components) =>
-                    change("options", {
-                      ...(config.options ?? {}),
-                      mode: mode === "default" ? null : mode,
-                      components: mode === "selected" ? components : null,
-                    })
-                  }
-                />
+                <>
+                  <BackupContents
+                    mode={config.options?.mode ?? "default"}
+                    components={
+                      config.options?.components ?? defaultBackupComponents
+                    }
+                    allowDefault
+                    disabled={busy}
+                    onChange={(mode, components) =>
+                      change("options", {
+                        ...(config.options ?? {}),
+                        mode: mode === "default" ? null : mode,
+                        components: mode === "selected" ? components : null,
+                      })
+                    }
+                  />
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(config.options?.stop_start_server)}
+                      disabled={busy}
+                      onChange={(event) =>
+                        change("options", {
+                          ...(config.options ?? {}),
+                          stop_start_server: event.target.checked,
+                        })
+                      }
+                    />{" "}
+                    Stop and restart server during backup
+                  </label>
+                </>
               )}
               {!isBackupTask(config.task) &&
                 !isVerifyTask(config.task) &&

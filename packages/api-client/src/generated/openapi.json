@@ -9351,6 +9351,11 @@
               }
             ],
             "title": "Mode"
+          },
+          "stop_start_server": {
+            "default": false,
+            "title": "Stop Start Server",
+            "type": "boolean"
           }
         },
         "title": "SnapshotCreatePayload",

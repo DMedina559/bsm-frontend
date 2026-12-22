@@ -239,3 +239,39 @@ it("offers Pacific Time as a regional timezone instead of PDT", async () => {
     screen.queryByRole("option", { name: "PDT", exact: true }),
   ).not.toBeInTheDocument();
 });
+
+it("saves stop_start_server option for scheduled backup tasks", async () => {
+  vi.clearAllMocks();
+  api.request.mockImplementation((url) =>
+    Promise.resolve(
+      url === "/api/account" ? { username: "test", role: "admin" } : {},
+    ),
+  );
+  api.get.mockResolvedValue({
+    schedules: [],
+    task_types: ["backup:create", "backup:verify"],
+  });
+  api.put.mockResolvedValue({ status: "success", message: "Saved" });
+
+  render(<ScheduleManager serverName="alpha" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Add schedule" }));
+  fireEvent.change(screen.getByLabelText("Name"), {
+    target: { value: "nightly-offline-backup" },
+  });
+
+  const toggle = screen.getByLabelText("Stop and restart server during backup");
+  expect(toggle).not.toBeChecked();
+  fireEvent.click(toggle);
+  expect(toggle).toBeChecked();
+
+  fireEvent.click(screen.getByRole("button", { name: "Save", exact: true }));
+  await waitFor(() =>
+    expect(api.put).toHaveBeenCalledWith(
+      "/api/scheduler/schedules/nightly-offline-backup",
+      expect.objectContaining({
+        task: "backup:create",
+        options: expect.objectContaining({ stop_start_server: true }),
+      }),
+    ),
+  );
+});
