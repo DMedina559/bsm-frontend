@@ -11,6 +11,7 @@ const program = ts.createProgram(files, {
   allowJs: true,
   checkJs: true,
   noEmit: true,
+  strict: false,
   skipLibCheck: true,
   target: ts.ScriptTarget.ES2022,
   module: ts.ModuleKind.NodeNext,

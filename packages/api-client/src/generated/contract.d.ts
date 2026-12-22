@@ -1194,11 +1194,10 @@ export interface paths {
     /**
      * Serve Custom Panorama Api
      * @description Serves a custom panorama background image if available, otherwise a default.
-     *
-     *     This endpoint attempts to locate a ``panorama.(jpeg|jpg|png|webp)`` file in the
-     *     application's configuration directory. If found, it's served. If not, or if the
-     *     config directory isn't set, it falls back to serving a default panorama image from
-     *     the static assets.
+     * This endpoint attempts to locate a ``panorama.(jpeg|jpg|png|webp)`` file in the
+     * application's configuration directory. If found, it's served. If not, or if the
+     * config directory isn't set, it falls back to serving a default panorama image from
+     * the static assets.
      */
     get: operations["get_panorama"];
     put?: never;
@@ -1511,10 +1510,9 @@ export interface paths {
     /**
      * List Schedules
      * @description List scheduled tasks.
-     *
-     *     Requires unrestricted resource access and the ``scheduler:read`` capability.
-     *     Principals restricted to specific servers cannot query or inspect schedules,
-     *     even when filtering by an assigned server name.
+     * Requires unrestricted resource access and the ``scheduler:read`` capability.
+     * Principals restricted to specific servers cannot query or inspect schedules,
+     * even when filtering by an assigned server name.
      */
     get: operations["list_schedules"];
     put?: never;
@@ -1883,8 +1881,7 @@ export interface paths {
     /**
      * Put Prune Backups
      * @description Initiates a background task to prune old backups for a specific server.
-     *
-     *     This action adheres to the retention policies defined in the application settings.
+     * This action adheres to the retention policies defined in the application settings.
      */
     put: operations["prune_backups"];
     post?: never;
@@ -2191,9 +2188,8 @@ export interface paths {
     /**
      * Delete Server
      * @description Initiates deleting a specific Bedrock server instance and its data in the background.
-     *
-     *     This is a **DESTRUCTIVE** operation. The deletion is performed as a background task.
-     *     This endpoint immediately returns a 202 Accepted response.
+     * This is a **DESTRUCTIVE** operation. The deletion is performed as a background task.
+     * This endpoint immediately returns a 202 Accepted response.
      */
     delete: operations["delete_server"];
     options?: never;
@@ -2501,9 +2497,8 @@ export interface paths {
     /**
      * Post Update Server
      * @description Initiates updating a specific Bedrock server instance in the background.
-     *
-     *     The server update operation is performed as a background task.
-     *     This endpoint immediately returns a 202 Accepted response.
+     * The server update operation is performed as a background task.
+     * This endpoint immediately returns a 202 Accepted response.
      */
     post: operations["update_server"];
     delete?: never;
@@ -2873,9 +2868,8 @@ export interface paths {
     /**
      * List Audit Logs Api
      * @description Return a bounded page of audit logs, newest first.
-     *
-     *     Defaults to 100 records; request subsequent pages with offset. Ordering uses
-     *     timestamp and ID descending. Concurrent new entries can shift offset pages.
+     * Defaults to 100 records; request subsequent pages with offset. Ordering uses
+     * timestamp and ID descending. Concurrent new entries can shift offset pages.
      */
     get: operations["list_audit_logs"];
     put?: never;
@@ -2898,8 +2892,8 @@ export interface paths {
     /**
      * Logout
      * @description Logs the current user out.
-     *     Since we are using Bearer tokens, the client is responsible for discarding the token.
-     *     This endpoint serves as an explicit logout action for auditing purposes.
+     * Since we are using Bearer tokens, the client is responsible for discarding the token.
+     * This endpoint serves as an explicit logout action for auditing purposes.
      */
     post: operations["logout"];
     delete?: never;
@@ -2960,7 +2954,7 @@ export interface paths {
     /**
      * Reauth
      * @description Refreshes the JWT access token for an already authenticated user.
-     *     Supports form data, JSON body, or query parameters.
+     * Supports form data, JSON body, or query parameters.
      */
     post: operations["reauthenticate"];
     delete?: never;
@@ -2998,10 +2992,7 @@ export interface components {
      * @description Safe serialized failure; Python callers receive exceptions.
      */
     APIErrorResponse: {
-      /**
-       * Code
-       * @enum {string}
-       */
+      /** Code */
       code:
         | "validation_error"
         | "not_found"
@@ -3075,10 +3066,7 @@ export interface components {
     AccountServerAccessInfo: {
       /** Grants */
       grants: components["schemas"]["ServerGrant"][];
-      /**
-       * Mode
-       * @enum {string}
-       */
+      /** Mode */
       mode: "all" | "assigned";
       /** Policy Revision */
       policy_revision: string;
@@ -3096,7 +3084,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
       /** Submitted Count */
@@ -3107,8 +3094,7 @@ export interface components {
     /**
      * AddPlayersPayload
      * @description Request model for manually adding players to the database.
-     *
-     *     Each string in the 'players' list should be in the format "gamertag:xuid".
+     * Each string in the 'players' list should be in the format "gamertag:xuid".
      */
     AddPlayersPayload: {
       /**
@@ -3121,15 +3107,11 @@ export interface components {
     AddServerBanResponse: {
       /** Message */
       message: string;
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -3142,7 +3124,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -3154,7 +3135,6 @@ export interface components {
       /**
        * Pack Type
        * @description The type of the pack: 'behavior' or 'resource'.
-       * @enum {string}
        */
       pack_type: "behavior" | "resource";
       /**
@@ -3171,7 +3151,6 @@ export interface components {
       /**
        * Pack Type
        * @description The type of the pack: 'behavior' or 'resource'.
-       * @enum {string}
        */
       pack_type: "behavior" | "resource";
       /**
@@ -3188,7 +3167,6 @@ export interface components {
       /**
        * Pack Type
        * @description The type of the pack: 'behavior' or 'resource'.
-       * @enum {string}
        */
       pack_type: "behavior" | "resource";
       /**
@@ -3280,18 +3258,12 @@ export interface components {
       error?: string | null;
       /** Next Retry At */
       next_retry_at?: string | null;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "pending" | "completed" | "failed" | "pruned";
     };
     /** BackupFile */
     BackupFile: {
-      /**
-       * Component
-       * @enum {string}
-       */
+      /** Component */
       component:
         | "server_directory"
         | "world"
@@ -3357,7 +3329,6 @@ export interface components {
       /**
        * Readiness
        * @default unavailable
-       * @enum {string}
        */
       readiness?: "ready" | "attention" | "unavailable";
       /** Readiness Reasons */
@@ -3386,7 +3357,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -3420,10 +3390,7 @@ export interface components {
        * Format: date-time
        */
       capture_finished_at: string;
-      /**
-       * Capture Method
-       * @enum {string}
-       */
+      /** Capture Method */
       capture_method: "offline" | "live";
       /**
        * Capture Started At
@@ -3446,21 +3413,18 @@ export interface components {
       /**
        * Format
        * @default bsmbackup
-       * @constant
        */
       format?: "bsmbackup";
       /**
        * Format Version
        * @default 1
-       * @constant
        */
       format_version?: 1;
       /** Mode */
-      mode?: ("world" | "selected" | "full") | null;
+      mode?: "world" | "selected" | "full" | null;
       /**
        * Reason
        * @default manual
-       * @enum {string}
        */
       reason?:
         "manual" | "pre_start" | "pre_update" | "pre_restore" | "scheduled";
@@ -3527,7 +3491,6 @@ export interface components {
       /**
        * Origin
        * @default captured
-       * @enum {string}
        */
       origin?: "captured" | "imported";
       /**
@@ -3554,7 +3517,6 @@ export interface components {
       /**
        * Status
        * @default unverified
-       * @enum {string}
        */
       status?: "unverified" | "verified" | "failed";
       /** Verified At */
@@ -3569,8 +3531,8 @@ export interface components {
       /** Failed */
       failed: number;
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default backups
        */
       kind: "backups";
       /** Missing Keys */
@@ -3618,10 +3580,7 @@ export interface components {
     BaseApiResponse: {
       /** Message */
       message?: string | null;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "success" | "skipped" | "partial";
     };
     /** Body_import_server_snapshot */
@@ -3694,10 +3653,8 @@ export interface components {
     /**
      * ChangePasswordPayload
      * @description Request payload for changing the user's password.
-     *
-     *     :ivar current_password: The current password for verification.
-     *
-     *     :ivar new_password: The new password.
+     * :ivar current_password: The current password for verification.
+     * :ivar new_password: The new password.
      */
     ChangePasswordPayload: {
       /**
@@ -3722,7 +3679,6 @@ export interface components {
       /**
        * Outcome
        * @default noop
-       * @enum {string}
        */
       outcome?: "completed" | "partial" | "failed" | "noop";
       /** Retained */
@@ -3780,7 +3736,6 @@ export interface components {
       /**
        * Periodic Status
        * @default disabled
-       * @enum {string}
        */
       periodic_status?:
         "disabled" | "not_started" | "running" | "stopped" | "failed";
@@ -3792,7 +3747,6 @@ export interface components {
       /**
        * Status
        * @default ok
-       * @enum {string}
        */
       status?: "ok" | "degraded" | "unavailable";
     };
@@ -3846,8 +3800,8 @@ export interface components {
       /** Error */
       error?: null;
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Outcome
+       * @default completed
        */
       outcome: "completed";
       /** Path */
@@ -3860,10 +3814,7 @@ export interface components {
      * @description Response model for uploading a world or addon archive to the content library.
      */
     ContentUploadResponse: {
-      /**
-       * Category
-       * @enum {string}
-       */
+      /** Category */
       category: "worlds" | "addons";
       /** Destination */
       destination: string;
@@ -3874,16 +3825,12 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
     /** ControlSchedulePayload */
     ControlSchedulePayload: {
-      /**
-       * Action
-       * @enum {string}
-       */
+      /** Action */
       action: "run_now" | "pause" | "resume" | "retry";
       /** Revision */
       revision?: string | null;
@@ -3934,15 +3881,11 @@ export interface components {
       permissions?: string[];
       /** Policy Revision */
       policy_revision?: string | null;
-      /**
-       * Role
-       * @enum {string}
-       */
+      /** Role */
       role: "admin" | "moderator" | "user";
       /**
        * Server Access
        * @default all
-       * @enum {string}
        */
       server_access?: "all" | "assigned";
       /** Server Permissions */
@@ -3992,7 +3935,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -4007,10 +3949,7 @@ export interface components {
       items?: components["schemas"]["CustomZipInfo"][];
       /** Message */
       message?: string | null;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "success" | "skipped" | "partial";
     };
     /** DestinationCleanupPayload */
@@ -4067,10 +4006,7 @@ export interface components {
       sections: {
         [key: string]: "ok" | "degraded" | "unavailable" | "unknown";
       };
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "ok" | "degraded" | "unavailable" | "unknown";
     };
     /** DiagnosticHistory */
@@ -4088,14 +4024,12 @@ export interface components {
     DiagnosticIssue: {
       /** Action */
       action?:
-        | (
-            | "inspect_logs"
-            | "inspect_events"
-            | "inspect_storage"
-            | "inspect_plugins"
-            | "wait_for_drain"
-            | "check_configuration"
-          )
+        | "inspect_logs"
+        | "inspect_events"
+        | "inspect_storage"
+        | "inspect_plugins"
+        | "wait_for_drain"
+        | "check_configuration"
         | null;
       /** Code */
       code: string;
@@ -4104,7 +4038,6 @@ export interface components {
       /**
        * Severity
        * @default warning
-       * @enum {string}
        */
       severity?: "warning" | "error";
     };
@@ -4129,10 +4062,7 @@ export interface components {
       operation: string;
       /** Operation Id */
       operation_id?: string | null;
-      /**
-       * Outcome
-       * @enum {string}
-       */
+      /** Outcome */
       outcome: "completed" | "failed" | "cancelled";
       /** Owner */
       owner?: string | null;
@@ -4183,19 +4113,17 @@ export interface components {
       collected_at: number;
       /** Data */
       data?:
-        | (
-            | components["schemas"]["RuntimeDiagnostics"]
-            | components["schemas"]["StateDiagnostics"]
-            | components["schemas"]["StorageDiagnostics"]
-            | components["schemas"]["EventsDiagnostics"]
-            | components["schemas"]["TransportDiagnostics"]
-            | components["schemas"]["PluginsDiagnostics"]
-            | components["schemas"]["TasksDiagnostics"]
-            | components["schemas"]["ProcessesDiagnostics"]
-            | components["schemas"]["MetricsDiagnostics"]
-            | components["schemas"]["PluginValues"]
-            | components["schemas"]["BackupsDiagnostics"]
-          )
+        | components["schemas"]["RuntimeDiagnostics"]
+        | components["schemas"]["StateDiagnostics"]
+        | components["schemas"]["StorageDiagnostics"]
+        | components["schemas"]["EventsDiagnostics"]
+        | components["schemas"]["TransportDiagnostics"]
+        | components["schemas"]["PluginsDiagnostics"]
+        | components["schemas"]["TasksDiagnostics"]
+        | components["schemas"]["ProcessesDiagnostics"]
+        | components["schemas"]["MetricsDiagnostics"]
+        | components["schemas"]["PluginValues"]
+        | components["schemas"]["BackupsDiagnostics"]
         | null;
       /**
        * Duration Ms
@@ -4223,7 +4151,6 @@ export interface components {
       /**
        * Status
        * @default unknown
-       * @enum {string}
        */
       status?: "ok" | "degraded" | "unavailable" | "unknown";
     };
@@ -4235,7 +4162,6 @@ export interface components {
       /**
        * Counter Scope
        * @default current_instance
-       * @constant
        */
       counter_scope?: "current_instance";
       environment: components["schemas"]["DiagnosticEnvironment"];
@@ -4247,7 +4173,6 @@ export interface components {
       /**
        * Schema Version
        * @default 1
-       * @constant
        */
       schema_version?: 1;
       /** Sections */
@@ -4266,10 +4191,7 @@ export interface components {
       findings?: components["schemas"]["DiagnosticFinding"][];
       /** Ready */
       ready: boolean | null;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "ok" | "degraded" | "unavailable" | "unknown";
       /**
        * Truncated
@@ -4312,7 +4234,6 @@ export interface components {
       /**
        * Phase
        * @default custom
-       * @enum {string}
        */
       phase?: "before" | "after" | "custom" | "lifecycle";
       /**
@@ -4373,7 +4294,6 @@ export interface components {
       /**
        * Notification Delivery
        * @default inline
-       * @constant
        */
       notification_delivery?: "inline";
       /**
@@ -4505,22 +4425,18 @@ export interface components {
       /**
        * Phase
        * @default custom
-       * @enum {string}
        */
       phase?: "before" | "after" | "custom" | "lifecycle";
       /** Rejection Reason */
       rejection_reason?:
-        ("recursion" | "depth_limit" | "capacity" | "shutdown") | null;
+        "recursion" | "depth_limit" | "capacity" | "shutdown" | null;
       /** Sequence Id */
       sequence_id?: string | null;
       /** Server Name */
       server_name?: string | null;
       /** Source */
       source: string;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status:
         "dispatching" | "completed" | "partial" | "cancelled" | "suppressed";
       /** Timestamp */
@@ -4551,10 +4467,7 @@ export interface components {
        */
       failures?: number;
       filters?: components["schemas"]["EventFilter"] | null;
-      /**
-       * Kind
-       * @enum {string}
-       */
+      /** Kind */
       kind: "kwargs" | "hook" | "observer";
       /**
        * Last Duration Ms
@@ -4611,8 +4524,8 @@ export interface components {
       activity: components["schemas"]["EventDiagnostics"];
       capacity: components["schemas"]["EventOptions"];
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default events
        */
       kind: "events";
       operations?: components["schemas"]["OperationActivity"] | null;
@@ -4641,8 +4554,8 @@ export interface components {
     FailedItem: {
       error: components["schemas"]["FailureInfo"];
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Outcome
+       * @default failed
        */
       outcome: "failed";
       /** Path */
@@ -4652,10 +4565,7 @@ export interface components {
     };
     /** FailureInfo */
     FailureInfo: {
-      /**
-       * Code
-       * @enum {string}
-       */
+      /** Code */
       code:
         | "validation_error"
         | "not_found"
@@ -4687,8 +4597,7 @@ export interface components {
     /**
      * FileNamePayload
      * @description Payload for file-based operations.
-     *
-     *     :ivar filename: The name of the file to operate on.
+     * :ivar filename: The name of the file to operate on.
      */
     FileNamePayload: {
       /** Filename */
@@ -4697,14 +4606,10 @@ export interface components {
     /**
      * GenerateTokenPayload
      * @description Request payload for generating a registration token.
-     *
-     *     :ivar role: The role to assign to the user registering with this token.
+     * :ivar role: The role to assign to the user registering with this token.
      */
     GenerateTokenPayload: {
-      /**
-       * Role
-       * @enum {string}
-       */
+      /** Role */
       role: "admin" | "moderator" | "user";
     };
     /** GetAllGlobalSettingsResponse */
@@ -4718,7 +4623,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -4731,7 +4635,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -4746,7 +4649,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -4765,7 +4667,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "partial";
     };
@@ -4778,7 +4679,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -4790,7 +4690,6 @@ export interface components {
       /**
        * Counter Scope
        * @default current_instance
-       * @constant
        */
       counter_scope?: "current_instance";
       environment: components["schemas"]["DiagnosticEnvironment"];
@@ -4802,7 +4701,6 @@ export interface components {
       /**
        * Schema Version
        * @default 1
-       * @constant
        */
       schema_version?: 1;
       /** Sections */
@@ -4819,10 +4717,7 @@ export interface components {
       checks: {
         [key: string]: components["schemas"]["HealthCheck"];
       };
-      /**
-       * Health
-       * @enum {string}
-       */
+      /** Health */
       health: "healthy" | "degraded" | "unhealthy";
       /** Instance Id */
       instance_id?: string | null;
@@ -4836,7 +4731,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
       /** Version */
@@ -4860,7 +4754,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -4876,7 +4769,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -4889,7 +4781,6 @@ export interface components {
       /**
        * Scope
        * @default application
-       * @constant
        */
       scope?: "application";
       subscriptions?: components["schemas"]["EventSubscriptions"] | null;
@@ -4967,7 +4858,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -4986,7 +4876,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -5001,7 +4890,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -5018,7 +4906,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -5031,7 +4918,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -5044,7 +4930,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -5053,15 +4938,11 @@ export interface components {
       /** Message */
       message?: string | null;
       process: components["schemas"]["ServerProcessStatus"];
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -5078,7 +4959,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -5095,7 +4975,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
       /**
@@ -5113,7 +4992,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -5126,7 +5004,6 @@ export interface components {
       /**
        * Status
        * @default confirm_needed
-       * @constant
        */
       status?: "confirm_needed";
     };
@@ -5144,7 +5021,6 @@ export interface components {
       /**
        * Server Name
        * @description Name for the new server.
-       * @example example
        */
       server_name: string;
       /**
@@ -5168,7 +5044,6 @@ export interface components {
       /**
        * Status
        * @default accepted
-       * @constant
        */
       status?: "accepted";
       /** Task Id */
@@ -5184,10 +5059,7 @@ export interface components {
       name: string;
       /** Path */
       path?: string | null;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "ACTIVE" | "INACTIVE" | "ORPHANED";
       /** Subpacks */
       subpacks?: components["schemas"]["Subpack"][];
@@ -5223,10 +5095,7 @@ export interface components {
       server_ids?: string[] | null;
     };
     JsonValue: unknown;
-    /**
-     * LifecyclePhase
-     * @enum {string}
-     */
+    /** LifecyclePhase */
     LifecyclePhase: "starting" | "ready" | "stopping" | "stopped" | "failed";
     /** ListAvailableAddonsResponse */
     ListAvailableAddonsResponse: {
@@ -5237,7 +5106,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -5250,7 +5118,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -5262,7 +5129,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -5299,16 +5165,12 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
     /** ListenerFailure */
     ListenerFailure: {
-      /**
-       * Code
-       * @enum {string}
-       */
+      /** Code */
       code:
         | "event_listener_failed"
         | "event_listener_timeout"
@@ -5336,7 +5198,6 @@ export interface components {
       /**
        * Status
        * @default running
-       * @enum {string}
        */
       status?: "running" | "completed" | "failed" | "timed_out" | "cancelled";
       /** Subscription Id */
@@ -5366,7 +5227,7 @@ export interface components {
       /** Current */
       current: boolean;
       /** Expired Reason */
-      expired_reason?: ("absolute" | "idle") | null;
+      expired_reason?: "absolute" | "idle" | null;
       /** Expires At */
       expires_at: number;
       /** Id */
@@ -5389,7 +5250,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -5423,8 +5283,8 @@ export interface components {
       /** Interval Seconds */
       interval_seconds?: number | null;
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default metrics
        */
       kind: "metrics";
       /** Last Duration Ms */
@@ -5586,7 +5446,6 @@ export interface components {
       /**
        * Status
        * @default running
-       * @enum {string}
        */
       status?: "running" | "finished" | "failed" | "cancelled";
     };
@@ -5687,10 +5546,7 @@ export interface components {
           | components["schemas"]["SkippedItem"]
           | components["schemas"]["FailedItem"];
       };
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "success" | "skipped" | "partial";
       /**
        * Updated
@@ -5730,7 +5586,6 @@ export interface components {
       /**
        * Writer Status
        * @default not_started
-       * @enum {string}
        */
       writer_status?: "not_started" | "running" | "failed" | "closed";
     };
@@ -5757,10 +5612,7 @@ export interface components {
     PlayerPermissionPayload: {
       /** Name */
       name: string;
-      /**
-       * Permission Level
-       * @enum {string}
-       */
+      /** Permission Level */
       permission_level: "visitor" | "member" | "operator";
       /** Xuid */
       xuid: string;
@@ -5886,10 +5738,7 @@ export interface components {
             [key: string]: components["schemas"]["JsonValue"];
           }[]
         | null;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "success" | "skipped" | "partial";
     };
     /** PluginSettingsPayload */
@@ -5897,7 +5746,6 @@ export interface components {
       /**
        * Scope
        * @default plugin
-       * @enum {string}
        */
       scope?: "plugin" | "global" | "server";
       /** Server Name */
@@ -5926,12 +5774,11 @@ export interface components {
       /**
        * Health
        * @default unknown
-       * @enum {string}
        */
       health?: "ok" | "degraded" | "unknown";
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default plugin_values
        */
       kind: "plugin_values";
       /** Units */
@@ -5947,8 +5794,8 @@ export interface components {
     /** PluginsDiagnostics */
     PluginsDiagnostics: {
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default plugins
        */
       kind: "plugins";
       /** Plugins */
@@ -6023,7 +5870,6 @@ export interface components {
       /**
        * Output Source
        * @default unknown
-       * @enum {string}
        */
       output_source?: "file" | "pipe" | "unknown";
       /** Phase */
@@ -6086,10 +5932,7 @@ export interface components {
       error?: string | null;
       /** Queued Bytes */
       queued_bytes: number;
-      /**
-       * Source
-       * @enum {string}
-       */
+      /** Source */
       source: "file" | "pipe" | "unknown";
     };
     /** ProcessesDiagnostics */
@@ -6102,8 +5945,8 @@ export interface components {
       /** Identity Error */
       identity_error?: string | null;
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default processes
        */
       kind: "processes";
       /** Last Monitor At */
@@ -6152,10 +5995,8 @@ export interface components {
     /**
      * ProfileUpdatePayload
      * @description Request payload for updating user profile details.
-     *
-     *     :ivar full_name: The user's full name.
-     *
-     *     :ivar email: The user's email address.
+     * :ivar full_name: The user's full name.
+     * :ivar email: The user's email address.
      */
     ProfileUpdatePayload: {
       /** Email */
@@ -6184,7 +6025,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -6227,7 +6067,6 @@ export interface components {
       /**
        * Bucket Seconds
        * @default 10
-       * @constant
        */
       bucket_seconds?: 10;
       /** By Subsystem */
@@ -6254,7 +6093,6 @@ export interface components {
       /**
        * Window Seconds
        * @default 300
-       * @constant
        */
       window_seconds?: 300;
     };
@@ -6280,17 +6118,13 @@ export interface components {
       last_review?: components["schemas"]["RecoveryReportReview"] | null;
       /** Missing Key Count */
       missing_key_count: number;
-      /**
-       * Readiness
-       * @enum {string}
-       */
+      /** Readiness */
       readiness: "ready" | "attention" | "unavailable";
       /** Recovery Pending */
       recovery_pending: boolean;
       /**
        * Report Version
        * @default 1
-       * @constant
        */
       report_version?: 1;
     };
@@ -6306,10 +6140,7 @@ export interface components {
       encrypted: boolean;
       /** Key Available */
       key_available: boolean;
-      /**
-       * Verification Status
-       * @enum {string}
-       */
+      /** Verification Status */
       verification_status: "unverified" | "verified" | "failed";
       /** Verified At */
       verified_at?: string | null;
@@ -6325,10 +6156,7 @@ export interface components {
        * @default 0
        */
       checked_files?: number;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "passed" | "failed" | "running";
     };
     /** RecoveryReportOutcome */
@@ -6368,10 +6196,7 @@ export interface components {
        * @default false
        */
       restarted?: boolean;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "completed" | "failed" | "cancelled";
     };
     /** RecoveryReportResponse */
@@ -6382,7 +6207,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -6428,7 +6252,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -6446,7 +6269,6 @@ export interface components {
       /**
        * Owner Limits Scope
        * @default plugins
-       * @constant
        */
       owner_limits_scope?: "plugins";
       /** Pending */
@@ -6479,7 +6301,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -6490,7 +6311,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -6501,7 +6321,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -6513,7 +6332,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -6521,15 +6339,11 @@ export interface components {
     RemoveServerBanResponse: {
       /** Message */
       message: string;
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -6553,20 +6367,13 @@ export interface components {
     RestartServerResponse: {
       /** Message */
       message: string;
-      /**
-       * Outcome
-       * @enum {string}
-       */
+      /** Outcome */
       outcome: "restarted" | "started";
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -6578,7 +6385,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -6604,18 +6410,12 @@ export interface components {
     };
     /** RevokeSessions */
     RevokeSessions: {
-      /**
-       * Mode
-       * @enum {string}
-       */
+      /** Mode */
       mode: "others" | "all";
     };
     /** RevokeTrustedDevices */
     RevokeTrustedDevices: {
-      /**
-       * Mode
-       * @enum {string}
-       */
+      /** Mode */
       mode: "others" | "all";
     };
     /** RuntimeDiagnostics */
@@ -6626,8 +6426,8 @@ export interface components {
        */
       draining_workers?: number;
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default runtime
        */
       kind: "runtime";
       /** Oldest Draining Worker Seconds */
@@ -6681,7 +6481,7 @@ export interface components {
       pid: number;
       /** Shutdown Reason */
       shutdown_reason?:
-        ("administrator" | "local_cli" | "service" | "signal") | null;
+        "administrator" | "local_cli" | "service" | "signal" | null;
       /** Shutdown Requested */
       shutdown_requested: boolean;
     };
@@ -6693,7 +6493,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "partial";
     };
@@ -6868,15 +6667,11 @@ export interface components {
     SendCommandResponse: {
       /** Message */
       message: string;
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -6967,7 +6762,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -6978,7 +6772,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -6989,7 +6782,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -6997,15 +6789,11 @@ export interface components {
     SetPropertiesResponse: {
       /** Message */
       message: string;
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -7013,25 +6801,18 @@ export interface components {
     SetServerAccess: {
       /** Grants */
       grants?: components["schemas"]["ServerGrant"][];
-      /**
-       * Mode
-       * @enum {string}
-       */
+      /** Mode */
       mode: "all" | "assigned";
     };
     /** SetServerSettingResponse */
     SetServerSettingResponse: {
       /** Message */
       message: string;
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -7067,13 +6848,12 @@ export interface components {
       pid: number;
       /** Shutdown Reason */
       shutdown_reason?:
-        ("administrator" | "local_cli" | "service" | "signal") | null;
+        "administrator" | "local_cli" | "service" | "signal" | null;
       /** Shutdown Requested */
       shutdown_requested: boolean;
       /**
        * Status
        * @default accepted
-       * @constant
        */
       status?: "accepted";
     };
@@ -7082,8 +6862,8 @@ export interface components {
       /** Error */
       error?: null;
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Outcome
+       * @default skipped
        */
       outcome: "skipped";
       /** Path */
@@ -7127,7 +6907,7 @@ export interface components {
       /** Encrypted */
       encrypted?: boolean | null;
       /** Mode */
-      mode?: ("world" | "selected" | "full") | null;
+      mode?: "world" | "selected" | "full" | null;
     };
     /** SnapshotInspectPayload */
     SnapshotInspectPayload: {
@@ -7136,10 +6916,7 @@ export interface components {
     };
     /** SnapshotManagePayload */
     SnapshotManagePayload: {
-      /**
-       * Action
-       * @enum {string}
-       */
+      /** Action */
       action:
         "verify" | "pin" | "unpin" | "copy" | "test_key" | "annotate" | "drill";
       /** Destination */
@@ -7205,20 +6982,13 @@ export interface components {
     StartServerResponse: {
       /** Message */
       message: string;
-      /**
-       * Outcome
-       * @enum {string}
-       */
+      /** Outcome */
       outcome: "started" | "already_running";
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -7231,8 +7001,8 @@ export interface components {
       /** Epoch */
       epoch: string;
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default state
        */
       kind: "state";
       /** Observation Revision */
@@ -7248,20 +7018,13 @@ export interface components {
     StopServerResponse: {
       /** Message */
       message: string;
-      /**
-       * Outcome
-       * @enum {string}
-       */
+      /** Outcome */
       outcome: "stopped" | "already_stopped";
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -7283,8 +7046,8 @@ export interface components {
        */
       failures?: number;
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default storage
        */
       kind: "storage";
       /** Last Duration Ms */
@@ -7358,7 +7121,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -7369,7 +7131,6 @@ export interface components {
       /**
        * Status
        * @default accepted
-       * @constant
        */
       status?: "accepted";
       /** Task Id */
@@ -7414,10 +7175,7 @@ export interface components {
       result?: components["schemas"]["JsonValue"];
       /** Revision */
       revision?: number | null;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status:
         | "queued"
         | "running"
@@ -7444,8 +7202,8 @@ export interface components {
         [key: string]: number;
       };
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default tasks
        */
       kind: "tasks";
       /** Oldest Active Seconds */
@@ -7460,10 +7218,7 @@ export interface components {
     ThemeListResponse: {
       /** Message */
       message?: string | null;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "success" | "skipped" | "partial";
       /** Themes */
       themes?: string[] | null;
@@ -7471,8 +7226,7 @@ export interface components {
     /**
      * ThemeUpdatePayload
      * @description Request payload for updating the user's theme.
-     *
-     *     :ivar theme: The new theme name.
+     * :ivar theme: The new theme name.
      */
     ThemeUpdatePayload: {
       /** Theme */
@@ -7493,13 +7247,11 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
       /**
        * Token Type
        * @default bearer
-       * @constant
        */
       token_type?: "bearer";
       /** Trusted Device Expires At */
@@ -7527,7 +7279,6 @@ export interface components {
       /**
        * Delivery Mode
        * @default direct
-       * @constant
        */
       delivery_mode?: "direct";
       /** Disconnects By Reason */
@@ -7550,8 +7301,8 @@ export interface components {
        */
       high_water_mark?: number;
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default transport
        */
       kind: "transport";
       /** Last Send At */
@@ -7614,7 +7365,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -7634,10 +7384,7 @@ export interface components {
       last_used_at: number;
       /** Name */
       name: string;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "active" | "revoked" | "expired" | "invalidated";
       /** User Agent */
       user_agent: string;
@@ -7645,14 +7392,10 @@ export interface components {
     /**
      * UpdateUserRolePayload
      * @description Request payload for updating a user's role.
-     *
-     *     :ivar role: The new role.
+     * :ivar role: The new role.
      */
     UpdateUserRolePayload: {
-      /**
-       * Role
-       * @enum {string}
-       */
+      /** Role */
       role: "admin" | "moderator" | "user";
     };
     /**
@@ -7684,10 +7427,7 @@ export interface components {
       identity_type?: string | null;
       /** Is Active */
       is_active: boolean;
-      /**
-       * Role
-       * @enum {string}
-       */
+      /** Role */
       role: "admin" | "moderator" | "user";
       /**
        * Theme
@@ -13120,18 +12860,16 @@ export interface operations {
         operation_name?: string | null;
         server_name?: string | null;
         source?: string | null;
-        phase?: ("before" | "after" | "custom" | "lifecycle") | null;
+        phase?: "before" | "after" | "custom" | "lifecycle" | null;
         name?: string | null;
         owner?: string | null;
         correlation_id?: string | null;
         status?:
-          | (
-              | "dispatching"
-              | "completed"
-              | "partial"
-              | "cancelled"
-              | "suppressed"
-            )
+          | "dispatching"
+          | "completed"
+          | "partial"
+          | "cancelled"
+          | "suppressed"
           | null;
         limit?: number;
       };
@@ -13348,7 +13086,7 @@ export interface operations {
         cursor?: string | null;
         owner?: string | null;
         code?: string | null;
-        outcome?: ("completed" | "failed" | "cancelled") | null;
+        outcome?: "completed" | "failed" | "cancelled" | null;
         operation_id?: string | null;
       };
       header?: never;
@@ -14388,18 +14126,16 @@ export interface operations {
         operation_name?: string | null;
         server_name?: string | null;
         source?: string | null;
-        phase?: ("before" | "after" | "custom" | "lifecycle") | null;
+        phase?: "before" | "after" | "custom" | "lifecycle" | null;
         name?: string | null;
         owner?: string | null;
         correlation_id?: string | null;
         status?:
-          | (
-              | "dispatching"
-              | "completed"
-              | "partial"
-              | "cancelled"
-              | "suppressed"
-            )
+          | "dispatching"
+          | "completed"
+          | "partial"
+          | "cancelled"
+          | "suppressed"
           | null;
         limit?: number;
       };
