@@ -67,6 +67,50 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/access/users/{user_id}/permissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Account Permissions
+     * @description Return an account's permission mode and effective capabilities.
+     */
+    get: operations["get_account_permissions"];
+    /**
+     * Set Account Permissions
+     * @description Set an account to inherit role grants or use explicit selectable permissions.
+     */
+    put: operations["set_account_permissions"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/access/users/{user_id}/permissions/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Preview Account Permissions
+     * @description Preview effective account and server capabilities for a proposed permission policy.
+     */
+    post: operations["preview_account_permissions"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/access/users/{user_id}/servers": {
     parameters: {
       query?: never;
@@ -96,7 +140,7 @@ export interface paths {
     put?: never;
     /**
      * Preview Server Access
-     * @description Explain proposed grants against the target account's current role ceiling.
+     * @description Explain proposed grants against the target account's effective permissions.
      */
     post: operations["preview_account_server_access"];
     delete?: never;
@@ -3062,6 +3106,21 @@ export interface components {
       /** Permissions */
       permissions: string[];
     };
+    /** AccountPermissionsInfo */
+    AccountPermissionsInfo: {
+      /** Effective Permissions */
+      effective_permissions: string[];
+      /** Mode */
+      mode: "role" | "custom";
+      /** Permissions */
+      permissions: string[];
+      /** Policy Revision */
+      policy_revision: string;
+      /** Role */
+      role: "admin" | "moderator" | "user";
+      /** User Id */
+      user_id: number;
+    };
     /** AccountServerAccessInfo */
     AccountServerAccessInfo: {
       /** Grants */
@@ -3971,6 +4030,11 @@ export interface components {
        * @default false
        */
       mfa_enrollment_required?: boolean;
+      /**
+       * Permission Mode
+       * @default role
+       */
+      permission_mode?: "role" | "custom";
       /** Permissions */
       permissions?: string[];
       /** Policy Revision */
@@ -4688,8 +4752,17 @@ export interface components {
      * GenerateTokenPayload
      * @description Request payload for generating a registration token.
      * :ivar role: The role to assign to the user registering with this token.
+     * :ivar permission_mode: Whether the invited account inherits role grants or uses custom permissions.
+     * :ivar permissions: Explicit permissions granted when ``permission_mode`` is ``"custom"``.
      */
     GenerateTokenPayload: {
+      /**
+       * Permission Mode
+       * @default role
+       */
+      permission_mode?: "role" | "custom";
+      /** Permissions */
+      permissions?: string[];
       /** Role */
       role: "admin" | "moderator" | "user";
     };
@@ -6827,6 +6900,13 @@ export interface components {
       /** Version */
       version: string;
     };
+    /** SetAccountPermissions */
+    SetAccountPermissions: {
+      /** Mode */
+      mode: "role" | "custom";
+      /** Permissions */
+      permissions?: string[];
+    };
     /** SetGlobalSettingResponse */
     SetGlobalSettingResponse: {
       /** Message */
@@ -7510,6 +7590,11 @@ export interface components {
       identity_type?: string | null;
       /** Is Active */
       is_active: boolean;
+      /**
+       * Permission Mode
+       * @default role
+       */
+      permission_mode?: "role" | "custom";
       /** Role */
       role: "admin" | "moderator" | "user";
       /**
@@ -7890,6 +7975,323 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["PasskeyInfo"][];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_account_permissions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AccountPermissionsInfo"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  set_account_permissions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetAccountPermissions"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AccountPermissionsInfo"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  preview_account_permissions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetAccountPermissions"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AccessPreview"];
         };
       };
       /** @description Bad Request */

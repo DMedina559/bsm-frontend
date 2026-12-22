@@ -27,7 +27,7 @@
       "bsm_settings"
     ]
   },
-  "schemaHash": "97e959722d344b93c413ba2e620bcea8c31cd3d8e4f60d663873313b99ff0b13",
+  "schemaHash": "08f0259f10322f2a70bec73907f38b3e46fff333c1806b454a98d8fe8053019d",
   "openapiVersion": "3.1.0",
   "title": "Bedrock Server Manager",
   "source": "DMedina559/bedrock-server-manager: bedrock_server_manager.web.contract",
@@ -70,6 +70,7 @@
     "generate_registration_token",
     "get_access_policy",
     "get_account",
+    "get_account_permissions",
     "get_account_security",
     "get_account_server_access",
     "get_allowlist",
@@ -139,6 +140,7 @@
     "manage_server_snapshot",
     "plan_snapshot_restore",
     "prepare_backup_copy",
+    "preview_account_permissions",
     "preview_account_server_access",
     "preview_integration_token",
     "prune_backups",
@@ -174,6 +176,7 @@
     "save_schedule",
     "scan_players",
     "send_command",
+    "set_account_permissions",
     "set_account_server_access",
     "set_permissions",
     "set_plugin_status",

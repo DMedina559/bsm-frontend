@@ -36,6 +36,17 @@ export default function ServerAccessEditor({ userId, userRole }) {
     },
     queryClient,
   );
+  const accountPermissions = useQuery(
+    {
+      queryKey: ["account-permissions", identity, sessionGeneration, userId],
+      queryFn: ({ signal }) =>
+        callOperation("get_account_permissions", {
+          path: { user_id: userId },
+          signal,
+        }),
+    },
+    queryClient,
+  );
   const [mode, setMode] = useState("all");
   const [grants, setGrants] = useState({});
   const [busy, setBusy] = useState(false);
@@ -64,9 +75,13 @@ export default function ServerAccessEditor({ userId, userRole }) {
       );
     }
   }, [access.data, userId]);
+  const allowedAccountPermissions =
+    accountPermissions.data?.effective_permissions ??
+    policy.data?.role_permissions[userRole] ??
+    [];
   const capabilities =
     policy.data?.server_permissions.filter((permission) =>
-      policy.data.role_permissions[userRole]?.includes(permission),
+      allowedAccountPermissions.includes(permission),
     ) ?? [];
   function toggle(serverId, permission) {
     dirtyRef.current = true;
