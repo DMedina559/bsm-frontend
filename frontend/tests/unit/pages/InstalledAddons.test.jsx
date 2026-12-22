@@ -307,4 +307,91 @@ describe("InstalledAddons", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Resource Packs/ }));
     expect(screen.getByText("HD Textures")).toBeInTheDocument();
   });
+
+  it("sends batch payload for single addon disable with stop_start_server defaulting to false", async () => {
+    render(<InstalledAddons />);
+    await screen.findByText("Example Pack");
+
+    fireEvent.click(screen.getByRole("button", { name: "Disable" }));
+
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/server/TestServer/addon/disable",
+        {
+          addons: [{ pack_uuid: "pack-1", pack_type: "behavior" }],
+          stop_start_server: false,
+        },
+      ),
+    );
+  });
+
+  it("supports batch enable and uninstall for multiple selected addons with optional server restart", async () => {
+    const previous = api.get.getMockImplementation();
+    api.get.mockImplementation((url, ...args) =>
+      url.endsWith("/addons")
+        ? Promise.resolve({
+            status: "success",
+            addons: {
+              behavior_packs: [
+                {
+                  uuid: "pack-1",
+                  name: "Pack One",
+                  version: [1, 0, 0],
+                  status: "INACTIVE",
+                  subpacks: [],
+                },
+                {
+                  uuid: "pack-2",
+                  name: "Pack Two",
+                  version: [1, 0, 0],
+                  status: "INACTIVE",
+                  subpacks: [],
+                },
+              ],
+              resource_packs: [],
+            },
+          })
+        : previous(url, ...args),
+    );
+
+    render(<InstalledAddons />);
+    await screen.findByText("Pack One");
+
+    fireEvent.click(screen.getByLabelText("Select all visible addons"));
+    fireEvent.click(screen.getByLabelText("Stop and restart server"));
+    fireEvent.click(screen.getByRole("button", { name: /Enable Selected/ }));
+
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/server/TestServer/addon/enable",
+        {
+          addons: [
+            { pack_uuid: "pack-1", pack_type: "behavior" },
+            { pack_uuid: "pack-2", pack_type: "behavior" },
+          ],
+          stop_start_server: true,
+        },
+      ),
+    );
+
+    fireEvent.click(screen.getByLabelText("Select Pack One"));
+    fireEvent.click(screen.getByLabelText("Select Pack Two"));
+    fireEvent.click(screen.getByRole("button", { name: /Uninstall Selected/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+
+    await waitFor(() =>
+      expect(api.del).toHaveBeenCalledWith(
+        "/api/server/TestServer/addon/uninstall",
+        {
+          body: {
+            addons: [
+              { pack_uuid: "pack-1", pack_type: "behavior" },
+              { pack_uuid: "pack-2", pack_type: "behavior" },
+            ],
+            stop_start_server: true,
+          },
+        },
+      ),
+    );
+  });
 });

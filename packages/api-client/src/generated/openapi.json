@@ -359,9 +359,9 @@
         "title": "AddToAllowlistResponse",
         "type": "object"
       },
-      "AddonActionPayload": {
+      "AddonActionItem": {
         "additionalProperties": false,
-        "description": "Request model for modifying a specific addon (e.g. enable, disable, uninstall).",
+        "description": "Identifies one installed addon pack for a batch action.",
         "properties": {
           "pack_type": {
             "description": "The type of the pack: 'behavior' or 'resource'.",
@@ -378,7 +378,69 @@
           }
         },
         "required": ["pack_uuid", "pack_type"],
-        "title": "AddonActionPayload",
+        "title": "AddonActionItem",
+        "type": "object"
+      },
+      "AddonBatchActionPayload": {
+        "additionalProperties": false,
+        "description": "Request model for batch addon mutations (enable, disable, uninstall).",
+        "properties": {
+          "addons": {
+            "description": "One or more addons to modify in a single batch.",
+            "items": {
+              "$ref": "#/components/schemas/AddonActionItem"
+            },
+            "minItems": 1,
+            "title": "Addons",
+            "type": "array"
+          },
+          "restart_only_on_success": {
+            "default": true,
+            "description": "Only restart the server after stopping if the operation succeeds.",
+            "title": "Restart Only On Success",
+            "type": "boolean"
+          },
+          "stop_start_server": {
+            "default": false,
+            "description": "Stop the server before applying addon changes and restart it afterward.",
+            "title": "Stop Start Server",
+            "type": "boolean"
+          }
+        },
+        "required": ["addons"],
+        "title": "AddonBatchActionPayload",
+        "type": "object"
+      },
+      "AddonInstallPayload": {
+        "additionalProperties": false,
+        "description": "Request model for batch installing addon archive files.",
+        "properties": {
+          "files": {
+            "description": "One or more .mcaddon or .mcpack filenames from the content addons directory.",
+            "items": {
+              "minLength": 1,
+              "pattern": ".*\\S.*",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Files",
+            "type": "array"
+          },
+          "restart_only_on_success": {
+            "default": true,
+            "description": "Only restart the server after stopping if installation succeeds.",
+            "title": "Restart Only On Success",
+            "type": "boolean"
+          },
+          "stop_start_server": {
+            "default": false,
+            "description": "Stop the server before installing addons and restart it afterward.",
+            "title": "Stop Start Server",
+            "type": "boolean"
+          }
+        },
+        "required": ["files"],
+        "title": "AddonInstallPayload",
         "type": "object"
       },
       "AddonReorderPayload": {
@@ -390,6 +452,18 @@
             "enum": ["behavior", "resource"],
             "title": "Pack Type",
             "type": "string"
+          },
+          "restart_only_on_success": {
+            "default": true,
+            "description": "Only restart the server after stopping if the reorder succeeds.",
+            "title": "Restart Only On Success",
+            "type": "boolean"
+          },
+          "stop_start_server": {
+            "default": false,
+            "description": "Stop the server before reordering addons and restart it afterward.",
+            "title": "Stop Start Server",
+            "type": "boolean"
           },
           "uuids": {
             "description": "The exact list of currently active UUIDs in the new desired order.",
@@ -422,6 +496,18 @@
             "pattern": ".*\\S.*",
             "title": "Pack Uuid",
             "type": "string"
+          },
+          "restart_only_on_success": {
+            "default": true,
+            "description": "Only restart the server after stopping if the update succeeds.",
+            "title": "Restart Only On Success",
+            "type": "boolean"
+          },
+          "stop_start_server": {
+            "default": false,
+            "description": "Stop the server before updating the subpack and restart it afterward.",
+            "title": "Stop Start Server",
+            "type": "boolean"
           },
           "subpack_name": {
             "description": "The folder name of the subpack to activate.",
@@ -24245,7 +24331,7 @@
     },
     "/api/server/{server_name}/addon/disable": {
       "post": {
-        "description": "Initiates a background task to disable an addon on a server.",
+        "description": "Initiates a background task to disable one or more addons on a server.",
         "operationId": "disable_addon",
         "parameters": [
           {
@@ -24263,7 +24349,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AddonActionPayload"
+                "$ref": "#/components/schemas/AddonBatchActionPayload"
               }
             }
           },
@@ -24398,7 +24484,7 @@
     },
     "/api/server/{server_name}/addon/enable": {
       "post": {
-        "description": "Initiates a background task to enable an addon on a server.",
+        "description": "Initiates a background task to enable one or more addons on a server.",
         "operationId": "enable_addon",
         "parameters": [
           {
@@ -24416,7 +24502,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AddonActionPayload"
+                "$ref": "#/components/schemas/AddonBatchActionPayload"
               }
             }
           },
@@ -24725,7 +24811,7 @@
     },
     "/api/server/{server_name}/addon/install": {
       "post": {
-        "description": "Initiates a background task to install an addon from a .mcaddon or .mcpack file to a server.",
+        "description": "Initiates a background task to install one or more addons from .mcaddon or .mcpack files.",
         "operationId": "install_addon",
         "parameters": [
           {
@@ -24743,7 +24829,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/FileNamePayload"
+                "$ref": "#/components/schemas/AddonInstallPayload"
               }
             }
           },
@@ -25184,7 +25270,7 @@
     },
     "/api/server/{server_name}/addon/uninstall": {
       "delete": {
-        "description": "Initiates a background task to uninstall an addon on a server.",
+        "description": "Initiates a background task to uninstall one or more addons on a server.",
         "operationId": "uninstall_addon",
         "parameters": [
           {
@@ -25202,7 +25288,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AddonActionPayload"
+                "$ref": "#/components/schemas/AddonBatchActionPayload"
               }
             }
           },

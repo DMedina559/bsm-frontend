@@ -78,6 +78,8 @@ const InstalledAddons = () => {
   const [addonSearch, setAddonSearch] = useState("");
   const [addonStatusFilter, setAddonStatusFilter] = useState("all");
   const [copiedUuid, setCopiedUuid] = useState(null);
+  const [selectedPackUuids, setSelectedPackUuids] = useState([]);
+  const [stopStartServer, setStopStartServer] = useState(false);
 
   const addonsQuery = useResourceQuery("installedAddons", selectedServer, {
     enabled: Boolean(selectedServer),
@@ -191,6 +193,7 @@ const InstalledAddons = () => {
             body: {
               pack_type: packType,
               uuids: activeUuids,
+              ...(stopStartServer ? { stop_start_server: true } : {}),
             },
           });
           submitted += 1;
@@ -211,22 +214,24 @@ const InstalledAddons = () => {
 
   /** @param {{uuid: string, name?: string}} pack @param {"behavior" | "resource"} packType @param {"enable" | "disable" | "uninstall"} action */
   const handleAddonAction = async (pack, packType, action) => {
+    const restartNotice = stopStartServer ? " Server will restart." : "";
     if (
       action === "uninstall" &&
       !(await confirmAction(
-        `Are you sure you want to uninstall ${pack.name || "this addon"}?`,
+        `Are you sure you want to uninstall ${pack.name || "this addon"}?${restartNotice}`,
       ))
     )
       return;
 
     try {
+      const payload = {
+        addons: [{ pack_uuid: pack.uuid, pack_type: packType }],
+        stop_start_server: stopStartServer,
+      };
       if (action === "uninstall") {
         await writeOperation("uninstall_addon", {
           path: { server_name: selectedServer },
-          body: {
-            pack_uuid: pack.uuid,
-            pack_type: packType,
-          },
+          body: payload,
         });
       } else {
         await writeOperation(
@@ -236,16 +241,61 @@ const InstalledAddons = () => {
           })[action],
           {
             path: { server_name: selectedServer },
-            body: {
-              pack_uuid: pack.uuid,
-              pack_type: packType,
-            },
+            body: payload,
           },
         );
       }
       addToast(`${action} successful.`, "success");
     } catch (error) {
       addToast(error.message || `Failed to ${action} addon`, "error");
+    }
+  };
+
+  /** @param {"enable" | "disable" | "uninstall"} action */
+  const handleBatchAddonAction = async (action) => {
+    if (selectedCurrentTabPacks.length === 0) return;
+    const count = selectedCurrentTabPacks.length;
+    const restartNotice = stopStartServer ? " Server will restart." : "";
+    if (
+      action === "uninstall" &&
+      !(await confirmAction(
+        `Are you sure you want to uninstall ${count} selected addon${count === 1 ? "" : "s"}?${restartNotice}`,
+      ))
+    )
+      return;
+
+    try {
+      const payload = {
+        addons: selectedCurrentTabPacks.map((pack) => ({
+          pack_uuid: pack.uuid,
+          pack_type: /** @type {"behavior" | "resource"} */ (packTab),
+        })),
+        stop_start_server: stopStartServer,
+      };
+      if (action === "uninstall") {
+        await writeOperation("uninstall_addon", {
+          path: { server_name: selectedServer },
+          body: payload,
+        });
+      } else {
+        await writeOperation(
+          /** @type {const} */ ({
+            enable: "enable_addon",
+            disable: "disable_addon",
+          })[action],
+          {
+            path: { server_name: selectedServer },
+            body: payload,
+          },
+        );
+      }
+      setSelectedPackUuids([]);
+      addToast(
+        `${action} started for ${count} addon${count === 1 ? "" : "s"}.`,
+        "success",
+      );
+    } catch (error) {
+      addToast(error.message || `Failed to ${action} selected addons`, "error");
     }
   };
 
@@ -257,6 +307,7 @@ const InstalledAddons = () => {
           pack_uuid: pack.uuid,
           pack_type: packType,
           subpack_name: newSubpackFolderName,
+          ...(stopStartServer ? { stop_start_server: true } : {}),
         },
       });
       addToast("Subpack updated.", "success");
@@ -283,6 +334,7 @@ const InstalledAddons = () => {
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       e.preventDefault();
       setPackTab((prev) => (prev === "behavior" ? "resource" : "behavior"));
+      setSelectedPackUuids([]);
     }
   };
 
@@ -319,6 +371,54 @@ const InstalledAddons = () => {
     (showInactiveSection && filteredInactivePacks.length > 0);
   const totalInstalledAllTabs =
     installedAddons.behavior_packs.total + installedAddons.resource_packs.total;
+
+  const visiblePacks = useMemo(() => {
+    const packs = [];
+    if (showActiveSection) packs.push(...filteredActivePacks);
+    if (showInactiveSection) packs.push(...filteredInactivePacks);
+    return packs.filter((pack) => Boolean(pack.uuid));
+  }, [
+    showActiveSection,
+    showInactiveSection,
+    filteredActivePacks,
+    filteredInactivePacks,
+  ]);
+
+  const selectedSet = new Set(selectedPackUuids);
+  const selectedCurrentTabPacks = [
+    ...currentPackGroup.active,
+    ...currentPackGroup.inactive,
+  ].filter((pack) => pack.uuid && selectedSet.has(pack.uuid));
+
+  const allVisiblePacksSelected =
+    visiblePacks.length > 0 &&
+    visiblePacks.every((pack) => selectedPackUuids.includes(pack.uuid));
+
+  const hasSelectedActive = selectedCurrentTabPacks.some(
+    (pack) => pack.status === "ACTIVE",
+  );
+  const hasSelectedInactive = selectedCurrentTabPacks.some(
+    (pack) => pack.status !== "ACTIVE",
+  );
+
+  const toggleSelectPack = (uuid) => {
+    if (!uuid) return;
+    setSelectedPackUuids((prev) =>
+      prev.includes(uuid) ? prev.filter((id) => id !== uuid) : [...prev, uuid],
+    );
+  };
+
+  const toggleSelectAllVisiblePacks = () => {
+    const visibleIds = visiblePacks.map((pack) => pack.uuid);
+    if (allVisiblePacksSelected) {
+      const visibleSet = new Set(visibleIds);
+      setSelectedPackUuids((prev) => prev.filter((id) => !visibleSet.has(id)));
+    } else {
+      setSelectedPackUuids((prev) =>
+        Array.from(new Set([...prev, ...visibleIds])),
+      );
+    }
+  };
 
   const unsavedLabel = useMemo(() => {
     if (behaviorOrderDirty && resourceOrderDirty) {
@@ -371,6 +471,16 @@ const InstalledAddons = () => {
         className={`addon-card ${!isActive ? "is-inactive" : ""} ${isOrphaned ? "is-orphaned" : ""}`.trim()}
       >
         <div className="addon-card-main">
+          {item.uuid && (
+            <input
+              type="checkbox"
+              className="addon-select-checkbox"
+              checked={selectedPackUuids.includes(item.uuid)}
+              onChange={() => toggleSelectPack(item.uuid)}
+              disabled={actionLoading}
+              aria-label={`Select ${item.name || "pack"}`}
+            />
+          )}
           {item.icon ? (
             <ResourceIcon
               serverName={selectedServer}
@@ -560,7 +670,10 @@ const InstalledAddons = () => {
             role="tab"
             aria-selected={packTab === "behavior"}
             className={`addons-pack-tab ${packTab === "behavior" ? "active" : ""}`}
-            onClick={() => setPackTab("behavior")}
+            onClick={() => {
+              setPackTab("behavior");
+              setSelectedPackUuids([]);
+            }}
             type="button"
           >
             <span>Behavior Packs</span>
@@ -580,7 +693,10 @@ const InstalledAddons = () => {
             role="tab"
             aria-selected={packTab === "resource"}
             className={`addons-pack-tab ${packTab === "resource" ? "active" : ""}`}
-            onClick={() => setPackTab("resource")}
+            onClick={() => {
+              setPackTab("resource");
+              setSelectedPackUuids([]);
+            }}
             type="button"
           >
             <span>Resource Packs</span>
@@ -656,6 +772,69 @@ const InstalledAddons = () => {
               Inactive ({currentPackGroup.inactive.length})
             </button>
           </div>
+        </div>
+
+        <div className="addons-batch-bar">
+          <div className="addons-batch-left">
+            <label className="addons-select-all-toggle">
+              <input
+                type="checkbox"
+                checked={allVisiblePacksSelected}
+                onChange={toggleSelectAllVisiblePacks}
+                disabled={visiblePacks.length === 0 || actionLoading}
+                aria-label="Select all visible addons"
+              />
+              <span>Select all</span>
+            </label>
+            {selectedCurrentTabPacks.length > 0 && (
+              <div className="addons-batch-actions">
+                <span className="addons-count-pill">
+                  {selectedCurrentTabPacks.length} selected
+                </span>
+                <button
+                  type="button"
+                  className="action-button success-button addons-batch-btn"
+                  onClick={() => handleBatchAddonAction("enable")}
+                  disabled={actionLoading || !hasSelectedInactive}
+                >
+                  <CheckCircle2 size={14} aria-hidden="true" /> Enable Selected
+                </button>
+                <button
+                  type="button"
+                  className="action-button warning-button addons-batch-btn"
+                  onClick={() => handleBatchAddonAction("disable")}
+                  disabled={actionLoading || !hasSelectedActive}
+                >
+                  <XCircle size={14} aria-hidden="true" /> Disable Selected
+                </button>
+                <button
+                  type="button"
+                  className="action-button danger-button addons-batch-btn"
+                  onClick={() => handleBatchAddonAction("uninstall")}
+                  disabled={actionLoading}
+                >
+                  <Trash2 size={14} aria-hidden="true" /> Uninstall Selected
+                </button>
+                <button
+                  type="button"
+                  className="action-button secondary addons-batch-btn"
+                  onClick={() => setSelectedPackUuids([])}
+                  disabled={actionLoading}
+                >
+                  Clear
+                </button>
+              </div>
+            )}
+          </div>
+          <label className="addons-restart-toggle">
+            <input
+              type="checkbox"
+              checked={stopStartServer}
+              onChange={(e) => setStopStartServer(e.target.checked)}
+              disabled={actionLoading}
+            />
+            <span>Stop and restart server</span>
+          </label>
         </div>
       </div>
 

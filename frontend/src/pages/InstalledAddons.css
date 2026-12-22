@@ -173,6 +173,56 @@
   font-weight: 600;
 }
 
+.addons-batch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: calc(10px * var(--bsm-spacing-scale));
+  padding: calc(10px * var(--bsm-spacing-scale))
+    calc(12px * var(--bsm-spacing-scale));
+  border: 1px solid var(--border-color);
+  border-radius: var(--bsm-radius-md);
+  background: var(--bsm-surface-raised);
+}
+
+.addons-batch-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(10px * var(--bsm-spacing-scale));
+}
+
+.addons-select-all-toggle,
+.addons-restart-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8px * var(--bsm-spacing-scale));
+  font-size: var(--bsm-small-size);
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.addons-batch-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(6px * var(--bsm-spacing-scale));
+}
+
+.addons-batch-btn {
+  min-height: 30px;
+  padding: calc(4px * var(--bsm-spacing-scale))
+    calc(10px * var(--bsm-spacing-scale));
+  font-size: calc(12px * var(--bsm-type-scale));
+}
+
+.addon-select-checkbox {
+  margin-top: calc(4px * var(--bsm-spacing-scale));
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
 /* Reorder paused notice */
 .addons-reorder-hint {
   display: flex;
