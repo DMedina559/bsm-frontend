@@ -34,6 +34,7 @@ const Content = () => {
   const [fileSearch, setFileSearch] = useState("");
   const [selectedAddons, setSelectedAddons] = useState([]);
   const [stopStartServer, setStopStartServer] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(null);
 
   const contentQuery = useResourceQuery(
     "content",
@@ -89,6 +90,7 @@ const Content = () => {
         body,
         session,
         signal,
+        timeout: 0,
       });
       return trackCommandResult(result, {
         ticket,
@@ -98,7 +100,8 @@ const Content = () => {
     },
     [queryKeys.content()],
   );
-  const actionLoading = write.isPending || upload.isPending;
+  const actionLoading =
+    write.isPending || upload.isPending || Boolean(uploadProgress);
 
   const fetchItems = async () => {
     const result = await contentQuery.refetch();
@@ -198,6 +201,7 @@ const Content = () => {
           filename: item.name,
         },
         responseType: "blob",
+        timeout: 0,
       });
       if (blob) {
         triggerBlobDownload(blob, item.name);
@@ -254,23 +258,56 @@ const Content = () => {
     }
   };
 
-  const uploadFile = async (file) => {
-    if (!file) return;
-    const formData = new FormData();
-    formData.append("file", file);
+  const uploadFiles = async (files) => {
+    const fileList = Array.from(files || []).filter(Boolean);
+    if (!fileList.length) return;
     const type = activeTab === "worlds" ? "world" : "addon";
-    formData.append("type", type);
+    let succeeded = 0;
+    let started = 0;
+    const failures = [];
     try {
-      const data = await upload.mutateAsync(formData);
-      if (data && data.status === "success") {
-        addToast("Upload successful.", "success");
-      } else if (data?.task_id) {
-        addToast(data.message || "Upload started.", "info");
-      } else {
-        addToast(`Upload failed: ${data?.message || "Unknown error"}`, "error");
+      for (let i = 0; i < fileList.length; i += 1) {
+        const file = fileList[i];
+        setUploadProgress(
+          fileList.length > 1
+            ? `Uploading ${i + 1} of ${fileList.length}: ${file.name}…`
+            : `Uploading ${file.name}…`,
+        );
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("type", type);
+        try {
+          const data = await upload.mutateAsync(formData);
+          if (data && data.status === "success") {
+            succeeded += 1;
+          } else if (data?.task_id) {
+            started += 1;
+          } else {
+            failures.push(`${file.name}: ${data?.message || "Unknown error"}`);
+          }
+        } catch (error) {
+          failures.push(`${file.name}: ${error?.message || "Upload failed."}`);
+        }
       }
-    } catch (error) {
-      addToast(error?.message || "Upload failed.", "error");
+    } finally {
+      setUploadProgress(null);
+    }
+    if (fileList.length === 1) {
+      if (succeeded === 1) addToast("Upload successful.", "success");
+      else if (started === 1) addToast("Upload started.", "info");
+      else if (failures.length) addToast(failures[0], "error");
+      return;
+    }
+    if (succeeded > 0) {
+      addToast(
+        `Uploaded ${succeeded} of ${fileList.length} files.`,
+        failures.length ? "warning" : "success",
+      );
+    } else if (started > 0) {
+      addToast(`Started upload for ${started} files.`, "info");
+    }
+    for (const message of failures) {
+      addToast(`Upload failed — ${message}`, "error");
     }
   };
 
@@ -362,23 +399,21 @@ const Content = () => {
             className="content-upload-dropzone"
             title={`Upload ${
               activeTab === "worlds"
-                ? "World (.mcworld)"
-                : "Addon (.mcpack, .mcaddon)"
+                ? "Worlds (.mcworld)"
+                : "Addons (.mcpack, .mcaddon)"
             }`}
-            description="Drag and drop a file here, or choose one from your device. Uploaded files appear in the library below."
+            description="Drag and drop files here, or choose one or more from your device. Uploaded files appear in the library below."
+            uploadingDescription={uploadProgress || "Uploading files…"}
             inputLabel="Upload world or addon"
-            accept={
-              activeTab === "worlds" ? ".mcworld,.zip" : ".mcpack,.mcaddon,.zip"
-            }
-            uploading={upload.isPending}
-            disabled={loading || actionLoading}
-            onFileSelect={uploadFile}
+            accept={activeTab === "worlds" ? ".mcworld" : ".mcpack,.mcaddon"}
+            multiple
+            uploading={upload.isPending || Boolean(uploadProgress)}
+            disabled={actionLoading}
+            onFilesSelect={uploadFiles}
             onInvalidFile={(file) =>
               addToast(
                 `Unsupported file "${file.name}". Expected ${
-                  activeTab === "worlds"
-                    ? ".mcworld or .zip"
-                    : ".mcpack, .mcaddon, or .zip"
+                  activeTab === "worlds" ? ".mcworld" : ".mcpack or .mcaddon"
                 }.`,
                 "error",
               )

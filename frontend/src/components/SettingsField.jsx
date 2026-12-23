@@ -77,6 +77,7 @@ export default function SettingsField({
           value={String(value)}
           onChange={(event) => onChange(path, event.target.value === "true")}
           disabled={readOnly}
+          aria-describedby={metadata.description ? helpId : undefined}
         >
           <option value="true">Enabled</option>
           <option value="false">Disabled</option>
@@ -91,7 +92,7 @@ export default function SettingsField({
           step={numeric ? (metadata.step ?? "any") : undefined}
           min={metadata.min}
           max={metadata.max}
-          required={numeric}
+          required={numeric && !metadata.optional}
           value={Array.isArray(value) ? arrayDraft : (value ?? "")}
           readOnly={readOnly}
           aria-describedby={
@@ -109,8 +110,12 @@ export default function SettingsField({
             } else {
               onChange(
                 path,
-                numeric && event.target.value !== ""
-                  ? Number(event.target.value)
+                numeric
+                  ? event.target.value === ""
+                    ? metadata.optional
+                      ? null
+                      : ""
+                    : Number(event.target.value)
                   : event.target.value,
               );
             }

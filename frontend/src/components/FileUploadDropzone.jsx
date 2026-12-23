@@ -21,13 +21,13 @@ function matchesAccept(file, accept) {
 const FileUploadDropzone = ({
   id,
   title,
-  description = "Drag and drop a file here, or choose one from your device.",
-  uploadingDescription = "Uploading file…",
+  description,
+  uploadingDescription,
   accept,
   multiple = false,
   disabled = false,
   uploading = false,
-  buttonLabel = "Choose File",
+  buttonLabel,
   uploadingButtonLabel = "Uploading…",
   inputLabel,
   compact = false,
@@ -41,10 +41,20 @@ const FileUploadDropzone = ({
   const inputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const isBlocked = disabled || uploading;
+  const effectiveDescription =
+    description ??
+    (multiple
+      ? "Drag and drop files here, or choose them from your device."
+      : "Drag and drop a file here, or choose one from your device.");
+  const effectiveUploadingDescription =
+    uploadingDescription ?? (multiple ? "Uploading files…" : "Uploading file…");
+  const effectiveButtonLabel =
+    buttonLabel ?? (multiple ? "Choose Files" : "Choose File");
 
-  const dispatchFiles = async (fileList) => {
+  const dispatchFiles = async (fileList, { ignoreDisabled = false } = {}) => {
     const rawFiles = Array.from(fileList || []).filter(Boolean);
-    if (!rawFiles.length || isBlocked) return;
+    const blocked = ignoreDisabled ? uploading : isBlocked;
+    if (!rawFiles.length || blocked) return;
 
     const validFiles = [];
     for (const file of rawFiles) {
@@ -64,9 +74,13 @@ const FileUploadDropzone = ({
   };
 
   const handleInputChange = async (event) => {
-    const files = Array.from(event.target.files || []);
-    event.target.value = "";
-    await dispatchFiles(files);
+    const input = event.target;
+    const files = Array.from(input.files || []);
+    try {
+      await dispatchFiles(files, { ignoreDisabled: true });
+    } finally {
+      input.value = "";
+    }
   };
 
   const handleDragOver = (event) => {
@@ -109,7 +123,7 @@ const FileUploadDropzone = ({
         <div className="file-upload-copy">
           {title && <h3 className="file-upload-title">{title}</h3>}
           <p className="file-upload-description">
-            {uploading ? uploadingDescription : description}
+            {uploading ? effectiveUploadingDescription : effectiveDescription}
           </p>
         </div>
       </div>
@@ -130,7 +144,7 @@ const FileUploadDropzone = ({
           className={`action-button secondary file-upload-trigger ${isBlocked ? "disabled" : ""}`.trim()}
         >
           <Upload size={15} aria-hidden="true" />
-          {uploading ? uploadingButtonLabel : buttonLabel}
+          {uploading ? uploadingButtonLabel : effectiveButtonLabel}
         </label>
       </div>
     </div>

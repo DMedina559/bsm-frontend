@@ -21,6 +21,7 @@ import {
   readInstanceToken,
   writeInstanceToken,
 } from "../../app/instanceProfiles";
+import { randomId } from "../../utils/randomId";
 
 /** A fixed backend, credential, cache, session generation and socket per saved instance. */
 export function createInstanceConnection(
@@ -604,7 +605,7 @@ export function createInstanceConnection(
         );
       // Persist before dispatch: disposal can abort the response after the server
       // has accepted the write. A new owner must recover it as unknown.
-      sendingId = `request:${crypto.randomUUID()}`;
+      sendingId = `request:${randomId()}`;
       const intent = runtime.operationCoordinator.register({
         id: sendingId,
         kind: action,
