@@ -68,7 +68,7 @@ describe("ServerConfig", () => {
     // Toggle boolean
     // Find the select for enabled.
     // Label is "enabled".
-    const select = screen.getByLabelText("autostart");
+    const select = screen.getByLabelText("Auto-start");
     fireEvent.change(select, { target: { value: "false" } });
 
     const saveBtn = screen.getByText(/Save Settings/i).closest("button");
@@ -129,7 +129,7 @@ describe("ServerConfig", () => {
       vi.stubGlobal("WebSocket", Socket);
       render(<ServerConfig />);
       await waitFor(() =>
-        expect(screen.getByLabelText("target version")).toHaveValue("LATEST"),
+        expect(screen.getByLabelText("Target version")).toHaveValue("LATEST"),
       );
       const socket = sockets.at(-1);
       socket.readyState = 1;
@@ -149,7 +149,7 @@ describe("ServerConfig", () => {
         }),
       );
       if (dirty)
-        fireEvent.change(screen.getByLabelText("target version"), {
+        fireEvent.change(screen.getByLabelText("Target version"), {
           target: { value: "local-edit" },
         });
       api.get.mockImplementation((url) =>
@@ -188,7 +188,7 @@ describe("ServerConfig", () => {
         }),
       );
       await waitFor(() =>
-        expect(screen.getByLabelText("target version")).toHaveValue(
+        expect(screen.getByLabelText("Target version")).toHaveValue(
           dirty ? "local-edit" : "PREVIEW",
         ),
       );
@@ -202,7 +202,7 @@ describe("ServerConfig", () => {
           screen.getByText(/Save Settings/i).closest("button"),
         ).toBeDisabled();
         fireEvent.submit(
-          screen.getByLabelText("target version").closest("form"),
+          screen.getByLabelText("Target version").closest("form"),
         );
         expect(
           api.request.mock.calls.filter(([url]) =>
