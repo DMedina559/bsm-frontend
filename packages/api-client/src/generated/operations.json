@@ -125,6 +125,103 @@
     "bodyTypes": [],
     "responseType": "json"
   },
+  "get_account_permissions": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["access:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "unsupported",
+      "required_permissions": ["access:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/access/users/{user_id}/permissions",
+    "parameters": [
+      {
+        "name": "user_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "set_account_permissions": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["access:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      }
+    ],
+    "access": {
+      "additional_checks": ["recent-interactive-verification"],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "unsupported",
+      "required_permissions": ["access:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "PUT",
+    "path": "/api/access/users/{user_id}/permissions",
+    "parameters": [
+      {
+        "name": "user_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
+  "preview_account_permissions": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["access:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      }
+    ],
+    "access": {
+      "additional_checks": ["read-only-preview"],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "credential_alternatives": [],
+      "integration_tokens": "unsupported",
+      "required_permissions": ["access:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/access/users/{user_id}/permissions/preview",
+    "parameters": [
+      {
+        "name": "user_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
   "get_account_server_access": {
     "security": [
       {

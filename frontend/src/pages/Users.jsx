@@ -1,4 +1,5 @@
 import { useAccess } from "../app/useAccess";
+import AccountPermissionsEditor from "../components/access/AccountPermissionsEditor";
 import Sessions from "../components/access/Sessions";
 import Passkeys from "../components/access/Passkeys";
 import ServerAccessEditor from "../components/access/ServerAccessEditor";
@@ -27,8 +28,10 @@ import {
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { logger } from "../utils/logger";
+const PERSONAL_PERMISSIONS = new Set(["account:read", "account:manage"]);
+
 const Users = () => {
-  const { can } = useAccess();
+  const { can, policyQuery } = useAccess();
   const { confirmAction } = useDialog();
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -41,6 +44,12 @@ const Users = () => {
   // Invite state
   const [inviteRole, setInviteRole] = useState(
     /** @type {"admin" | "moderator" | "user"} */ ("user"),
+  );
+  const [invitePermissionMode, setInvitePermissionMode] = useState(
+    /** @type {"role" | "custom"} */ ("role"),
+  );
+  const [invitePermissions, setInvitePermissions] = useState(
+    /** @type {string[]} */ ([]),
   );
   const [generatedLink, setGeneratedLink] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -119,6 +128,12 @@ const Users = () => {
       const response = await writeOperation("generate_registration_token", {
         body: {
           role: inviteRole,
+          ...(invitePermissionMode === "custom"
+            ? {
+                permission_mode: /** @type {"custom"} */ ("custom"),
+                permissions: invitePermissions,
+              }
+            : {}),
         },
       });
       logger.debug("[Users] Generate token response", {
@@ -232,6 +247,25 @@ const Users = () => {
     setShowInviteModal(false);
     setGeneratedLink(null);
     setInviteRole("user");
+    setInvitePermissionMode("role");
+    setInvitePermissions([]);
+  };
+  const inviteRolePreset =
+    policyQuery.data?.role_permissions?.[inviteRole] ?? [];
+  const displayedInvitePermissions =
+    invitePermissionMode === "role" ? inviteRolePreset : invitePermissions;
+  const allPolicyPermissions = Object.keys(
+    policyQuery.data?.permissions ?? {},
+  ).sort();
+  const toggleInvitePermission = (permission) => {
+    if (PERSONAL_PERMISSIONS.has(permission)) return;
+    const base =
+      invitePermissionMode === "role" ? inviteRolePreset : invitePermissions;
+    const next = base.includes(permission)
+      ? base.filter((item) => item !== permission)
+      : [...new Set([...base, permission])].sort();
+    setInvitePermissionMode("custom");
+    setInvitePermissions(next);
   };
   const canManageUsers = can("update_user_role");
   return (
@@ -303,6 +337,9 @@ const Users = () => {
                       <Shield size={12} aria-hidden="true" />
                       {user.role}
                     </span>
+                    {user.permission_mode === "custom" && (
+                      <span className="badge users-role-badge">Custom</span>
+                    )}
                   </td>
                   <td data-label="Status">
                     {user.is_active ? (
@@ -390,6 +427,66 @@ const Users = () => {
                     <option value="admin">Admin</option>
                   </select>
                 </div>
+                {can("set_account_permissions") &&
+                  allPolicyPermissions.length > 0 && (
+                    <div className="users-modal-field">
+                      <label
+                        className="form-label"
+                        htmlFor="users-invite-permission-mode"
+                      >
+                        Permissions
+                      </label>
+                      <select
+                        className="form-input"
+                        id="users-invite-permission-mode"
+                        value={invitePermissionMode}
+                        onChange={(e) => {
+                          const nextMode =
+                            e.target.value === "custom" ? "custom" : "role";
+                          setInvitePermissionMode(nextMode);
+                          if (
+                            nextMode === "custom" &&
+                            invitePermissions.length === 0
+                          ) {
+                            setInvitePermissions([...inviteRolePreset].sort());
+                          }
+                        }}
+                      >
+                        <option value="role">
+                          Inherit role ({inviteRole})
+                        </option>
+                        <option value="custom">Custom permissions</option>
+                      </select>
+                      <details open={invitePermissionMode === "custom"}>
+                        <summary>
+                          Select permissions (
+                          {displayedInvitePermissions.length} selected)
+                        </summary>
+                        <div className="access-choice-list">
+                          {allPolicyPermissions.map((permission) => {
+                            const lockedPersonal =
+                              PERSONAL_PERMISSIONS.has(permission);
+                            const checked =
+                              lockedPersonal ||
+                              displayedInvitePermissions.includes(permission);
+                            return (
+                              <label key={permission}>
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  disabled={actionLoading || lockedPersonal}
+                                  onChange={() =>
+                                    toggleInvitePermission(permission)
+                                  }
+                                />
+                                {permission}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </details>
+                    </div>
+                  )}
               </div>
               <div className="modal-actions">
                 <button
@@ -463,6 +560,15 @@ const Users = () => {
                   userId={editingUser.id}
                 />
               </>
+            )}
+          {can("get_account_permissions") &&
+            editingUser.id !== currentUser?.id && (
+              <AccountPermissionsEditor
+                key={`perms-${editingUser.id}`}
+                userId={editingUser.id}
+                userRole={editingUser.role}
+                onSaved={fetchUsers}
+              />
             )}
           {can("get_account_server_access") &&
             editingUser.role !== "admin" &&
