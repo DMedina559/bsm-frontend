@@ -90,6 +90,7 @@ const Content = () => {
         body,
         session,
         signal,
+        timeout: 0,
       });
       return trackCommandResult(result, {
         ticket,
@@ -200,6 +201,7 @@ const Content = () => {
           filename: item.name,
         },
         responseType: "blob",
+        timeout: 0,
       });
       if (blob) {
         triggerBlobDownload(blob, item.name);

@@ -68,6 +68,7 @@ const ServerInstall = () => {
         ...(overwrite ? { query: { overwrite: true } } : {}),
         session,
         signal,
+        timeout: 0,
       });
     },
     [queryKeys.downloads()],
