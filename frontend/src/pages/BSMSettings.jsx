@@ -28,10 +28,10 @@ const BSMSettings = () => {
     ? searchParams.get("tab")
     : "general";
   const tabGroups = {
-    general: ["general", "monitoring", "lifecycle"],
+    general: ["general", "scheduler", "monitoring", "lifecycle"],
     web: ["web", "security"],
     storage: ["paths", "retention"],
-    advanced: ["custom", "diagnostics"],
+    advanced: ["custom", "diagnostics", "events"],
   };
   const groupedKeys = new Set([
     "backups",
