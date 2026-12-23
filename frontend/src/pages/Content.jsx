@@ -408,7 +408,7 @@ const Content = () => {
             accept={activeTab === "worlds" ? ".mcworld" : ".mcpack,.mcaddon"}
             multiple
             uploading={upload.isPending || Boolean(uploadProgress)}
-            disabled={loading || actionLoading}
+            disabled={actionLoading}
             onFilesSelect={uploadFiles}
             onInvalidFile={(file) =>
               addToast(

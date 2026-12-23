@@ -88,7 +88,7 @@ describe("FileUploadDropzone", () => {
     expect(onFileSelect).not.toHaveBeenCalled();
   });
 
-  it("omits native accept for custom extensions like .mcpack while still validating", () => {
+  it("passes accept and multiple to input and validates selected files", () => {
     const onFilesSelect = vi.fn();
     const onInvalidFile = vi.fn();
     render(
@@ -103,7 +103,7 @@ describe("FileUploadDropzone", () => {
     );
 
     const input = screen.getByLabelText("Addon files");
-    expect(input).not.toHaveAttribute("accept");
+    expect(input).toHaveAttribute("accept", ".mcpack,.mcaddon");
     expect(input).toHaveAttribute("multiple");
 
     const pack1 = new File(["a"], "pack1.mcpack");
@@ -114,5 +114,25 @@ describe("FileUploadDropzone", () => {
     expect(onInvalidFile).toHaveBeenCalledTimes(1);
     expect(onInvalidFile).toHaveBeenCalledWith(bad);
     expect(onFilesSelect).toHaveBeenCalledWith([pack1, pack2]);
+  });
+
+  it("does not drop picker selections when transiently disabled during a background refresh", () => {
+    const onFilesSelect = vi.fn();
+    render(
+      <FileUploadDropzone
+        title="Upload Worlds"
+        inputLabel="World files"
+        accept=".mcworld"
+        multiple
+        disabled
+        onFilesSelect={onFilesSelect}
+      />,
+    );
+
+    const input = screen.getByLabelText("World files");
+    const world = new File(["world"], "demo.mcworld");
+    fireEvent.change(input, { target: { files: [world] } });
+
+    expect(onFilesSelect).toHaveBeenCalledWith([world]);
   });
 });
