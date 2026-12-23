@@ -169,6 +169,53 @@
         "title": "AccessServerInfo",
         "type": "object"
       },
+      "AccountPermissionsInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "effective_permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Effective Permissions",
+            "type": "array"
+          },
+          "mode": {
+            "enum": ["role", "custom"],
+            "title": "Mode",
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "policy_revision": {
+            "title": "Policy Revision",
+            "type": "string"
+          },
+          "role": {
+            "enum": ["admin", "moderator", "user"],
+            "title": "Role",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "role",
+          "mode",
+          "permissions",
+          "effective_permissions",
+          "policy_revision"
+        ],
+        "title": "AccountPermissionsInfo",
+        "type": "object"
+      },
       "AccountServerAccessInfo": {
         "additionalProperties": false,
         "properties": {
@@ -2180,6 +2227,12 @@
             "title": "Mfa Enrollment Required",
             "type": "boolean"
           },
+          "permission_mode": {
+            "default": "role",
+            "enum": ["role", "custom"],
+            "title": "Permission Mode",
+            "type": "string"
+          },
           "permissions": {
             "items": {
               "type": "string"
@@ -3960,8 +4013,22 @@
       },
       "GenerateTokenPayload": {
         "additionalProperties": false,
-        "description": "Request payload for generating a registration token.\n\n:ivar role: The role to assign to the user registering with this token.",
+        "description": "Request payload for generating a registration token.\n\n:ivar role: The role to assign to the user registering with this token.\n:ivar permission_mode: Whether the invited account inherits role grants or uses custom permissions.\n:ivar permissions: Explicit permissions granted when ``permission_mode`` is ``\"custom\"``.",
         "properties": {
+          "permission_mode": {
+            "default": "role",
+            "enum": ["role", "custom"],
+            "title": "Permission Mode",
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 256,
+            "title": "Permissions",
+            "type": "array"
+          },
           "role": {
             "enum": ["admin", "moderator", "user"],
             "title": "Role",
@@ -9079,6 +9146,27 @@
         "title": "ServerSummary",
         "type": "object"
       },
+      "SetAccountPermissions": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "enum": ["role", "custom"],
+            "title": "Mode",
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 256,
+            "title": "Permissions",
+            "type": "array"
+          }
+        },
+        "required": ["mode"],
+        "title": "SetAccountPermissions",
+        "type": "object"
+      },
       "SetGlobalSettingResponse": {
         "additionalProperties": false,
         "properties": {
@@ -10584,6 +10672,12 @@
             "title": "Is Active",
             "type": "boolean"
           },
+          "permission_mode": {
+            "default": "role",
+            "enum": ["role", "custom"],
+            "title": "Permission Mode",
+            "type": "string"
+          },
           "role": {
             "enum": ["admin", "moderator", "user"],
             "title": "Role",
@@ -11342,6 +11436,442 @@
         }
       }
     },
+    "/api/access/users/{user_id}/permissions": {
+      "get": {
+        "description": "Return an account's permission mode and effective capabilities.",
+        "operationId": "get_account_permissions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountPermissionsInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["access:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Account Permissions",
+        "tags": ["Access Management"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "unsupported",
+          "required_permissions": ["access:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      },
+      "put": {
+        "description": "Set an account to inherit role grants or use explicit selectable permissions.",
+        "operationId": "set_account_permissions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAccountPermissions"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountPermissionsInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["access:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Set Account Permissions",
+        "tags": ["Access Management"],
+        "x-bsm-access": {
+          "additional_checks": ["recent-interactive-verification"],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "unsupported",
+          "required_permissions": ["access:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/access/users/{user_id}/permissions/preview": {
+      "post": {
+        "description": "Preview effective account and server capabilities for a proposed permission policy.",
+        "operationId": "preview_account_permissions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAccountPermissions"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["access:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Preview Account Permissions",
+        "tags": ["Access Management"],
+        "x-bsm-access": {
+          "additional_checks": ["read-only-preview"],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "credential_alternatives": [],
+          "integration_tokens": "unsupported",
+          "required_permissions": ["access:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
     "/api/access/users/{user_id}/servers": {
       "get": {
         "operationId": "get_account_server_access",
@@ -11628,7 +12158,7 @@
     },
     "/api/access/users/{user_id}/servers/preview": {
       "post": {
-        "description": "Explain proposed grants against the target account's current role ceiling.",
+        "description": "Explain proposed grants against the target account's effective permissions.",
         "operationId": "preview_account_server_access",
         "parameters": [
           {

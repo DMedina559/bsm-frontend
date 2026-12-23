@@ -72,4 +72,176 @@ describe("Users", () => {
       );
     });
   });
+
+  it("auto-switches invite permissions to custom when toggling a permission", async () => {
+    const previousGet = api.get.getMockImplementation();
+    api.get.mockImplementation((url, ...args) => {
+      if (url === "/api/access/policy") {
+        return Promise.resolve({
+          revision: "rev-1",
+          permissions: {
+            "account:read": "Read account",
+            "account:manage": "Manage account",
+            "servers:read": "Read servers",
+            "servers:lifecycle": "Control servers",
+          },
+          server_permissions: ["servers:read", "servers:lifecycle"],
+          token_permissions: ["servers:read", "servers:lifecycle"],
+          role_permissions: {
+            user: ["account:read", "account:manage", "servers:read"],
+            moderator: [
+              "account:read",
+              "account:manage",
+              "servers:read",
+              "servers:lifecycle",
+            ],
+            admin: [
+              "account:read",
+              "account:manage",
+              "servers:read",
+              "servers:lifecycle",
+            ],
+          },
+        });
+      }
+      return previousGet(url, ...args);
+    });
+
+    render(<Users />);
+    await screen.findByText("user1");
+
+    fireEvent.click(screen.getByRole("button", { name: /Invite User/ }));
+    const checkbox = await screen.findByLabelText("servers:lifecycle");
+    expect(checkbox).not.toBeChecked();
+
+    fireEvent.click(checkbox);
+    expect(screen.getByLabelText("Permissions")).toHaveValue("custom");
+
+    api.post.mockResolvedValueOnce({
+      status: "success",
+      registration_url: "http://test/app/register/abc",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Generate Link" }));
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith("/api/register/generate-token", {
+        role: "user",
+        permission_mode: "custom",
+        permissions: [
+          "account:manage",
+          "account:read",
+          "servers:lifecycle",
+          "servers:read",
+        ],
+      });
+    });
+  });
+
+  it("edits account permissions for another user and auto-switches to custom", async () => {
+    const previousGet = api.get.getMockImplementation();
+    api.get.mockImplementation((url, ...args) => {
+      if (url === "/api/access/policy") {
+        return Promise.resolve({
+          revision: "rev-1",
+          permissions: {
+            "account:read": "Read account",
+            "account:manage": "Manage account",
+            "servers:read": "Read servers",
+            "servers:lifecycle": "Control servers",
+          },
+          server_permissions: ["servers:read", "servers:lifecycle"],
+          token_permissions: ["servers:read", "servers:lifecycle"],
+          role_permissions: {
+            user: ["account:read", "account:manage", "servers:read"],
+            moderator: [
+              "account:read",
+              "account:manage",
+              "servers:read",
+              "servers:lifecycle",
+            ],
+            admin: [
+              "account:read",
+              "account:manage",
+              "servers:read",
+              "servers:lifecycle",
+            ],
+          },
+        });
+      }
+      if (url === "/api/access/users/2/permissions") {
+        return Promise.resolve({
+          user_id: 2,
+          role: "user",
+          mode: "role",
+          permissions: ["account:manage", "account:read", "servers:read"],
+          effective_permissions: [
+            "account:manage",
+            "account:read",
+            "servers:read",
+          ],
+          policy_revision: "rev-1",
+        });
+      }
+      if (url === "/api/access/users/2/servers") {
+        return Promise.resolve({
+          user_id: 2,
+          mode: "all",
+          grants: [],
+          policy_revision: "rev-1",
+        });
+      }
+      if (url === "/api/access/servers") {
+        return Promise.resolve([]);
+      }
+      if (
+        url.includes("/sessions") ||
+        url.includes("/tokens") ||
+        url.includes("/passkeys")
+      ) {
+        return Promise.resolve([]);
+      }
+      return previousGet(url, ...args);
+    });
+    api.put.mockResolvedValue({
+      user_id: 2,
+      role: "user",
+      mode: "custom",
+      permissions: [
+        "account:manage",
+        "account:read",
+        "servers:lifecycle",
+        "servers:read",
+      ],
+      effective_permissions: [
+        "account:manage",
+        "account:read",
+        "servers:lifecycle",
+        "servers:read",
+      ],
+      policy_revision: "rev-2",
+    });
+
+    render(<Users />);
+    await screen.findByText("user1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit user1" }));
+    const permCheckbox = await screen.findByLabelText("servers:lifecycle");
+    fireEvent.click(permCheckbox);
+    expect(screen.getByLabelText("Permission mode")).toHaveValue("custom");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save permissions" }));
+
+    await waitFor(() => {
+      expect(api.put).toHaveBeenCalledWith("/api/access/users/2/permissions", {
+        mode: "custom",
+        permissions: [
+          "account:manage",
+          "account:read",
+          "servers:lifecycle",
+          "servers:read",
+        ],
+      });
+    });
+  });
 });
