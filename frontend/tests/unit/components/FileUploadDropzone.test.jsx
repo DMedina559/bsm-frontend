@@ -87,4 +87,32 @@ describe("FileUploadDropzone", () => {
 
     expect(onFileSelect).not.toHaveBeenCalled();
   });
+
+  it("omits native accept for custom extensions like .mcpack while still validating", () => {
+    const onFilesSelect = vi.fn();
+    const onInvalidFile = vi.fn();
+    render(
+      <FileUploadDropzone
+        title="Upload Addons"
+        inputLabel="Addon files"
+        accept=".mcpack,.mcaddon"
+        multiple
+        onFilesSelect={onFilesSelect}
+        onInvalidFile={onInvalidFile}
+      />,
+    );
+
+    const input = screen.getByLabelText("Addon files");
+    expect(input).not.toHaveAttribute("accept");
+    expect(input).toHaveAttribute("multiple");
+
+    const pack1 = new File(["a"], "pack1.mcpack");
+    const pack2 = new File(["b"], "pack2.mcaddon");
+    const bad = new File(["c"], "readme.txt");
+    fireEvent.change(input, { target: { files: [pack1, bad, pack2] } });
+
+    expect(onInvalidFile).toHaveBeenCalledTimes(1);
+    expect(onInvalidFile).toHaveBeenCalledWith(bad);
+    expect(onFilesSelect).toHaveBeenCalledWith([pack1, pack2]);
+  });
 });

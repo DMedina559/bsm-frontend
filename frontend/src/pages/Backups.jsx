@@ -424,8 +424,9 @@ function ServerBackups({ prepared, onPrepared }) {
       setTransferMessage("");
     }
   };
-  const uploadFile = async (file) => {
-    if (!file || transferringRef.current) {
+  const uploadFiles = async (files) => {
+    const fileList = Array.from(files || []).filter(Boolean);
+    if (!fileList.length || transferringRef.current) {
       return;
     }
     transferringRef.current = true;
@@ -433,19 +434,36 @@ function ServerBackups({ prepared, onPrepared }) {
     setTransferMessage("");
     setTransferring(true);
     const recoveryKey = importSecretRef.current;
+    let imported = 0;
     try {
-      const result = await perform(
-        "import_server_snapshot",
-        {
-          path,
-          body: { file },
-          onUploadProgress: transferProgress("Uploading"),
-        },
-        true,
-        recoveryKey,
-      );
-      if (result) {
-        addToast("Backup imported and validated.", "success");
+      for (let i = 0; i < fileList.length; i += 1) {
+        if (transferScopeRef.current.signal.aborted) break;
+        const file = fileList[i];
+        const prefix =
+          fileList.length > 1
+            ? `Uploading ${i + 1} of ${fileList.length}`
+            : "Uploading";
+        const result = await perform(
+          "import_server_snapshot",
+          {
+            path,
+            body: { file },
+            onUploadProgress: transferProgress(prefix),
+          },
+          true,
+          recoveryKey,
+        );
+        if (result) {
+          imported += 1;
+        }
+      }
+      if (imported > 0) {
+        addToast(
+          fileList.length === 1
+            ? "Backup imported and validated."
+            : `Imported and validated ${imported} of ${fileList.length} backups.`,
+          "success",
+        );
       }
     } finally {
       clearImportSecret();
@@ -734,16 +752,17 @@ function ServerBackups({ prepared, onPrepared }) {
             </form>
             <FileUploadDropzone
               compact
-              title="Import Backup (.bsmbackup, .tar)"
-              description="Drag and drop a backup archive here, or choose one from your device."
+              title="Import Backups (.bsmbackup, .tar)"
+              description="Drag and drop backup archives here, or choose one or more from your device."
               uploadingDescription={
                 transferMessage || "Uploading and validating backup…"
               }
               inputLabel="Backup file"
               accept=".bsmbackup,.tar"
+              multiple
               uploading={transferring}
               disabled={busy || transferring}
-              onFileSelect={uploadFile}
+              onFilesSelect={uploadFiles}
               onInvalidFile={(file) =>
                 addToast(
                   `Unsupported file "${file.name}". Expected .bsmbackup or .tar.`,

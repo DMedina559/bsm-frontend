@@ -2,6 +2,38 @@ import React, { useId, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import "./FileUploadDropzone.css";
 
+const STANDARD_FILE_EXTENSIONS = new Set([
+  ".zip",
+  ".tar",
+  ".gz",
+  ".tgz",
+  ".json",
+  ".txt",
+  ".csv",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".webp",
+  ".pdf",
+]);
+
+function resolveNativeAccept(accept) {
+  if (!accept) return undefined;
+  const rules = accept
+    .split(",")
+    .map((rule) => rule.trim().toLowerCase())
+    .filter(Boolean);
+  if (!rules.length) return undefined;
+  // Mobile browsers (especially iOS Safari) grey out files with unregistered
+  // custom extensions (.mcpack, .mcaddon, .mcworld, .bsmbackup) when passed to
+  // the native input `accept` attribute. Keep client-side validation active.
+  const hasCustomExtension = rules.some(
+    (rule) => rule.startsWith(".") && !STANDARD_FILE_EXTENSIONS.has(rule),
+  );
+  return hasCustomExtension ? undefined : accept;
+}
+
 function matchesAccept(file, accept) {
   if (!accept || !file) return true;
   const rules = accept
@@ -21,13 +53,13 @@ function matchesAccept(file, accept) {
 const FileUploadDropzone = ({
   id,
   title,
-  description = "Drag and drop a file here, or choose one from your device.",
-  uploadingDescription = "Uploading file…",
+  description,
+  uploadingDescription,
   accept,
   multiple = false,
   disabled = false,
   uploading = false,
-  buttonLabel = "Choose File",
+  buttonLabel,
   uploadingButtonLabel = "Uploading…",
   inputLabel,
   compact = false,
@@ -41,6 +73,16 @@ const FileUploadDropzone = ({
   const inputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const isBlocked = disabled || uploading;
+  const effectiveDescription =
+    description ??
+    (multiple
+      ? "Drag and drop files here, or choose them from your device."
+      : "Drag and drop a file here, or choose one from your device.");
+  const effectiveUploadingDescription =
+    uploadingDescription ?? (multiple ? "Uploading files…" : "Uploading file…");
+  const effectiveButtonLabel =
+    buttonLabel ?? (multiple ? "Choose Files" : "Choose File");
+  const nativeAccept = resolveNativeAccept(accept);
 
   const dispatchFiles = async (fileList) => {
     const rawFiles = Array.from(fileList || []).filter(Boolean);
@@ -109,7 +151,7 @@ const FileUploadDropzone = ({
         <div className="file-upload-copy">
           {title && <h3 className="file-upload-title">{title}</h3>}
           <p className="file-upload-description">
-            {uploading ? uploadingDescription : description}
+            {uploading ? effectiveUploadingDescription : effectiveDescription}
           </p>
         </div>
       </div>
@@ -119,7 +161,7 @@ const FileUploadDropzone = ({
           id={inputId}
           type="file"
           aria-label={inputLabel || title || "Upload file"}
-          accept={accept}
+          accept={nativeAccept}
           multiple={multiple}
           onChange={handleInputChange}
           disabled={isBlocked}
@@ -130,7 +172,7 @@ const FileUploadDropzone = ({
           className={`action-button secondary file-upload-trigger ${isBlocked ? "disabled" : ""}`.trim()}
         >
           <Upload size={15} aria-hidden="true" />
-          {uploading ? uploadingButtonLabel : buttonLabel}
+          {uploading ? uploadingButtonLabel : effectiveButtonLabel}
         </label>
       </div>
     </div>
