@@ -68,6 +68,7 @@ const ServerInstall = () => {
         ...(overwrite ? { query: { overwrite: true } } : {}),
         session,
         signal,
+        timeout: 0,
       });
     },
     [queryKeys.downloads()],
@@ -135,6 +136,12 @@ const ServerInstall = () => {
         error?.message || "Failed to upload custom install ZIP.",
         "error",
       );
+    }
+  };
+
+  const handleUploadCustomZips = async (files) => {
+    for (const file of Array.from(files || []).filter(Boolean)) {
+      await handleUploadCustomZip(file);
     }
   };
 
@@ -290,14 +297,15 @@ const ServerInstall = () => {
                   id="custom-zip-upload-input"
                   compact
                   title="Upload Custom Install ZIP"
-                  description="Drag and drop a Bedrock server .zip archive here, or choose one from your device."
+                  description="Drag and drop Bedrock server .zip archives here, or choose one or more from your device."
                   uploadingDescription="Uploading and validating ZIP archive…"
                   buttonLabel="Upload ZIP"
                   inputLabel="Upload custom install ZIP"
                   accept=".zip"
+                  multiple
                   uploading={uploadCustomZip.isPending}
                   disabled={zipActionBusy}
-                  onFileSelect={handleUploadCustomZip}
+                  onFilesSelect={handleUploadCustomZips}
                   onInvalidFile={(file) =>
                     addToast(
                       `Unsupported file "${file.name}". Please select a .zip archive.`,

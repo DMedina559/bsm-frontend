@@ -922,7 +922,7 @@ test("saving one server setting sends only that writable field", async ({
   const state = await backend(context);
   await login(page, "alice");
   await page.locator('a[href="/app/server-config"]').click();
-  await page.getByLabel("target version", { exact: true }).fill("PREVIEW");
+  await page.getByLabel("Target version", { exact: true }).fill("PREVIEW");
   await page
     .getByRole("button", { name: "Save Settings", exact: true })
     .click();

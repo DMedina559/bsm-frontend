@@ -1,6 +1,7 @@
 import { getAppBasePath } from "../utils/basePath";
 import { localSettings, sessionSettings } from "./browserStorage";
 import { validateBackendUrl } from "./backendUrl";
+import { randomId } from "../utils/randomId";
 
 export const INSTANCE_PROFILES_KEY = "bsm.instance-profiles.v1";
 export const INSTANCE_RECORD_PREFIX = "bsm.instance-record.v1:";
@@ -84,7 +85,7 @@ export function saveInstance({ name, url, ...options }) {
   if (profiles.some((profile) => profile.url === url))
     throw new Error("This backend is already saved.");
   const profile = {
-    id: crypto.randomUUID(),
+    id: randomId(),
     name,
     url,
     ...profileOptions(options),
@@ -199,7 +200,7 @@ export function importInstanceProfiles(text) {
   let added = 0;
   for (const value of prepared) {
     if (urls.has(value.url)) continue;
-    const profile = { id: crypto.randomUUID(), ...value };
+    const profile = { id: randomId(), ...value };
     localSettings.setItem(
       INSTANCE_RECORD_PREFIX + profile.id,
       JSON.stringify(profile),
