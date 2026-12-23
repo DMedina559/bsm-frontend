@@ -14,6 +14,7 @@ import {
   Database,
   Plus,
   RefreshCw,
+  Save,
   Scan,
   Search,
   Trash2,
@@ -84,6 +85,11 @@ const AccessControl = () => {
   );
   const [bulkPermissionLevel, setBulkPermissionLevel] = useState(
     /** @type {"visitor" | "member" | "operator"} */ ("member"),
+  );
+
+  // Staged batch additions state
+  const [stagedEntries, setStagedEntries] = useState(
+    /** @type {Array<{key: string, name: string, xuid: string, permission?: "visitor" | "member" | "operator", ignoresPlayerLimit?: boolean, reason?: string}>} */ ([]),
   );
 
   const { addToast } = useToast();
@@ -359,7 +365,21 @@ const AccessControl = () => {
 
   useEffect(() => {
     setSelectedKeys([]);
+    setStagedEntries([]);
   }, [activeTab, selectedServer]);
+
+  const stagedKeySet = useMemo(
+    () => new Set(stagedEntries.map((entry) => entry.key)),
+    [stagedEntries],
+  );
+
+  const isStagedInCurrentTab = (player) => {
+    const key =
+      activeTab === "allowlist"
+        ? normalizeName(player.name)
+        : String(player.xuid || "").trim();
+    return Boolean(key && stagedKeySet.has(key));
+  };
 
   const getItemKey = (item) => {
     if (activeTab === "allowlist") {
@@ -437,7 +457,7 @@ const AccessControl = () => {
     addToast(fallbackSuccessMessage || response?.message || "Done.", "success");
   };
 
-  const submitAccessEntry = async ({
+  const stageAccessEntry = ({
     name,
     xuid,
     level = permissionLevel,
@@ -459,78 +479,116 @@ const AccessControl = () => {
       return;
     }
 
-    try {
-      let response;
-      if (activeTab === "allowlist") {
-        response = await writeOperation("add_allowlist_players", {
-          path: { server_name: selectedServer },
-          body: {
-            players: [
-              {
-                name: trimmedName,
-                ignoresPlayerLimit: bypassLimit,
-                ...(resolvedXuid ? { xuid: resolvedXuid } : {}),
-              },
-            ],
-          },
-        });
-      } else if (activeTab === "bans") {
-        response = await writeOperation("add_server_ban", {
-          path: { server_name: selectedServer },
-          body: {
-            players: [
-              {
-                xuid: resolvedXuid,
-                name: trimmedName,
-                reason: reason || null,
-              },
-            ],
-          },
-        });
-      } else {
-        response = await writeOperation("set_permissions", {
-          path: { server_name: selectedServer },
-          body: {
-            players: [
-              {
-                xuid: resolvedXuid,
-                name: trimmedName,
-                permission: level,
-              },
-            ],
-          },
-        });
+    const entryKey =
+      activeTab === "allowlist" ? normalizeName(trimmedName) : resolvedXuid;
+    const nextEntry =
+      activeTab === "allowlist"
+        ? {
+            key: entryKey,
+            name: trimmedName,
+            xuid: resolvedXuid,
+            ignoresPlayerLimit: bypassLimit,
+          }
+        : activeTab === "bans"
+          ? {
+              key: entryKey,
+              name: trimmedName,
+              xuid: resolvedXuid,
+              reason: (reason || "").trim(),
+            }
+          : {
+              key: entryKey,
+              name: trimmedName,
+              xuid: resolvedXuid,
+              permission: level,
+            };
+
+    setStagedEntries((prev) => {
+      const existingIndex = prev.findIndex((item) => item.key === entryKey);
+      if (existingIndex >= 0) {
+        const updated = [...prev];
+        updated[existingIndex] = nextEntry;
+        return updated;
       }
-      reportBatchResult(
-        response,
-        `${trimmedName} added/updated in ${activeTab}.`,
-      );
-      if (resetForm) {
-        setPlayerName("");
-        setPlayerXuid("");
-        setBanReason("");
-        setIgnoresPlayerLimit(false);
-        setShowSuggestions(false);
-      }
-    } catch (error) {
-      addToast(error.message || "Failed to add item.", "error");
+      return [...prev, nextEntry];
+    });
+
+    if (resetForm) {
+      setPlayerName("");
+      setPlayerXuid("");
+      setBanReason("");
+      setIgnoresPlayerLimit(false);
+      setShowSuggestions(false);
     }
   };
 
-  const handleAdd = async (e) => {
+  const handleAdd = (e) => {
     e.preventDefault();
-    await submitAccessEntry({
+    stageAccessEntry({
       name: playerName,
       xuid: playerXuid,
       resetForm: true,
     });
   };
 
-  const handleQuickAddKnownPlayer = async (player) => {
+  const handleRemoveStaged = (entryKey) => {
+    setStagedEntries((prev) => prev.filter((item) => item.key !== entryKey));
+  };
+
+  const handleSaveStaged = async () => {
+    if (!selectedServer || stagedEntries.length === 0) return;
+
+    try {
+      let response;
+      if (activeTab === "allowlist") {
+        response = await writeOperation("add_allowlist_players", {
+          path: { server_name: selectedServer },
+          body: {
+            players: stagedEntries.map((entry) => ({
+              name: entry.name,
+              ignoresPlayerLimit: Boolean(entry.ignoresPlayerLimit),
+              ...(entry.xuid ? { xuid: entry.xuid } : {}),
+            })),
+          },
+        });
+      } else if (activeTab === "bans") {
+        response = await writeOperation("add_server_ban", {
+          path: { server_name: selectedServer },
+          body: {
+            players: stagedEntries.map((entry) => ({
+              xuid: entry.xuid,
+              name: entry.name,
+              reason: entry.reason || null,
+            })),
+          },
+        });
+      } else {
+        response = await writeOperation("set_permissions", {
+          path: { server_name: selectedServer },
+          body: {
+            players: stagedEntries.map((entry) => ({
+              xuid: entry.xuid,
+              name: entry.name,
+              permission: entry.permission || "member",
+            })),
+          },
+        });
+      }
+      reportBatchResult(
+        response,
+        `Saved ${stagedEntries.length} player(s) to ${activeTab}.`,
+      );
+      setStagedEntries([]);
+    } catch (error) {
+      addToast(error.message || "Failed to save staged players.", "error");
+    }
+  };
+
+  const handleQuickAddKnownPlayer = (player) => {
     if (activeTab === "bans") {
       selectKnownPlayerForForm(player, { focusBanReason: true });
       addToast(
-        `Filled ${player.name} into the ban form. Add an optional reason and submit to ban.`,
+        `Filled ${player.name} into the ban form. Add an optional reason and click Add to stage.`,
         "info",
       );
       return;
@@ -538,12 +596,12 @@ const AccessControl = () => {
     if (activeTab === "permissions") {
       selectKnownPlayerForForm(player, { focusPermissionLevel: true });
       addToast(
-        `Selected ${player.name}. Choose a permission level and click Add to update permissions.`,
+        `Selected ${player.name}. Choose a permission level and click Add to stage.`,
         "info",
       );
       return;
     }
-    await submitAccessEntry({
+    stageAccessEntry({
       name: player.name,
       xuid: player.xuid,
       level: permissionLevel,
@@ -1074,6 +1132,86 @@ const AccessControl = () => {
           </button>
         </form>
 
+        {/* Staged Batch Additions */}
+        {stagedEntries.length > 0 && (
+          <div
+            className="access-staged-panel"
+            role="region"
+            aria-label="Staged players"
+          >
+            <div className="access-staged-header">
+              <div className="access-staged-title">
+                <span>Pending additions</span>
+                <span className="access-count-pill">
+                  {stagedEntries.length} staged
+                </span>
+              </div>
+              <div className="access-staged-actions">
+                <button
+                  type="button"
+                  className="action-button secondary compact"
+                  onClick={() => setStagedEntries([])}
+                  disabled={actionLoading}
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  className="action-button primary-button compact"
+                  onClick={handleSaveStaged}
+                  disabled={actionLoading}
+                >
+                  <Save size={14} aria-hidden="true" /> Save (
+                  {stagedEntries.length})
+                </button>
+              </div>
+            </div>
+            <ul className="access-staged-list">
+              {stagedEntries.map((entry) => (
+                <li key={entry.key} className="access-staged-item">
+                  <span>
+                    <strong>{entry.name}</strong>
+                    {entry.xuid ? (
+                      <span className="access-staged-item-meta">
+                        {" "}
+                        · {entry.xuid}
+                      </span>
+                    ) : null}
+                    {activeTab === "allowlist" && entry.ignoresPlayerLimit ? (
+                      <span className="access-staged-item-meta">
+                        {" "}
+                        · Bypasses Limit
+                      </span>
+                    ) : null}
+                    {activeTab === "permissions" && entry.permission ? (
+                      <span className="access-staged-item-meta">
+                        {" "}
+                        · {entry.permission}
+                      </span>
+                    ) : null}
+                    {activeTab === "bans" && entry.reason ? (
+                      <span className="access-staged-item-meta">
+                        {" "}
+                        · {entry.reason}
+                      </span>
+                    ) : null}
+                  </span>
+                  <button
+                    type="button"
+                    className="access-staged-remove"
+                    onClick={() => handleRemoveStaged(entry.key)}
+                    disabled={actionLoading}
+                    aria-label={`Remove ${entry.name} from staged`}
+                    title={`Remove ${entry.name}`}
+                  >
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* Known Players Quick-Pick Browser */}
         {canListPlayers && (
           <div className="access-known-players">
@@ -1167,8 +1305,8 @@ const AccessControl = () => {
                     {activeTab === "permissions" && (
                       <p className="access-known-hint">
                         Select a player to fill the form above. Global players
-                        are not written to permissions until you choose a level
-                        and click Add.
+                        are not written to permissions until you choose a level,
+                        click Add to stage, and click Save.
                       </p>
                     )}
 
@@ -1181,6 +1319,7 @@ const AccessControl = () => {
                       <div className="access-known-grid">
                         {filteredKnownPlayers.map((player) => {
                           const alreadyAdded = isInCurrentTab(player);
+                          const alreadyStaged = isStagedInCurrentTab(player);
                           const missingXuid =
                             (activeTab === "permissions" ||
                               activeTab === "bans") &&
@@ -1215,6 +1354,10 @@ const AccessControl = () => {
                                 <span className="access-badge access-badge-muted">
                                   <UserCheck size={12} aria-hidden="true" />
                                   Added
+                                </span>
+                              ) : alreadyStaged ? (
+                                <span className="access-badge access-badge-success">
+                                  Staged
                                 </span>
                               ) : (
                                 <button

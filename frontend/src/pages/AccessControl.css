@@ -488,6 +488,26 @@
     align-items: stretch;
   }
 
+  .access-form-field,
+  .access-form-field-wide {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .access-checkbox-field {
+    min-height: 0;
+  }
+
+  .access-staged-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .access-staged-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
   .access-submit-btn {
     width: 100%;
   }
@@ -539,4 +559,86 @@
 .access-select-col {
   width: 36px;
   text-align: center;
+}
+
+/* Staged Batch Additions Panel */
+.access-staged-panel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--bsm-spacing-scale));
+  padding: calc(12px * var(--bsm-spacing-scale))
+    calc(14px * var(--bsm-spacing-scale));
+  border: 1px solid
+    color-mix(in srgb, var(--primary-color) 45%, var(--border-color));
+  border-radius: var(--bsm-radius-md);
+  background: var(--bsm-surface-raised);
+}
+
+.access-staged-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: calc(10px * var(--bsm-spacing-scale));
+}
+
+.access-staged-title {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8px * var(--bsm-spacing-scale));
+  font-size: calc(13px * var(--bsm-type-scale));
+  font-weight: 600;
+}
+
+.access-staged-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(8px * var(--bsm-spacing-scale));
+}
+
+.access-staged-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(8px * var(--bsm-spacing-scale));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.access-staged-item {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8px * var(--bsm-spacing-scale));
+  padding: calc(5px * var(--bsm-spacing-scale))
+    calc(10px * var(--bsm-spacing-scale));
+  border: 1px solid var(--border-color);
+  border-radius: var(--bsm-radius-sm);
+  background: var(--bsm-input);
+  font-size: var(--bsm-small-size);
+  max-width: 100%;
+}
+
+.access-staged-item-meta {
+  color: var(--text-color-secondary);
+  font-size: calc(11px * var(--bsm-type-scale));
+}
+
+.access-staged-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: var(--bsm-radius-sm);
+  background: transparent;
+  color: var(--text-color-secondary);
+  cursor: pointer;
+}
+
+.access-staged-remove:hover {
+  color: var(--text-color);
+  background: var(--bsm-surface-raised);
 }
