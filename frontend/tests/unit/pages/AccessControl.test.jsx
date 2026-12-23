@@ -116,7 +116,7 @@ describe("AccessControl", () => {
     expect(await screen.findByText("Alex")).toBeInTheDocument();
   });
 
-  it("adds player to allowlist", async () => {
+  it("stages multiple players and saves them to allowlist in a single batch", async () => {
     render(<AccessControl />);
 
     await screen.findByText("Player1");
@@ -124,19 +124,29 @@ describe("AccessControl", () => {
     const input = screen.getByPlaceholderText("Enter Gamertag to allow...");
     fireEvent.change(input, { target: { value: "NewPlayer" } });
 
-    expect(input.value).toBe("NewPlayer");
-
-    const addBtn = screen.getByText("Add");
+    const addBtn = screen.getByRole("button", { name: "Add" });
     await waitFor(() => {
       expect(addBtn).not.toBeDisabled();
     });
 
     fireEvent.click(addBtn);
+    expect(api.post).not.toHaveBeenCalled();
+    expect(screen.getByText("Pending additions")).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "SecondPlayer" } });
+    fireEvent.click(addBtn);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save (2)" }));
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(
-        expect.stringContaining("/allowlist/add"),
-        expect.anything(),
+        "/api/server/TestServer/allowlist/add",
+        {
+          players: [
+            { name: "NewPlayer", ignoresPlayerLimit: false },
+            { name: "SecondPlayer", ignoresPlayerLimit: false },
+          ],
+        },
       );
     });
   });
@@ -161,6 +171,9 @@ describe("AccessControl", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(api.post).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save (1)" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
         "/api/server/TestServer/permissions/set",
@@ -196,10 +209,12 @@ describe("AccessControl", () => {
       screen.getByRole("link", { name: "Manage Global Players" }),
     ).toHaveAttribute("href", "/global-players");
 
-    // Toggle Ignore Player Limit inside Known Players and quick-add Steve
+    // Toggle Ignore Player Limit inside Known Players and stage Steve
     const ignoreCheckboxes = screen.getAllByLabelText("Ignore Player Limit");
     fireEvent.click(ignoreCheckboxes[ignoreCheckboxes.length - 1]);
     fireEvent.click(screen.getByRole("button", { name: "Allow Steve" }));
+    expect(api.post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Save (1)" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
         "/api/server/TestServer/allowlist/add",
