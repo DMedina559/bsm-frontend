@@ -3,9 +3,13 @@ import { describe, it, expect } from "vitest";
 import { ComponentRegistry } from "../../../../src/features/plugins/componentRegistry";
 import { PLUGIN_ICONS } from "../../../../src/features/plugins/components/iconMap";
 import {
+  ACTION_COMPONENT_TYPES,
   ACTION_SPECS,
   COMPONENT_CATALOG,
+  DISPLAY_COMPONENT_TYPES,
+  INPUT_COMPONENT_TYPES,
   KNOWN_COMPONENT_TYPES,
+  LAYOUT_COMPONENT_TYPES,
   PLUGIN_ICON_NAMES_LIST,
   RULE_OPERATORS_SPEC,
   applyPageEnvelopeSettings,
@@ -17,9 +21,13 @@ import {
   schemaToPythonDict,
 } from "../../../../src/features/plugins/componentCatalog";
 import {
+  ACTION_COMPONENT_TYPES as RUNTIME_ACTION_COMPONENT_TYPES,
   ALLOWED_ACTION_TYPES,
   ALLOWED_RULE_KEYS,
+  DISPLAY_COMPONENT_TYPES as RUNTIME_DISPLAY_COMPONENT_TYPES,
+  INPUT_COMPONENT_TYPES as RUNTIME_INPUT_COMPONENT_TYPES,
   KNOWN_COMPONENT_TYPES as RUNTIME_KNOWN_COMPONENT_TYPES,
+  LAYOUT_COMPONENT_TYPES as RUNTIME_LAYOUT_COMPONENT_TYPES,
   PLUGIN_ICON_NAMES_LIST as RUNTIME_PLUGIN_ICON_NAMES_LIST,
 } from "../../../../src/features/plugins/pluginRuntimeConstants";
 import { validatePluginSchema } from "../../../../src/features/plugins/pluginValidator";
@@ -32,6 +40,18 @@ describe("componentCatalog & registry parity", () => {
     expect(catalogTypes).toEqual(registryTypes);
     expect([...KNOWN_COMPONENT_TYPES].sort()).toEqual(registryTypes);
     expect([...RUNTIME_KNOWN_COMPONENT_TYPES].sort()).toEqual(registryTypes);
+    expect([...LAYOUT_COMPONENT_TYPES].sort()).toEqual(
+      [...RUNTIME_LAYOUT_COMPONENT_TYPES].sort(),
+    );
+    expect([...INPUT_COMPONENT_TYPES].sort()).toEqual(
+      [...RUNTIME_INPUT_COMPONENT_TYPES].sort(),
+    );
+    expect([...DISPLAY_COMPONENT_TYPES].sort()).toEqual(
+      [...RUNTIME_DISPLAY_COMPONENT_TYPES].sort(),
+    );
+    expect([...ACTION_COMPONENT_TYPES].sort()).toEqual(
+      [...RUNTIME_ACTION_COMPONENT_TYPES].sort(),
+    );
   });
 
   it("maintains strict 1:1 parity across PLUGIN_ICONS, runtime constants, actions, and rule keys", () => {
@@ -48,7 +68,7 @@ describe("componentCatalog & registry parity", () => {
   });
 
   it("ships a valid, warning-free snippet for every catalog component", () => {
-    const ajv = new Ajv({ allErrors: true, strict: false });
+    const ajv = new Ajv({ allErrors: true, strict: true });
     const validateJsonSchema = ajv.compile(buildPluginPageJsonSchema());
 
     for (const comp of COMPONENT_CATALOG) {
@@ -81,6 +101,7 @@ describe("componentCatalog & registry parity", () => {
     expect(markdown).toContain("### `CopyField`");
     expect(markdown).toContain("### `TagList`");
     expect(markdown).toContain("### `toast`");
+    expect(markdown).toContain("(`<dl>`)");
   });
 
   it("inserts components into arrays, envelopes, and containers with unique IDs", () => {
@@ -169,5 +190,27 @@ describe("componentCatalog & registry parity", () => {
     expect(upgraded.body).toEqual([
       { type: "Card", props: { title: "Existing" } },
     ]);
+
+    // Legacy layout envelope stays a valid envelope when appending components
+    const legacyUpdated = insertComponentsIntoSchema(
+      { title: "Legacy", layout: [{ type: "Text", props: { content: "Hi" } }] },
+      ["Badge"],
+      { mode: "append" },
+    );
+    expect(legacyUpdated.title).toBe("Legacy");
+    expect(legacyUpdated.layout).toHaveLength(2);
+
+    // Duplicate Tabs insertion updates activeTab to match uniquified Tab id
+    const twoTabs = insertComponentsIntoSchema(
+      insertComponentsIntoSchema(null, ["Tabs"], {
+        mode: "replace",
+        wrapInEnvelope: true,
+      }),
+      ["Tabs"],
+      { mode: "append" },
+    );
+    expect(twoTabs.body[1].props.activeTab).toBe(
+      twoTabs.body[1].children[0].props.id,
+    );
   });
 });

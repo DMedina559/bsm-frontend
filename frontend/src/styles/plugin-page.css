@@ -76,8 +76,9 @@
 
 :where(.dynamic-page-wrapper, .plugin-native-modal) .plugin-card-heading {
   display: flex;
-  flex-direction: column;
-  gap: calc(2px * var(--bsm-spacing-scale));
+  flex-direction: row;
+  align-items: center;
+  gap: calc(10px * var(--bsm-spacing-scale));
   min-width: 0;
 }
 
@@ -126,6 +127,10 @@
   min-width: 0;
 }
 
+:where(.dynamic-page-wrapper, .plugin-native-modal) .plugin-tabs .tabs {
+  margin-bottom: 0;
+}
+
 :where(.dynamic-page-wrapper, .plugin-native-modal) .plugin-tab-panel {
   min-width: 0;
 }
@@ -149,7 +154,8 @@
   font-weight: 500;
 }
 
-:where(.dynamic-page-wrapper, .plugin-native-modal) .plugin-input-error {
+:where(.dynamic-page-wrapper, .plugin-native-modal)
+  .form-input.plugin-input-error {
   border-color: var(--bsm-danger);
 }
 
@@ -174,6 +180,13 @@
 }
 
 :where(.dynamic-page-wrapper, .plugin-native-modal) .plugin-toggle-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(4px * var(--bsm-spacing-scale));
+}
+
+:where(.dynamic-page-wrapper, .plugin-native-modal) .switch-wrapper {
   display: inline-flex;
   align-items: center;
   gap: calc(10px * var(--bsm-spacing-scale));
@@ -297,12 +310,13 @@
 }
 
 /* --- Badge --- */
-:where(.dynamic-page-wrapper, .plugin-native-modal) .badge {
+:where(.dynamic-page-wrapper, .plugin-native-modal, .playground-page) .badge {
   display: inline-flex;
   align-items: center;
   padding: calc(4px * var(--bsm-spacing-scale))
     calc(10px * var(--bsm-spacing-scale));
   border-radius: 12px;
+  border-color: transparent;
   font-size: 0.85rem;
   font-weight: 600;
   line-height: 1;
@@ -310,31 +324,40 @@
   color: var(--text-color);
 }
 
-:where(.dynamic-page-wrapper, .plugin-native-modal) .badge.primary {
+:where(.dynamic-page-wrapper, .plugin-native-modal, .playground-page)
+  .badge.primary {
   background-color: var(--primary-button-background-color);
   color: var(--bsm-on-accent);
 }
-:where(.dynamic-page-wrapper, .plugin-native-modal) .badge.secondary {
+:where(.dynamic-page-wrapper, .plugin-native-modal, .playground-page)
+  .badge.secondary {
   background-color: var(--bsm-surface-raised);
+  border-color: var(--border-color);
 }
-:where(.dynamic-page-wrapper, .plugin-native-modal) .badge.success {
+:where(.dynamic-page-wrapper, .plugin-native-modal, .playground-page)
+  .badge.success {
   background-color: var(--bsm-success);
   color: var(--bsm-page);
 }
-:where(.dynamic-page-wrapper, .plugin-native-modal) .badge.danger {
+:where(.dynamic-page-wrapper, .plugin-native-modal, .playground-page)
+  .badge.danger {
   background-color: var(--bsm-danger);
   color: var(--bsm-page);
 }
-:where(.dynamic-page-wrapper, .plugin-native-modal) .badge.warning {
+:where(.dynamic-page-wrapper, .plugin-native-modal, .playground-page)
+  .badge.warning {
   background-color: var(--bsm-warning);
   color: var(--bsm-page);
 }
-:where(.dynamic-page-wrapper, .plugin-native-modal) .badge.info {
+:where(.dynamic-page-wrapper, .plugin-native-modal, .playground-page)
+  .badge.info {
   background-color: var(--bsm-info);
   color: var(--bsm-page);
 }
-:where(.dynamic-page-wrapper, .plugin-native-modal) .badge.dark {
+:where(.dynamic-page-wrapper, .plugin-native-modal, .playground-page)
+  .badge.dark {
   background-color: var(--bsm-surface-raised);
+  border-color: var(--border-color);
 }
 
 /* --- CodeBlock --- */
@@ -348,8 +371,14 @@
   overflow-x: auto;
   border: 1px solid var(--border-color);
   margin: calc(10px * var(--bsm-spacing-scale)) 0;
-  white-space: pre-wrap;
   position: relative;
+}
+
+:where(.dynamic-page-wrapper, .plugin-native-modal) .code-block-pre {
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 :where(.dynamic-page-wrapper, .plugin-native-modal) .code-block-header {
@@ -358,14 +387,15 @@
   align-items: center;
   gap: calc(8px * var(--bsm-spacing-scale));
   margin-bottom: calc(8px * var(--bsm-spacing-scale));
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--bsm-console-text) 20%, transparent);
   padding-bottom: calc(6px * var(--bsm-spacing-scale));
 }
 
 :where(.dynamic-page-wrapper, .plugin-native-modal) .code-block-title {
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--text-color-secondary);
+  color: color-mix(in srgb, var(--bsm-console-text) 85%, white);
 }
 
 :where(.dynamic-page-wrapper, .plugin-native-modal) .code-block-copy-btn {
@@ -382,7 +412,11 @@
 }
 
 :where(.dynamic-page-wrapper, .plugin-native-modal) .code-block-copy-btn:hover {
-  background-color: var(--bsm-surface-raised);
+  background-color: color-mix(
+    in srgb,
+    var(--bsm-console-text) 16%,
+    transparent
+  );
 }
 
 :where(.dynamic-page-wrapper, .plugin-native-modal)
@@ -485,7 +519,7 @@
 }
 
 :where(.dynamic-page-wrapper, .plugin-native-modal) .log-placeholder {
-  color: var(--text-color-secondary);
+  color: color-mix(in srgb, var(--bsm-console-text) 78%, white);
   font-style: italic;
   text-align: center;
   padding-top: calc(20px * var(--bsm-spacing-scale));
@@ -524,7 +558,7 @@
   align-items: center;
   gap: calc(15px * var(--bsm-spacing-scale));
   flex: 1;
-  min-width: 200px;
+  min-width: 0;
 }
 
 :where(.dynamic-page-wrapper, .plugin-native-modal) .stat-icon {
@@ -728,7 +762,7 @@
 /* --- KeyValueList --- */
 :where(.dynamic-page-wrapper, .plugin-native-modal) .plugin-kv-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: calc(10px * var(--bsm-spacing-scale))
     calc(16px * var(--bsm-spacing-scale));
   margin: 0;

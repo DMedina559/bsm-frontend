@@ -11,10 +11,17 @@ import Modal from "../components/Modal";
 const DialogContext = createContext();
 export const useDialog = () => use(DialogContext);
 
+function normalizeDialogText(value) {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return "";
+}
+
 function DialogHost({ openRef }) {
   const [dialog, setDialog] = useState(null);
   const [value, setValue] = useState("");
   const resolverRef = useRef(null);
+  const dialogIdRef = useRef(0);
   const settle = useCallback((result) => {
     resolverRef.current?.resolve(result);
     resolverRef.current = null;
@@ -31,18 +38,30 @@ function DialogHost({ openRef }) {
           resolve,
           cancelValue: type === "prompt" ? null : false,
         };
-        const options =
-          typeof messageOrOptions === "object" && messageOrOptions !== null
-            ? messageOrOptions
-            : { message: messageOrOptions };
+        const isPlainOptions =
+          typeof messageOrOptions === "object" &&
+          messageOrOptions !== null &&
+          !Array.isArray(messageOrOptions);
+        const options = isPlainOptions
+          ? messageOrOptions
+          : {
+              message:
+                typeof messageOrOptions === "boolean"
+                  ? messageOrOptions
+                    ? "Are you sure you want to continue?"
+                    : ""
+                  : normalizeDialogText(messageOrOptions),
+            };
+        dialogIdRef.current += 1;
         setValue("");
         setDialog({
+          id: dialogIdRef.current,
           type,
-          title: options.title,
-          message: options.message ?? "",
-          confirmLabel: options.confirmLabel,
-          cancelLabel: options.cancelLabel,
-          variant: options.variant,
+          title: normalizeDialogText(options.title) || undefined,
+          message: normalizeDialogText(options.message),
+          confirmLabel: normalizeDialogText(options.confirmLabel) || undefined,
+          cancelLabel: normalizeDialogText(options.cancelLabel) || undefined,
+          variant: options.variant === "danger" ? "danger" : undefined,
         });
       }),
     [],
@@ -61,6 +80,7 @@ function DialogHost({ openRef }) {
   if (!dialog) return null;
   return (
     <Modal
+      key={dialog.id}
       title={
         dialog.title ||
         (dialog.type === "prompt" ? "Send console command" : "Confirm action")

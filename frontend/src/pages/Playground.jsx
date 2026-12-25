@@ -1,7 +1,15 @@
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import JSON5 from "json5";
 import DynamicPage from "./DynamicPage";
+import { useDialog } from "../contexts/DialogContext";
 import { useToast } from "../contexts/ToastContext";
+import { triggerBlobDownload } from "../utils/download";
 import { collectWebSocketTopics } from "../features/plugins/pluginSchema";
 import { validatePluginSchema } from "../features/plugins/pluginValidator";
 import {
@@ -437,11 +445,32 @@ const WS_PAYLOAD_PRESETS = [
   { label: "Chart point", payload: '{"time": "10:20", "tps": 19.8}' },
 ];
 
+const MAX_IMPORT_BYTES = 1024 * 1024;
+
+function isValidSchemaRoot(data) {
+  return data !== null && typeof data === "object";
+}
+
 function replacePythonLiterals(source) {
   let out = "";
   let i = 0;
   while (i < source.length) {
     const ch = source[i];
+    if (
+      (ch === '"' || ch === "'") &&
+      source[i + 1] === ch &&
+      source[i + 2] === ch
+    ) {
+      const delim = ch.repeat(3);
+      const closeIdx = source.indexOf(delim, i + 3);
+      if (closeIdx === -1) {
+        out += JSON.stringify(source.slice(i + 3));
+        break;
+      }
+      out += JSON.stringify(source.slice(i + 3, closeIdx));
+      i = closeIdx + 3;
+      continue;
+    }
     if (ch === '"' || ch === "'") {
       const quote = ch;
       out += ch;
@@ -457,6 +486,16 @@ function replacePythonLiterals(source) {
         }
         if (current === quote) break;
       }
+      continue;
+    }
+    if (ch === "#") {
+      const end = source.indexOf("\n", i);
+      if (end === -1) {
+        out += `//${source.slice(i + 1)}`;
+        break;
+      }
+      out += `//${source.slice(i + 1, end + 1)}`;
+      i = end + 1;
       continue;
     }
     if (ch === "/" && source[i + 1] === "/") {
@@ -483,9 +522,15 @@ function replacePythonLiterals(source) {
       let end = i + 1;
       while (end < source.length && /[A-Za-z0-9_$]/.test(source[end])) end += 1;
       const word = source.slice(i, end);
-      out += Object.hasOwn(PYTHON_LITERALS, word)
-        ? PYTHON_LITERALS[word]
-        : word;
+      let lookahead = end;
+      while (lookahead < source.length && /\s/.test(source[lookahead])) {
+        lookahead += 1;
+      }
+      const isObjectKey = source[lookahead] === ":";
+      out +=
+        !isObjectKey && Object.hasOwn(PYTHON_LITERALS, word)
+          ? PYTHON_LITERALS[word]
+          : word;
       i = end;
       continue;
     }
@@ -512,20 +557,23 @@ function downloadJsonFile(filename, data) {
   const blob = new Blob([`${JSON.stringify(data, null, 2)}\n`], {
     type: "application/json",
   });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  triggerBlobDownload(blob, filename);
 }
+
+const DEFAULT_PAGE_SETTINGS = {
+  title: "",
+  description: "",
+  refreshInterval: "",
+  websocketSubscriptions: [],
+  autoAttachTopic: true,
+  initialValues: {},
+};
 
 const Playground = () => {
   const [jsonInput, setJsonInput] = useState(DEFAULT_JSON);
   const [history, setHistory] = useState([]);
   const [schemaJson, setSchemaJson] = useState(null);
+  const [previewResetToken, setPreviewResetToken] = useState(0);
   const [activeTab, setActiveTab] = useState("raw");
   const [splitView, setSplitView] = useState(false);
   const [renderedSource, setRenderedSource] = useState(null);
@@ -538,10 +586,23 @@ const Playground = () => {
   const [simTopic, setSimTopic] = useState("");
   const [simPayload, setSimPayload] = useState('"[INFO] Simulated log line"');
   const [actionLog, setActionLog] = useState([]);
+  const [pageSettings, setPageSettings] = useState(DEFAULT_PAGE_SETTINGS);
   const [streamBus] = useState(() => createStreamSimulatorBus());
   const nextLogIdRef = useRef(0);
   const fileInputRef = useRef(null);
+  const lastManualSnapshotRef = useRef(DEFAULT_JSON);
+  const manualEditTimerRef = useRef(null);
   const { addToast } = useToast();
+  const dialog = useDialog();
+
+  useEffect(
+    () => () => {
+      if (manualEditTimerRef.current) {
+        window.clearTimeout(manualEditTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const diagnostics = useMemo(() => {
     const parsed = parsePlaygroundInput(jsonInput);
@@ -562,25 +623,34 @@ const Playground = () => {
 
   const detectedTopics = useMemo(
     () =>
-      schemaJson
-        ? collectWebSocketTopics(schemaJson, simulatedServer || undefined)
-        : [],
+      schemaJson ? collectWebSocketTopics(schemaJson, simulatedServer) : [],
     [schemaJson, simulatedServer],
   );
 
   const effectiveSimTopic = simTopic.trim() || detectedTopics[0] || "";
 
   const pushHistory = useCallback((snapshot) => {
-    setHistory((previous) => [...previous.slice(-(MAX_HISTORY - 1)), snapshot]);
+    if (manualEditTimerRef.current) {
+      window.clearTimeout(manualEditTimerRef.current);
+      manualEditTimerRef.current = null;
+    }
+    lastManualSnapshotRef.current = snapshot;
+    setHistory((previous) => {
+      if (previous[previous.length - 1] === snapshot) return previous;
+      return [...previous.slice(-(MAX_HISTORY - 1)), snapshot];
+    });
   }, []);
 
   const syncIfLive = useCallback(
-    (nextText) => {
+    (nextText, { resetPreview = false } = {}) => {
       if (!splitView && activeTab !== "rendered") return;
       const parsed = parsePlaygroundInput(nextText);
-      if (parsed.ok) {
+      if (parsed.ok && isValidSchemaRoot(parsed.data)) {
         setSchemaJson(parsed.data);
         setRenderedSource(nextText);
+        if (resetPreview) {
+          setPreviewResetToken((token) => token + 1);
+        }
       }
     },
     [splitView, activeTab],
@@ -594,14 +664,34 @@ const Playground = () => {
     ]);
   }, []);
 
+  const handleDryRunToggle = async (nextChecked) => {
+    if (!nextChecked && dialog?.confirmAction) {
+      const confirmed = await dialog.confirmAction({
+        title: "Disable dry-run mode?",
+        message:
+          "Disabling dry-run allows actions in the Playground to send real authenticated requests to your BSM backend and subscribe to live WebSocket topics.",
+        confirmLabel: "Enable live actions",
+        cancelLabel: "Keep dry-run",
+        variant: "danger",
+      });
+      if (!confirmed) return;
+    }
+    setDryRun(nextChecked);
+  };
+
   const handleRender = () => {
     const parsed = parsePlaygroundInput(jsonInput);
     if (!parsed.ok) {
       addToast("Invalid JSON or Object: " + parsed.error, "error");
       return false;
     }
+    if (!isValidSchemaRoot(parsed.data)) {
+      addToast("Schema root must be an object or array.", "error");
+      return false;
+    }
     setSchemaJson(parsed.data);
     setRenderedSource(jsonInput);
+    setPreviewResetToken((token) => token + 1);
     if (!splitView) setActiveTab("rendered");
     addToast(
       parsed.format === "json"
@@ -613,10 +703,28 @@ const Playground = () => {
   };
 
   const handleEditorChange = (nextText) => {
+    if (!manualEditTimerRef.current) {
+      lastManualSnapshotRef.current = jsonInput;
+    }
+    if (manualEditTimerRef.current) {
+      window.clearTimeout(manualEditTimerRef.current);
+    }
+    manualEditTimerRef.current = window.setTimeout(() => {
+      manualEditTimerRef.current = null;
+      const snapshot = lastManualSnapshotRef.current;
+      if (snapshot !== nextText) {
+        setHistory((previous) => {
+          if (previous[previous.length - 1] === snapshot) return previous;
+          return [...previous.slice(-(MAX_HISTORY - 1)), snapshot];
+        });
+      }
+    }, 800);
+
     setJsonInput(nextText);
+    setSelectedTemplate("");
     if (splitView) {
       const parsed = parsePlaygroundInput(nextText);
-      if (parsed.ok) {
+      if (parsed.ok && isValidSchemaRoot(parsed.data)) {
         setSchemaJson(parsed.data);
         setRenderedSource(nextText);
       }
@@ -624,12 +732,15 @@ const Playground = () => {
   };
 
   const handleTemplateChange = (templateId) => {
-    setSelectedTemplate(templateId);
     const template = PLAYGROUND_TEMPLATES.find((t) => t.id === templateId);
     if (!template) return;
+    setSelectedTemplate(templateId);
     pushHistory(jsonInput);
     setJsonInput(template.schema);
-    syncIfLive(template.schema);
+    setSimTopic("");
+    setActionLog([]);
+    setLiveFormState({});
+    syncIfLive(template.schema, { resetPreview: true });
   };
 
   const handleInsertComponents = (types, options = {}) => {
@@ -661,9 +772,18 @@ const Playground = () => {
     const nextText = JSON.stringify(nextSchema, null, 2);
     pushHistory(jsonInput);
     setJsonInput(nextText);
+    setSelectedTemplate("");
+    if (mode === "replace") {
+      setSimTopic("");
+      setActionLog([]);
+      setLiveFormState({});
+    }
     if (splitView || activeTab === "rendered") {
       setSchemaJson(nextSchema);
       setRenderedSource(nextText);
+      if (mode === "replace") {
+        setPreviewResetToken((token) => token + 1);
+      }
     }
     addToast(
       mode === "replace"
@@ -686,6 +806,7 @@ const Playground = () => {
     const nextText = JSON.stringify(nextSchema, null, 2);
     pushHistory(jsonInput);
     setJsonInput(nextText);
+    setSelectedTemplate("");
     if (splitView || activeTab === "rendered") {
       setSchemaJson(nextSchema);
       setRenderedSource(nextText);
@@ -703,26 +824,23 @@ const Playground = () => {
       return null;
     }
     const data = parsed.data;
-    const isEnvelope =
-      data &&
-      typeof data === "object" &&
-      !Array.isArray(data) &&
-      !Object.hasOwn(data, "type");
+    const isObjectRoot =
+      data && typeof data === "object" && !Array.isArray(data);
     const rawTopics = extractRawSocketTopics(data);
     addToast("Loaded settings from current schema", "info");
     return {
-      title: isEnvelope && typeof data.title === "string" ? data.title : "",
+      title: isObjectRoot && typeof data.title === "string" ? data.title : "",
       description:
-        isEnvelope && typeof data.description === "string"
+        isObjectRoot && typeof data.description === "string"
           ? data.description
           : "",
       refreshInterval:
-        isEnvelope && typeof data.refreshInterval === "number"
+        isObjectRoot && typeof data.refreshInterval === "number"
           ? data.refreshInterval
           : (data?.props?.refreshInterval ?? null),
       websocketSubscriptions: rawTopics,
       initialValues:
-        isEnvelope &&
+        isObjectRoot &&
         data.initialValues &&
         typeof data.initialValues === "object" &&
         !Array.isArray(data.initialValues)
@@ -733,19 +851,29 @@ const Playground = () => {
 
   const handleCopySnippet = async (snippetText, componentType) => {
     try {
-      await navigator.clipboard?.writeText(snippetText);
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard API unavailable");
+      }
+      await navigator.clipboard.writeText(snippetText);
       addToast(`Copied ${componentType} snippet`, "success");
+      return true;
     } catch {
       addToast("Could not copy to clipboard", "error");
+      return false;
     }
   };
 
   const handleUndo = () => {
     if (history.length === 0) return;
+    if (manualEditTimerRef.current) {
+      window.clearTimeout(manualEditTimerRef.current);
+      manualEditTimerRef.current = null;
+    }
     const previous = history[history.length - 1];
     setHistory((stack) => stack.slice(0, -1));
     setJsonInput(previous);
-    syncIfLive(previous);
+    setSelectedTemplate("");
+    syncIfLive(previous, { resetPreview: true });
   };
 
   const handleFormat = () => {
@@ -769,7 +897,10 @@ const Playground = () => {
       return;
     }
     try {
-      await navigator.clipboard?.writeText(schemaToPythonDict(parsed.data));
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard API unavailable");
+      }
+      await navigator.clipboard.writeText(schemaToPythonDict(parsed.data));
       addToast("Copied schema as Python dict", "success");
     } catch {
       addToast("Could not copy to clipboard", "error");
@@ -806,11 +937,26 @@ const Playground = () => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
+    if (file.size > MAX_IMPORT_BYTES) {
+      addToast("Imported schema file exceeds the 1 MB size limit.", "error");
+      return;
+    }
     try {
       const content = await file.text();
       pushHistory(jsonInput);
       setJsonInput(content);
-      syncIfLive(content);
+      setSelectedTemplate("");
+      setSimTopic("");
+      setActionLog([]);
+      const parsed = parsePlaygroundInput(content);
+      if (!parsed.ok || !isValidSchemaRoot(parsed.data)) {
+        addToast(
+          `Loaded ${file.name}, but it contains syntax or root schema errors.`,
+          "warning",
+        );
+        return;
+      }
+      syncIfLive(content, { resetPreview: true });
       addToast(`Loaded ${file.name}`, "success");
     } catch {
       addToast("Failed to read imported file", "error");
@@ -822,6 +968,10 @@ const Playground = () => {
       const parsed = parsePlaygroundInput(jsonInput);
       if (!parsed.ok) {
         addToast("Invalid JSON or Object: " + parsed.error, "error");
+        return;
+      }
+      if (!isValidSchemaRoot(parsed.data)) {
+        addToast("Schema root must be an object or array.", "error");
         return;
       }
       setSchemaJson(parsed.data);
@@ -844,9 +994,14 @@ const Playground = () => {
   };
 
   const selectTab = (tab) => {
+    if (tab === "rendered" && renderedSource !== jsonInput) {
+      const ok = handleRender();
+      if (!ok) return false;
+      if (splitView) setSplitView(false);
+      setActiveTab("rendered");
+      return true;
+    }
     if (splitView) setSplitView(false);
-    if (tab === "rendered" && renderedSource !== jsonInput)
-      return handleRender();
     setActiveTab(tab);
     return true;
   };
@@ -889,6 +1044,11 @@ const Playground = () => {
             value={selectedTemplate}
             onChange={(event) => handleTemplateChange(event.target.value)}
           >
+            {selectedTemplate === "" && (
+              <option value="" disabled>
+                Custom schema…
+              </option>
+            )}
             {PLAYGROUND_TEMPLATES.map((template) => (
               <option key={template.id} value={template.id}>
                 {template.label}
@@ -976,6 +1136,8 @@ const Playground = () => {
 
       {showReference && (
         <PlaygroundComponentBuilder
+          pageSettings={pageSettings}
+          onPageSettingsChange={setPageSettings}
           onInsertComponents={handleInsertComponents}
           onApplyPageSettings={handleApplyPageSettings}
           onLoadPageSettings={handleLoadPageSettings}
@@ -1001,7 +1163,12 @@ const Playground = () => {
                 type="button"
                 aria-selected={!splitView && activeTab === id}
                 aria-controls={`playground-panel-${id}`}
-                tabIndex={!splitView && activeTab === id ? 0 : -1}
+                tabIndex={
+                  (!splitView && activeTab === id) ||
+                  (splitView && id === "raw")
+                    ? 0
+                    : -1
+                }
                 onClick={() => selectTab(id)}
                 onKeyDown={handleTabKeys}
               >
@@ -1024,7 +1191,7 @@ const Playground = () => {
               <input
                 type="checkbox"
                 checked={dryRun}
-                onChange={(event) => setDryRun(event.target.checked)}
+                onChange={(event) => handleDryRunToggle(event.target.checked)}
               />
               <span>Dry-run actions</span>
             </label>
@@ -1165,20 +1332,21 @@ const Playground = () => {
                   <label className="playground-devtools-field">
                     <span>Simulated Server ({"{server}"})</span>
                     <input
-                      type="search"
+                      type="text"
                       className="form-input"
                       aria-label="Simulated server"
                       value={simulatedServer}
-                      onChange={(event) =>
-                        setSimulatedServer(event.target.value)
-                      }
+                      onChange={(event) => {
+                        setSimulatedServer(event.target.value);
+                        setSimTopic("");
+                      }}
                       placeholder="demo-server"
                     />
                   </label>
                   <label className="playground-devtools-field">
                     <span>WebSocket Topic</span>
                     <input
-                      type="search"
+                      type="text"
                       className="form-input"
                       aria-label="WebSocket topic"
                       value={simTopic}
@@ -1191,7 +1359,7 @@ const Playground = () => {
                   <label className="playground-devtools-field playground-devtools-field--wide">
                     <span>Frame Payload (JSON or text)</span>
                     <input
-                      type="search"
+                      type="text"
                       className="form-input"
                       aria-label="WebSocket payload"
                       value={simPayload}
@@ -1253,8 +1421,10 @@ const Playground = () => {
                   schemaJson={schemaJson}
                   dryRun={dryRun}
                   onDryRunAction={handleDryRunAction}
-                  serverOverride={simulatedServer || undefined}
+                  serverOverride={simulatedServer}
                   onFormStateChange={setLiveFormState}
+                  preserveState={splitView}
+                  resetToken={previewResetToken}
                 />
               </PluginStreamSimulatorContext>
             )}
@@ -1276,21 +1446,35 @@ const Playground = () => {
                   </button>
                 </div>
                 <ul className="playground-action-list">
-                  {actionLog.map((entry) => (
-                    <li key={entry.id} className="playground-action-entry">
-                      <div className="playground-action-summary">
-                        <span className="badge primary">
-                          {entry.method || entry.type}
-                        </span>
-                        <code>{entry.endpoint || entry.type}</code>
-                      </div>
-                      {entry.payload !== undefined && (
-                        <pre className="playground-action-payload">
-                          {JSON.stringify(entry.payload, null, 2)}
-                        </pre>
-                      )}
-                    </li>
-                  ))}
+                  {actionLog.map((entry) => {
+                    const summaryTarget =
+                      entry.endpoint ||
+                      entry.route ||
+                      (entry.params
+                        ? `?${new URLSearchParams(entry.params).toString()}`
+                        : entry.type);
+                    const detailData =
+                      entry.payload !== undefined
+                        ? entry.payload
+                        : entry.params !== undefined
+                          ? entry.params
+                          : undefined;
+                    return (
+                      <li key={entry.id} className="playground-action-entry">
+                        <div className="playground-action-summary">
+                          <span className="badge primary">
+                            {entry.method || entry.type}
+                          </span>
+                          <code>{summaryTarget}</code>
+                        </div>
+                        {detailData !== undefined && (
+                          <pre className="playground-action-payload">
+                            {JSON.stringify(detailData, null, 2)}
+                          </pre>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </section>
             )}

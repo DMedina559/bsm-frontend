@@ -50,9 +50,11 @@
   background: var(--bsm-surface);
   border: 1px solid var(--bsm-border);
   border-radius: 12px;
-  padding: 16px 20px;
+  padding: calc(16px * var(--bsm-spacing-scale, 1))
+    calc(20px * var(--bsm-spacing-scale, 1));
   display: grid;
-  gap: 14px;
+  gap: calc(14px * var(--bsm-spacing-scale, 1));
+  min-width: 0;
 }
 .playground-downloads-bar {
   display: flex;
@@ -117,6 +119,10 @@
   border-radius: 6px;
   background: var(--bsm-input);
   color: var(--bsm-muted);
+}
+.playground-builder-search:focus-within {
+  outline: 2px solid var(--bsm-focus);
+  outline-offset: 2px;
 }
 .playground-builder-search input {
   border: 0;
@@ -260,7 +266,9 @@
   background: transparent;
   color: var(--bsm-muted);
   cursor: pointer;
-  padding: 0;
+  padding: 2px;
+  min-height: auto;
+  min-width: auto;
 }
 .playground-removable-chip button:hover {
   color: var(--bsm-danger);
@@ -277,7 +285,7 @@
   gap: 10px;
   max-height: 360px;
   overflow-y: auto;
-  padding-right: 4px;
+  padding: 4px;
 }
 .playground-builder-empty {
   grid-column: 1 / -1;
@@ -350,6 +358,11 @@
   gap: 10px;
   max-height: 360px;
   overflow-y: auto;
+  min-width: 0;
+}
+.playground-inspector-props,
+.playground-inspector-snippet {
+  min-width: 0;
 }
 .playground-inspector-header {
   display: flex;
@@ -433,6 +446,7 @@
 .playground-panels--split > .playground-panel:first-child {
   border-right: 1px solid var(--bsm-border);
 }
+.action-button.secondary.playground-toggle-active,
 .playground-toggle-active {
   border-color: var(--bsm-accent);
   color: var(--bsm-text);
@@ -461,6 +475,10 @@
   border: 1px solid var(--bsm-border);
   border-radius: 8px;
   background: var(--bsm-surface-raised);
+  min-width: 0;
+}
+.playground-formstate-inspector {
+  min-width: 0;
 }
 .playground-devtools-row {
   display: flex;
@@ -522,7 +540,7 @@
   background: var(--bsm-surface);
   border: 1px solid var(--bsm-border);
   border-radius: 12px;
-  overflow: hidden;
+  overflow: clip;
 }
 .playground-toolbar {
   display: flex;
@@ -717,7 +735,7 @@
 @media (max-width: 600px) {
   .playground-toolbar {
     padding: 0 14px;
-    gap: 0;
+    gap: 8px;
   }
   .playground-panel {
     padding: 14px;

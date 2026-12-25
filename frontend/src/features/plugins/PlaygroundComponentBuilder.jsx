@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ACTION_SPECS,
   COMPONENT_CATALOG,
@@ -35,12 +35,15 @@ const TOPIC_PRESETS = [
   { label: "Events (global)", topic: "plugin:demo:events" },
 ];
 
+const EMPTY_TOPICS = [];
+const EMPTY_INITIAL_VALUES = {};
+
 function parseInitialValueInput(raw) {
   const trimmed = raw.trim();
   if (trimmed === "true") return true;
   if (trimmed === "false") return false;
   if (trimmed === "null") return null;
-  if (trimmed !== "" && !Number.isNaN(Number(trimmed))) {
+  if (trimmed !== "" && Number.isFinite(Number(trimmed))) {
     return Number(trimmed);
   }
   if (
@@ -57,6 +60,8 @@ function parseInitialValueInput(raw) {
 }
 
 export default function PlaygroundComponentBuilder({
+  pageSettings,
+  onPageSettingsChange,
   onInsertComponents,
   onApplyPageSettings,
   onLoadPageSettings,
@@ -69,18 +74,54 @@ export default function PlaygroundComponentBuilder({
     COMPONENT_CATALOG[0]?.type ?? null,
   );
   const [copiedType, setCopiedType] = useState(null);
+  const copyTimerRef = useRef(null);
 
-  // Page Envelope & WebSocket builder state
+  // Page Envelope & WebSocket builder state (persisted via parent when provided)
   const [showPageSettings, setShowPageSettings] = useState(false);
-  const [pageTitle, setPageTitle] = useState("");
-  const [pageDescription, setPageDescription] = useState("");
-  const [refreshInterval, setRefreshInterval] = useState("");
-  const [wsTopics, setWsTopics] = useState([]);
+  const [localPageSettings, setLocalPageSettings] = useState({
+    title: "",
+    description: "",
+    refreshInterval: "",
+    websocketSubscriptions: [],
+    autoAttachTopic: true,
+    initialValues: {},
+  });
+  const settings = pageSettings ?? localPageSettings;
+  const updateSettings = (updater) => {
+    if (onPageSettingsChange) {
+      onPageSettingsChange(updater);
+    } else {
+      setLocalPageSettings(updater);
+    }
+  };
+  const pageTitle = settings.title ?? "";
+  const pageDescription = settings.description ?? "";
+  const refreshInterval = settings.refreshInterval ?? "";
+  const wsTopics = settings.websocketSubscriptions ?? EMPTY_TOPICS;
+  const autoAttachTopic = settings.autoAttachTopic ?? true;
+  const initialValues = settings.initialValues ?? EMPTY_INITIAL_VALUES;
+
   const [topicDraft, setTopicDraft] = useState("");
-  const [autoAttachTopic, setAutoAttachTopic] = useState(true);
-  const [initialValues, setInitialValues] = useState({});
   const [initKeyDraft, setInitKeyDraft] = useState("");
   const [initValDraft, setInitValDraft] = useState("");
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  const setPageTitle = (val) =>
+    updateSettings((prev) => ({ ...prev, title: val }));
+  const setPageDescription = (val) =>
+    updateSettings((prev) => ({ ...prev, description: val }));
+  const setRefreshInterval = (val) =>
+    updateSettings((prev) => ({ ...prev, refreshInterval: val }));
+  const setAutoAttachTopic = (val) =>
+    updateSettings((prev) => ({ ...prev, autoAttachTopic: val }));
 
   const filteredComponents = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -138,71 +179,89 @@ export default function PlaygroundComponentBuilder({
   const addTopic = (rawTopic) => {
     const cleaned = String(rawTopic ?? "").trim();
     if (!cleaned) return;
-    setWsTopics((previous) =>
-      previous.includes(cleaned) ? previous : [...previous, cleaned],
-    );
+    updateSettings((prev) => {
+      const current = prev.websocketSubscriptions ?? [];
+      return current.includes(cleaned)
+        ? prev
+        : { ...prev, websocketSubscriptions: [...current, cleaned] };
+    });
     setTopicDraft("");
   };
 
   const removeTopic = (topic) => {
-    setWsTopics((previous) => previous.filter((item) => item !== topic));
+    updateSettings((prev) => ({
+      ...prev,
+      websocketSubscriptions: (prev.websocketSubscriptions ?? []).filter(
+        (item) => item !== topic,
+      ),
+    }));
   };
 
   const addInitialValue = () => {
     const key = initKeyDraft.trim();
     if (!key) return;
-    setInitialValues((previous) => ({
-      ...previous,
-      [key]: parseInitialValueInput(initValDraft),
+    updateSettings((prev) => ({
+      ...prev,
+      initialValues: {
+        ...(prev.initialValues ?? {}),
+        [key]: parseInitialValueInput(initValDraft),
+      },
     }));
     setInitKeyDraft("");
     setInitValDraft("");
   };
 
   const removeInitialValue = (key) => {
-    setInitialValues((previous) => {
-      const next = { ...previous };
+    updateSettings((prev) => {
+      const next = { ...(prev.initialValues ?? {}) };
       delete next[key];
-      return next;
+      return { ...prev, initialValues: next };
     });
   };
 
   const handleLoadFromSchema = () => {
     const loaded = onLoadPageSettings?.();
     if (!loaded) return;
-    setPageTitle(loaded.title || "");
-    setPageDescription(loaded.description || "");
-    setRefreshInterval(
-      loaded.refreshInterval != null ? String(loaded.refreshInterval) : "",
-    );
-    setWsTopics(
-      Array.isArray(loaded.websocketSubscriptions)
+    updateSettings((prev) => ({
+      ...prev,
+      title: loaded.title || "",
+      description: loaded.description || "",
+      refreshInterval:
+        loaded.refreshInterval != null ? String(loaded.refreshInterval) : "",
+      websocketSubscriptions: Array.isArray(loaded.websocketSubscriptions)
         ? loaded.websocketSubscriptions
         : [],
-    );
-    setInitialValues(
-      loaded.initialValues && typeof loaded.initialValues === "object"
-        ? { ...loaded.initialValues }
-        : {},
-    );
+      initialValues:
+        loaded.initialValues && typeof loaded.initialValues === "object"
+          ? { ...loaded.initialValues }
+          : {},
+    }));
   };
 
   const handleResetPageSettings = () => {
-    setPageTitle("");
-    setPageDescription("");
-    setRefreshInterval("");
-    setWsTopics([]);
+    updateSettings((prev) => ({
+      ...prev,
+      title: "",
+      description: "",
+      refreshInterval: "",
+      websocketSubscriptions: [],
+      initialValues: {},
+    }));
     setTopicDraft("");
-    setInitialValues({});
     setInitKeyDraft("");
     setInitValDraft("");
   };
 
   const handleCopy = async (spec) => {
     const snippetText = JSON.stringify(spec.snippet, null, 2);
-    await onCopySnippet?.(snippetText, spec.type);
+    const copied = await onCopySnippet?.(snippetText, spec.type);
+    if (copied === false) return;
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
     setCopiedType(spec.type);
-    window.setTimeout(() => {
+    copyTimerRef.current = window.setTimeout(() => {
+      copyTimerRef.current = null;
       setCopiedType((current) => (current === spec.type ? null : current));
     }, 1500);
   };
@@ -332,7 +391,7 @@ export default function PlaygroundComponentBuilder({
             <label className="playground-devtools-field">
               <span>Page Title</span>
               <input
-                type="search"
+                type="text"
                 className="form-input"
                 aria-label="Page title"
                 value={pageTitle}
@@ -343,7 +402,7 @@ export default function PlaygroundComponentBuilder({
             <label className="playground-devtools-field playground-devtools-field--wide">
               <span>Page Description</span>
               <input
-                type="search"
+                type="text"
                 className="form-input"
                 aria-label="Page description"
                 value={pageDescription}
@@ -376,7 +435,7 @@ export default function PlaygroundComponentBuilder({
             </div>
             <div className="playground-inline-adder">
               <input
-                type="search"
+                type="text"
                 className="form-input"
                 aria-label="WebSocket subscription topic"
                 value={topicDraft}
@@ -450,7 +509,7 @@ export default function PlaygroundComponentBuilder({
             </div>
             <div className="playground-inline-adder">
               <input
-                type="search"
+                type="text"
                 className="form-input"
                 aria-label="Initial value field key"
                 value={initKeyDraft}
@@ -458,7 +517,7 @@ export default function PlaygroundComponentBuilder({
                 placeholder="Field id/name (e.g. enabled)"
               />
               <input
-                type="search"
+                type="text"
                 className="form-input"
                 aria-label="Initial field value"
                 value={initValDraft}

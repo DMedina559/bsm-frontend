@@ -9,6 +9,37 @@ import {
   ALLOWED_ACTION_METHODS,
   normalizePluginEndpoint,
 } from "./pluginSchema";
+import { UNSAFE_OBJECT_KEYS } from "./pluginRuntimeConstants";
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function hasControlChars(value) {
+  return [...value].some(
+    (character) =>
+      character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127,
+  );
+}
+
+function normalizeConfirmInput(confirm) {
+  if (typeof confirm === "string") return confirm;
+  if (confirm === true) return "Are you sure you want to continue?";
+  if (!isPlainObject(confirm)) return null;
+  const str = (value) =>
+    typeof value === "string"
+      ? value
+      : typeof value === "number" && Number.isFinite(value)
+        ? String(value)
+        : undefined;
+  return {
+    title: str(confirm.title),
+    message: str(confirm.message) ?? "Are you sure you want to continue?",
+    confirmLabel: str(confirm.confirmLabel),
+    cancelLabel: str(confirm.cancelLabel),
+    variant: confirm.variant === "danger" ? "danger" : undefined,
+  };
+}
 
 function containsFile(value) {
   if (value instanceof File) return true;
@@ -46,6 +77,7 @@ export function usePluginActions({
   setSearchParams,
   setActiveModalId,
   setFormState,
+  clearFieldErrors,
   resetFormState,
   validateForm,
   dryRun = false,
@@ -77,8 +109,9 @@ export function usePluginActions({
       }
 
       const currentFormState = formStateRef?.current ?? formState ?? {};
+      const staticPayload = isPlainObject(action.payload) ? action.payload : {};
       const mergedPayload = {
-        ...(action.payload ?? {}),
+        ...staticPayload,
         ...(action.includeFormState ? currentFormState : {}),
       };
       const requestOptions = {
@@ -99,7 +132,7 @@ export function usePluginActions({
       trackCommandResult(result, {
         ticket,
         kind: "plugin",
-        serverName: action.payload?.server_name ?? selectedServer,
+        serverName: staticPayload.server_name ?? selectedServer,
         affectedKeys:
           action.refresh && query.canRefresh ? [query.queryKey] : [],
       });
@@ -118,11 +151,14 @@ export function usePluginActions({
   );
 
   const executeSingleAction = async (action) => {
-    if (!action || typeof action !== "object") return true;
+    if (!isPlainObject(action)) return true;
 
     if (action.confirm && dialog?.confirmAction) {
-      const confirmed = await dialog.confirmAction(action.confirm);
-      if (!confirmed) return false;
+      const normalizedConfirm = normalizeConfirmInput(action.confirm);
+      if (normalizedConfirm) {
+        const confirmed = await dialog.confirmAction(normalizedConfirm);
+        if (!confirmed) return false;
+      }
     }
 
     if (action.type === "api_call" || action.type === "download_file") {
@@ -145,17 +181,25 @@ export function usePluginActions({
         return false;
       }
 
+      const method =
+        action.type === "download_file"
+          ? "GET"
+          : String(action.method ?? "POST").toUpperCase();
+      if (action.type === "api_call" && !ALLOWED_ACTION_METHODS.has(method)) {
+        addToast(`Unsupported action HTTP method: ${method}`, "error");
+        return false;
+      }
+
       if (dryRun) {
         const currentFormState = formStateRef?.current ?? formState ?? {};
-        const method =
-          action.type === "download_file"
-            ? "GET"
-            : String(action.method ?? "POST").toUpperCase();
+        const staticPayload = isPlainObject(action.payload)
+          ? action.payload
+          : {};
         const payload =
           action.type === "download_file"
             ? { filename: action.filename || "download" }
             : {
-                ...(action.payload ?? {}),
+                ...staticPayload,
                 ...(action.includeFormState ? currentFormState : {}),
               };
         onDryRunAction?.({
@@ -169,8 +213,10 @@ export function usePluginActions({
           `Dry run: ${action.type === "download_file" ? "Download" : method} ${endpoint}`,
           "info",
         );
-        if (action.resetForm) resetFormState?.();
-        if (action.closeModal) setActiveModalId?.(null);
+        if (action.type === "api_call") {
+          if (action.resetForm) resetFormState?.();
+          if (action.closeModal) setActiveModalId?.(null);
+        }
         return true;
       }
 
@@ -199,7 +245,8 @@ export function usePluginActions({
           typeof action.route !== "string" ||
           !action.route.startsWith("/") ||
           action.route.startsWith("//") ||
-          action.route.includes("\\")
+          action.route.includes("\\") ||
+          hasControlChars(action.route)
         ) {
           addToast("Invalid navigation route.", "error");
           return false;
@@ -230,7 +277,7 @@ export function usePluginActions({
       } else if (action.replaceParams && searchParams.has("url")) {
         next.set("url", searchParams.get("url"));
       }
-      if (action.params && typeof action.params === "object") {
+      if (isPlainObject(action.params)) {
         Object.entries(action.params).forEach(([key, value]) => {
           if (value === null || value === undefined || value === "") {
             next.delete(key);
@@ -275,6 +322,9 @@ export function usePluginActions({
     if (action.type === "copy") {
       const text = String(action.text ?? action.content ?? "");
       try {
+        if (!navigator.clipboard?.writeText) {
+          throw new Error("Clipboard API unavailable");
+        }
         await navigator.clipboard.writeText(text);
         addToast(action.message || "Copied to clipboard", "success");
         return true;
@@ -290,19 +340,28 @@ export function usePluginActions({
     }
 
     if (action.type === "set_field" && setFormState) {
-      const updates =
-        action.fields && typeof action.fields === "object"
-          ? action.fields
-          : action.field
-            ? { [action.field]: action.value }
-            : null;
-      if (updates) {
-        const nextState = {
-          ...(formStateRef?.current ?? formState ?? {}),
-          ...updates,
-        };
-        if (formStateRef) formStateRef.current = nextState;
-        setFormState(nextState);
+      const rawUpdates = isPlainObject(action.fields)
+        ? action.fields
+        : typeof action.field === "string" && action.field
+          ? { [action.field]: action.value }
+          : null;
+      if (rawUpdates) {
+        const safeUpdates = {};
+        for (const [k, v] of Object.entries(rawUpdates)) {
+          if (!UNSAFE_OBJECT_KEYS.has(k)) {
+            safeUpdates[k] = v;
+          }
+        }
+        const updatedKeys = Object.keys(safeUpdates);
+        if (updatedKeys.length > 0) {
+          const nextState = {
+            ...(formStateRef?.current ?? formState ?? {}),
+            ...safeUpdates,
+          };
+          if (formStateRef) formStateRef.current = nextState;
+          setFormState(nextState);
+          clearFieldErrors?.(updatedKeys);
+        }
       }
       return true;
     }

@@ -34,6 +34,8 @@ export default function DynamicPage({
   onDryRunAction,
   serverOverride,
   onFormStateChange,
+  preserveState = false,
+  resetToken,
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { selectedServer: contextServer } = useServer();
@@ -54,21 +56,26 @@ export default function DynamicPage({
   const [activeModalId, setActiveModalId] = useState(null);
   const lastScopeRef = useRef(query.scope);
   const lastInlineRef = useRef(schemaJson);
+  const lastResetTokenRef = useRef(resetToken);
 
   useEffect(() => {
     const defaults = collectInitialFormState(query.schema);
+    const tokenChanged = lastResetTokenRef.current !== resetToken;
     const scopeChanged =
       lastScopeRef.current !== query.scope ||
-      lastInlineRef.current !== schemaJson;
+      tokenChanged ||
+      (!preserveState && lastInlineRef.current !== schemaJson);
     if (scopeChanged) {
       lastScopeRef.current = query.scope;
       lastInlineRef.current = schemaJson;
+      lastResetTokenRef.current = resetToken;
       formStateRef.current = defaults;
       setFormState(defaults);
       setFieldErrors({});
       setActiveModalId(null);
       return;
     }
+    lastInlineRef.current = schemaJson;
     if (query.schema && Object.keys(defaults).length > 0) {
       setFormState((previous) => {
         let changed = false;
@@ -84,11 +91,23 @@ export default function DynamicPage({
         return next;
       });
     }
-  }, [query.scope, query.schema, schemaJson]);
+  }, [query.scope, query.schema, schemaJson, preserveState, resetToken]);
 
   useEffect(() => {
     onFormStateChange?.(formState);
   }, [formState, onFormStateChange]);
+
+  const clearFieldErrors = useCallback((keys) => {
+    if (!Array.isArray(keys) || keys.length === 0) return;
+    setFieldErrors((previous) => {
+      if (!keys.some((key) => Object.hasOwn(previous, key))) return previous;
+      const updated = { ...previous };
+      keys.forEach((key) => {
+        delete updated[key];
+      });
+      return updated;
+    });
+  }, []);
 
   const resetFormState = useCallback(() => {
     const defaults = collectInitialFormState(query.schema);
@@ -98,10 +117,12 @@ export default function DynamicPage({
   }, [query.schema]);
 
   const validateForm = useCallback(() => {
-    const result = validatePluginForm(query.schema, formStateRef.current);
+    const result = validatePluginForm(query.schema, formStateRef.current, {
+      activeModalId,
+    });
     setFieldErrors(result.errors);
     return result;
-  }, [query.schema]);
+  }, [query.schema, activeModalId]);
 
   usePluginSubscriptions(query.schema, effectiveServer, {
     enabled: !dryRun,
@@ -112,6 +133,7 @@ export default function DynamicPage({
     formState,
     formStateRef,
     setFormState,
+    clearFieldErrors,
     resetFormState,
     validateForm,
     selectedServer: effectiveServer,
@@ -162,11 +184,13 @@ export default function DynamicPage({
     );
   }
 
-  if (!query.schema) {
+  if (!query.schema || typeof query.schema !== "object") {
     return <div className="container">No schema loaded.</div>;
   }
 
-  const resetKey = `${query.scope}:${schemaJson ? getInlineSchemaId(schemaJson) : "remote"}`;
+  const resetKey = preserveState
+    ? `${query.scope}:${resetToken ?? "live"}`
+    : `${query.scope}:${schemaJson ? getInlineSchemaId(schemaJson) : "remote"}`;
 
   return (
     <div className="dynamic-page-wrapper">
@@ -200,6 +224,8 @@ export default function DynamicPage({
           activeModalId={activeModalId}
           setActiveModalId={setActiveModalId}
           isPending={isPending}
+          dryRun={dryRun}
+          onDryRunAction={onDryRunAction}
         />
       </PluginErrorBoundary>
     </div>

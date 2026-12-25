@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -80,4 +81,20 @@ test("plugin UI docs generator detects missing and drifted files in --check mode
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }
+});
+
+test("plugin UI docs CLI rejects unknown flags", () => {
+  const scriptPath = path.join(
+    REPO_ROOT,
+    "scripts",
+    "generate-plugin-ui-docs.mjs",
+  );
+  assert.throws(
+    () =>
+      execFileSync(process.execPath, [scriptPath, "--chekc"], {
+        stdio: "pipe",
+      }),
+    (err) =>
+      err.status === 1 && String(err.stderr).includes("Unknown argument"),
+  );
 });

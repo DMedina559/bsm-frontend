@@ -6,9 +6,17 @@ import {
   StatCardWrapper,
 } from "./StreamComponents";
 import { evaluateRule, resolveSocketTopic } from "./pluginSchema";
+import { MAX_SCHEMA_DEPTH, UNSAFE_OBJECT_KEYS } from "./pluginRuntimeConstants";
 import { logger } from "../../utils/logger";
 
 const TEMPLATE_TOKEN_RE = /\{\{\s*([^}]+?)\s*\}\}/g;
+
+function getOwnField(obj, field) {
+  if (!obj || typeof obj !== "object" || typeof field !== "string" || !field) {
+    return undefined;
+  }
+  return Object.hasOwn(obj, field) ? obj[field] : undefined;
+}
 
 function resolveTemplateValue(path, item, index) {
   if (path === "index") return index;
@@ -29,7 +37,8 @@ function resolveTemplateValue(path, item, index) {
   return current ?? "";
 }
 
-function interpolateTemplate(value, item, index) {
+function interpolateTemplate(value, item, index, depth = 0) {
+  if (depth > MAX_SCHEMA_DEPTH) return null;
   if (typeof value === "string") {
     return value.replace(TEMPLATE_TOKEN_RE, (_match, expr) => {
       const resolved = resolveTemplateValue(expr.trim(), item, index);
@@ -37,12 +46,15 @@ function interpolateTemplate(value, item, index) {
     });
   }
   if (Array.isArray(value)) {
-    return value.map((entry) => interpolateTemplate(entry, item, index));
+    return value.map((entry) =>
+      interpolateTemplate(entry, item, index, depth + 1),
+    );
   }
   if (value && typeof value === "object") {
     const out = {};
     for (const [k, v] of Object.entries(value)) {
-      out[k] = interpolateTemplate(v, item, index);
+      if (UNSAFE_OBJECT_KEYS.has(k)) continue;
+      out[k] = interpolateTemplate(v, item, index, depth + 1);
     }
     return out;
   }
@@ -69,6 +81,14 @@ function includesPendingAction(actionOrList) {
   );
 }
 
+function isTableComponentCell(cell) {
+  if (!cell || typeof cell !== "object" || Array.isArray(cell)) return false;
+  if (typeof cell.type !== "string" || !cell.type) return false;
+  if (Object.hasOwn(ComponentRegistry, cell.type)) return true;
+  const keys = Object.keys(cell);
+  return keys.every((k) => k === "type" || k === "props" || k === "children");
+}
+
 export default function PluginRenderer({
   schema,
   selectedServer,
@@ -79,16 +99,34 @@ export default function PluginRenderer({
   activeModalId = null,
   setActiveModalId = () => {},
   isPending = false,
+  dryRun = false,
+  onDryRunAction,
 }) {
   const safeFormState =
     formState && typeof formState === "object" ? formState : {};
   const safeFieldErrors =
     fieldErrors && typeof fieldErrors === "object" ? fieldErrors : {};
 
-  const renderNode = (node, key) => {
+  const renderNode = (node, key, depth = 0) => {
     if (node == null || typeof node === "boolean") return null;
     if (typeof node === "string" || typeof node === "number") return node;
-    if (typeof node !== "object") return null;
+    if (typeof node !== "object" || Array.isArray(node)) {
+      if (Array.isArray(node)) {
+        return (
+          <div key={key} className="plugin-unknown-component" role="alert">
+            Invalid nested array node
+          </div>
+        );
+      }
+      return null;
+    }
+    if (depth > MAX_SCHEMA_DEPTH) {
+      return (
+        <div key={key} className="plugin-unknown-component" role="alert">
+          Maximum component nesting depth exceeded
+        </div>
+      );
+    }
 
     const Component =
       typeof node.type === "string" &&
@@ -109,8 +147,15 @@ export default function PluginRenderer({
     }
 
     const rawProps =
-      node.props && typeof node.props === "object" ? node.props : {};
+      node.props && typeof node.props === "object" && !Array.isArray(node.props)
+        ? node.props
+        : {};
     const {
+      key: _ignoredKey,
+      onClick: _ignoredOnClick,
+      onChange: _ignoredOnChange,
+      onReorder: _ignoredOnReorder,
+      onTabChange: _ignoredOnTabChange,
       visibleIf,
       disabledIf,
       onClickAction,
@@ -157,27 +202,46 @@ export default function PluginRenderer({
       node.type === "Switch" ||
       node.type === "Checkbox"
     ) {
-      const formKey = props.id || props.name;
-      if (formKey) {
-        const stateValue = safeFormState[formKey];
-        if (Object.hasOwn(safeFieldErrors, formKey)) {
-          props.error = safeFieldErrors[formKey];
-        }
+      const formKey =
+        typeof props.id === "string" && props.id
+          ? props.id
+          : typeof props.name === "string" && props.name
+            ? props.name
+            : null;
+      const safeKey =
+        formKey && !UNSAFE_OBJECT_KEYS.has(formKey) ? formKey : null;
+      const stateValue =
+        safeKey && Object.hasOwn(safeFormState, safeKey)
+          ? safeFormState[safeKey]
+          : undefined;
 
-        if (node.type === "Switch" || node.type === "Checkbox") {
-          props.value =
-            stateValue ?? props.checked ?? props.defaultChecked ?? false;
-        } else {
-          props.value = stateValue ?? props.value ?? props.defaultValue ?? "";
-        }
+      if (node.type === "Switch" || node.type === "Checkbox") {
+        props.value =
+          stateValue ?? props.checked ?? props.defaultChecked ?? false;
+      } else if (node.type === "Slider") {
+        const minVal = Number(props.min);
+        const defaultMin = Number.isFinite(minVal) ? minVal : 0;
+        props.value =
+          stateValue ?? props.value ?? props.defaultValue ?? defaultMin;
+      } else {
+        props.value = stateValue ?? props.value ?? props.defaultValue ?? "";
+      }
 
+      if (safeKey) {
+        if (Object.hasOwn(safeFieldErrors, safeKey)) {
+          props.error = safeFieldErrors[safeKey];
+        }
         props.onChange = (val) => {
-          handleInputChange(formKey, val);
+          handleInputChange(safeKey, val);
           if (onChangeAction) {
             const prepared = mapActionOrChain(onChangeAction, (action) => {
               if (action.type === "navigate" && action.dynamicParam) {
                 action.params = {
-                  ...(action.params ?? {}),
+                  ...(action.params &&
+                  typeof action.params === "object" &&
+                  !Array.isArray(action.params)
+                    ? action.params
+                    : {}),
                   [action.dynamicParam]: val,
                 };
               }
@@ -188,18 +252,29 @@ export default function PluginRenderer({
         };
       } else if (node.type === "Input" || node.type === "Textarea") {
         props.readOnly = true;
+      } else {
+        props.disabled = true;
       }
     }
 
     if (node.type === "FileUpload") {
-      const formKey = props.id || props.name;
-      if (formKey) {
-        if (Object.hasOwn(safeFieldErrors, formKey)) {
-          props.error = safeFieldErrors[formKey];
+      const formKey =
+        typeof props.id === "string" && props.id
+          ? props.id
+          : typeof props.name === "string" && props.name
+            ? props.name
+            : null;
+      const safeKey =
+        formKey && !UNSAFE_OBJECT_KEYS.has(formKey) ? formKey : null;
+      if (safeKey) {
+        if (Object.hasOwn(safeFieldErrors, safeKey)) {
+          props.error = safeFieldErrors[safeKey];
         }
-        props.value = safeFormState[formKey] ?? null;
+        props.value = Object.hasOwn(safeFormState, safeKey)
+          ? safeFormState[safeKey]
+          : null;
         props.onChange = (file) => {
-          handleInputChange(formKey, file);
+          handleInputChange(safeKey, file);
           if (onChangeAction) {
             const prepared = mapActionOrChain(
               onChangeAction,
@@ -208,6 +283,8 @@ export default function PluginRenderer({
             handleAction(prepared);
           }
         };
+      } else {
+        props.disabled = true;
       }
     }
 
@@ -218,11 +295,26 @@ export default function PluginRenderer({
           type: "download_file",
           endpoint: props.endpoint,
           filename: props.filename,
+          ...(props.confirm !== undefined ? { confirm: props.confirm } : {}),
         });
     }
 
+    if (node.type === "Link" && dryRun) {
+      props.dryRun = true;
+      props.onDryRunNavigate = (href) => {
+        onDryRunAction?.({
+          type: "navigate",
+          route: href,
+          timestamp: Date.now(),
+        });
+      };
+    }
+
     if (node.type === "Modal") {
-      props.isOpen = activeModalId === props.id;
+      props.isOpen =
+        typeof props.id === "string" &&
+        props.id.length > 0 &&
+        activeModalId === props.id;
       props.onClose = () => setActiveModalId(null);
     }
 
@@ -231,12 +323,20 @@ export default function PluginRenderer({
         const prepared = mapActionOrChain(onTabChangeAction, (action) => {
           if (action.type === "navigate" && action.dynamicParam) {
             action.params = {
-              ...(action.params ?? {}),
+              ...(action.params &&
+              typeof action.params === "object" &&
+              !Array.isArray(action.params)
+                ? action.params
+                : {}),
               [action.dynamicParam]: tabId,
             };
           } else if (action.type === "api_call") {
             action.payload = {
-              ...(action.payload ?? {}),
+              ...(action.payload &&
+              typeof action.payload === "object" &&
+              !Array.isArray(action.payload)
+                ? action.payload
+                : {}),
               tab: tabId,
             };
           } else if (action.type === "set_field" && action.field) {
@@ -249,12 +349,17 @@ export default function PluginRenderer({
     }
 
     if (node.type === "DraggableList") {
+      props.labelField = labelField;
       props.onReorder = (newItems) => {
         if (onReorderAction) {
           const prepared = mapActionOrChain(onReorderAction, (action) => ({
             ...action,
             payload: {
-              ...(action.payload ?? {}),
+              ...(action.payload &&
+              typeof action.payload === "object" &&
+              !Array.isArray(action.payload)
+                ? action.payload
+                : {}),
               items: newItems,
             },
           }));
@@ -266,6 +371,7 @@ export default function PluginRenderer({
           return renderNode(
             itemTemplate(item, index),
             `draggable-item-${item?.id ?? index}`,
+            depth + 1,
           );
         }
         if (itemTemplate && typeof itemTemplate === "object") {
@@ -273,12 +379,16 @@ export default function PluginRenderer({
           return renderNode(
             interpolated,
             `draggable-item-${item?.id ?? index}`,
+            depth + 1,
           );
         }
         const label =
-          (labelField && item?.[labelField]) ?? item?.name ?? item?.id ?? "";
-        const description = descriptionField ? item?.[descriptionField] : null;
-        const badge = badgeField ? item?.[badgeField] : null;
+          getOwnField(item, labelField) ??
+          getOwnField(item, "name") ??
+          getOwnField(item, "id") ??
+          "";
+        const description = getOwnField(item, descriptionField) ?? null;
+        const badge = getOwnField(item, badgeField) ?? null;
         return (
           <div className="plugin-draggable-item">
             <div className="plugin-draggable-item-text">
@@ -305,8 +415,12 @@ export default function PluginRenderer({
           ? row.map((cell, cIndex) => {
               if (cell == null || typeof cell !== "object") return cell;
               if (isValidElement(cell)) return cell;
-              if (cell.type) {
-                return renderNode(cell, `row-${rIndex}-cell-${cIndex}`);
+              if (isTableComponentCell(cell)) {
+                return renderNode(
+                  cell,
+                  `row-${rIndex}-cell-${cIndex}`,
+                  depth + 1,
+                );
               }
               try {
                 return JSON.stringify(cell);
@@ -318,7 +432,7 @@ export default function PluginRenderer({
       );
     }
 
-    if (onClickAction) {
+    if (onClickAction && node.type !== "FileDownload") {
       if (
         node.type === "Button" &&
         isPending &&
@@ -331,9 +445,9 @@ export default function PluginRenderer({
 
     const rawChildren = node.children;
     const children = Array.isArray(rawChildren)
-      ? rawChildren.map((child, i) => renderNode(child, i))
+      ? rawChildren.map((child, i) => renderNode(child, i, depth + 1))
       : rawChildren !== undefined && rawChildren !== null
-        ? renderNode(rawChildren, 0)
+        ? renderNode(rawChildren, 0, depth + 1)
         : null;
 
     return (
@@ -344,6 +458,6 @@ export default function PluginRenderer({
   };
 
   return Array.isArray(schema)
-    ? schema.map((node, i) => renderNode(node, i))
-    : renderNode(schema, 0);
+    ? schema.map((node, i) => renderNode(node, i, 0))
+    : renderNode(schema, 0, 0);
 }

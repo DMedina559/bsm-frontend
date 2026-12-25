@@ -2,6 +2,7 @@ import TokenAccessNotice from "../components/auth/TokenAccessNotice";
 import { getActiveInstance, subscribeInstances } from "../app/instanceProfiles";
 import { queryClient } from "../app/queryClient";
 import { queryKeys } from "../app/queryKeys";
+import { getPreferenceIdentity } from "../app/backendIdentity";
 import InstanceSwitcher from "../components/InstanceSwitcher";
 import "../styles/instances.css";
 import RuntimeRecordingIndicator from "../components/diagnostics/RuntimeRecordingIndicator";
@@ -10,7 +11,7 @@ import BackupAlerts from "../components/BackupAlerts";
 import { useOnline } from "../app/useOnline";
 import BackendCompatibility from "../components/BackendCompatibility";
 import OperationsStatus from "../components/OperationsStatus";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import NotificationHistory from "../components/NotificationHistory";
 import Sidebar from "../components/Sidebar";
@@ -51,16 +52,35 @@ const Layout = () => {
     return () => media.removeEventListener("change", change);
   }, []);
   const { pathname, search } = useLocation();
+  const { user, sessionGeneration } = useAuth();
+  const identity = getPreferenceIdentity(user);
   const pluginUrl =
     pathname === "/plugin-native-view"
       ? new URLSearchParams(search).get("url")
       : null;
+  const subscribePluginPages = useCallback(
+    (callback) => {
+      if (!pluginUrl) return () => {};
+      return queryClient.getQueryCache().subscribe(callback);
+    },
+    [pluginUrl],
+  );
   const activePluginPageTitle = React.useSyncExternalStore(
-    (callback) => queryClient.getQueryCache().subscribe(callback),
+    subscribePluginPages,
     () => {
       if (!pluginUrl) return "";
-      const pages = queryClient.getQueryData(queryKeys.pluginPages());
-      if (!Array.isArray(pages)) return "";
+      const exactKey = [
+        ...queryKeys.pluginPages(),
+        { identity, generation: sessionGeneration ?? 0 },
+      ];
+      const exact = queryClient.getQueryData(exactKey);
+      const fallback = queryClient.getQueryData(queryKeys.pluginPages());
+      const raw = exact ?? fallback;
+      const pages = Array.isArray(raw)
+        ? raw
+        : Array.isArray(raw?.pages)
+          ? raw.pages
+          : [];
       const match = pages.find(
         (page) => page?.path === pluginUrl && typeof page.name === "string",
       );
@@ -68,7 +88,6 @@ const Layout = () => {
     },
     () => "",
   );
-  const { user } = useAuth();
   const { selectedServer, offlineSnapshot } = useServer();
   const online = useOnline();
   const { isConnected, isFallback } = useWebSocket();

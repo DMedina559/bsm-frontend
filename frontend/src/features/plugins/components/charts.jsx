@@ -33,6 +33,7 @@ export function PluginChart({
   xAxisKey,
   series,
   height = 300,
+  ariaLabel,
   className = "",
   showLegend = false,
   layout = "horizontal",
@@ -45,15 +46,24 @@ export function PluginChart({
   const safeData = Array.isArray(data) ? data : [];
   const safeColors =
     Array.isArray(colors) && colors.length > 0 ? colors : DEFAULT_COLORS;
-  const safeSeries = Array.isArray(series) ? series : [];
-  const resolvedXAxis = xAxis ?? xAxisKey;
+  const safeSeries = Array.isArray(series)
+    ? series.filter((entry) => entry && typeof entry.dataKey === "string")
+    : [];
+  const resolvedXAxis = xAxis ?? xAxisKey ?? "name";
   const resolvedValueKey = valueKey ?? dataKey ?? "value";
+  const safeLayout = layout === "vertical" ? "vertical" : "horizontal";
+  const numericHeight = Number(height);
+  const safeHeight =
+    Number.isFinite(numericHeight) && numericHeight > 0 ? numericHeight : 300;
+  const accessibleName = ariaLabel || `${type} chart`;
 
-  if (safeData.length === 0) {
+  if (safeData.length === 0 || (type !== "pie" && safeSeries.length === 0)) {
     return (
       <div
         className={`chart-container plugin-chart-empty ${className}`.trim()}
-        style={{ height }}
+        style={{ height: safeHeight }}
+        role="img"
+        aria-label={accessibleName}
       >
         <span>{emptyMessage}</span>
       </div>
@@ -64,7 +74,9 @@ export function PluginChart({
     return (
       <div
         className={`chart-container ${className}`.trim()}
-        style={{ width: "100%", height }}
+        style={{ width: "100%", height: safeHeight }}
+        role="img"
+        aria-label={accessibleName}
       >
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -104,15 +116,17 @@ export function PluginChart({
   const ChartComponent =
     type === "area" ? AreaChart : type === "bar" ? BarChart : LineChart;
   const DataComponent = type === "area" ? Area : type === "bar" ? Bar : Line;
-  const isVertical = layout === "vertical";
+  const isVertical = safeLayout === "vertical";
 
   return (
     <div
       className={`chart-container ${className}`.trim()}
-      style={{ width: "100%", height }}
+      style={{ width: "100%", height: safeHeight }}
+      role="img"
+      aria-label={accessibleName}
     >
       <ResponsiveContainer width="100%" height="100%">
-        <ChartComponent data={safeData} layout={layout}>
+        <ChartComponent data={safeData} layout={safeLayout}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
           {isVertical ? (
             <>
@@ -141,8 +155,7 @@ export function PluginChart({
             labelStyle={{ color: "var(--text-color-secondary)" }}
           />
           {showLegend && <Legend />}
-          {safeSeries.map((entry, index) => {
-            if (!entry || typeof entry.dataKey !== "string") return null;
+          {keyedItems(safeSeries).map(({ item: entry, key }, index) => {
             const color = entry.color || safeColors[index % safeColors.length];
             const seriesProps =
               type === "bar"
@@ -161,7 +174,7 @@ export function PluginChart({
                     dot: false,
                     isAnimationActive: false,
                   };
-            return <DataComponent key={entry.dataKey} {...seriesProps} />;
+            return <DataComponent key={key} {...seriesProps} />;
           })}
         </ChartComponent>
       </ResponsiveContainer>

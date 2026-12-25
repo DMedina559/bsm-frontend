@@ -139,6 +139,67 @@ export const DISPLAY_COMPONENT_TYPES = new Set([
   "Chart",
 ]);
 
+export const MAX_SCHEMA_DEPTH = 32;
+export const MAX_SCHEMA_NODES = 1000;
+export const MAX_PATTERN_LENGTH = 256;
+
+export const ALLOWED_INPUT_TYPES = new Set([
+  "text",
+  "number",
+  "password",
+  "email",
+  "url",
+  "tel",
+  "search",
+  "date",
+  "time",
+  "datetime-local",
+  "color",
+]);
+
+export const CONTAINER_COMPONENT_TYPES = new Set([
+  "Container",
+  "Card",
+  "Row",
+  "Column",
+  "Grid",
+  "Accordion",
+  "Modal",
+  "Tabs",
+  "Tab",
+  "EmptyState",
+]);
+
+export const BADGE_VARIANTS = new Set([
+  "primary",
+  "secondary",
+  "success",
+  "danger",
+  "warning",
+  "info",
+  "dark",
+]);
+
+export const ALERT_VARIANTS = new Set([
+  "info",
+  "success",
+  "warning",
+  "danger",
+  "error",
+]);
+
+export const STATUS_INDICATOR_VALUES = new Set([
+  "running",
+  "stopped",
+  "warning",
+]);
+
+export const UNSAFE_OBJECT_KEYS = new Set([
+  "__proto__",
+  "constructor",
+  "prototype",
+]);
+
 export const ACTION_COMPONENT_TYPES = new Set(["Button", "FileDownload"]);
 
 export const KNOWN_COMPONENT_TYPES = new Set([

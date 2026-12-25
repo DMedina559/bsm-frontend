@@ -10,7 +10,7 @@ export function createStreamSimulatorBus() {
       return () => listeners.delete(listener);
     },
     emit(message) {
-      listeners.forEach((listener) => {
+      [...listeners].forEach((listener) => {
         try {
           listener(message);
         } catch {

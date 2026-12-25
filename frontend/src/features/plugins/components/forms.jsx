@@ -1,7 +1,27 @@
-import { useId } from "react";
+import { isValidElement, useEffect, useId, useRef } from "react";
 import FileUploadDropzone from "../../../components/FileUploadDropzone";
+import { keyedItems } from "../../../utils/keyedItems";
+import { useToast } from "../../../contexts/ToastContext";
 import { normalizeSelectOptions } from "../pluginSchema";
+import { ALLOWED_INPUT_TYPES } from "../pluginRuntimeConstants";
 import { PluginIcon } from "./icons";
+
+function safeText(value) {
+  if (
+    value == null ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    isValidElement(value)
+  ) {
+    return value;
+  }
+  if (typeof value === "boolean") return String(value);
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
 
 function buttonVariantClass(variant) {
   switch (variant) {
@@ -41,7 +61,7 @@ function renderFieldShell({
     <div className="plugin-field">
       {label && (
         <label htmlFor={inputId} className="form-label">
-          {label}
+          {safeText(label)}
           {required && (
             <span className="plugin-required" aria-hidden="true">
               {" "}
@@ -57,7 +77,7 @@ function renderFieldShell({
           className="plugin-field-error"
           role="alert"
         >
-          {error}
+          {safeText(error)}
         </span>
       )}
       {helpText && (
@@ -65,7 +85,7 @@ function renderFieldShell({
           id={inputId ? `${inputId}-help` : undefined}
           className="form-help-text"
         >
-          {helpText}
+          {safeText(helpText)}
         </span>
       )}
     </div>
@@ -75,6 +95,7 @@ function renderFieldShell({
 export const formsComponents = {
   Button: ({
     label,
+    ariaLabel,
     onClick,
     variant = "primary",
     icon,
@@ -85,13 +106,14 @@ export const formsComponents = {
   }) => (
     <button
       className={`action-button plugin-button ${buttonVariantClass(variant)} ${compact ? "compact" : ""} ${className}`.trim()}
-      onClick={onClick}
+      onClick={typeof onClick === "function" ? onClick : undefined}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
+      aria-label={ariaLabel || undefined}
       type="button"
     >
       {icon && <PluginIcon name={icon} size={16} />}
-      {label}
+      {safeText(label)}
     </button>
   ),
   Input: function PluginInput({
@@ -119,6 +141,7 @@ export const formsComponents = {
   }) {
     const fallbackId = useId();
     const inputId = id || (label || helpText || error ? fallbackId : undefined);
+    const safeType = ALLOWED_INPUT_TYPES.has(type) ? type : "text";
     const control = (
       <input
         id={inputId}
@@ -130,9 +153,11 @@ export const formsComponents = {
         }
         aria-invalid={error ? true : undefined}
         aria-describedby={buildDescribedBy(inputId, helpText, error)}
-        type={type}
+        type={safeType}
         value={value ?? ""}
-        onChange={(event) => onChange && onChange(event.target.value)}
+        onChange={(event) =>
+          typeof onChange === "function" && onChange(event.target.value)
+        }
         placeholder={placeholder}
         min={min}
         max={max}
@@ -188,7 +213,9 @@ export const formsComponents = {
         aria-invalid={error ? true : undefined}
         aria-describedby={buildDescribedBy(inputId, helpText, error)}
         value={value ?? ""}
-        onChange={(event) => onChange && onChange(event.target.value)}
+        onChange={(event) =>
+          typeof onChange === "function" && onChange(event.target.value)
+        }
         placeholder={placeholder}
         rows={rows}
         minLength={minLength}
@@ -216,16 +243,19 @@ export const formsComponents = {
     helpText,
     error,
     unit = "",
-    value = 0,
+    value,
     onChange,
     min = 0,
     max = 100,
     step = 1,
+    required = false,
     disabled = false,
     className = "",
   }) {
     const fallbackId = useId();
     const inputId = id || (label || helpText || error ? fallbackId : undefined);
+    const resolvedValue =
+      value === undefined || value === null || value === "" ? min : value;
     const control = (
       <div className={`slider-container ${className}`.trim()}>
         <input
@@ -236,19 +266,23 @@ export const formsComponents = {
               ? undefined
               : ariaLabel || (name ? name.replace(/[_-]/g, " ") : undefined)
           }
+          aria-required={required || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={buildDescribedBy(inputId, helpText, error)}
           type="range"
           min={min}
           max={max}
           step={step}
-          value={value ?? min}
-          onChange={(event) => onChange && onChange(Number(event.target.value))}
+          value={resolvedValue}
+          onChange={(event) =>
+            typeof onChange === "function" &&
+            onChange(Number(event.target.value))
+          }
           disabled={disabled}
           className="slider-input"
         />
         <span className="slider-value-display">
-          {value ?? min}
+          {resolvedValue}
           {unit}
         </span>
       </div>
@@ -258,6 +292,7 @@ export const formsComponents = {
       label,
       helpText,
       error,
+      required,
       children: control,
     });
   },
@@ -291,7 +326,9 @@ export const formsComponents = {
         aria-invalid={error ? true : undefined}
         aria-describedby={buildDescribedBy(inputId, helpText, error)}
         value={value ?? ""}
-        onChange={(event) => onChange && onChange(event.target.value)}
+        onChange={(event) =>
+          typeof onChange === "function" && onChange(event.target.value)
+        }
         required={required}
         className={`form-input ${error ? "plugin-input-error" : ""} ${className}`.trim()}
         disabled={disabled}
@@ -301,8 +338,8 @@ export const formsComponents = {
             {placeholder}
           </option>
         )}
-        {normalized.map((opt) => (
-          <option key={opt.value} value={opt.value} disabled={opt.disabled}>
+        {keyedItems(normalized).map(({ item: opt, key }) => (
+          <option key={key} value={opt.value} disabled={opt.disabled}>
             {opt.label}
           </option>
         ))}
@@ -321,6 +358,7 @@ export const formsComponents = {
     value,
     onChange,
     label,
+    ariaLabel,
     helpText,
     error,
     name,
@@ -331,48 +369,64 @@ export const formsComponents = {
   }) {
     const fallbackId = useId();
     const inputId = id || fallbackId;
+    const accessibleFallback =
+      ariaLabel || (name ? name.replace(/[_-]/g, " ") : "Toggle");
+    const switchControl = (
+      <span className="switch">
+        <input
+          type="checkbox"
+          role="switch"
+          id={inputId}
+          name={name}
+          aria-label={label ? undefined : accessibleFallback}
+          checked={Boolean(value)}
+          onChange={(event) =>
+            typeof onChange === "function" && onChange(event.target.checked)
+          }
+          required={required}
+          aria-required={required || undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={buildDescribedBy(inputId, helpText, error)}
+          disabled={disabled}
+        />
+        <span className="slider round" aria-hidden="true"></span>
+      </span>
+    );
     return (
       <div className="plugin-toggle-field">
-        <div className={`switch-wrapper ${className}`.trim()}>
-          <label className="switch" htmlFor={inputId}>
-            <input
-              type="checkbox"
-              id={inputId}
-              name={name}
-              checked={Boolean(value)}
-              onChange={(event) => onChange && onChange(event.target.checked)}
-              required={required}
-              aria-required={required || undefined}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={buildDescribedBy(inputId, helpText, error)}
-              disabled={disabled}
-            />
-            <span className="slider round"></span>
-          </label>
-          {label && (
-            <label className="switch-label-text" htmlFor={inputId}>
-              {label}
+        {label ? (
+          <label
+            className={`switch-wrapper ${className}`.trim()}
+            htmlFor={inputId}
+          >
+            {switchControl}
+            <span className="switch-label-text">
+              {safeText(label)}
               {required && (
                 <span className="plugin-required" aria-hidden="true">
                   {" "}
                   *
                 </span>
               )}
-            </label>
-          )}
-        </div>
+            </span>
+          </label>
+        ) : (
+          <div className={`switch-wrapper ${className}`.trim()}>
+            {switchControl}
+          </div>
+        )}
         {error && (
           <span
             id={`${inputId}-error`}
             className="plugin-field-error"
             role="alert"
           >
-            {error}
+            {safeText(error)}
           </span>
         )}
         {helpText && (
           <span id={`${inputId}-help`} className="form-help-text">
-            {helpText}
+            {safeText(helpText)}
           </span>
         )}
       </div>
@@ -382,6 +436,7 @@ export const formsComponents = {
     value,
     onChange,
     label,
+    ariaLabel,
     helpText,
     error,
     name,
@@ -392,6 +447,8 @@ export const formsComponents = {
   }) {
     const fallbackId = useId();
     const inputId = id || fallbackId;
+    const accessibleFallback =
+      ariaLabel || (name ? name.replace(/[_-]/g, " ") : "Checkbox");
     return (
       <div className="plugin-toggle-field">
         <label
@@ -402,8 +459,11 @@ export const formsComponents = {
             type="checkbox"
             id={inputId}
             name={name}
+            aria-label={label ? undefined : accessibleFallback}
             checked={Boolean(value)}
-            onChange={(event) => onChange && onChange(event.target.checked)}
+            onChange={(event) =>
+              typeof onChange === "function" && onChange(event.target.checked)
+            }
             required={required}
             aria-required={required || undefined}
             aria-invalid={error ? true : undefined}
@@ -412,7 +472,7 @@ export const formsComponents = {
           />
           {label && (
             <span className="form-label-inline">
-              {label}
+              {safeText(label)}
               {required && (
                 <span className="plugin-required" aria-hidden="true">
                   {" "}
@@ -428,12 +488,12 @@ export const formsComponents = {
             className="plugin-field-error"
             role="alert"
           >
-            {error}
+            {safeText(error)}
           </span>
         )}
         {helpText && (
           <span id={`${inputId}-help`} className="form-help-text">
-            {helpText}
+            {safeText(helpText)}
           </span>
         )}
       </div>
@@ -460,19 +520,35 @@ export const formsComponents = {
   }) {
     const fallbackId = useId();
     const inputId = id || fallbackId;
+    const nativeInputRef = useRef(null);
+    const toast = useToast();
     const selectedFiles = Array.isArray(value)
       ? value.filter((file) => file instanceof File)
       : value instanceof File
         ? [value]
         : [];
-    const clearSelection = () => onChange && onChange(multiple ? [] : null);
+
+    useEffect(() => {
+      if (selectedFiles.length === 0 && nativeInputRef.current) {
+        nativeInputRef.current.value = "";
+      }
+    }, [selectedFiles.length]);
+
+    const clearSelection = () => {
+      if (nativeInputRef.current) {
+        nativeInputRef.current.value = "";
+      }
+      if (typeof onChange === "function") {
+        onChange(multiple ? [] : null);
+      }
+    };
 
     if (dropzone || title || description) {
       return (
         <div className={`plugin-file-upload ${className}`.trim()}>
           {label && (
             <span className="form-label" id={`${inputId}-label`}>
-              {label}
+              {safeText(label)}
               {required && (
                 <span className="plugin-required" aria-hidden="true">
                   {" "}
@@ -483,21 +559,37 @@ export const formsComponents = {
           )}
           <FileUploadDropzone
             id={inputId}
+            name={name}
             title={title}
             description={description}
             buttonLabel={buttonLabel}
             inputLabel={
               ariaLabel ||
-              label ||
+              (typeof label === "string" ? label : "") ||
               title ||
               (name ? name.replace(/[_-]/g, " ") : "Upload file")
             }
+            ariaLabelledBy={
+              label && !ariaLabel ? `${inputId}-label` : undefined
+            }
+            ariaInvalid={Boolean(error)}
+            ariaDescribedBy={buildDescribedBy(inputId, helpText, error)}
             accept={accept}
             multiple={multiple}
+            required={required}
             disabled={disabled}
-            onFileSelect={(file) => onChange && onChange(file)}
+            onInvalidFile={(file) => {
+              toast?.addToast?.(
+                `Unsupported file type: ${file?.name || "file"}${accept ? ` (allowed: ${accept})` : ""}`,
+                "error",
+              );
+            }}
+            onFileSelect={(file) =>
+              typeof onChange === "function" && onChange(file)
+            }
             onFilesSelect={(files) =>
-              onChange && onChange(multiple ? files : (files[0] ?? null))
+              typeof onChange === "function" &&
+              onChange(multiple ? files : (files[0] ?? null))
             }
           />
           {selectedFiles.length > 0 && (
@@ -521,10 +613,14 @@ export const formsComponents = {
               className="plugin-field-error"
               role="alert"
             >
-              {error}
+              {safeText(error)}
             </span>
           )}
-          {helpText && <span className="form-help-text">{helpText}</span>}
+          {helpText && (
+            <span id={`${inputId}-help`} className="form-help-text">
+              {safeText(helpText)}
+            </span>
+          )}
         </div>
       );
     }
@@ -532,6 +628,7 @@ export const formsComponents = {
     const control = (
       <div className="plugin-file-upload">
         <input
+          ref={nativeInputRef}
           id={inputId}
           name={name}
           aria-label={
@@ -550,7 +647,9 @@ export const formsComponents = {
           onChange={(event) => {
             const files = Array.from(event.target.files || []);
             if (!files.length) return;
-            onChange && onChange(multiple ? files : files[0]);
+            if (typeof onChange === "function") {
+              onChange(multiple ? files : files[0]);
+            }
           }}
           className={`form-input ${error ? "plugin-input-error" : ""} ${className}`.trim()}
         />
@@ -592,13 +691,13 @@ export const formsComponents = {
   }) => (
     <button
       className={`action-button plugin-button ${buttonVariantClass(variant)} ${compact ? "compact" : ""} ${className}`.trim()}
-      onClick={onClick}
+      onClick={typeof onClick === "function" ? onClick : undefined}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       type="button"
     >
       <PluginIcon name="Download" size={16} />
-      {label || "Download"}
+      {safeText(label) || "Download"}
     </button>
   ),
 };

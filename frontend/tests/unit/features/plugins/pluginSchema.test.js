@@ -9,6 +9,13 @@ import {
   resolveSocketTopic,
   validatePluginForm,
 } from "../../../../src/features/plugins/pluginSchema";
+import {
+  resolvePluginInternalRoute,
+  resolvePluginUrl,
+} from "../../../../src/utils/pluginUrl";
+import { isSafeUrl } from "../../../../src/utils/urlValidation";
+import { buildPluginPageJsonSchema } from "../../../../src/features/plugins/componentCatalog";
+import Ajv from "ajv";
 import { validatePluginSchema } from "../../../../src/features/plugins/pluginValidator";
 
 describe("pluginSchema utilities", () => {
@@ -25,8 +32,25 @@ describe("pluginSchema utilities", () => {
       expect(normalizePluginEndpoint("//evil.example/steal")).toBeNull();
       expect(normalizePluginEndpoint("javascript:alert(1)")).toBeNull();
       expect(normalizePluginEndpoint("/api\\..\\secret")).toBeNull();
+      expect(normalizePluginEndpoint("/a/..//evil.com")).toBeNull();
+      expect(normalizePluginEndpoint("#section")).toBeNull();
+      expect(normalizePluginEndpoint(".")).toBeNull();
+      expect(normalizePluginEndpoint("?a=1")).toBeNull();
       expect(normalizePluginEndpoint("")).toBeNull();
       expect(normalizePluginEndpoint(null)).toBeNull();
+    });
+
+    it("blocks protocol-relative open redirects and preserves standalone /app links", () => {
+      expect(isSafeUrl("/a/..//evil.com")).toBe(false);
+      expect(resolvePluginInternalRoute("/app//evil.com")).toBeNull();
+      expect(
+        resolvePluginUrl("/app//evil.com", { navigation: true }),
+      ).toBeNull();
+      expect(resolvePluginUrl("#\r\nsection", { navigation: true })).toBeNull();
+      expect(resolvePluginUrl("/app", { navigation: true })).toBe("/app/");
+      expect(resolvePluginUrl("/app?tab=logs", { navigation: true })).toBe(
+        "/app/?tab=logs",
+      );
     });
   });
 
@@ -467,6 +491,114 @@ describe("pluginSchema utilities", () => {
       });
       expect(validRes.valid).toBe(true);
       expect(validRes.errors).toEqual({});
+    });
+
+    it("skips closed Modal fields and handles null/empty min/max safely", () => {
+      const schema = {
+        body: [
+          {
+            type: "Input",
+            props: {
+              id: "offset",
+              type: "number",
+              min: null,
+              max: "",
+            },
+          },
+          {
+            type: "Modal",
+            props: { id: "confirmDelete", title: "Delete" },
+            children: [
+              {
+                type: "Input",
+                props: { id: "confirmText", label: "Confirm", required: true },
+              },
+            ],
+          },
+        ],
+      };
+
+      expect(validatePluginForm(schema, { offset: -5 }).valid).toBe(true);
+      const openModalRes = validatePluginForm(
+        schema,
+        { offset: -5 },
+        { activeModalId: "confirmDelete" },
+      );
+      expect(openModalRes.valid).toBe(false);
+      expect(openModalRes.errors.confirmText).toMatch(/required/i);
+    });
+  });
+
+  describe("audit hardening: strict JSON Schema, itemTemplate, Table.rows, depth & ReDoS", () => {
+    it("compiles buildPluginPageJsonSchema() under strict Ajv Draft-07", () => {
+      const strictAjv = new Ajv({ allErrors: true, strict: true });
+      const validate = strictAjv.compile(buildPluginPageJsonSchema());
+      expect(
+        validate({
+          title: "Valid",
+          body: [{ type: "Text", props: { content: "Hello" } }],
+        }),
+      ).toBe(true);
+    });
+
+    it("validates DraggableList.itemTemplate, Table.rows, leaf children, ReDoS patterns, and depth caps", () => {
+      const badTemplate = validatePluginSchema({
+        type: "DraggableList",
+        props: {
+          items: [{ id: "1", name: "Item" }],
+          itemTemplate: {
+            type: "Link",
+            props: { href: "javascript:alert(1)", label: "Bad" },
+          },
+        },
+      });
+      expect(badTemplate.valid).toBe(false);
+      expect(
+        badTemplate.errors.some((e) => e.path.includes("itemTemplate")),
+      ).toBe(true);
+
+      const badTable = validatePluginSchema({
+        type: "Table",
+        props: {
+          headers: ["A"],
+          rows: [[{ type: "Text", props: { content: { crash: true } } }]],
+        },
+      });
+      expect(badTable.valid).toBe(false);
+
+      const leafWithChildren = validatePluginSchema({
+        type: "Text",
+        props: { content: "Hi" },
+        children: [{ type: "Input", props: { id: "x", required: true } }],
+      });
+      expect(leafWithChildren.valid).toBe(false);
+
+      const redosPattern = validatePluginSchema({
+        type: "Input",
+        props: { id: "slow", pattern: "(a+)+$" },
+      });
+      expect(redosPattern.valid).toBe(false);
+
+      // Deeply nested schema should report depth error rather than stack overflow
+      let nested = { type: "Text", props: { content: "leaf" } };
+      for (let i = 0; i < 40; i += 1) {
+        nested = { type: "Container", children: [nested] };
+      }
+      const deepResult = validatePluginSchema(nested);
+      expect(deepResult.valid).toBe(false);
+      expect(
+        deepResult.errors.some((e) => e.message.includes("nesting depth")),
+      ).toBe(true);
+
+      // Unknown icon alone stays a warning (not escalated to error)
+      const iconWarnOnly = validatePluginSchema({
+        type: "Button",
+        props: { label: "Save", icon: "NonExistentIcon" },
+      });
+      expect(iconWarnOnly.valid).toBe(true);
+      expect(
+        iconWarnOnly.warnings.some((w) => w.message.includes("Unknown icon")),
+      ).toBe(true);
     });
   });
 });

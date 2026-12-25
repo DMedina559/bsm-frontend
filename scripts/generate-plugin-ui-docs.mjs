@@ -82,9 +82,23 @@ function parseArgs(argv) {
     const arg = argv[i];
     if (arg === "--check") {
       check = true;
-    } else if (arg === "--out-dir" && argv[i + 1]) {
-      outDir = path.resolve(argv[i + 1]);
+    } else if (arg === "--out-dir") {
+      const next = argv[i + 1];
+      if (!next || next.startsWith("-")) {
+        throw new Error('Flag "--out-dir" requires a directory path.');
+      }
+      outDir = path.resolve(next);
       i += 1;
+    } else if (arg.startsWith("--out-dir=")) {
+      const value = arg.slice("--out-dir=".length);
+      if (!value) {
+        throw new Error('Flag "--out-dir=" requires a directory path.');
+      }
+      outDir = path.resolve(value);
+    } else {
+      throw new Error(
+        `Unknown argument "${arg}". Supported: --check, --out-dir <path>.`,
+      );
     }
   }
   return { check, outDir };
@@ -96,27 +110,36 @@ const isMain =
     path.resolve(fileURLToPath(import.meta.url));
 
 if (isMain) {
-  const { check, outDir } = parseArgs(process.argv.slice(2));
-  const result = runPluginUiDocsGenerator({ outDir, check });
-  if (check) {
-    if (!result.ok) {
-      for (const item of result.drifted) {
+  let parsed;
+  try {
+    parsed = parseArgs(process.argv.slice(2));
+  } catch (error) {
+    process.stderr.write(`[plugin-ui] ${error.message}\n`);
+    process.exitCode = 1;
+  }
+  if (parsed) {
+    const { check, outDir } = parsed;
+    const result = runPluginUiDocsGenerator({ outDir, check });
+    if (check) {
+      if (!result.ok) {
+        for (const item of result.drifted) {
+          process.stderr.write(
+            `[plugin-ui:check] ${item.filename} is ${item.reason}.\n`,
+          );
+        }
         process.stderr.write(
-          `[plugin-ui:check] ${item.filename} is ${item.reason}.\n`,
+          'Run "npm run plugin-ui:generate" to regenerate docs/plugin-ui artifacts.\n',
+        );
+        process.exitCode = 1;
+      } else {
+        console.log(
+          `Plugin UI docs and schemas are up to date (${result.files.length} files checked).`,
         );
       }
-      process.stderr.write(
-        'Run "npm run plugin-ui:generate" to regenerate docs/plugin-ui artifacts.\n',
-      );
-      process.exitCode = 1;
     } else {
       console.log(
-        `Plugin UI docs and schemas are up to date (${result.files.length} files checked).`,
+        `Generated ${result.files.length} plugin UI artifacts in ${path.relative(REPO_ROOT, outDir) || outDir}.`,
       );
     }
-  } else {
-    console.log(
-      `Generated ${result.files.length} plugin UI artifacts in ${path.relative(REPO_ROOT, outDir) || outDir}.`,
-    );
   }
 }

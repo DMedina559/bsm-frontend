@@ -2,9 +2,37 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import Modal from "../../../components/Modal";
 import { PluginIcon } from "./icons";
 
+const MAX_GRID_COLUMNS = 24;
+const SAFE_CSS_LENGTH_RE = /^\d+(?:\.\d+)?(?:px|rem|em|%|vw|vh|ch|fr)$/;
+
+function safeText(value) {
+  if (
+    value == null ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    React.isValidElement(value)
+  ) {
+    return value;
+  }
+  if (typeof value === "boolean") return String(value);
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
+
+function sanitizeDomToken(raw, fallback) {
+  const cleaned = String(raw ?? "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-zA-Z0-9_-]/g, "");
+  return cleaned || fallback;
+}
+
 export const layoutComponents = {
-  Container: ({ children, className = "" }) => (
-    <div className={`container plugin-container ${className}`.trim()}>
+  Container: ({ id, children, className = "" }) => (
+    <div id={id} className={`container plugin-container ${className}`.trim()}>
       {children}
     </div>
   ),
@@ -15,8 +43,10 @@ export const layoutComponents = {
           <div className="plugin-card-heading">
             {icon && <PluginIcon name={icon} size={18} />}
             <div>
-              {title && <h3>{title}</h3>}
-              {subtitle && <p className="plugin-card-subtitle">{subtitle}</p>}
+              {title && <h3>{safeText(title)}</h3>}
+              {subtitle && (
+                <p className="plugin-card-subtitle">{safeText(subtitle)}</p>
+              )}
             </div>
           </div>
         </div>
@@ -54,11 +84,16 @@ export const layoutComponents = {
     gap = "16px",
     className = "",
   }) => {
-    const colCount = Number(columns);
+    const colCount = typeof columns === "boolean" ? NaN : Number(columns);
+    const safeMinWidth =
+      typeof minColumnWidth === "string" &&
+      SAFE_CSS_LENGTH_RE.test(minColumnWidth.trim())
+        ? minColumnWidth.trim()
+        : "240px";
     const gridTemplateColumns =
       Number.isSafeInteger(colCount) && colCount > 0
-        ? `repeat(${colCount}, minmax(0, 1fr))`
-        : `repeat(auto-fit, minmax(min(100%, ${minColumnWidth}), 1fr))`;
+        ? `repeat(${Math.min(colCount, MAX_GRID_COLUMNS)}, minmax(0, 1fr))`
+        : `repeat(auto-fit, minmax(min(100%, ${safeMinWidth}), 1fr))`;
     return (
       <div
         className={`plugin-grid ${className}`.trim()}
@@ -79,6 +114,10 @@ export const layoutComponents = {
   }) {
     const accordionId = useId();
     const [isOpen, setIsOpen] = useState(Boolean(defaultOpen));
+    const displayTitle =
+      title !== undefined && title !== null && String(title).trim() !== ""
+        ? safeText(title)
+        : "Section";
     return (
       <div className={`accordion ${className}`.trim()}>
         <button
@@ -89,7 +128,7 @@ export const layoutComponents = {
           aria-controls={`${accordionId}-panel`}
           onClick={() => setIsOpen((open) => !open)}
         >
-          <span>{title}</span>
+          <span>{displayTitle}</span>
           <PluginIcon name={isOpen ? "ChevronUp" : "ChevronDown"} size={16} />
         </button>
         {isOpen && (
@@ -109,7 +148,7 @@ export const layoutComponents = {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={title}
+      title={safeText(title)}
       className={`plugin-native-modal ${className}`.trim()}
     >
       {children}
@@ -125,11 +164,28 @@ export const layoutComponents = {
     const tabsId = useId();
     const tablistRef = useRef(null);
     const childArray = [children].flat(Infinity).filter(React.isValidElement);
-    const tabHeaders = childArray.map((child, index) => ({
-      id: child.props.id ?? index,
-      label: child.props.label || `Tab ${index + 1}`,
-    }));
-    const firstTabId = tabHeaders[0]?.id ?? 0;
+    const seenIds = new Map();
+    const tabEntries = childArray.map((child, index) => {
+      const rawId =
+        child.props.id !== undefined &&
+        child.props.id !== null &&
+        child.props.id !== ""
+          ? child.props.id
+          : index;
+      const baseKey = String(rawId);
+      const count = seenIds.get(baseKey) ?? 0;
+      seenIds.set(baseKey, count + 1);
+      const uniqueKey = count === 0 ? rawId : `${baseKey}__${count}`;
+      const domSlug = sanitizeDomToken(uniqueKey, `tab-${index}`);
+      return {
+        child,
+        id: uniqueKey,
+        actionId: rawId,
+        domSlug: `${domSlug}-${index}`,
+        label: safeText(child.props.label) || `Tab ${index + 1}`,
+      };
+    });
+    const firstTabId = tabEntries[0]?.id ?? 0;
     const [localActive, setLocalActive] = useState(
       activeTab !== undefined ? activeTab : firstTabId,
     );
@@ -140,31 +196,31 @@ export const layoutComponents = {
       }
     }, [activeTab]);
 
-    const currentTabId = tabHeaders.some((header) => header.id === localActive)
+    const currentTabId = tabEntries.some((entry) => entry.id === localActive)
       ? localActive
       : firstTabId;
 
-    const selectTab = (id) => {
-      setLocalActive(id);
-      if (onTabChange) onTabChange(id);
+    const selectTab = (entry) => {
+      setLocalActive(entry.id);
+      if (typeof onTabChange === "function") onTabChange(entry.actionId);
     };
 
     const handleTabKeyDown = (event, currentIndex) => {
-      if (!tabHeaders.length) return;
+      if (!tabEntries.length) return;
       let nextIndex = null;
       if (event.key === "ArrowRight") {
-        nextIndex = (currentIndex + 1) % tabHeaders.length;
+        nextIndex = (currentIndex + 1) % tabEntries.length;
       } else if (event.key === "ArrowLeft") {
-        nextIndex = (currentIndex - 1 + tabHeaders.length) % tabHeaders.length;
+        nextIndex = (currentIndex - 1 + tabEntries.length) % tabEntries.length;
       } else if (event.key === "Home") {
         nextIndex = 0;
       } else if (event.key === "End") {
-        nextIndex = tabHeaders.length - 1;
+        nextIndex = tabEntries.length - 1;
       }
       if (nextIndex === null) return;
       event.preventDefault();
-      const target = tabHeaders[nextIndex];
-      selectTab(target.id);
+      const target = tabEntries[nextIndex];
+      selectTab(target);
       const buttons = tablistRef.current?.querySelectorAll('[role="tab"]');
       buttons?.[nextIndex]?.focus();
     };
@@ -177,39 +233,39 @@ export const layoutComponents = {
           role="tablist"
           aria-label={ariaLabel}
         >
-          {tabHeaders.map((header, index) => {
-            const isSelected = currentTabId === header.id;
+          {tabEntries.map((entry, index) => {
+            const isSelected = currentTabId === entry.id;
             return (
               <button
-                key={header.id}
-                id={`${tabsId}-tab-${header.id}`}
+                key={entry.domSlug}
+                id={`${tabsId}-tab-${entry.domSlug}`}
                 className={`tab-button ${isSelected ? "active" : ""}`.trim()}
-                onClick={() => selectTab(header.id)}
+                onClick={() => selectTab(entry)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
-                aria-controls={`${tabsId}-panel-${header.id}`}
+                aria-controls={`${tabsId}-panel-${entry.domSlug}`}
                 tabIndex={isSelected ? 0 : -1}
               >
-                {header.label}
+                {entry.label}
               </button>
             );
           })}
         </div>
         <div className="tabs-content">
-          {childArray.map((child, index) => {
-            const childId = child.props.id ?? index;
-            if (childId !== currentTabId) return null;
+          {tabEntries.map((entry) => {
+            if (currentTabId !== entry.id) return null;
             return (
               <div
-                key={childId}
-                id={`${tabsId}-panel-${childId}`}
+                key={entry.domSlug}
+                id={`${tabsId}-panel-${entry.domSlug}`}
                 role="tabpanel"
-                aria-labelledby={`${tabsId}-tab-${childId}`}
+                aria-labelledby={`${tabsId}-tab-${entry.domSlug}`}
+                tabIndex={0}
                 className="plugin-tab-panel"
               >
-                {child}
+                {entry.child}
               </div>
             );
           })}

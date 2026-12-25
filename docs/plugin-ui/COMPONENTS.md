@@ -28,9 +28,10 @@ Optional top-level wrapper for a plugin page. Legacy schemas may return a root c
 | `title` | `string` | No | Optional page heading rendered above the plugin body. |
 | `description` | `string` | No | Optional subtitle rendered beneath the page heading. |
 | `refreshInterval` | `number` | No | Auto-refresh interval in seconds (values >= 1000 are treated as milliseconds; clamped to >= 1000 ms). |
-| `websocketSubscriptions` | `array` | No | WebSocket topics to subscribe to on mount. Supports {server} placeholder. |
+| `websocketSubscriptions` | `string[]` | No | WebSocket topics to subscribe to on mount. Supports {server} placeholder. |
 | `initialValues` | `object` | No | Initial formState key/value pairs seeded before user interaction. |
 | `body` | `node \| node[]` | Yes | Root component node or array of component nodes to render. |
+| `layout` | `node \| node[]` | No | Legacy alias for body. |
 
 ## Conditional Rules
 
@@ -55,7 +56,7 @@ Any component node supports `props.visibleIf` and `props.disabledIf` evaluated a
 
 ## Actions & Action Chaining
 
-Action props (`onClickAction`, `onChangeAction`, `onReorderAction`, `onTabChangeAction`) accept either a single action object or an array of actions executed sequentially. Execution stops if a confirmation dialog is cancelled, validation fails, or a request throws.
+Action props (`onClickAction`, `onChangeAction`, `onReorderAction`, `onTabChangeAction`) accept either a single action object or an array of actions executed sequentially. Execution stops if a confirmation dialog is cancelled, validation fails, or a request throws. Props marked with `*` are required.
 
 ### `api_call`
 
@@ -91,7 +92,7 @@ Download a file from a same-origin backend endpoint.
 | --- | --- | --- | --- |
 | `endpoint` * | `string` | — | Safe same-origin download endpoint. |
 | `filename` | `string` | `"download"` | Suggested filename for the downloaded artifact. |
-| `confirm` | `string \| object` | — | Optional confirmation prompt. |
+| `confirm` | `string \| object` | — | Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant }). |
 
 ```json
 {
@@ -112,6 +113,7 @@ Update query params on the current plugin view, switch plugin URL, or route with
 | `replaceParams` | `boolean` | `false` | Discard existing query parameters (except url) before applying params. |
 | `dynamicParam` | `string` | — | For onChangeAction / onTabChangeAction: query param name populated with the control's new value. |
 | `route` | `string` | — | Internal SPA route (e.g. /monitor or /plugins) navigated via React Router. |
+| `confirm` | `string \| object` | — | Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant }). |
 
 ```json
 {
@@ -129,6 +131,7 @@ Open a Modal component defined on the page.
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `modalId` * | `string` | — | Matches the target Modal's props.id. |
+| `confirm` | `string \| object` | — | Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant }). |
 
 ```json
 {
@@ -141,6 +144,10 @@ Open a Modal component defined on the page.
 
 Close the currently open Modal.
 
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `confirm` | `string \| object` | — | Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant }). |
+
 ```json
 {
   "type": "close_modal"
@@ -150,6 +157,10 @@ Close the currently open Modal.
 ### `refresh`
 
 Manually refetch the remote dynamic page definition.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `confirm` | `string \| object` | — | Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant }). |
 
 ```json
 {
@@ -164,7 +175,9 @@ Copy text to the user's clipboard and show a confirmation toast.
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `text` | `string` | — | Text to copy (also accepts content). |
+| `content` | `string` | — | Alias for text. |
 | `message` | `string` | `"Copied to clipboard"` | Success toast message. |
+| `confirm` | `string \| object` | — | Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant }). |
 
 ```json
 {
@@ -177,6 +190,10 @@ Copy text to the user's clipboard and show a confirmation toast.
 ### `reset_form`
 
 Reset formState and validation errors back to initial defaults.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `confirm` | `string \| object` | — | Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant }). |
 
 ```json
 {
@@ -193,6 +210,7 @@ Update one or more fields in formState without an API call.
 | `field` | `string` | — | Single field key to update. |
 | `value` | `any` | — | New value for field. |
 | `fields` | `object` | — | Batch map of { fieldKey: value } updates. |
+| `confirm` | `string \| object` | — | Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant }). |
 
 ```json
 {
@@ -210,6 +228,7 @@ Display a notification toast to the user.
 | --- | --- | --- | --- |
 | `message` * | `string` | — | Notification text to show. |
 | `variant` | `info` \| `success` \| `warning` \| `error` | `"info"` | Toast severity style. |
+| `confirm` | `string \| object` | — | Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant }). |
 
 ```json
 {
@@ -579,11 +598,12 @@ _Actions: `onReorderAction`_
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `items` * | `object[]` | — | Array of objects (each must have a unique id). |
+| `items` * | `object[]` | — | Array of objects (each should have a unique id or uuid). |
 | `labelField` | `string` | — | Item property rendered as primary label. |
 | `descriptionField` | `string` | — | Optional item property rendered as secondary text. |
 | `badgeField` | `string` | — | Optional item property rendered as a trailing badge. |
 | `itemTemplate` | `ComponentNode` | — | Optional declarative component template supporting {{item.field}} and {{index}} interpolation. |
+| `itemClassName` | `string` | — | Optional extra CSS class applied to each sortable item. |
 | `disabled` | `boolean` | `false` | Disable reordering controls. |
 | `showMoveButtons` | `boolean` | `true` | Show accessible Move Up / Move Down buttons. |
 | `onReorderAction` | `Action \| Action[]` | — | Action dispatched with payload.items set to the reordered array. |
@@ -610,7 +630,8 @@ _Actions: `onReorderAction`_
     "onReorderAction": {
       "type": "api_call",
       "method": "PUT",
-      "endpoint": "/api/plugins/demo/order"
+      "endpoint": "/api/plugins/demo/order",
+      "refresh": true
     }
   }
 }
@@ -629,19 +650,23 @@ _Form-bound (`id` / `name`) · Actions: `onChangeAction`_
 | `id` | `string` | — | Unique formState key and HTML id. |
 | `name` | `string` | — | Fallback formState key when id is omitted. |
 | `label` | `string` | — | Visible field label. |
-| `type` | `text` \| `number` \| `password` \| `email` \| `url` \| `search` | `"text"` | HTML input type. |
+| `ariaLabel` | `string` | — | Accessible label when visible label is omitted. |
+| `type` | `string` | `"text"` | HTML input type. |
+| `value` | `string \| number` | — | Initial/fallback value (takes precedence over defaultValue). |
 | `defaultValue` | `string \| number` | — | Initial seeded value. |
 | `placeholder` | `string` | — | Placeholder hint text. |
 | `helpText` | `string` | — | Helper caption below field. |
-| `required` | `boolean` | `false` |  |
+| `required` | `boolean` | `false` | Require a non-empty value before submission. |
 | `minLength` | `number` | — | Minimum string length. |
 | `maxLength` | `number` | — | Maximum string length. |
 | `pattern` | `string` | — | Regular expression pattern validated before submission. |
+| `patternMessage` | `string` | — | Custom validation error message when pattern fails. |
 | `min` | `number` | — | Minimum numeric value. |
 | `max` | `number` | — | Maximum numeric value. |
 | `step` | `number` | — | Numeric step increment. |
-| `readOnly` | `boolean` | `false` |  |
-| `disabled` | `boolean` | `false` |  |
+| `autoComplete` | `string` | — | HTML autocomplete hint. |
+| `readOnly` | `boolean` | `false` | Make input read-only. |
+| `disabled` | `boolean` | `false` | Disable input interaction. |
 | `onChangeAction` | `Action \| Action[]` | — | Optional action triggered on change. |
 | `className` | `string` | — | Optional extra CSS class names. |
 
@@ -668,16 +693,20 @@ _Form-bound (`id` / `name`) · Actions: `onChangeAction`_
 | `id` | `string` | — | Unique formState key and HTML id. |
 | `name` | `string` | — | Fallback formState key. |
 | `label` | `string` | — | Visible field label. |
+| `ariaLabel` | `string` | — | Accessible label when visible label is omitted. |
+| `value` | `string` | — | Initial/fallback value (takes precedence over defaultValue). |
 | `defaultValue` | `string` | — | Initial text content. |
 | `placeholder` | `string` | — | Placeholder hint text. |
 | `rows` | `number` | `4` | Visible row count. |
 | `helpText` | `string` | — | Helper caption. |
-| `required` | `boolean` | `false` |  |
-| `minLength` | `number` | — |  |
-| `maxLength` | `number` | — |  |
-| `readOnly` | `boolean` | `false` |  |
-| `disabled` | `boolean` | `false` |  |
-| `onChangeAction` | `Action \| Action[]` | — |  |
+| `required` | `boolean` | `false` | Require a non-empty value. |
+| `minLength` | `number` | — | Minimum string length. |
+| `maxLength` | `number` | — | Maximum string length. |
+| `pattern` | `string` | — | Regular expression pattern validated before submission. |
+| `patternMessage` | `string` | — | Custom validation error message when pattern fails. |
+| `readOnly` | `boolean` | `false` | Make textarea read-only. |
+| `disabled` | `boolean` | `false` | Disable textarea interaction. |
+| `onChangeAction` | `Action \| Action[]` | — | Optional action triggered on change. |
 | `className` | `string` | — | Optional extra CSS class names. |
 
 ```json
@@ -703,13 +732,15 @@ _Form-bound (`id` / `name`) · Actions: `onChangeAction`_
 | `id` | `string` | — | Unique formState key and HTML id. |
 | `name` | `string` | — | Fallback formState key. |
 | `label` | `string` | — | Visible field label. |
+| `ariaLabel` | `string` | — | Accessible label when visible label is omitted. |
 | `options` * | `(string \| number \| { label, value, disabled? })[]` | — | Available dropdown options. |
+| `value` | `string` | — | Initial/fallback value (takes precedence over defaultValue). |
 | `defaultValue` | `string` | — | Initially selected value. |
 | `placeholder` | `string` | — | Optional empty-value placeholder option. |
-| `helpText` | `string` | — |  |
-| `required` | `boolean` | `false` |  |
-| `disabled` | `boolean` | `false` |  |
-| `onChangeAction` | `Action \| Action[]` | — |  |
+| `helpText` | `string` | — | Helper caption below select. |
+| `required` | `boolean` | `false` | Require a selection. |
+| `disabled` | `boolean` | `false` | Disable select interaction. |
+| `onChangeAction` | `Action \| Action[]` | — | Optional action triggered on change. |
 | `className` | `string` | — | Optional extra CSS class names. |
 
 ```json
@@ -748,14 +779,17 @@ _Form-bound (`id` / `name`) · Actions: `onChangeAction`_
 | `id` | `string` | — | Unique formState key. |
 | `name` | `string` | — | Fallback formState key. |
 | `label` | `string` | — | Visible field label. |
-| `min` | `number` | `0` |  |
-| `max` | `number` | `100` |  |
-| `step` | `number` | `1` |  |
+| `ariaLabel` | `string` | — | Accessible label when visible label is omitted. |
+| `min` | `number` | `0` | Minimum numeric bound. |
+| `max` | `number` | `100` | Maximum numeric bound. |
+| `step` | `number` | `1` | Step increment. |
+| `value` | `number` | — | Initial/fallback numeric value (takes precedence over defaultValue). |
 | `defaultValue` | `number` | — | Initial numeric value. |
 | `unit` | `string` | `""` | Optional unit suffix shown beside the value (e.g. % or ms). |
-| `helpText` | `string` | — |  |
-| `disabled` | `boolean` | `false` |  |
-| `onChangeAction` | `Action \| Action[]` | — |  |
+| `required` | `boolean` | `false` | Require a value before submission. |
+| `helpText` | `string` | — | Helper caption. |
+| `disabled` | `boolean` | `false` | Disable slider interaction. |
+| `onChangeAction` | `Action \| Action[]` | — | Optional action triggered on change. |
 | `className` | `string` | — | Optional extra CSS class names. |
 
 ```json
@@ -784,10 +818,14 @@ _Form-bound (`id` / `name`) · Actions: `onChangeAction`_
 | `id` | `string` | — | Unique formState key. |
 | `name` | `string` | — | Fallback formState key. |
 | `label` | `string` | — | Visible toggle label. |
+| `ariaLabel` | `string` | — | Accessible label when visible label is omitted. |
+| `checked` | `boolean` | — | Initial/fallback checked state (takes precedence over defaultChecked). |
 | `defaultChecked` | `boolean` | `false` | Initial toggle state. |
-| `helpText` | `string` | — |  |
-| `disabled` | `boolean` | `false` |  |
-| `onChangeAction` | `Action \| Action[]` | — |  |
+| `value` | `boolean` | — | Alias for initial toggle state. |
+| `required` | `boolean` | `false` | Require toggle to be enabled. |
+| `helpText` | `string` | — | Helper caption. |
+| `disabled` | `boolean` | `false` | Disable toggle interaction. |
+| `onChangeAction` | `Action \| Action[]` | — | Optional action triggered on change. |
 | `className` | `string` | — | Optional extra CSS class names. |
 
 ```json
@@ -812,11 +850,14 @@ _Form-bound (`id` / `name`) · Actions: `onChangeAction`_
 | `id` | `string` | — | Unique formState key. |
 | `name` | `string` | — | Fallback formState key. |
 | `label` | `string` | — | Visible checkbox label. |
-| `defaultChecked` | `boolean` | `false` |  |
-| `required` | `boolean` | `false` |  |
-| `helpText` | `string` | — |  |
-| `disabled` | `boolean` | `false` |  |
-| `onChangeAction` | `Action \| Action[]` | — |  |
+| `ariaLabel` | `string` | — | Accessible label when visible label is omitted. |
+| `checked` | `boolean` | — | Initial/fallback checked state (takes precedence over defaultChecked). |
+| `defaultChecked` | `boolean` | `false` | Initial checkbox state. |
+| `value` | `boolean` | — | Alias for initial checkbox state. |
+| `required` | `boolean` | `false` | Require checkbox to be checked. |
+| `helpText` | `string` | — | Helper caption. |
+| `disabled` | `boolean` | `false` | Disable checkbox interaction. |
+| `onChangeAction` | `Action \| Action[]` | — | Optional action triggered on change. |
 | `className` | `string` | — | Optional extra CSS class names. |
 
 ```json
@@ -834,22 +875,24 @@ _Form-bound (`id` / `name`) · Actions: `onChangeAction`_
 
 Stores a File (or File[] when multiple is true) in formState; api_call with includeFormState automatically submits multipart FormData.
 
-_Form-bound (`id` / `name`)_
+_Form-bound (`id` / `name`) · Actions: `onChangeAction`_
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `id` | `string` | — | Unique formState key. |
 | `name` | `string` | — | Fallback formState key. |
 | `label` | `string` | — | Visible field label. |
+| `ariaLabel` | `string` | — | Accessible label when visible label is omitted. |
 | `accept` | `string` | — | Comma-separated file extensions or MIME types. |
 | `multiple` | `boolean` | `false` | Allow selecting multiple files. |
 | `dropzone` | `boolean` | `false` | Render as a rich drag-and-drop FileUploadDropzone. |
 | `title` | `string` | — | Dropzone headline (implicitly enables dropzone mode). |
-| `description` | `string` | — | Dropzone helper text. |
+| `description` | `string` | — | Dropzone helper text (implicitly enables dropzone mode). |
 | `buttonLabel` | `string` | — | Dropzone browse button label. |
-| `required` | `boolean` | `false` |  |
-| `helpText` | `string` | — |  |
-| `disabled` | `boolean` | `false` |  |
+| `required` | `boolean` | `false` | Require at least one selected file. |
+| `helpText` | `string` | — | Helper caption. |
+| `disabled` | `boolean` | `false` | Disable file selection. |
+| `onChangeAction` | `Action \| Action[]` | — | Optional action triggered when file selection changes. |
 | `className` | `string` | — | Optional extra CSS class names. |
 
 ```json
@@ -1051,10 +1094,11 @@ Uses React Router for internal /app/* paths when target is _self, and safe rel='
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `href` * | `string` | — |  |
-| `label` * | `string` | — |  |
-| `target` | `_self` \| `_blank` | `"_self"` |  |
-| `icon` | `string` | — |  |
+| `href` * | `string` | — | Target internal or external URL. |
+| `label` * | `string` | — | Visible link text. |
+| `ariaLabel` | `string` | — | Optional accessible label override (useful for icon links). |
+| `target` | `_self` \| `_blank` | `"_self"` | Browser navigation target. |
+| `icon` | `string` | — | Optional icon name. |
 | `className` | `string` | — | Optional extra CSS class names. |
 
 ```json
@@ -1076,7 +1120,8 @@ _WebSocket streaming (`socketTopic`)_
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `lines` | `string[]` | — | Initial log lines. |
-| `height` | `number \| string` | `200` |  |
+| `height` | `number \| string` | `200` | Viewer height in pixels or CSS length. |
+| `ariaLabel` | `string` | — | Accessible label for the log output region. |
 | `socketTopic` | `string` | — | Optional WebSocket topic (supports {server}) to stream live log lines. |
 | `className` | `string` | — | Optional extra CSS class names. |
 
@@ -1200,10 +1245,12 @@ Renders tabular data with mobile card labels, empty state message, and recursive
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `headers` * | `string[]` | — |  |
-| `rows` * | `(string \| number \| ComponentNode)[][]` | — |  |
-| `responsive` | `boolean` | `true` |  |
-| `emptyMessage` | `string` | `"No data available."` |  |
+| `headers` * | `string[]` | — | Column header labels. |
+| `rows` * | `(string \| number \| ComponentNode)[][]` | — | 2D array of cell primitives or nested component nodes. |
+| `caption` | `string` | — | Optional accessible table caption. |
+| `ariaLabel` | `string` | — | Optional accessible label for the table. |
+| `responsive` | `boolean` | `true` | Enable mobile card layout with column labels. |
+| `emptyMessage` | `string` | `"No data available."` | Fallback message when rows is empty. |
 | `className` | `string` | — | Optional extra CSS class names. |
 
 ```json
@@ -1242,7 +1289,7 @@ Renders tabular data with mobile card labels, empty state message, and recursive
 
 ### `KeyValueList`
 
-Displays structured key/value pairs using a semantic description list (<dl>).
+Displays structured key/value pairs using a semantic description list (`<dl>`).
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -1324,7 +1371,7 @@ _WebSocket streaming (`socketTopic`)_
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `type` | `line` \| `bar` \| `area` \| `pie` | `"line"` |  |
-| `data` | `object[]` | — | Array of data point objects. |
+| `data` | `object[]` | — | Array of data point objects (pie slices may include an optional per-slice color). |
 | `xAxisKey` | `string` | `"name"` | Category axis field key (alias: xAxis). |
 | `xAxis` | `string` | — | Legacy alias for xAxisKey. |
 | `series` | `{ dataKey: string, name?: string, color?: string }[]` | — | Series definitions for line, bar, and area charts. |
@@ -1333,12 +1380,13 @@ _WebSocket streaming (`socketTopic`)_
 | `nameKey` | `string` | `"name"` | Pie label key. |
 | `showLegend` | `boolean` | `false` | Display a Recharts legend. |
 | `layout` | `horizontal` \| `vertical` | `"horizontal"` | Cartesian chart orientation. |
-| `height` | `number` | `300` |  |
-| `colors` | `string[]` | — |  |
-| `emptyMessage` | `string` | `"No chart data available."` |  |
-| `socketTopic` | `string` | — |  |
-| `updateMode` | `append` \| `replace` | `"append"` |  |
-| `maxPoints` | `number` | `20` |  |
+| `height` | `number` | `300` | Chart height in pixels. |
+| `ariaLabel` | `string` | — | Accessible description of the chart for screen readers. |
+| `colors` | `string[]` | — | Custom series/slice CSS colors. |
+| `emptyMessage` | `string` | `"No chart data available."` | Fallback message when data is empty. |
+| `socketTopic` | `string` | — | Optional WebSocket topic for live points. |
+| `updateMode` | `append` \| `replace` | `"append"` | How incoming stream frames update data. |
+| `maxPoints` | `number` | `20` | Maximum rolling points kept in memory. |
 | `className` | `string` | — | Optional extra CSS class names. |
 
 ```json
@@ -1381,11 +1429,12 @@ _Actions: `onClickAction`_
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `label` * | `string` | — |  |
-| `variant` | `primary` \| `secondary` \| `danger` \| `success` \| `warning` | `"primary"` |  |
-| `icon` | `string` | — |  |
-| `compact` | `boolean` | `false` |  |
-| `disabled` | `boolean` | `false` |  |
+| `label` * | `string` | — | Visible button text. |
+| `ariaLabel` | `string` | — | Accessible label override (recommended for icon-only buttons). |
+| `variant` | `primary` \| `secondary` \| `danger` \| `success` \| `warning` | `"primary"` | Visual button style. |
+| `icon` | `string` | — | Optional leading icon name. |
+| `compact` | `boolean` | `false` | Use compact button sizing. |
+| `disabled` | `boolean` | `false` | Disable button interaction. |
 | `onClickAction` | `Action \| Action[]` | — | Action or sequential array of actions executed on click. |
 | `className` | `string` | — | Optional extra CSS class names. |
 

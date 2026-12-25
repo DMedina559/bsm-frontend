@@ -10,6 +10,7 @@ export const PluginIcon = ({ name, size = 20, className = "", ariaLabel }) => {
     <LucideIcon
       size={size}
       className={className}
+      role={ariaLabel ? "img" : undefined}
       aria-hidden={ariaLabel ? undefined : true}
       aria-label={ariaLabel}
     />

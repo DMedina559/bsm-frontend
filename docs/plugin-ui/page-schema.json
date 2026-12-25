@@ -1,9 +1,9 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://bedrock-server-manager.readthedocs.io/schemas/plugin-page.schema.json",
+  "$comment": "Schema version 2.0.0",
   "title": "BSM Dynamic Plugin Page Schema",
   "description": "Schema for Bedrock Server Manager native plugin UI pages. Supports a page envelope, a single root component node, or an array of component nodes.",
-  "version": "2.0.0",
   "oneOf": [
     {
       "type": "array",
@@ -15,7 +15,7 @@
       "$ref": "#/definitions/pageEnvelope"
     },
     {
-      "$ref": "#/definitions/componentNode"
+      "$ref": "#/definitions/rootComponentNode"
     }
   ],
   "definitions": {
@@ -26,6 +26,9 @@
         },
         {
           "type": "number"
+        },
+        {
+          "type": "boolean"
         },
         {
           "type": "null"
@@ -40,14 +43,22 @@
       "description": "Optional top-level wrapper for a plugin page. Legacy schemas may return a root component object or an array of component nodes directly.",
       "anyOf": [
         {
+          "type": "object",
           "required": [
             "body"
-          ]
+          ],
+          "properties": {
+            "body": {}
+          }
         },
         {
+          "type": "object",
           "required": [
             "layout"
-          ]
+          ],
+          "properties": {
+            "layout": {}
+          }
         }
       ],
       "properties": {
@@ -85,7 +96,7 @@
               }
             },
             {
-              "$ref": "#/definitions/componentNode"
+              "$ref": "#/definitions/node"
             }
           ]
         },
@@ -99,7 +110,7 @@
               }
             },
             {
-              "$ref": "#/definitions/componentNode"
+              "$ref": "#/definitions/node"
             }
           ]
         }
@@ -111,6 +122,44 @@
       "description": "Declarative condition evaluated against formState.",
       "minProperties": 1,
       "additionalProperties": false,
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "field"
+          ],
+          "properties": {
+            "field": {}
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "all"
+          ],
+          "properties": {
+            "all": {}
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "any"
+          ],
+          "properties": {
+            "any": {}
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "not"
+          ],
+          "properties": {
+            "not": {}
+          }
+        }
+      ],
       "properties": {
         "all": {
           "type": "array",
@@ -128,7 +177,8 @@
           "$ref": "#/definitions/rule"
         },
         "field": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "equals": {},
         "notEquals": {},
@@ -161,6 +211,7 @@
       "required": [
         "type"
       ],
+      "additionalProperties": false,
       "properties": {
         "type": {
           "type": "string",
@@ -178,16 +229,25 @@
           ]
         },
         "endpoint": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "method": {
-          "type": "string",
-          "enum": [
-            "GET",
-            "POST",
-            "PUT",
-            "PATCH",
-            "DELETE"
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^([Gg][Ee][Tt]|[Pp][Oo][Ss][Tt]|[Pp][Uu][Tt]|[Pp][Aa][Tt][Cc][Hh]|[Dd][Ee][Ll][Ee][Tt][Ee])$"
+            }
           ]
         },
         "payload": {
@@ -215,6 +275,7 @@
             },
             {
               "type": "object",
+              "additionalProperties": false,
               "properties": {
                 "title": {
                   "type": "string"
@@ -258,7 +319,8 @@
           "type": "string"
         },
         "modalId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "text": {
           "type": "string"
@@ -267,7 +329,8 @@
           "type": "string"
         },
         "message": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "variant": {
           "type": "string",
@@ -279,19 +342,3401 @@
           ]
         },
         "field": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "value": {},
         "fields": {
           "type": "object"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "api_call",
+                  "download_file"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "endpoint"
+            ],
+            "properties": {
+              "endpoint": {}
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "open_modal"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "modalId"
+            ],
+            "properties": {
+              "modalId": {}
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "toast"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "message"
+            ],
+            "properties": {
+              "message": {}
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "set_field"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "field"
+                ],
+                "properties": {
+                  "field": {}
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "fields"
+                ],
+                "properties": {
+                  "fields": {}
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "componentVariants": {
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Container"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "id": {
+                    "description": "Optional identifier (used as tab id when inside Tabs).",
+                    "type": "string"
+                  },
+                  "label": {
+                    "description": "Optional tab label when used as a direct child of Tabs.",
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Card"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "title": {
+                    "description": "Header title text.",
+                    "type": "string"
+                  },
+                  "subtitle": {
+                    "description": "Secondary description below the title.",
+                    "type": "string"
+                  },
+                  "icon": {
+                    "description": "Optional Lucide icon name displayed in the card header.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Activity",
+                          "AlertCircle",
+                          "AlertTriangle",
+                          "Archive",
+                          "ArrowDown",
+                          "ArrowUp",
+                          "BarChart3",
+                          "Check",
+                          "CheckCircle2",
+                          "ChevronDown",
+                          "ChevronUp",
+                          "Clock",
+                          "Copy",
+                          "Cpu",
+                          "Database",
+                          "Download",
+                          "Edit",
+                          "ExternalLink",
+                          "Eye",
+                          "EyeOff",
+                          "FileText",
+                          "Filter",
+                          "Folder",
+                          "HelpCircle",
+                          "Info",
+                          "Lock",
+                          "Play",
+                          "Plus",
+                          "RefreshCw",
+                          "RotateCcw",
+                          "Save",
+                          "Search",
+                          "Server",
+                          "Settings",
+                          "Shield",
+                          "Square",
+                          "Tag",
+                          "Terminal",
+                          "Trash2",
+                          "Unlock",
+                          "Upload",
+                          "Users",
+                          "Wrench",
+                          "X"
+                        ]
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Row"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "gap": {
+                    "description": "CSS gap between children.",
+                    "default": "12px",
+                    "type": "string"
+                  },
+                  "align": {
+                    "description": "CSS align-items value (e.g. center, flex-start).",
+                    "type": "string"
+                  },
+                  "justify": {
+                    "description": "CSS justify-content value (e.g. space-between).",
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Column"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "gap": {
+                    "description": "CSS gap between stacked children.",
+                    "default": "12px",
+                    "type": "string"
+                  },
+                  "flex": {
+                    "description": "CSS flex value when placed inside a Row.",
+                    "default": 1,
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Grid"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "columns": {
+                    "description": "Fixed column count on desktop. Omit for responsive auto-fit columns.",
+                    "type": "number"
+                  },
+                  "minColumnWidth": {
+                    "description": "Minimum column width when columns is omitted.",
+                    "default": "240px",
+                    "type": "string"
+                  },
+                  "gap": {
+                    "description": "CSS grid gap.",
+                    "default": "16px",
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Divider"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              },
+              "children": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Accordion"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "title": {
+                    "description": "Button label that toggles the panel.",
+                    "type": "string"
+                  },
+                  "defaultOpen": {
+                    "description": "Whether the section starts expanded.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title"
+                ]
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Modal"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "id": {
+                    "description": "Unique identifier referenced by open_modal.modalId.",
+                    "type": "string"
+                  },
+                  "title": {
+                    "description": "Dialog header title.",
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Tabs"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "activeTab": {
+                    "description": "Initially selected child tab id.",
+                    "type": "string"
+                  },
+                  "ariaLabel": {
+                    "description": "Accessible label for the tablist.",
+                    "default": "Section tabs",
+                    "type": "string"
+                  },
+                  "onTabChangeAction": {
+                    "description": "Optional action triggered when the active tab changes (supports navigate.dynamicParam, set_field, or api_call).",
+                    "oneOf": [
+                      {
+                        "$ref": "#/definitions/action"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/definitions/action"
+                        }
+                      }
+                    ]
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Tab"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "id": {
+                    "description": "Tab identifier matched against Tabs.activeTab.",
+                    "type": "string"
+                  },
+                  "label": {
+                    "description": "Visible tab button label.",
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "label"
+                ]
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "DraggableList"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "disabledIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "items": {
+                    "description": "Array of objects (each should have a unique id or uuid).",
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "labelField": {
+                    "description": "Item property rendered as primary label.",
+                    "type": "string"
+                  },
+                  "descriptionField": {
+                    "description": "Optional item property rendered as secondary text.",
+                    "type": "string"
+                  },
+                  "badgeField": {
+                    "description": "Optional item property rendered as a trailing badge.",
+                    "type": "string"
+                  },
+                  "itemTemplate": {
+                    "description": "Optional declarative component template supporting {{item.field}} and {{index}} interpolation.",
+                    "$ref": "#/definitions/componentNode"
+                  },
+                  "itemClassName": {
+                    "description": "Optional extra CSS class applied to each sortable item.",
+                    "type": "string"
+                  },
+                  "disabled": {
+                    "description": "Disable reordering controls.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "showMoveButtons": {
+                    "description": "Show accessible Move Up / Move Down buttons.",
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "onReorderAction": {
+                    "description": "Action dispatched with payload.items set to the reordered array.",
+                    "oneOf": [
+                      {
+                        "$ref": "#/definitions/action"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/definitions/action"
+                        }
+                      }
+                    ]
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "items"
+                ]
+              },
+              "children": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Input"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "disabledIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "id": {
+                    "description": "Unique formState key and HTML id.",
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "Fallback formState key when id is omitted.",
+                    "type": "string"
+                  },
+                  "label": {
+                    "description": "Visible field label.",
+                    "type": "string"
+                  },
+                  "ariaLabel": {
+                    "description": "Accessible label when visible label is omitted.",
+                    "type": "string"
+                  },
+                  "type": {
+                    "description": "HTML input type.",
+                    "default": "text",
+                    "enum": [
+                      "text",
+                      "number",
+                      "password",
+                      "email",
+                      "url",
+                      "tel",
+                      "search",
+                      "date",
+                      "time",
+                      "datetime-local",
+                      "color"
+                    ],
+                    "type": "string"
+                  },
+                  "value": {
+                    "description": "Initial/fallback value (takes precedence over defaultValue).",
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "defaultValue": {
+                    "description": "Initial seeded value.",
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "placeholder": {
+                    "description": "Placeholder hint text.",
+                    "type": "string"
+                  },
+                  "helpText": {
+                    "description": "Helper caption below field.",
+                    "type": "string"
+                  },
+                  "required": {
+                    "description": "Require a non-empty value before submission.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "minLength": {
+                    "description": "Minimum string length.",
+                    "type": "number"
+                  },
+                  "maxLength": {
+                    "description": "Maximum string length.",
+                    "type": "number"
+                  },
+                  "pattern": {
+                    "description": "Regular expression pattern validated before submission.",
+                    "type": "string"
+                  },
+                  "patternMessage": {
+                    "description": "Custom validation error message when pattern fails.",
+                    "type": "string"
+                  },
+                  "min": {
+                    "description": "Minimum numeric value.",
+                    "type": "number"
+                  },
+                  "max": {
+                    "description": "Maximum numeric value.",
+                    "type": "number"
+                  },
+                  "step": {
+                    "description": "Numeric step increment.",
+                    "type": "number"
+                  },
+                  "autoComplete": {
+                    "description": "HTML autocomplete hint.",
+                    "type": "string"
+                  },
+                  "readOnly": {
+                    "description": "Make input read-only.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "disabled": {
+                    "description": "Disable input interaction.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "onChangeAction": {
+                    "description": "Optional action triggered on change.",
+                    "oneOf": [
+                      {
+                        "$ref": "#/definitions/action"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/definitions/action"
+                        }
+                      }
+                    ]
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              },
+              "children": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Textarea"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "disabledIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "id": {
+                    "description": "Unique formState key and HTML id.",
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "Fallback formState key.",
+                    "type": "string"
+                  },
+                  "label": {
+                    "description": "Visible field label.",
+                    "type": "string"
+                  },
+                  "ariaLabel": {
+                    "description": "Accessible label when visible label is omitted.",
+                    "type": "string"
+                  },
+                  "value": {
+                    "description": "Initial/fallback value (takes precedence over defaultValue).",
+                    "type": "string"
+                  },
+                  "defaultValue": {
+                    "description": "Initial text content.",
+                    "type": "string"
+                  },
+                  "placeholder": {
+                    "description": "Placeholder hint text.",
+                    "type": "string"
+                  },
+                  "rows": {
+                    "description": "Visible row count.",
+                    "default": 4,
+                    "type": "number"
+                  },
+                  "helpText": {
+                    "description": "Helper caption.",
+                    "type": "string"
+                  },
+                  "required": {
+                    "description": "Require a non-empty value.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "minLength": {
+                    "description": "Minimum string length.",
+                    "type": "number"
+                  },
+                  "maxLength": {
+                    "description": "Maximum string length.",
+                    "type": "number"
+                  },
+                  "pattern": {
+                    "description": "Regular expression pattern validated before submission.",
+                    "type": "string"
+                  },
+                  "patternMessage": {
+                    "description": "Custom validation error message when pattern fails.",
+                    "type": "string"
+                  },
+                  "readOnly": {
+                    "description": "Make textarea read-only.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "disabled": {
+                    "description": "Disable textarea interaction.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "onChangeAction": {
+                    "description": "Optional action triggered on change.",
+                    "oneOf": [
+                      {
+                        "$ref": "#/definitions/action"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/definitions/action"
+                        }
+                      }
+                    ]
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              },
+              "children": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Select"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "disabledIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "id": {
+                    "description": "Unique formState key and HTML id.",
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "Fallback formState key.",
+                    "type": "string"
+                  },
+                  "label": {
+                    "description": "Visible field label.",
+                    "type": "string"
+                  },
+                  "ariaLabel": {
+                    "description": "Accessible label when visible label is omitted.",
+                    "type": "string"
+                  },
+                  "options": {
+                    "description": "Available dropdown options.",
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            },
+                            "value": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            },
+                            "disabled": {
+                              "type": "boolean"
+                            }
+                          },
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "value"
+                              ],
+                              "properties": {
+                                "value": {}
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "required": [
+                                "label"
+                              ],
+                              "properties": {
+                                "label": {}
+                              }
+                            }
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "value": {
+                    "description": "Initial/fallback value (takes precedence over defaultValue).",
+                    "type": "string"
+                  },
+                  "defaultValue": {
+                    "description": "Initially selected value.",
+                    "type": "string"
+                  },
+                  "placeholder": {
+                    "description": "Optional empty-value placeholder option.",
+                    "type": "string"
+                  },
+                  "helpText": {
+                    "description": "Helper caption below select.",
+                    "type": "string"
+                  },
+                  "required": {
+                    "description": "Require a selection.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "disabled": {
+                    "description": "Disable select interaction.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "onChangeAction": {
+                    "description": "Optional action triggered on change.",
+                    "oneOf": [
+                      {
+                        "$ref": "#/definitions/action"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/definitions/action"
+                        }
+                      }
+                    ]
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "options"
+                ]
+              },
+              "children": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Slider"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "disabledIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "id": {
+                    "description": "Unique formState key.",
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "Fallback formState key.",
+                    "type": "string"
+                  },
+                  "label": {
+                    "description": "Visible field label.",
+                    "type": "string"
+                  },
+                  "ariaLabel": {
+                    "description": "Accessible label when visible label is omitted.",
+                    "type": "string"
+                  },
+                  "min": {
+                    "description": "Minimum numeric bound.",
+                    "default": 0,
+                    "type": "number"
+                  },
+                  "max": {
+                    "description": "Maximum numeric bound.",
+                    "default": 100,
+                    "type": "number"
+                  },
+                  "step": {
+                    "description": "Step increment.",
+                    "default": 1,
+                    "type": "number"
+                  },
+                  "value": {
+                    "description": "Initial/fallback numeric value (takes precedence over defaultValue).",
+                    "type": "number"
+                  },
+                  "defaultValue": {
+                    "description": "Initial numeric value.",
+                    "type": "number"
+                  },
+                  "unit": {
+                    "description": "Optional unit suffix shown beside the value (e.g. % or ms).",
+                    "default": "",
+                    "type": "string"
+                  },
+                  "required": {
+                    "description": "Require a value before submission.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "helpText": {
+                    "description": "Helper caption.",
+                    "type": "string"
+                  },
+                  "disabled": {
+                    "description": "Disable slider interaction.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "onChangeAction": {
+                    "description": "Optional action triggered on change.",
+                    "oneOf": [
+                      {
+                        "$ref": "#/definitions/action"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/definitions/action"
+                        }
+                      }
+                    ]
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              },
+              "children": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Switch"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "disabledIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "id": {
+                    "description": "Unique formState key.",
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "Fallback formState key.",
+                    "type": "string"
+                  },
+                  "label": {
+                    "description": "Visible toggle label.",
+                    "type": "string"
+                  },
+                  "ariaLabel": {
+                    "description": "Accessible label when visible label is omitted.",
+                    "type": "string"
+                  },
+                  "checked": {
+                    "description": "Initial/fallback checked state (takes precedence over defaultChecked).",
+                    "type": "boolean"
+                  },
+                  "defaultChecked": {
+                    "description": "Initial toggle state.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "value": {
+                    "description": "Alias for initial toggle state.",
+                    "type": "boolean"
+                  },
+                  "required": {
+                    "description": "Require toggle to be enabled.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "helpText": {
+                    "description": "Helper caption.",
+                    "type": "string"
+                  },
+                  "disabled": {
+                    "description": "Disable toggle interaction.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "onChangeAction": {
+                    "description": "Optional action triggered on change.",
+                    "oneOf": [
+                      {
+                        "$ref": "#/definitions/action"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/definitions/action"
+                        }
+                      }
+                    ]
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              },
+              "children": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Checkbox"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "disabledIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "id": {
+                    "description": "Unique formState key.",
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "Fallback formState key.",
+                    "type": "string"
+                  },
+                  "label": {
+                    "description": "Visible checkbox label.",
+                    "type": "string"
+                  },
+                  "ariaLabel": {
+                    "description": "Accessible label when visible label is omitted.",
+                    "type": "string"
+                  },
+                  "checked": {
+                    "description": "Initial/fallback checked state (takes precedence over defaultChecked).",
+                    "type": "boolean"
+                  },
+                  "defaultChecked": {
+                    "description": "Initial checkbox state.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "value": {
+                    "description": "Alias for initial checkbox state.",
+                    "type": "boolean"
+                  },
+                  "required": {
+                    "description": "Require checkbox to be checked.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "helpText": {
+                    "description": "Helper caption.",
+                    "type": "string"
+                  },
+                  "disabled": {
+                    "description": "Disable checkbox interaction.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "onChangeAction": {
+                    "description": "Optional action triggered on change.",
+                    "oneOf": [
+                      {
+                        "$ref": "#/definitions/action"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/definitions/action"
+                        }
+                      }
+                    ]
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              },
+              "children": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "FileUpload"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "disabledIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "id": {
+                    "description": "Unique formState key.",
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "Fallback formState key.",
+                    "type": "string"
+                  },
+                  "label": {
+                    "description": "Visible field label.",
+                    "type": "string"
+                  },
+                  "ariaLabel": {
+                    "description": "Accessible label when visible label is omitted.",
+                    "type": "string"
+                  },
+                  "accept": {
+                    "description": "Comma-separated file extensions or MIME types.",
+                    "type": "string"
+                  },
+                  "multiple": {
+                    "description": "Allow selecting multiple files.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "dropzone": {
+                    "description": "Render as a rich drag-and-drop FileUploadDropzone.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "title": {
+                    "description": "Dropzone headline (implicitly enables dropzone mode).",
+                    "type": "string"
+                  },
+                  "description": {
+                    "description": "Dropzone helper text (implicitly enables dropzone mode).",
+                    "type": "string"
+                  },
+                  "buttonLabel": {
+                    "description": "Dropzone browse button label.",
+                    "type": "string"
+                  },
+                  "required": {
+                    "description": "Require at least one selected file.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "helpText": {
+                    "description": "Helper caption.",
+                    "type": "string"
+                  },
+                  "disabled": {
+                    "description": "Disable file selection.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "onChangeAction": {
+                    "description": "Optional action triggered when file selection changes.",
+                    "oneOf": [
+                      {
+                        "$ref": "#/definitions/action"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/definitions/action"
+                        }
+                      }
+                    ]
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              },
+              "children": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Text"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "content": {
+                    "description": "Text content.",
+                    "type": "string"
+                  },
+                  "variant": {
+                    "description": "Typography style and semantic tag.",
+                    "default": "body",
+                    "enum": [
+                      "h1",
+                      "h2",
+                      "h3",
+                      "h4",
+                      "body",
+                      "muted",
+                      "caption"
+                    ],
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "content"
+                ]
+              },
+              "children": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Label"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "content": {
+                    "type": "string"
+                  },
+                  "htmlFor": {
+                    "description": "Target input id.",
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "content"
+                ]
+              },
+              "children": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Badge"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "content": {
+                    "type": "string"
+                  },
+                  "variant": {
+                    "default": "primary",
+                    "enum": [
+                      "primary",
+                      "secondary",
+                      "success",
+                      "danger",
+                      "warning",
+                      "info",
+                      "dark"
+                    ],
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "content"
+                ]
+              },
+              "children": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "TagList"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "tags": {
+                    "description": "Tags to display.",
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string"
+                            },
+                            "content": {
+                              "type": "string"
+                            },
+                            "variant": {
+                              "type": "string",
+                              "enum": [
+                                "primary",
+                                "secondary",
+                                "success",
+                                "danger",
+                                "warning",
+                                "info",
+                                "dark"
+                              ]
+                            }
+                          },
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "label"
+                              ],
+                              "properties": {
+                                "label": {}
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "required": [
+                                "content"
+                              ],
+                              "properties": {
+                                "content": {}
+                              }
+                            }
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "variant": {
+                    "description": "Default badge variant for string tags.",
+                    "default": "secondary",
+                    "enum": [
+                      "primary",
+                      "secondary",
+                      "success",
+                      "danger",
+                      "warning",
+                      "info",
+                      "dark"
+                    ],
+                    "type": "string"
+                  },
+                  "emptyText": {
+                    "description": "Optional fallback text when tags is empty.",
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tags"
+                ]
+              },
+              "children": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "CopyField"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "label": {
+                    "description": "Visible label.",
+                    "type": "string"
+                  },
+                  "value": {
+                    "description": "Read-only string value to display and copy.",
+                    "type": "string"
+                  },
+                  "secret": {
+                    "description": "Mask the value by default with a Show/Hide toggle.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "helpText": {
+                    "description": "Optional helper caption.",
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "value"
+                ]
+              },
+              "children": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "CodeBlock"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "content": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "description": "Optional header label.",
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "content"
+                ]
+              },
+              "children": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Image"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "src": {
+                    "description": "Safe image URL.",
+                    "type": "string"
+                  },
+                  "alt": {
+                    "description": "Accessible alternate text.",
+                    "default": "",
+                    "type": "string"
+                  },
+                  "width": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "height": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "src"
+                ]
+              },
+              "children": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "iframe"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "src": {
+                    "description": "Safe frame URL.",
+                    "type": "string"
+                  },
+                  "title": {
+                    "description": "Accessible iframe title.",
+                    "default": "Plugin content",
+                    "type": "string"
+                  },
+                  "height": {
+                    "default": "400px",
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "src"
+                ]
+              },
+              "children": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Link"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "href": {
+                    "description": "Target internal or external URL.",
+                    "type": "string"
+                  },
+                  "label": {
+                    "description": "Visible link text.",
+                    "type": "string"
+                  },
+                  "ariaLabel": {
+                    "description": "Optional accessible label override (useful for icon links).",
+                    "type": "string"
+                  },
+                  "target": {
+                    "description": "Browser navigation target.",
+                    "default": "_self",
+                    "enum": [
+                      "_self",
+                      "_blank"
+                    ],
+                    "type": "string"
+                  },
+                  "icon": {
+                    "description": "Optional icon name.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Activity",
+                          "AlertCircle",
+                          "AlertTriangle",
+                          "Archive",
+                          "ArrowDown",
+                          "ArrowUp",
+                          "BarChart3",
+                          "Check",
+                          "CheckCircle2",
+                          "ChevronDown",
+                          "ChevronUp",
+                          "Clock",
+                          "Copy",
+                          "Cpu",
+                          "Database",
+                          "Download",
+                          "Edit",
+                          "ExternalLink",
+                          "Eye",
+                          "EyeOff",
+                          "FileText",
+                          "Filter",
+                          "Folder",
+                          "HelpCircle",
+                          "Info",
+                          "Lock",
+                          "Play",
+                          "Plus",
+                          "RefreshCw",
+                          "RotateCcw",
+                          "Save",
+                          "Search",
+                          "Server",
+                          "Settings",
+                          "Shield",
+                          "Square",
+                          "Tag",
+                          "Terminal",
+                          "Trash2",
+                          "Unlock",
+                          "Upload",
+                          "Users",
+                          "Wrench",
+                          "X"
+                        ]
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "href",
+                  "label"
+                ]
+              },
+              "children": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "LogViewer"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "lines": {
+                    "description": "Initial log lines.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "height": {
+                    "description": "Viewer height in pixels or CSS length.",
+                    "default": 200,
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "ariaLabel": {
+                    "description": "Accessible label for the log output region.",
+                    "type": "string"
+                  },
+                  "socketTopic": {
+                    "description": "Optional WebSocket topic (supports {server}) to stream live log lines.",
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              },
+              "children": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "StatCard"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "subtitle": {
+                    "type": "string"
+                  },
+                  "icon": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Activity",
+                          "AlertCircle",
+                          "AlertTriangle",
+                          "Archive",
+                          "ArrowDown",
+                          "ArrowUp",
+                          "BarChart3",
+                          "Check",
+                          "CheckCircle2",
+                          "ChevronDown",
+                          "ChevronUp",
+                          "Clock",
+                          "Copy",
+                          "Cpu",
+                          "Database",
+                          "Download",
+                          "Edit",
+                          "ExternalLink",
+                          "Eye",
+                          "EyeOff",
+                          "FileText",
+                          "Filter",
+                          "Folder",
+                          "HelpCircle",
+                          "Info",
+                          "Lock",
+                          "Play",
+                          "Plus",
+                          "RefreshCw",
+                          "RotateCcw",
+                          "Save",
+                          "Search",
+                          "Server",
+                          "Settings",
+                          "Shield",
+                          "Square",
+                          "Tag",
+                          "Terminal",
+                          "Trash2",
+                          "Unlock",
+                          "Upload",
+                          "Users",
+                          "Wrench",
+                          "X"
+                        ]
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "trend": {
+                    "enum": [
+                      "up",
+                      "down",
+                      "neutral"
+                    ],
+                    "type": "string"
+                  },
+                  "trendLabel": {
+                    "type": "string"
+                  },
+                  "socketTopic": {
+                    "description": "Optional WebSocket topic for live updates.",
+                    "type": "string"
+                  },
+                  "dataKey": {
+                    "description": "Optional dot-separated path into WebSocket message.data (omit for direct scalar values).",
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ]
+              },
+              "children": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "StatusIndicator"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "status": {
+                    "enum": [
+                      "running",
+                      "stopped",
+                      "warning"
+                    ],
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status",
+                  "text"
+                ]
+              },
+              "children": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "ProgressBar"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "value": {
+                    "default": 0,
+                    "type": "number"
+                  },
+                  "max": {
+                    "default": 100,
+                    "type": "number"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "ariaLabel": {
+                    "type": "string"
+                  },
+                  "showLabel": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "variant": {
+                    "default": "primary",
+                    "enum": [
+                      "primary",
+                      "success",
+                      "warning",
+                      "danger",
+                      "info"
+                    ],
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              },
+              "children": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Alert"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "variant": {
+                    "default": "info",
+                    "enum": [
+                      "info",
+                      "success",
+                      "warning",
+                      "danger",
+                      "error"
+                    ],
+                    "type": "string"
+                  },
+                  "icon": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Activity",
+                          "AlertCircle",
+                          "AlertTriangle",
+                          "Archive",
+                          "ArrowDown",
+                          "ArrowUp",
+                          "BarChart3",
+                          "Check",
+                          "CheckCircle2",
+                          "ChevronDown",
+                          "ChevronUp",
+                          "Clock",
+                          "Copy",
+                          "Cpu",
+                          "Database",
+                          "Download",
+                          "Edit",
+                          "ExternalLink",
+                          "Eye",
+                          "EyeOff",
+                          "FileText",
+                          "Filter",
+                          "Folder",
+                          "HelpCircle",
+                          "Info",
+                          "Lock",
+                          "Play",
+                          "Plus",
+                          "RefreshCw",
+                          "RotateCcw",
+                          "Save",
+                          "Search",
+                          "Server",
+                          "Settings",
+                          "Shield",
+                          "Square",
+                          "Tag",
+                          "Terminal",
+                          "Trash2",
+                          "Unlock",
+                          "Upload",
+                          "Users",
+                          "Wrench",
+                          "X"
+                        ]
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              },
+              "children": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Table"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "headers": {
+                    "description": "Column header labels.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "rows": {
+                    "description": "2D array of cell primitives or nested component nodes.",
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "$ref": "#/definitions/componentNode"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "caption": {
+                    "description": "Optional accessible table caption.",
+                    "type": "string"
+                  },
+                  "ariaLabel": {
+                    "description": "Optional accessible label for the table.",
+                    "type": "string"
+                  },
+                  "responsive": {
+                    "description": "Enable mobile card layout with column labels.",
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "emptyMessage": {
+                    "description": "Fallback message when rows is empty.",
+                    "default": "No data available.",
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "headers",
+                  "rows"
+                ]
+              },
+              "children": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "KeyValueList"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "items": {
+                    "description": "Ordered list of key/value entries.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "label"
+                      ],
+                      "properties": {
+                        "label": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "monospace": {
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "entries": {
+                    "description": "Alternative plain key/value object.",
+                    "type": "object"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              },
+              "children": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "EmptyState"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "icon": {
+                    "default": "Info",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Activity",
+                          "AlertCircle",
+                          "AlertTriangle",
+                          "Archive",
+                          "ArrowDown",
+                          "ArrowUp",
+                          "BarChart3",
+                          "Check",
+                          "CheckCircle2",
+                          "ChevronDown",
+                          "ChevronUp",
+                          "Clock",
+                          "Copy",
+                          "Cpu",
+                          "Database",
+                          "Download",
+                          "Edit",
+                          "ExternalLink",
+                          "Eye",
+                          "EyeOff",
+                          "FileText",
+                          "Filter",
+                          "Folder",
+                          "HelpCircle",
+                          "Info",
+                          "Lock",
+                          "Play",
+                          "Plus",
+                          "RefreshCw",
+                          "RotateCcw",
+                          "Save",
+                          "Search",
+                          "Server",
+                          "Settings",
+                          "Shield",
+                          "Square",
+                          "Tag",
+                          "Terminal",
+                          "Trash2",
+                          "Unlock",
+                          "Upload",
+                          "Users",
+                          "Wrench",
+                          "X"
+                        ]
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Icon"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "name": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Activity",
+                          "AlertCircle",
+                          "AlertTriangle",
+                          "Archive",
+                          "ArrowDown",
+                          "ArrowUp",
+                          "BarChart3",
+                          "Check",
+                          "CheckCircle2",
+                          "ChevronDown",
+                          "ChevronUp",
+                          "Clock",
+                          "Copy",
+                          "Cpu",
+                          "Database",
+                          "Download",
+                          "Edit",
+                          "ExternalLink",
+                          "Eye",
+                          "EyeOff",
+                          "FileText",
+                          "Filter",
+                          "Folder",
+                          "HelpCircle",
+                          "Info",
+                          "Lock",
+                          "Play",
+                          "Plus",
+                          "RefreshCw",
+                          "RotateCcw",
+                          "Save",
+                          "Search",
+                          "Server",
+                          "Settings",
+                          "Shield",
+                          "Square",
+                          "Tag",
+                          "Terminal",
+                          "Trash2",
+                          "Unlock",
+                          "Upload",
+                          "Users",
+                          "Wrench",
+                          "X"
+                        ]
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "size": {
+                    "default": 20,
+                    "type": "number"
+                  },
+                  "ariaLabel": {
+                    "type": "string"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              },
+              "children": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Chart"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "type": {
+                    "default": "line",
+                    "enum": [
+                      "line",
+                      "bar",
+                      "area",
+                      "pie"
+                    ],
+                    "type": "string"
+                  },
+                  "data": {
+                    "description": "Array of data point objects (pie slices may include an optional per-slice color).",
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "xAxisKey": {
+                    "description": "Category axis field key (alias: xAxis).",
+                    "default": "name",
+                    "type": "string"
+                  },
+                  "xAxis": {
+                    "description": "Legacy alias for xAxisKey.",
+                    "type": "string"
+                  },
+                  "series": {
+                    "description": "Series definitions for line, bar, and area charts.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "dataKey"
+                      ],
+                      "properties": {
+                        "dataKey": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "color": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "dataKey": {
+                    "description": "Pie value key (alias: valueKey).",
+                    "default": "value",
+                    "type": "string"
+                  },
+                  "valueKey": {
+                    "description": "Alias for pie dataKey.",
+                    "type": "string"
+                  },
+                  "nameKey": {
+                    "description": "Pie label key.",
+                    "default": "name",
+                    "type": "string"
+                  },
+                  "showLegend": {
+                    "description": "Display a Recharts legend.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "layout": {
+                    "description": "Cartesian chart orientation.",
+                    "default": "horizontal",
+                    "enum": [
+                      "horizontal",
+                      "vertical"
+                    ],
+                    "type": "string"
+                  },
+                  "height": {
+                    "description": "Chart height in pixels.",
+                    "default": 300,
+                    "type": "number"
+                  },
+                  "ariaLabel": {
+                    "description": "Accessible description of the chart for screen readers.",
+                    "type": "string"
+                  },
+                  "colors": {
+                    "description": "Custom series/slice CSS colors.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "emptyMessage": {
+                    "description": "Fallback message when data is empty.",
+                    "default": "No chart data available.",
+                    "type": "string"
+                  },
+                  "socketTopic": {
+                    "description": "Optional WebSocket topic for live points.",
+                    "type": "string"
+                  },
+                  "updateMode": {
+                    "description": "How incoming stream frames update data.",
+                    "default": "append",
+                    "enum": [
+                      "append",
+                      "replace"
+                    ],
+                    "type": "string"
+                  },
+                  "maxPoints": {
+                    "description": "Maximum rolling points kept in memory.",
+                    "default": 20,
+                    "type": "number"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                }
+              },
+              "children": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Button"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "disabledIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "label": {
+                    "description": "Visible button text.",
+                    "type": "string"
+                  },
+                  "ariaLabel": {
+                    "description": "Accessible label override (recommended for icon-only buttons).",
+                    "type": "string"
+                  },
+                  "variant": {
+                    "description": "Visual button style.",
+                    "default": "primary",
+                    "enum": [
+                      "primary",
+                      "secondary",
+                      "danger",
+                      "success",
+                      "warning"
+                    ],
+                    "type": "string"
+                  },
+                  "icon": {
+                    "description": "Optional leading icon name.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Activity",
+                          "AlertCircle",
+                          "AlertTriangle",
+                          "Archive",
+                          "ArrowDown",
+                          "ArrowUp",
+                          "BarChart3",
+                          "Check",
+                          "CheckCircle2",
+                          "ChevronDown",
+                          "ChevronUp",
+                          "Clock",
+                          "Copy",
+                          "Cpu",
+                          "Database",
+                          "Download",
+                          "Edit",
+                          "ExternalLink",
+                          "Eye",
+                          "EyeOff",
+                          "FileText",
+                          "Filter",
+                          "Folder",
+                          "HelpCircle",
+                          "Info",
+                          "Lock",
+                          "Play",
+                          "Plus",
+                          "RefreshCw",
+                          "RotateCcw",
+                          "Save",
+                          "Search",
+                          "Server",
+                          "Settings",
+                          "Shield",
+                          "Square",
+                          "Tag",
+                          "Terminal",
+                          "Trash2",
+                          "Unlock",
+                          "Upload",
+                          "Users",
+                          "Wrench",
+                          "X"
+                        ]
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "compact": {
+                    "description": "Use compact button sizing.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "disabled": {
+                    "description": "Disable button interaction.",
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "onClickAction": {
+                    "description": "Action or sequential array of actions executed on click.",
+                    "oneOf": [
+                      {
+                        "$ref": "#/definitions/action"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/definitions/action"
+                        }
+                      }
+                    ]
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "label"
+                    ],
+                    "properties": {
+                      "label": {}
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "ariaLabel"
+                    ],
+                    "properties": {
+                      "ariaLabel": {}
+                    }
+                  }
+                ]
+              },
+              "children": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "FileDownload"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "visibleIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "disabledIf": {
+                    "$ref": "#/definitions/rule"
+                  },
+                  "label": {
+                    "default": "Download",
+                    "type": "string"
+                  },
+                  "endpoint": {
+                    "description": "Safe same-origin file download endpoint.",
+                    "type": "string"
+                  },
+                  "filename": {
+                    "description": "Suggested downloaded filename.",
+                    "default": "download",
+                    "type": "string"
+                  },
+                  "variant": {
+                    "default": "primary",
+                    "enum": [
+                      "primary",
+                      "secondary",
+                      "danger",
+                      "success",
+                      "warning"
+                    ],
+                    "type": "string"
+                  },
+                  "compact": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "disabled": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "className": {
+                    "description": "Optional extra CSS class names.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "endpoint"
+                ]
+              },
+              "children": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        }
+      ]
     },
     "componentNode": {
       "type": "object",
       "required": [
         "type"
       ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "Container",
+            "Card",
+            "Row",
+            "Column",
+            "Grid",
+            "Divider",
+            "Accordion",
+            "Modal",
+            "Tabs",
+            "Tab",
+            "DraggableList",
+            "Input",
+            "Textarea",
+            "Select",
+            "Slider",
+            "Switch",
+            "Checkbox",
+            "FileUpload",
+            "Text",
+            "Label",
+            "Badge",
+            "TagList",
+            "CopyField",
+            "CodeBlock",
+            "Image",
+            "iframe",
+            "Link",
+            "LogViewer",
+            "StatCard",
+            "StatusIndicator",
+            "ProgressBar",
+            "Alert",
+            "Table",
+            "KeyValueList",
+            "EmptyState",
+            "Icon",
+            "Chart",
+            "Button",
+            "FileDownload"
+          ]
+        },
+        "props": {
+          "type": "object"
+        },
+        "children": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/node"
+              }
+            },
+            {
+              "$ref": "#/definitions/node"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/componentVariants"
+        }
+      ]
+    },
+    "rootComponentNode": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
       "properties": {
         "type": {
           "type": "string",
@@ -375,2516 +3820,7 @@
       },
       "allOf": [
         {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Container"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "id": {
-                    "description": "Optional identifier (used as tab id when inside Tabs).",
-                    "type": "string"
-                  },
-                  "label": {
-                    "description": "Optional tab label when used as a direct child of Tabs.",
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Card"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "title": {
-                    "description": "Header title text.",
-                    "type": "string"
-                  },
-                  "subtitle": {
-                    "description": "Secondary description below the title.",
-                    "type": "string"
-                  },
-                  "icon": {
-                    "description": "Optional Lucide icon name displayed in the card header.",
-                    "enum": [
-                      "Activity",
-                      "AlertCircle",
-                      "AlertTriangle",
-                      "Archive",
-                      "ArrowDown",
-                      "ArrowUp",
-                      "BarChart3",
-                      "Check",
-                      "CheckCircle2",
-                      "ChevronDown",
-                      "ChevronUp",
-                      "Clock",
-                      "Copy",
-                      "Cpu",
-                      "Database",
-                      "Download",
-                      "Edit",
-                      "ExternalLink",
-                      "Eye",
-                      "EyeOff",
-                      "FileText",
-                      "Filter",
-                      "Folder",
-                      "HelpCircle",
-                      "Info",
-                      "Lock",
-                      "Play",
-                      "Plus",
-                      "RefreshCw",
-                      "RotateCcw",
-                      "Save",
-                      "Search",
-                      "Server",
-                      "Settings",
-                      "Shield",
-                      "Square",
-                      "Tag",
-                      "Terminal",
-                      "Trash2",
-                      "Unlock",
-                      "Upload",
-                      "Users",
-                      "Wrench",
-                      "X"
-                    ],
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Row"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "gap": {
-                    "description": "CSS gap between children.",
-                    "default": "12px",
-                    "type": "string"
-                  },
-                  "align": {
-                    "description": "CSS align-items value (e.g. center, flex-start).",
-                    "type": "string"
-                  },
-                  "justify": {
-                    "description": "CSS justify-content value (e.g. space-between).",
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Column"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "gap": {
-                    "description": "CSS gap between stacked children.",
-                    "default": "12px",
-                    "type": "string"
-                  },
-                  "flex": {
-                    "description": "CSS flex value when placed inside a Row.",
-                    "default": 1,
-                    "type": [
-                      "string",
-                      "number"
-                    ]
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Grid"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "columns": {
-                    "description": "Fixed column count on desktop. Omit for responsive auto-fit columns.",
-                    "type": "number"
-                  },
-                  "minColumnWidth": {
-                    "description": "Minimum column width when columns is omitted.",
-                    "default": "240px",
-                    "type": "string"
-                  },
-                  "gap": {
-                    "description": "CSS grid gap.",
-                    "default": "16px",
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Divider"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Accordion"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "title": {
-                    "description": "Button label that toggles the panel.",
-                    "type": "string"
-                  },
-                  "defaultOpen": {
-                    "description": "Whether the section starts expanded.",
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Modal"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "id": {
-                    "description": "Unique identifier referenced by open_modal.modalId.",
-                    "type": "string"
-                  },
-                  "title": {
-                    "description": "Dialog header title.",
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Tabs"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "activeTab": {
-                    "description": "Initially selected child tab id.",
-                    "type": "string"
-                  },
-                  "ariaLabel": {
-                    "description": "Accessible label for the tablist.",
-                    "default": "Section tabs",
-                    "type": "string"
-                  },
-                  "onTabChangeAction": {
-                    "description": "Optional action triggered when the active tab changes (supports navigate.dynamicParam, set_field, or api_call).",
-                    "oneOf": [
-                      {
-                        "$ref": "#/definitions/action"
-                      },
-                      {
-                        "type": "array",
-                        "items": {
-                          "$ref": "#/definitions/action"
-                        }
-                      }
-                    ]
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Tab"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "id": {
-                    "description": "Tab identifier matched against Tabs.activeTab.",
-                    "type": "string"
-                  },
-                  "label": {
-                    "description": "Visible tab button label.",
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "DraggableList"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "items": {
-                    "description": "Array of objects (each must have a unique id).",
-                    "type": "array",
-                    "items": {
-                      "type": "object"
-                    }
-                  },
-                  "labelField": {
-                    "description": "Item property rendered as primary label.",
-                    "type": "string"
-                  },
-                  "descriptionField": {
-                    "description": "Optional item property rendered as secondary text.",
-                    "type": "string"
-                  },
-                  "badgeField": {
-                    "description": "Optional item property rendered as a trailing badge.",
-                    "type": "string"
-                  },
-                  "itemTemplate": {
-                    "description": "Optional declarative component template supporting {{item.field}} and {{index}} interpolation."
-                  },
-                  "disabled": {
-                    "description": "Disable reordering controls.",
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "showMoveButtons": {
-                    "description": "Show accessible Move Up / Move Down buttons.",
-                    "default": true,
-                    "type": "boolean"
-                  },
-                  "onReorderAction": {
-                    "description": "Action dispatched with payload.items set to the reordered array.",
-                    "oneOf": [
-                      {
-                        "$ref": "#/definitions/action"
-                      },
-                      {
-                        "type": "array",
-                        "items": {
-                          "$ref": "#/definitions/action"
-                        }
-                      }
-                    ]
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Input"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "id": {
-                    "description": "Unique formState key and HTML id.",
-                    "type": "string"
-                  },
-                  "name": {
-                    "description": "Fallback formState key when id is omitted.",
-                    "type": "string"
-                  },
-                  "label": {
-                    "description": "Visible field label.",
-                    "type": "string"
-                  },
-                  "type": {
-                    "description": "HTML input type.",
-                    "default": "text",
-                    "enum": [
-                      "text",
-                      "number",
-                      "password",
-                      "email",
-                      "url",
-                      "search"
-                    ],
-                    "type": "string"
-                  },
-                  "defaultValue": {
-                    "description": "Initial seeded value.",
-                    "type": [
-                      "string",
-                      "number"
-                    ]
-                  },
-                  "placeholder": {
-                    "description": "Placeholder hint text.",
-                    "type": "string"
-                  },
-                  "helpText": {
-                    "description": "Helper caption below field.",
-                    "type": "string"
-                  },
-                  "required": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "minLength": {
-                    "description": "Minimum string length.",
-                    "type": "number"
-                  },
-                  "maxLength": {
-                    "description": "Maximum string length.",
-                    "type": "number"
-                  },
-                  "pattern": {
-                    "description": "Regular expression pattern validated before submission.",
-                    "type": "string"
-                  },
-                  "min": {
-                    "description": "Minimum numeric value.",
-                    "type": "number"
-                  },
-                  "max": {
-                    "description": "Maximum numeric value.",
-                    "type": "number"
-                  },
-                  "step": {
-                    "description": "Numeric step increment.",
-                    "type": "number"
-                  },
-                  "readOnly": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "disabled": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "onChangeAction": {
-                    "description": "Optional action triggered on change.",
-                    "oneOf": [
-                      {
-                        "$ref": "#/definitions/action"
-                      },
-                      {
-                        "type": "array",
-                        "items": {
-                          "$ref": "#/definitions/action"
-                        }
-                      }
-                    ]
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Textarea"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "id": {
-                    "description": "Unique formState key and HTML id.",
-                    "type": "string"
-                  },
-                  "name": {
-                    "description": "Fallback formState key.",
-                    "type": "string"
-                  },
-                  "label": {
-                    "description": "Visible field label.",
-                    "type": "string"
-                  },
-                  "defaultValue": {
-                    "description": "Initial text content.",
-                    "type": "string"
-                  },
-                  "placeholder": {
-                    "description": "Placeholder hint text.",
-                    "type": "string"
-                  },
-                  "rows": {
-                    "description": "Visible row count.",
-                    "default": 4,
-                    "type": "number"
-                  },
-                  "helpText": {
-                    "description": "Helper caption.",
-                    "type": "string"
-                  },
-                  "required": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "minLength": {
-                    "type": "number"
-                  },
-                  "maxLength": {
-                    "type": "number"
-                  },
-                  "readOnly": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "disabled": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "onChangeAction": {
-                    "oneOf": [
-                      {
-                        "$ref": "#/definitions/action"
-                      },
-                      {
-                        "type": "array",
-                        "items": {
-                          "$ref": "#/definitions/action"
-                        }
-                      }
-                    ]
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Select"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "id": {
-                    "description": "Unique formState key and HTML id.",
-                    "type": "string"
-                  },
-                  "name": {
-                    "description": "Fallback formState key.",
-                    "type": "string"
-                  },
-                  "label": {
-                    "description": "Visible field label.",
-                    "type": "string"
-                  },
-                  "options": {
-                    "description": "Available dropdown options."
-                  },
-                  "defaultValue": {
-                    "description": "Initially selected value.",
-                    "type": "string"
-                  },
-                  "placeholder": {
-                    "description": "Optional empty-value placeholder option.",
-                    "type": "string"
-                  },
-                  "helpText": {
-                    "type": "string"
-                  },
-                  "required": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "disabled": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "onChangeAction": {
-                    "oneOf": [
-                      {
-                        "$ref": "#/definitions/action"
-                      },
-                      {
-                        "type": "array",
-                        "items": {
-                          "$ref": "#/definitions/action"
-                        }
-                      }
-                    ]
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Slider"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "id": {
-                    "description": "Unique formState key.",
-                    "type": "string"
-                  },
-                  "name": {
-                    "description": "Fallback formState key.",
-                    "type": "string"
-                  },
-                  "label": {
-                    "description": "Visible field label.",
-                    "type": "string"
-                  },
-                  "min": {
-                    "default": 0,
-                    "type": "number"
-                  },
-                  "max": {
-                    "default": 100,
-                    "type": "number"
-                  },
-                  "step": {
-                    "default": 1,
-                    "type": "number"
-                  },
-                  "defaultValue": {
-                    "description": "Initial numeric value.",
-                    "type": "number"
-                  },
-                  "unit": {
-                    "description": "Optional unit suffix shown beside the value (e.g. % or ms).",
-                    "default": "",
-                    "type": "string"
-                  },
-                  "helpText": {
-                    "type": "string"
-                  },
-                  "disabled": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "onChangeAction": {
-                    "oneOf": [
-                      {
-                        "$ref": "#/definitions/action"
-                      },
-                      {
-                        "type": "array",
-                        "items": {
-                          "$ref": "#/definitions/action"
-                        }
-                      }
-                    ]
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Switch"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "id": {
-                    "description": "Unique formState key.",
-                    "type": "string"
-                  },
-                  "name": {
-                    "description": "Fallback formState key.",
-                    "type": "string"
-                  },
-                  "label": {
-                    "description": "Visible toggle label.",
-                    "type": "string"
-                  },
-                  "defaultChecked": {
-                    "description": "Initial toggle state.",
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "helpText": {
-                    "type": "string"
-                  },
-                  "disabled": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "onChangeAction": {
-                    "oneOf": [
-                      {
-                        "$ref": "#/definitions/action"
-                      },
-                      {
-                        "type": "array",
-                        "items": {
-                          "$ref": "#/definitions/action"
-                        }
-                      }
-                    ]
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Checkbox"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "id": {
-                    "description": "Unique formState key.",
-                    "type": "string"
-                  },
-                  "name": {
-                    "description": "Fallback formState key.",
-                    "type": "string"
-                  },
-                  "label": {
-                    "description": "Visible checkbox label.",
-                    "type": "string"
-                  },
-                  "defaultChecked": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "required": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "helpText": {
-                    "type": "string"
-                  },
-                  "disabled": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "onChangeAction": {
-                    "oneOf": [
-                      {
-                        "$ref": "#/definitions/action"
-                      },
-                      {
-                        "type": "array",
-                        "items": {
-                          "$ref": "#/definitions/action"
-                        }
-                      }
-                    ]
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "FileUpload"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "id": {
-                    "description": "Unique formState key.",
-                    "type": "string"
-                  },
-                  "name": {
-                    "description": "Fallback formState key.",
-                    "type": "string"
-                  },
-                  "label": {
-                    "description": "Visible field label.",
-                    "type": "string"
-                  },
-                  "accept": {
-                    "description": "Comma-separated file extensions or MIME types.",
-                    "type": "string"
-                  },
-                  "multiple": {
-                    "description": "Allow selecting multiple files.",
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "dropzone": {
-                    "description": "Render as a rich drag-and-drop FileUploadDropzone.",
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "title": {
-                    "description": "Dropzone headline (implicitly enables dropzone mode).",
-                    "type": "string"
-                  },
-                  "description": {
-                    "description": "Dropzone helper text.",
-                    "type": "string"
-                  },
-                  "buttonLabel": {
-                    "description": "Dropzone browse button label.",
-                    "type": "string"
-                  },
-                  "required": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "helpText": {
-                    "type": "string"
-                  },
-                  "disabled": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Text"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "content": {
-                    "description": "Text content.",
-                    "type": "string"
-                  },
-                  "variant": {
-                    "description": "Typography style and semantic tag.",
-                    "default": "body",
-                    "enum": [
-                      "h1",
-                      "h2",
-                      "h3",
-                      "h4",
-                      "body",
-                      "muted",
-                      "caption"
-                    ],
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Label"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "content": {
-                    "type": "string"
-                  },
-                  "htmlFor": {
-                    "description": "Target input id.",
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Badge"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "content": {
-                    "type": "string"
-                  },
-                  "variant": {
-                    "default": "primary",
-                    "enum": [
-                      "primary",
-                      "secondary",
-                      "success",
-                      "danger",
-                      "warning",
-                      "info",
-                      "dark"
-                    ],
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "TagList"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "tags": {
-                    "description": "Tags to display."
-                  },
-                  "variant": {
-                    "description": "Default badge variant for string tags.",
-                    "default": "secondary",
-                    "enum": [
-                      "primary",
-                      "secondary",
-                      "success",
-                      "danger",
-                      "warning",
-                      "info",
-                      "dark"
-                    ],
-                    "type": "string"
-                  },
-                  "emptyText": {
-                    "description": "Optional fallback text when tags is empty.",
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "CopyField"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "label": {
-                    "description": "Visible label.",
-                    "type": "string"
-                  },
-                  "value": {
-                    "description": "Read-only string value to display and copy.",
-                    "type": "string"
-                  },
-                  "secret": {
-                    "description": "Mask the value by default with a Show/Hide toggle.",
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "helpText": {
-                    "description": "Optional helper caption.",
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "CodeBlock"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "content": {
-                    "type": "string"
-                  },
-                  "title": {
-                    "description": "Optional header label.",
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Image"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "src": {
-                    "description": "Safe image URL.",
-                    "type": "string"
-                  },
-                  "alt": {
-                    "description": "Accessible alternate text.",
-                    "default": "",
-                    "type": "string"
-                  },
-                  "width": {
-                    "type": [
-                      "string",
-                      "number"
-                    ]
-                  },
-                  "height": {
-                    "type": [
-                      "string",
-                      "number"
-                    ]
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "iframe"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "src": {
-                    "description": "Safe frame URL.",
-                    "type": "string"
-                  },
-                  "title": {
-                    "description": "Accessible iframe title.",
-                    "default": "Plugin content",
-                    "type": "string"
-                  },
-                  "height": {
-                    "default": "400px",
-                    "type": [
-                      "string",
-                      "number"
-                    ]
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Link"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "href": {
-                    "type": "string"
-                  },
-                  "label": {
-                    "type": "string"
-                  },
-                  "target": {
-                    "default": "_self",
-                    "enum": [
-                      "_self",
-                      "_blank"
-                    ],
-                    "type": "string"
-                  },
-                  "icon": {
-                    "enum": [
-                      "Activity",
-                      "AlertCircle",
-                      "AlertTriangle",
-                      "Archive",
-                      "ArrowDown",
-                      "ArrowUp",
-                      "BarChart3",
-                      "Check",
-                      "CheckCircle2",
-                      "ChevronDown",
-                      "ChevronUp",
-                      "Clock",
-                      "Copy",
-                      "Cpu",
-                      "Database",
-                      "Download",
-                      "Edit",
-                      "ExternalLink",
-                      "Eye",
-                      "EyeOff",
-                      "FileText",
-                      "Filter",
-                      "Folder",
-                      "HelpCircle",
-                      "Info",
-                      "Lock",
-                      "Play",
-                      "Plus",
-                      "RefreshCw",
-                      "RotateCcw",
-                      "Save",
-                      "Search",
-                      "Server",
-                      "Settings",
-                      "Shield",
-                      "Square",
-                      "Tag",
-                      "Terminal",
-                      "Trash2",
-                      "Unlock",
-                      "Upload",
-                      "Users",
-                      "Wrench",
-                      "X"
-                    ],
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "LogViewer"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "lines": {
-                    "description": "Initial log lines.",
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "height": {
-                    "default": 200,
-                    "type": [
-                      "string",
-                      "number"
-                    ]
-                  },
-                  "socketTopic": {
-                    "description": "Optional WebSocket topic (supports {server}) to stream live log lines.",
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "StatCard"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "label": {
-                    "type": "string"
-                  },
-                  "value": {
-                    "type": [
-                      "string",
-                      "number"
-                    ]
-                  },
-                  "subtitle": {
-                    "type": "string"
-                  },
-                  "icon": {
-                    "enum": [
-                      "Activity",
-                      "AlertCircle",
-                      "AlertTriangle",
-                      "Archive",
-                      "ArrowDown",
-                      "ArrowUp",
-                      "BarChart3",
-                      "Check",
-                      "CheckCircle2",
-                      "ChevronDown",
-                      "ChevronUp",
-                      "Clock",
-                      "Copy",
-                      "Cpu",
-                      "Database",
-                      "Download",
-                      "Edit",
-                      "ExternalLink",
-                      "Eye",
-                      "EyeOff",
-                      "FileText",
-                      "Filter",
-                      "Folder",
-                      "HelpCircle",
-                      "Info",
-                      "Lock",
-                      "Play",
-                      "Plus",
-                      "RefreshCw",
-                      "RotateCcw",
-                      "Save",
-                      "Search",
-                      "Server",
-                      "Settings",
-                      "Shield",
-                      "Square",
-                      "Tag",
-                      "Terminal",
-                      "Trash2",
-                      "Unlock",
-                      "Upload",
-                      "Users",
-                      "Wrench",
-                      "X"
-                    ],
-                    "type": "string"
-                  },
-                  "trend": {
-                    "enum": [
-                      "up",
-                      "down",
-                      "neutral"
-                    ],
-                    "type": "string"
-                  },
-                  "trendLabel": {
-                    "type": "string"
-                  },
-                  "socketTopic": {
-                    "description": "Optional WebSocket topic for live updates.",
-                    "type": "string"
-                  },
-                  "dataKey": {
-                    "description": "Optional dot-separated path into WebSocket message.data (omit for direct scalar values).",
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "StatusIndicator"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "status": {
-                    "enum": [
-                      "running",
-                      "stopped",
-                      "warning"
-                    ],
-                    "type": "string"
-                  },
-                  "text": {
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "ProgressBar"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "value": {
-                    "default": 0,
-                    "type": "number"
-                  },
-                  "max": {
-                    "default": 100,
-                    "type": "number"
-                  },
-                  "label": {
-                    "type": "string"
-                  },
-                  "ariaLabel": {
-                    "type": "string"
-                  },
-                  "showLabel": {
-                    "default": true,
-                    "type": "boolean"
-                  },
-                  "variant": {
-                    "default": "primary",
-                    "enum": [
-                      "primary",
-                      "success",
-                      "warning",
-                      "danger",
-                      "info"
-                    ],
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Alert"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "title": {
-                    "type": "string"
-                  },
-                  "message": {
-                    "type": "string"
-                  },
-                  "variant": {
-                    "default": "info",
-                    "enum": [
-                      "info",
-                      "success",
-                      "warning",
-                      "danger",
-                      "error"
-                    ],
-                    "type": "string"
-                  },
-                  "icon": {
-                    "enum": [
-                      "Activity",
-                      "AlertCircle",
-                      "AlertTriangle",
-                      "Archive",
-                      "ArrowDown",
-                      "ArrowUp",
-                      "BarChart3",
-                      "Check",
-                      "CheckCircle2",
-                      "ChevronDown",
-                      "ChevronUp",
-                      "Clock",
-                      "Copy",
-                      "Cpu",
-                      "Database",
-                      "Download",
-                      "Edit",
-                      "ExternalLink",
-                      "Eye",
-                      "EyeOff",
-                      "FileText",
-                      "Filter",
-                      "Folder",
-                      "HelpCircle",
-                      "Info",
-                      "Lock",
-                      "Play",
-                      "Plus",
-                      "RefreshCw",
-                      "RotateCcw",
-                      "Save",
-                      "Search",
-                      "Server",
-                      "Settings",
-                      "Shield",
-                      "Square",
-                      "Tag",
-                      "Terminal",
-                      "Trash2",
-                      "Unlock",
-                      "Upload",
-                      "Users",
-                      "Wrench",
-                      "X"
-                    ],
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Table"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "headers": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "rows": {},
-                  "responsive": {
-                    "default": true,
-                    "type": "boolean"
-                  },
-                  "emptyMessage": {
-                    "default": "No data available.",
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "KeyValueList"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "items": {
-                    "description": "Ordered list of key/value entries."
-                  },
-                  "entries": {
-                    "description": "Alternative plain key/value object.",
-                    "type": "object"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "EmptyState"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "icon": {
-                    "default": "Info",
-                    "enum": [
-                      "Activity",
-                      "AlertCircle",
-                      "AlertTriangle",
-                      "Archive",
-                      "ArrowDown",
-                      "ArrowUp",
-                      "BarChart3",
-                      "Check",
-                      "CheckCircle2",
-                      "ChevronDown",
-                      "ChevronUp",
-                      "Clock",
-                      "Copy",
-                      "Cpu",
-                      "Database",
-                      "Download",
-                      "Edit",
-                      "ExternalLink",
-                      "Eye",
-                      "EyeOff",
-                      "FileText",
-                      "Filter",
-                      "Folder",
-                      "HelpCircle",
-                      "Info",
-                      "Lock",
-                      "Play",
-                      "Plus",
-                      "RefreshCw",
-                      "RotateCcw",
-                      "Save",
-                      "Search",
-                      "Server",
-                      "Settings",
-                      "Shield",
-                      "Square",
-                      "Tag",
-                      "Terminal",
-                      "Trash2",
-                      "Unlock",
-                      "Upload",
-                      "Users",
-                      "Wrench",
-                      "X"
-                    ],
-                    "type": "string"
-                  },
-                  "title": {
-                    "type": "string"
-                  },
-                  "description": {
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Icon"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "name": {
-                    "enum": [
-                      "Activity",
-                      "AlertCircle",
-                      "AlertTriangle",
-                      "Archive",
-                      "ArrowDown",
-                      "ArrowUp",
-                      "BarChart3",
-                      "Check",
-                      "CheckCircle2",
-                      "ChevronDown",
-                      "ChevronUp",
-                      "Clock",
-                      "Copy",
-                      "Cpu",
-                      "Database",
-                      "Download",
-                      "Edit",
-                      "ExternalLink",
-                      "Eye",
-                      "EyeOff",
-                      "FileText",
-                      "Filter",
-                      "Folder",
-                      "HelpCircle",
-                      "Info",
-                      "Lock",
-                      "Play",
-                      "Plus",
-                      "RefreshCw",
-                      "RotateCcw",
-                      "Save",
-                      "Search",
-                      "Server",
-                      "Settings",
-                      "Shield",
-                      "Square",
-                      "Tag",
-                      "Terminal",
-                      "Trash2",
-                      "Unlock",
-                      "Upload",
-                      "Users",
-                      "Wrench",
-                      "X"
-                    ],
-                    "type": "string"
-                  },
-                  "size": {
-                    "default": 20,
-                    "type": "number"
-                  },
-                  "ariaLabel": {
-                    "type": "string"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Chart"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "type": {
-                    "default": "line",
-                    "enum": [
-                      "line",
-                      "bar",
-                      "area",
-                      "pie"
-                    ],
-                    "type": "string"
-                  },
-                  "data": {
-                    "description": "Array of data point objects.",
-                    "type": "array",
-                    "items": {
-                      "type": "object"
-                    }
-                  },
-                  "xAxisKey": {
-                    "description": "Category axis field key (alias: xAxis).",
-                    "default": "name",
-                    "type": "string"
-                  },
-                  "xAxis": {
-                    "description": "Legacy alias for xAxisKey.",
-                    "type": "string"
-                  },
-                  "series": {
-                    "description": "Series definitions for line, bar, and area charts."
-                  },
-                  "dataKey": {
-                    "description": "Pie value key (alias: valueKey).",
-                    "default": "value",
-                    "type": "string"
-                  },
-                  "valueKey": {
-                    "description": "Alias for pie dataKey.",
-                    "type": "string"
-                  },
-                  "nameKey": {
-                    "description": "Pie label key.",
-                    "default": "name",
-                    "type": "string"
-                  },
-                  "showLegend": {
-                    "description": "Display a Recharts legend.",
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "layout": {
-                    "description": "Cartesian chart orientation.",
-                    "default": "horizontal",
-                    "enum": [
-                      "horizontal",
-                      "vertical"
-                    ],
-                    "type": "string"
-                  },
-                  "height": {
-                    "default": 300,
-                    "type": "number"
-                  },
-                  "colors": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "emptyMessage": {
-                    "default": "No chart data available.",
-                    "type": "string"
-                  },
-                  "socketTopic": {
-                    "type": "string"
-                  },
-                  "updateMode": {
-                    "default": "append",
-                    "enum": [
-                      "append",
-                      "replace"
-                    ],
-                    "type": "string"
-                  },
-                  "maxPoints": {
-                    "default": 20,
-                    "type": "number"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "Button"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "label": {
-                    "type": "string"
-                  },
-                  "variant": {
-                    "default": "primary",
-                    "enum": [
-                      "primary",
-                      "secondary",
-                      "danger",
-                      "success",
-                      "warning"
-                    ],
-                    "type": "string"
-                  },
-                  "icon": {
-                    "enum": [
-                      "Activity",
-                      "AlertCircle",
-                      "AlertTriangle",
-                      "Archive",
-                      "ArrowDown",
-                      "ArrowUp",
-                      "BarChart3",
-                      "Check",
-                      "CheckCircle2",
-                      "ChevronDown",
-                      "ChevronUp",
-                      "Clock",
-                      "Copy",
-                      "Cpu",
-                      "Database",
-                      "Download",
-                      "Edit",
-                      "ExternalLink",
-                      "Eye",
-                      "EyeOff",
-                      "FileText",
-                      "Filter",
-                      "Folder",
-                      "HelpCircle",
-                      "Info",
-                      "Lock",
-                      "Play",
-                      "Plus",
-                      "RefreshCw",
-                      "RotateCcw",
-                      "Save",
-                      "Search",
-                      "Server",
-                      "Settings",
-                      "Shield",
-                      "Square",
-                      "Tag",
-                      "Terminal",
-                      "Trash2",
-                      "Unlock",
-                      "Upload",
-                      "Users",
-                      "Wrench",
-                      "X"
-                    ],
-                    "type": "string"
-                  },
-                  "compact": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "disabled": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "onClickAction": {
-                    "description": "Action or sequential array of actions executed on click.",
-                    "oneOf": [
-                      {
-                        "$ref": "#/definitions/action"
-                      },
-                      {
-                        "type": "array",
-                        "items": {
-                          "$ref": "#/definitions/action"
-                        }
-                      }
-                    ]
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "FileDownload"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "properties": {
-              "props": {
-                "type": "object",
-                "properties": {
-                  "visibleIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "disabledIf": {
-                    "$ref": "#/definitions/rule"
-                  },
-                  "label": {
-                    "default": "Download",
-                    "type": "string"
-                  },
-                  "endpoint": {
-                    "description": "Safe same-origin file download endpoint.",
-                    "type": "string"
-                  },
-                  "filename": {
-                    "description": "Suggested downloaded filename.",
-                    "default": "download",
-                    "type": "string"
-                  },
-                  "variant": {
-                    "default": "primary",
-                    "enum": [
-                      "primary",
-                      "secondary",
-                      "danger",
-                      "success",
-                      "warning"
-                    ],
-                    "type": "string"
-                  },
-                  "compact": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "disabled": {
-                    "default": false,
-                    "type": "boolean"
-                  },
-                  "className": {
-                    "description": "Optional extra CSS class names.",
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
+          "$ref": "#/definitions/componentVariants"
         }
       ]
     }

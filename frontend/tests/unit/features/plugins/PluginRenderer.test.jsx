@@ -293,7 +293,7 @@ describe("PluginRenderer & plugin components", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show value" }));
     expect(field).toHaveAttribute("type", "text");
 
-    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy API Token" }));
     expect(writeText).toHaveBeenCalledWith("secret-token-123");
 
     expect(screen.getByText("Survival")).toBeInTheDocument();
@@ -416,9 +416,10 @@ describe("PluginRenderer & plugin components", () => {
       />,
     );
 
-    const checkboxes = screen.getAllByRole("checkbox");
-    expect(checkboxes[0]).toBeRequired();
-    expect(checkboxes[1]).toBeRequired();
+    const toggle = screen.getByRole("switch", { name: /Enable Sync/i });
+    const checkbox = screen.getByRole("checkbox", { name: /Accept Terms/i });
+    expect(toggle).toBeRequired();
+    expect(checkbox).toBeRequired();
 
     const fileInput = container.querySelector('input[type="file"]');
     expect(fileInput).toBeRequired();
@@ -456,5 +457,70 @@ describe("PluginRenderer & plugin components", () => {
       0,
       ["plugin:demo:Survival:logs"],
     );
+  });
+
+  it("renders booleans in StatCard/Table/KeyValueList, keeps plain JSON objects with type in Table, and guards Modal id=null & Input type=file", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <ToastProvider>
+          <PluginRenderer
+            dryRun
+            schema={[
+              {
+                type: "StatCard",
+                props: { label: "Online", value: true },
+              },
+              {
+                type: "KeyValueList",
+                props: { items: [{ label: "Enabled", value: false }] },
+              },
+              {
+                type: "Table",
+                props: {
+                  headers: ["Flag", "Data"],
+                  rows: [[true, { type: "bedrock", port: 19132 }]],
+                },
+              },
+              {
+                type: "Modal",
+                props: { id: null, title: "Should Stay Closed" },
+                children: [
+                  { type: "Text", props: { content: "Hidden modal" } },
+                ],
+              },
+              {
+                type: "Input",
+                props: { id: "safeInput", label: "Safe", type: "file" },
+              },
+              {
+                type: "Slider",
+                props: {
+                  id: "vol",
+                  label: "Volume",
+                  min: 10,
+                  max: 100,
+                  unit: "%",
+                },
+              },
+              {
+                type: "LogViewer",
+                props: { lines: ["Line 1"], entries: [null] },
+              },
+            ]}
+          />
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getAllByText("true").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("false")).toBeInTheDocument();
+    expect(
+      screen.getByText('{"type":"bedrock","port":19132}'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Hidden modal")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Safe")).toHaveAttribute("type", "text");
+    expect(screen.getByText("10%")).toBeInTheDocument();
+    expect(screen.getByRole("log")).toHaveTextContent("Line 1");
+    expect(container.querySelector(".plugin-unknown-component")).toBeNull();
   });
 });

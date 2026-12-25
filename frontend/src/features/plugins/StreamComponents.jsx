@@ -10,6 +10,14 @@ import { useWebSocket } from "../../contexts/WebSocketContext";
 import { ComponentRegistry } from "./componentRegistry";
 import { PluginStreamSimulatorContext } from "./streamSimulator";
 
+function safeSerialize(value) {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return null;
+  }
+}
+
 // Append streams consume every frame, independently of React's render batching.
 function usePluginStream(topic, receive) {
   const simulatorBus = use(PluginStreamSimulatorContext);
@@ -23,16 +31,16 @@ function usePluginStream(topic, receive) {
   useEffect(() => {
     if (!topic) return;
     const unsubscribers = [];
-    if (typeof addMessageListener === "function") {
+    if (simulatorBus && typeof simulatorBus.addMessageListener === "function") {
+      // Isolate simulated Playground streams from live backend WebSocket frames.
       unsubscribers.push(
-        addMessageListener((message) => {
+        simulatorBus.addMessageListener((message) => {
           if (message.topic === topic) receiverRef.current(message);
         }),
       );
-    }
-    if (simulatorBus && typeof simulatorBus.addMessageListener === "function") {
+    } else if (typeof addMessageListener === "function") {
       unsubscribers.push(
-        simulatorBus.addMessageListener((message) => {
+        addMessageListener((message) => {
           if (message.topic === topic) receiverRef.current(message);
         }),
       );
@@ -86,25 +94,42 @@ export const ChartWrapper = ({
   const safeInitial = Array.isArray(initialData) ? initialData : EMPTY;
   const lastRawRef = useRef(safeInitial);
   const lastSerializedRef = useRef(null);
+  const lastTopicRef = useRef(socketTopic);
   const [data, setData] = useState(() => safeInitial.slice(-limit));
 
   useEffect(() => {
+    const topicChanged = lastTopicRef.current !== socketTopic;
+    if (topicChanged) {
+      lastTopicRef.current = socketTopic;
+      lastRawRef.current = safeInitial;
+      lastSerializedRef.current = safeSerialize(safeInitial);
+      setData(safeInitial.slice(-limit));
+      return;
+    }
     if (
       safeInitial === lastRawRef.current &&
       lastSerializedRef.current !== null
     ) {
+      setData((previous) =>
+        previous.length > limit ? previous.slice(-limit) : previous,
+      );
       return;
     }
-    const serialized = JSON.stringify(safeInitial);
+    const serialized = safeSerialize(safeInitial);
     lastRawRef.current = safeInitial;
     if (lastSerializedRef.current === null) {
       lastSerializedRef.current = serialized;
       return;
     }
-    if (lastSerializedRef.current === serialized) return;
+    if (serialized !== null && lastSerializedRef.current === serialized) {
+      setData((previous) =>
+        previous.length > limit ? previous.slice(-limit) : previous,
+      );
+      return;
+    }
     lastSerializedRef.current = serialized;
     setData(safeInitial.slice(-limit));
-  }, [safeInitial, limit]);
+  }, [safeInitial, limit, socketTopic]);
 
   usePluginStream(socketTopic, (message) => {
     if (message.data === undefined) return;
@@ -119,7 +144,7 @@ export const ChartWrapper = ({
     });
   });
 
-  return <ComponentRegistry.Chart data={data} {...props} />;
+  return <ComponentRegistry.Chart {...props} data={data} />;
 };
 
 export const LogViewerWrapper = ({
@@ -127,32 +152,45 @@ export const LogViewerWrapper = ({
   lines: initialLines = EMPTY,
   ...props
 }) => {
+  const safeProps = { ...props };
+  delete safeProps.entries;
   const safeInitial = Array.isArray(initialLines) ? initialLines : EMPTY;
   const lastRawRef = useRef(safeInitial);
   const lastSerializedRef = useRef(null);
+  const lastTopicRef = useRef(socketTopic);
   const [entries, setEntries] = useState(() =>
     makeLogEntries(formatLogChunk(safeInitial).slice(-MAX_LOG_LINES)),
   );
 
   useEffect(() => {
+    const topicChanged = lastTopicRef.current !== socketTopic;
+    if (topicChanged) {
+      lastTopicRef.current = socketTopic;
+      lastRawRef.current = safeInitial;
+      lastSerializedRef.current = safeSerialize(safeInitial);
+      setEntries(
+        makeLogEntries(formatLogChunk(safeInitial).slice(-MAX_LOG_LINES)),
+      );
+      return;
+    }
     if (
       safeInitial === lastRawRef.current &&
       lastSerializedRef.current !== null
     ) {
       return;
     }
-    const serialized = JSON.stringify(safeInitial);
+    const serialized = safeSerialize(safeInitial);
     lastRawRef.current = safeInitial;
     if (lastSerializedRef.current === null) {
       lastSerializedRef.current = serialized;
       return;
     }
-    if (lastSerializedRef.current === serialized) return;
+    if (serialized !== null && lastSerializedRef.current === serialized) return;
     lastSerializedRef.current = serialized;
     setEntries(
       makeLogEntries(formatLogChunk(safeInitial).slice(-MAX_LOG_LINES)),
     );
-  }, [safeInitial]);
+  }, [safeInitial, socketTopic]);
 
   usePluginStream(socketTopic, (message) => {
     if (message.data === undefined) return;
@@ -166,7 +204,11 @@ export const LogViewerWrapper = ({
 
   const lines = useMemo(() => entries.map((entry) => entry.text), [entries]);
   return (
-    <ComponentRegistry.LogViewer lines={lines} entries={entries} {...props} />
+    <ComponentRegistry.LogViewer
+      {...safeProps}
+      lines={lines}
+      entries={entries}
+    />
   );
 };
 
@@ -177,11 +219,11 @@ export const StatCardWrapper = ({
   ...props
 }) => {
   const [value, setValue] = useState(initialValue);
-  useEffect(() => setValue(initialValue), [initialValue, dataKey]);
+  useEffect(() => setValue(initialValue), [initialValue, dataKey, socketTopic]);
 
   usePluginStream(socketTopic, (message) => {
     if (message.data === undefined) return;
-    if (!dataKey) {
+    if (typeof dataKey !== "string" || !dataKey) {
       if (
         typeof message.data === "string" ||
         typeof message.data === "number" ||
@@ -217,5 +259,5 @@ export const StatCardWrapper = ({
     }
   });
 
-  return <ComponentRegistry.StatCard value={value} {...props} />;
+  return <ComponentRegistry.StatCard {...props} value={value} />;
 };

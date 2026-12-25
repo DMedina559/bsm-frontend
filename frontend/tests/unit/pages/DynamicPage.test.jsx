@@ -270,11 +270,11 @@ describe("DynamicPage", () => {
       expect(screen.getByText("Check Me")).toBeInTheDocument();
     });
 
-    const checkboxes = screen.getAllByRole("checkbox");
-    expect(checkboxes.length).toBe(2);
+    const toggle = screen.getByRole("switch", { name: "Toggle Me" });
+    const checkbox = screen.getByRole("checkbox", { name: "Check Me" });
 
-    fireEvent.click(checkboxes[0]);
-    fireEvent.click(checkboxes[1]);
+    fireEvent.click(toggle);
+    fireEvent.click(checkbox);
 
     fireEvent.click(screen.getByText("Open Modal"));
 
@@ -409,7 +409,7 @@ describe("DynamicPage", () => {
       screen.getByRole("button", { name: "Conditional Button" }),
     ).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("switch"));
 
     expect(
       screen.getByPlaceholderText("Conditional Field"),
@@ -738,5 +738,81 @@ describe("DynamicPage", () => {
     rerender(<DynamicPage schemaJson={fixedSchema} />);
     expect(screen.getByText("Recovered inline schema")).toBeInTheDocument();
     consoleSpy.mockRestore();
+  });
+
+  it("handles malformed action.confirm safely, clears fieldErrors on set_field, and skips closed Modal validation", async () => {
+    const schema = {
+      body: [
+        {
+          type: "Input",
+          props: { id: "serverName", label: "Server Name", required: true },
+        },
+        {
+          type: "Button",
+          props: {
+            label: "Save Main",
+            onClickAction: {
+              type: "api_call",
+              endpoint: "/api/plugins/demo/save",
+              includeFormState: true,
+              confirm: { message: { invalidObject: true } },
+            },
+          },
+        },
+        {
+          type: "Button",
+          props: {
+            label: "Fill Name",
+            onClickAction: {
+              type: "set_field",
+              field: "serverName",
+              value: "Survival",
+            },
+          },
+        },
+        {
+          type: "Modal",
+          props: { id: "closedModal", title: "Closed Modal" },
+          children: [
+            {
+              type: "Input",
+              props: { id: "modalOnly", label: "Modal Only", required: true },
+            },
+          ],
+        },
+      ],
+    };
+
+    render(<DynamicPage schemaJson={schema} dryRun />);
+
+    // Click Save with malformed confirm object -> dialog opens without crashing
+    fireEvent.click(screen.getByRole("button", { name: "Save Main" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+
+    // Required error appears on serverName
+    expect(
+      await screen.findByText("Server Name is required."),
+    ).toBeInTheDocument();
+
+    // set_field fills serverName AND clears stale fieldError
+    fireEvent.click(screen.getByRole("button", { name: "Fill Name" }));
+    expect(
+      screen.queryByText("Server Name is required."),
+    ).not.toBeInTheDocument();
+
+    // Submitting now succeeds even though closedModal has an empty required input
+    fireEvent.click(screen.getByRole("button", { name: "Save Main" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText(/Dry run: POST \/api\/plugins\/demo\/save/i),
+    ).toBeInTheDocument();
+  });
+
+  it("does not fire a remote fetch when inline schemaJson is falsy", () => {
+    api.get.mockClear();
+    window.history.pushState({}, "", "/playground?url=/api/test/native");
+    render(<DynamicPage schemaJson={false} />);
+    expect(screen.getByText("No schema loaded.")).toBeInTheDocument();
+    expect(api.get).not.toHaveBeenCalled();
   });
 });

@@ -18,12 +18,14 @@ import {
 export function usePluginPage({ url, parameters, server, inline }) {
   const { user, sessionGeneration } = useAuth();
   const identity = getPreferenceIdentity(user);
+  const hasInline = inline !== undefined;
   const endpoint = useMemo(() => {
     const base = normalizePluginEndpoint(url);
     if (!base) return null;
     const result = new URL(base, window.location.origin);
+    const baseKeys = new Set(result.searchParams.keys());
     new URLSearchParams(parameters).forEach((value, key) => {
-      if (key !== "url" && !result.searchParams.has(key))
+      if (key !== "url" && !baseKeys.has(key))
         result.searchParams.append(key, value);
     });
     if (server && !result.searchParams.has("server"))
@@ -36,7 +38,7 @@ export function usePluginPage({ url, parameters, server, inline }) {
   ];
   const query = useQuery({
     queryKey: key,
-    enabled: Boolean(endpoint) && !inline && identity !== null,
+    enabled: Boolean(endpoint) && !hasInline && identity !== null,
     queryFn: async ({ signal }) => {
       const ticket = captureStateRequest(signal);
       const data = await request(endpoint, { signal });
@@ -58,7 +60,7 @@ export function usePluginPage({ url, parameters, server, inline }) {
         : false;
     },
   });
-  const schema = inline ?? query.data;
+  const schema = hasInline ? inline : query.data;
   const { nodes: pageNodes, meta: pageMeta } = useMemo(
     () => normalizePageSchema(schema),
     [schema],
@@ -70,18 +72,18 @@ export function usePluginPage({ url, parameters, server, inline }) {
     schema,
     pageNodes,
     pageMeta,
-    canRefresh: Boolean(endpoint) && !inline,
-    loading: !inline && Boolean(endpoint) && query.isPending,
+    canRefresh: Boolean(endpoint) && !hasInline,
+    loading: !hasInline && Boolean(endpoint) && query.isPending,
     refreshing:
-      !inline && Boolean(endpoint) && query.isFetching && !query.isPending,
-    error: inline
+      !hasInline && Boolean(endpoint) && query.isFetching && !query.isPending,
+    error: hasInline
       ? null
       : !endpoint
         ? url
           ? "Invalid schema URL"
           : "No schema URL provided"
         : query.error?.message,
-    scope: inline ? "inline" : JSON.stringify(key),
+    scope: hasInline ? "inline" : JSON.stringify(key),
   };
 }
 

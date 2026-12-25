@@ -36,7 +36,7 @@ describe("Playground", () => {
 
     expect(screen.getByText("Developer Playground")).toBeInTheDocument();
 
-    const textarea = screen.getByRole("textbox");
+    const textarea = screen.getByLabelText("JSON schema");
     expect(textarea.value).toContain("Welcome to the Playground");
     expect(screen.getByText("Schema valid")).toBeInTheDocument();
 
@@ -52,7 +52,7 @@ describe("Playground", () => {
   it("shows error toast and live diagnostics on invalid json", async () => {
     render(<Playground />);
 
-    const textarea = screen.getByRole("textbox");
+    const textarea = screen.getByLabelText("JSON schema");
     fireEvent.change(textarea, { target: { value: "{ invalid json" } });
 
     expect(screen.getByText(/Syntax error:/i)).toBeInTheDocument();
@@ -78,7 +78,7 @@ describe("Playground", () => {
   it("handles python-like dictionaries successfully", async () => {
     render(<Playground />);
 
-    const textarea = screen.getByRole("textbox");
+    const textarea = screen.getByLabelText("JSON schema");
     const pythonDict = `
     {
       'type': 'Card',
@@ -104,7 +104,7 @@ describe("Playground", () => {
   it("prevents arbitrary code execution (XSS)", async () => {
     render(<Playground />);
 
-    const textarea = screen.getByRole("textbox");
+    const textarea = screen.getByLabelText("JSON schema");
     const maliciousPayload = `
     {
       "type": "Card",
@@ -199,7 +199,7 @@ describe("Playground", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /Build Starter Page/i }),
     );
-    const textarea = screen.getByRole("textbox");
+    const textarea = screen.getByLabelText("JSON schema");
     expect(textarea.value).toContain('"CopyField"');
     expect(textarea.value).toContain('"TagList"');
     expect(textarea.value).toContain("Custom Plugin Page");
@@ -236,7 +236,8 @@ describe("Playground", () => {
       screen.getByRole("button", { name: /Download JSON Schema/i }),
     );
     expect(createObjectURL).toHaveBeenCalledTimes(2);
-    expect(revokeObjectURL).toHaveBeenCalledTimes(2);
+    // Deferred revocation avoids truncating downloads in WebKit/Firefox.
+    expect(revokeObjectURL).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /Copy Python Dict/i }));
     await waitFor(() => {
@@ -279,7 +280,7 @@ describe("Playground", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /Apply Page Settings/i }),
     );
-    const textarea = screen.getByRole("textbox");
+    const textarea = screen.getByLabelText("JSON schema");
     const applied = JSON.parse(textarea.value);
     expect(applied.title).toBe("Backup Monitor");
     expect(applied.description).toBe("Tracks backups and streams live logs.");
@@ -330,5 +331,38 @@ describe("Playground", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Chart point" }));
     expect(payloadInput).toHaveValue('{"time": "10:20", "tps": 19.8}');
+  });
+
+  it("keeps tablist keyboard-reachable in Split View, rejects primitive JSON roots, and preserves Page Settings across collapse", () => {
+    render(<Playground />);
+
+    // Split View retains tabIndex=0 on Raw tab for keyboard navigation
+    fireEvent.click(screen.getByRole("button", { name: /Split View/i }));
+    expect(screen.getByRole("tab", { name: "Raw" })).toHaveAttribute(
+      "tabIndex",
+      "0",
+    );
+
+    // Rejects primitive root JSON like "null" or "false"
+    const textarea = screen.getByLabelText("JSON schema");
+    fireEvent.change(textarea, { target: { value: "null" } });
+    fireEvent.click(screen.getByRole("button", { name: /Render Page/i }));
+    expect(
+      screen.getAllByText(/Schema root must be an object or array/i).length,
+    ).toBeGreaterThanOrEqual(1);
+
+    // Page Settings persist when collapsing and reopening the builder
+    const builderToggle = screen.getByRole("button", {
+      name: /Component Reference/i,
+    });
+    fireEvent.click(builderToggle);
+    fireEvent.click(screen.getByRole("button", { name: /Page Settings/i }));
+    fireEvent.change(screen.getByLabelText("Page title"), {
+      target: { value: "Persisted Title" },
+    });
+    fireEvent.click(builderToggle);
+    fireEvent.click(builderToggle);
+    fireEvent.click(screen.getByRole("button", { name: /Page Settings/i }));
+    expect(screen.getByLabelText("Page title")).toHaveValue("Persisted Title");
   });
 });

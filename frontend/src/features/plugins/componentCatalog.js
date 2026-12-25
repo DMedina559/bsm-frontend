@@ -8,6 +8,8 @@
 
 import {
   ALLOWED_ACTION_METHODS,
+  ALLOWED_INPUT_TYPES,
+  MAX_SCHEMA_DEPTH,
   PLUGIN_ICON_NAMES,
   PLUGIN_ICON_NAMES_LIST,
 } from "./pluginRuntimeConstants.js";
@@ -41,7 +43,7 @@ export const PAGE_ENVELOPE_SPEC = Object.freeze({
         "Auto-refresh interval in seconds (values >= 1000 are treated as milliseconds; clamped to >= 1000 ms).",
     },
     websocketSubscriptions: {
-      type: "array",
+      type: "string[]",
       items: "string",
       description:
         "WebSocket topics to subscribe to on mount. Supports {server} placeholder.",
@@ -55,6 +57,10 @@ export const PAGE_ENVELOPE_SPEC = Object.freeze({
       type: "node | node[]",
       required: true,
       description: "Root component node or array of component nodes to render.",
+    },
+    layout: {
+      type: "node | node[]",
+      description: "Legacy alias for body.",
     },
   },
 });
@@ -134,6 +140,12 @@ export const RULE_OPERATORS_SPEC = Object.freeze([
   },
 ]);
 
+const CONFIRM_ACTION_PROP = Object.freeze({
+  type: "string | object",
+  description:
+    "Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant }).",
+});
+
 export const ACTION_SPECS = Object.freeze([
   {
     type: "api_call",
@@ -181,11 +193,7 @@ export const ACTION_SPECS = Object.freeze([
         default: false,
         description: "Close any open plugin Modal after success.",
       },
-      confirm: {
-        type: "string | object",
-        description:
-          "Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant }).",
-      },
+      confirm: CONFIRM_ACTION_PROP,
     },
     example: {
       type: "api_call",
@@ -209,10 +217,7 @@ export const ACTION_SPECS = Object.freeze([
         default: "download",
         description: "Suggested filename for the downloaded artifact.",
       },
-      confirm: {
-        type: "string | object",
-        description: "Optional confirmation prompt.",
-      },
+      confirm: CONFIRM_ACTION_PROP,
     },
     example: {
       type: "download_file",
@@ -250,6 +255,7 @@ export const ACTION_SPECS = Object.freeze([
         description:
           "Internal SPA route (e.g. /monitor or /plugins) navigated via React Router.",
       },
+      confirm: CONFIRM_ACTION_PROP,
     },
     example: {
       type: "navigate",
@@ -265,6 +271,7 @@ export const ACTION_SPECS = Object.freeze([
         required: true,
         description: "Matches the target Modal's props.id.",
       },
+      confirm: CONFIRM_ACTION_PROP,
     },
     example: {
       type: "open_modal",
@@ -274,13 +281,17 @@ export const ACTION_SPECS = Object.freeze([
   {
     type: "close_modal",
     summary: "Close the currently open Modal.",
-    props: {},
+    props: {
+      confirm: CONFIRM_ACTION_PROP,
+    },
     example: { type: "close_modal" },
   },
   {
     type: "refresh",
     summary: "Manually refetch the remote dynamic page definition.",
-    props: {},
+    props: {
+      confirm: CONFIRM_ACTION_PROP,
+    },
     example: { type: "refresh" },
   },
   {
@@ -291,11 +302,16 @@ export const ACTION_SPECS = Object.freeze([
         type: "string",
         description: "Text to copy (also accepts content).",
       },
+      content: {
+        type: "string",
+        description: "Alias for text.",
+      },
       message: {
         type: "string",
         default: "Copied to clipboard",
         description: "Success toast message.",
       },
+      confirm: CONFIRM_ACTION_PROP,
     },
     example: {
       type: "copy",
@@ -306,7 +322,9 @@ export const ACTION_SPECS = Object.freeze([
   {
     type: "reset_form",
     summary: "Reset formState and validation errors back to initial defaults.",
-    props: {},
+    props: {
+      confirm: CONFIRM_ACTION_PROP,
+    },
     example: { type: "reset_form" },
   },
   {
@@ -325,6 +343,7 @@ export const ACTION_SPECS = Object.freeze([
         type: "object",
         description: "Batch map of { fieldKey: value } updates.",
       },
+      confirm: CONFIRM_ACTION_PROP,
     },
     example: {
       type: "set_field",
@@ -347,6 +366,7 @@ export const ACTION_SPECS = Object.freeze([
         enum: ["info", "success", "warning", "error"],
         description: "Toast severity style.",
       },
+      confirm: CONFIRM_ACTION_PROP,
     },
     example: {
       type: "toast",
@@ -359,16 +379,6 @@ export const ACTION_SPECS = Object.freeze([
 export const ALLOWED_ACTION_TYPES = new Set(ACTION_SPECS.map((a) => a.type));
 
 const COMMON_META_PROPS = Object.freeze({
-  visibleIf: {
-    type: "Rule",
-    description:
-      "Declarative condition evaluated against formState; hides the node when false.",
-  },
-  disabledIf: {
-    type: "Rule",
-    description:
-      "Declarative condition evaluated against formState; sets disabled on interactive controls.",
-  },
   className: {
     type: "string",
     description: "Optional extra CSS class names.",
@@ -717,7 +727,7 @@ export const COMPONENT_CATALOG = Object.freeze([
       items: {
         type: "object[]",
         required: true,
-        description: "Array of objects (each must have a unique id).",
+        description: "Array of objects (each should have a unique id or uuid).",
       },
       labelField: {
         type: "string",
@@ -735,6 +745,10 @@ export const COMPONENT_CATALOG = Object.freeze([
         type: "ComponentNode",
         description:
           "Optional declarative component template supporting {{item.field}} and {{index}} interpolation.",
+      },
+      itemClassName: {
+        type: "string",
+        description: "Optional extra CSS class applied to each sortable item.",
       },
       disabled: {
         type: "boolean",
@@ -766,6 +780,7 @@ export const COMPONENT_CATALOG = Object.freeze([
           type: "api_call",
           method: "PUT",
           endpoint: "/api/plugins/demo/order",
+          refresh: true,
         },
       },
     },
@@ -791,11 +806,20 @@ export const COMPONENT_CATALOG = Object.freeze([
         description: "Fallback formState key when id is omitted.",
       },
       label: { type: "string", description: "Visible field label." },
+      ariaLabel: {
+        type: "string",
+        description: "Accessible label when visible label is omitted.",
+      },
       type: {
         type: "string",
         default: "text",
-        enum: ["text", "number", "password", "email", "url", "search"],
+        enum: [...ALLOWED_INPUT_TYPES],
         description: "HTML input type.",
+      },
+      value: {
+        type: "string | number",
+        description:
+          "Initial/fallback value (takes precedence over defaultValue).",
       },
       defaultValue: {
         type: "string | number",
@@ -803,18 +827,38 @@ export const COMPONENT_CATALOG = Object.freeze([
       },
       placeholder: { type: "string", description: "Placeholder hint text." },
       helpText: { type: "string", description: "Helper caption below field." },
-      required: { type: "boolean", default: false },
+      required: {
+        type: "boolean",
+        default: false,
+        description: "Require a non-empty value before submission.",
+      },
       minLength: { type: "number", description: "Minimum string length." },
       maxLength: { type: "number", description: "Maximum string length." },
       pattern: {
         type: "string",
         description: "Regular expression pattern validated before submission.",
       },
+      patternMessage: {
+        type: "string",
+        description: "Custom validation error message when pattern fails.",
+      },
       min: { type: "number", description: "Minimum numeric value." },
       max: { type: "number", description: "Maximum numeric value." },
       step: { type: "number", description: "Numeric step increment." },
-      readOnly: { type: "boolean", default: false },
-      disabled: { type: "boolean", default: false },
+      autoComplete: {
+        type: "string",
+        description: "HTML autocomplete hint.",
+      },
+      readOnly: {
+        type: "boolean",
+        default: false,
+        description: "Make input read-only.",
+      },
+      disabled: {
+        type: "boolean",
+        default: false,
+        description: "Disable input interaction.",
+      },
       onChangeAction: {
         type: "Action | Action[]",
         description: "Optional action triggered on change.",
@@ -844,16 +888,48 @@ export const COMPONENT_CATALOG = Object.freeze([
       id: { type: "string", description: "Unique formState key and HTML id." },
       name: { type: "string", description: "Fallback formState key." },
       label: { type: "string", description: "Visible field label." },
+      ariaLabel: {
+        type: "string",
+        description: "Accessible label when visible label is omitted.",
+      },
+      value: {
+        type: "string",
+        description:
+          "Initial/fallback value (takes precedence over defaultValue).",
+      },
       defaultValue: { type: "string", description: "Initial text content." },
       placeholder: { type: "string", description: "Placeholder hint text." },
       rows: { type: "number", default: 4, description: "Visible row count." },
       helpText: { type: "string", description: "Helper caption." },
-      required: { type: "boolean", default: false },
-      minLength: { type: "number" },
-      maxLength: { type: "number" },
-      readOnly: { type: "boolean", default: false },
-      disabled: { type: "boolean", default: false },
-      onChangeAction: { type: "Action | Action[]" },
+      required: {
+        type: "boolean",
+        default: false,
+        description: "Require a non-empty value.",
+      },
+      minLength: { type: "number", description: "Minimum string length." },
+      maxLength: { type: "number", description: "Maximum string length." },
+      pattern: {
+        type: "string",
+        description: "Regular expression pattern validated before submission.",
+      },
+      patternMessage: {
+        type: "string",
+        description: "Custom validation error message when pattern fails.",
+      },
+      readOnly: {
+        type: "boolean",
+        default: false,
+        description: "Make textarea read-only.",
+      },
+      disabled: {
+        type: "boolean",
+        default: false,
+        description: "Disable textarea interaction.",
+      },
+      onChangeAction: {
+        type: "Action | Action[]",
+        description: "Optional action triggered on change.",
+      },
       className: COMMON_META_PROPS.className,
     },
     snippet: {
@@ -879,10 +955,19 @@ export const COMPONENT_CATALOG = Object.freeze([
       id: { type: "string", description: "Unique formState key and HTML id." },
       name: { type: "string", description: "Fallback formState key." },
       label: { type: "string", description: "Visible field label." },
+      ariaLabel: {
+        type: "string",
+        description: "Accessible label when visible label is omitted.",
+      },
       options: {
         type: "(string | number | { label, value, disabled? })[]",
         required: true,
         description: "Available dropdown options.",
+      },
+      value: {
+        type: "string",
+        description:
+          "Initial/fallback value (takes precedence over defaultValue).",
       },
       defaultValue: {
         type: "string",
@@ -892,10 +977,21 @@ export const COMPONENT_CATALOG = Object.freeze([
         type: "string",
         description: "Optional empty-value placeholder option.",
       },
-      helpText: { type: "string" },
-      required: { type: "boolean", default: false },
-      disabled: { type: "boolean", default: false },
-      onChangeAction: { type: "Action | Action[]" },
+      helpText: { type: "string", description: "Helper caption below select." },
+      required: {
+        type: "boolean",
+        default: false,
+        description: "Require a selection.",
+      },
+      disabled: {
+        type: "boolean",
+        default: false,
+        description: "Disable select interaction.",
+      },
+      onChangeAction: {
+        type: "Action | Action[]",
+        description: "Optional action triggered on change.",
+      },
       className: COMMON_META_PROPS.className,
     },
     snippet: {
@@ -925,9 +1021,26 @@ export const COMPONENT_CATALOG = Object.freeze([
       id: { type: "string", description: "Unique formState key." },
       name: { type: "string", description: "Fallback formState key." },
       label: { type: "string", description: "Visible field label." },
-      min: { type: "number", default: 0 },
-      max: { type: "number", default: 100 },
-      step: { type: "number", default: 1 },
+      ariaLabel: {
+        type: "string",
+        description: "Accessible label when visible label is omitted.",
+      },
+      min: {
+        type: "number",
+        default: 0,
+        description: "Minimum numeric bound.",
+      },
+      max: {
+        type: "number",
+        default: 100,
+        description: "Maximum numeric bound.",
+      },
+      step: { type: "number", default: 1, description: "Step increment." },
+      value: {
+        type: "number",
+        description:
+          "Initial/fallback numeric value (takes precedence over defaultValue).",
+      },
       defaultValue: { type: "number", description: "Initial numeric value." },
       unit: {
         type: "string",
@@ -935,9 +1048,21 @@ export const COMPONENT_CATALOG = Object.freeze([
         description:
           "Optional unit suffix shown beside the value (e.g. % or ms).",
       },
-      helpText: { type: "string" },
-      disabled: { type: "boolean", default: false },
-      onChangeAction: { type: "Action | Action[]" },
+      required: {
+        type: "boolean",
+        default: false,
+        description: "Require a value before submission.",
+      },
+      helpText: { type: "string", description: "Helper caption." },
+      disabled: {
+        type: "boolean",
+        default: false,
+        description: "Disable slider interaction.",
+      },
+      onChangeAction: {
+        type: "Action | Action[]",
+        description: "Optional action triggered on change.",
+      },
       className: COMMON_META_PROPS.className,
     },
     snippet: {
@@ -965,14 +1090,39 @@ export const COMPONENT_CATALOG = Object.freeze([
       id: { type: "string", description: "Unique formState key." },
       name: { type: "string", description: "Fallback formState key." },
       label: { type: "string", description: "Visible toggle label." },
+      ariaLabel: {
+        type: "string",
+        description: "Accessible label when visible label is omitted.",
+      },
+      checked: {
+        type: "boolean",
+        description:
+          "Initial/fallback checked state (takes precedence over defaultChecked).",
+      },
       defaultChecked: {
         type: "boolean",
         default: false,
         description: "Initial toggle state.",
       },
-      helpText: { type: "string" },
-      disabled: { type: "boolean", default: false },
-      onChangeAction: { type: "Action | Action[]" },
+      value: {
+        type: "boolean",
+        description: "Alias for initial toggle state.",
+      },
+      required: {
+        type: "boolean",
+        default: false,
+        description: "Require toggle to be enabled.",
+      },
+      helpText: { type: "string", description: "Helper caption." },
+      disabled: {
+        type: "boolean",
+        default: false,
+        description: "Disable toggle interaction.",
+      },
+      onChangeAction: {
+        type: "Action | Action[]",
+        description: "Optional action triggered on change.",
+      },
       className: COMMON_META_PROPS.className,
     },
     snippet: {
@@ -996,11 +1146,39 @@ export const COMPONENT_CATALOG = Object.freeze([
       id: { type: "string", description: "Unique formState key." },
       name: { type: "string", description: "Fallback formState key." },
       label: { type: "string", description: "Visible checkbox label." },
-      defaultChecked: { type: "boolean", default: false },
-      required: { type: "boolean", default: false },
-      helpText: { type: "string" },
-      disabled: { type: "boolean", default: false },
-      onChangeAction: { type: "Action | Action[]" },
+      ariaLabel: {
+        type: "string",
+        description: "Accessible label when visible label is omitted.",
+      },
+      checked: {
+        type: "boolean",
+        description:
+          "Initial/fallback checked state (takes precedence over defaultChecked).",
+      },
+      defaultChecked: {
+        type: "boolean",
+        default: false,
+        description: "Initial checkbox state.",
+      },
+      value: {
+        type: "boolean",
+        description: "Alias for initial checkbox state.",
+      },
+      required: {
+        type: "boolean",
+        default: false,
+        description: "Require checkbox to be checked.",
+      },
+      helpText: { type: "string", description: "Helper caption." },
+      disabled: {
+        type: "boolean",
+        default: false,
+        description: "Disable checkbox interaction.",
+      },
+      onChangeAction: {
+        type: "Action | Action[]",
+        description: "Optional action triggered on change.",
+      },
       className: COMMON_META_PROPS.className,
     },
     snippet: {
@@ -1020,10 +1198,15 @@ export const COMPONENT_CATALOG = Object.freeze([
       "Stores a File (or File[] when multiple is true) in formState; api_call with includeFormState automatically submits multipart FormData.",
     acceptsChildren: false,
     supportsFormBinding: true,
+    actions: ["onChangeAction"],
     props: {
       id: { type: "string", description: "Unique formState key." },
       name: { type: "string", description: "Fallback formState key." },
       label: { type: "string", description: "Visible field label." },
+      ariaLabel: {
+        type: "string",
+        description: "Accessible label when visible label is omitted.",
+      },
       accept: {
         type: "string",
         description: "Comma-separated file extensions or MIME types.",
@@ -1044,15 +1227,27 @@ export const COMPONENT_CATALOG = Object.freeze([
       },
       description: {
         type: "string",
-        description: "Dropzone helper text.",
+        description: "Dropzone helper text (implicitly enables dropzone mode).",
       },
       buttonLabel: {
         type: "string",
         description: "Dropzone browse button label.",
       },
-      required: { type: "boolean", default: false },
-      helpText: { type: "string" },
-      disabled: { type: "boolean", default: false },
+      required: {
+        type: "boolean",
+        default: false,
+        description: "Require at least one selected file.",
+      },
+      helpText: { type: "string", description: "Helper caption." },
+      disabled: {
+        type: "boolean",
+        default: false,
+        description: "Disable file selection.",
+      },
+      onChangeAction: {
+        type: "Action | Action[]",
+        description: "Optional action triggered when file selection changes.",
+      },
       className: COMMON_META_PROPS.className,
     },
     snippet: {
@@ -1293,14 +1488,32 @@ export const COMPONENT_CATALOG = Object.freeze([
       "Uses React Router for internal /app/* paths when target is _self, and safe rel='noopener noreferrer' anchors for external URLs.",
     acceptsChildren: false,
     props: {
-      href: { type: "string", required: true },
-      label: { type: "string", required: true },
+      href: {
+        type: "string",
+        required: true,
+        description: "Target internal or external URL.",
+      },
+      label: {
+        type: "string",
+        required: true,
+        description: "Visible link text.",
+      },
+      ariaLabel: {
+        type: "string",
+        description:
+          "Optional accessible label override (useful for icon links).",
+      },
       target: {
         type: "string",
         default: "_self",
         enum: ["_self", "_blank"],
+        description: "Browser navigation target.",
       },
-      icon: { type: "string", enum: PLUGIN_ICON_NAMES_LIST },
+      icon: {
+        type: "string",
+        enum: PLUGIN_ICON_NAMES_LIST,
+        description: "Optional icon name.",
+      },
       className: COMMON_META_PROPS.className,
     },
     snippet: {
@@ -1325,7 +1538,15 @@ export const COMPONENT_CATALOG = Object.freeze([
         type: "string[]",
         description: "Initial log lines.",
       },
-      height: { type: "number | string", default: 200 },
+      height: {
+        type: "number | string",
+        default: 200,
+        description: "Viewer height in pixels or CSS length.",
+      },
+      ariaLabel: {
+        type: "string",
+        description: "Accessible label for the log output region.",
+      },
       socketTopic: {
         type: "string",
         description:
@@ -1464,13 +1685,34 @@ export const COMPONENT_CATALOG = Object.freeze([
       "Renders tabular data with mobile card labels, empty state message, and recursive rendering for component cells (Badges, Buttons, Links).",
     acceptsChildren: false,
     props: {
-      headers: { type: "string[]", required: true },
+      headers: {
+        type: "string[]",
+        required: true,
+        description: "Column header labels.",
+      },
       rows: {
         type: "(string | number | ComponentNode)[][]",
         required: true,
+        description: "2D array of cell primitives or nested component nodes.",
       },
-      responsive: { type: "boolean", default: true },
-      emptyMessage: { type: "string", default: "No data available." },
+      caption: {
+        type: "string",
+        description: "Optional accessible table caption.",
+      },
+      ariaLabel: {
+        type: "string",
+        description: "Optional accessible label for the table.",
+      },
+      responsive: {
+        type: "boolean",
+        default: true,
+        description: "Enable mobile card layout with column labels.",
+      },
+      emptyMessage: {
+        type: "string",
+        default: "No data available.",
+        description: "Fallback message when rows is empty.",
+      },
       className: COMMON_META_PROPS.className,
     },
     snippet: {
@@ -1501,7 +1743,7 @@ export const COMPONENT_CATALOG = Object.freeze([
     category: "display",
     summary: "Responsive key/value metadata grid.",
     description:
-      "Displays structured key/value pairs using a semantic description list (<dl>).",
+      "Displays structured key/value pairs using a semantic description list (`<dl>`).",
     acceptsChildren: false,
     props: {
       items: {
@@ -1586,7 +1828,11 @@ export const COMPONENT_CATALOG = Object.freeze([
         default: "line",
         enum: ["line", "bar", "area", "pie"],
       },
-      data: { type: "object[]", description: "Array of data point objects." },
+      data: {
+        type: "object[]",
+        description:
+          "Array of data point objects (pie slices may include an optional per-slice color).",
+      },
       xAxisKey: {
         type: "string",
         default: "name",
@@ -1625,16 +1871,39 @@ export const COMPONENT_CATALOG = Object.freeze([
         enum: ["horizontal", "vertical"],
         description: "Cartesian chart orientation.",
       },
-      height: { type: "number", default: 300 },
-      colors: { type: "string[]" },
-      emptyMessage: { type: "string", default: "No chart data available." },
-      socketTopic: { type: "string" },
+      height: {
+        type: "number",
+        default: 300,
+        description: "Chart height in pixels.",
+      },
+      ariaLabel: {
+        type: "string",
+        description: "Accessible description of the chart for screen readers.",
+      },
+      colors: {
+        type: "string[]",
+        description: "Custom series/slice CSS colors.",
+      },
+      emptyMessage: {
+        type: "string",
+        default: "No chart data available.",
+        description: "Fallback message when data is empty.",
+      },
+      socketTopic: {
+        type: "string",
+        description: "Optional WebSocket topic for live points.",
+      },
       updateMode: {
         type: "string",
         default: "append",
         enum: ["append", "replace"],
+        description: "How incoming stream frames update data.",
       },
-      maxPoints: { type: "number", default: 20 },
+      maxPoints: {
+        type: "number",
+        default: 20,
+        description: "Maximum rolling points kept in memory.",
+      },
       className: COMMON_META_PROPS.className,
     },
     snippet: {
@@ -1662,15 +1931,37 @@ export const COMPONENT_CATALOG = Object.freeze([
     acceptsChildren: false,
     actions: ["onClickAction"],
     props: {
-      label: { type: "string", required: true },
+      label: {
+        type: "string",
+        required: true,
+        description: "Visible button text.",
+      },
+      ariaLabel: {
+        type: "string",
+        description:
+          "Accessible label override (recommended for icon-only buttons).",
+      },
       variant: {
         type: "string",
         default: "primary",
         enum: ["primary", "secondary", "danger", "success", "warning"],
+        description: "Visual button style.",
       },
-      icon: { type: "string", enum: PLUGIN_ICON_NAMES_LIST },
-      compact: { type: "boolean", default: false },
-      disabled: { type: "boolean", default: false },
+      icon: {
+        type: "string",
+        enum: PLUGIN_ICON_NAMES_LIST,
+        description: "Optional leading icon name.",
+      },
+      compact: {
+        type: "boolean",
+        default: false,
+        description: "Use compact button sizing.",
+      },
+      disabled: {
+        type: "boolean",
+        default: false,
+        description: "Disable button interaction.",
+      },
       onClickAction: {
         type: "Action | Action[]",
         description: "Action or sequential array of actions executed on click.",
@@ -1767,6 +2058,15 @@ function propSpecToJsonSchema(spec) {
   const out = {};
   if (spec.description) out.description = spec.description;
   if (spec.default !== undefined) out.default = spec.default;
+
+  if (spec.enum === PLUGIN_ICON_NAMES_LIST) {
+    out.anyOf = [
+      { type: "string", enum: [...PLUGIN_ICON_NAMES_LIST] },
+      { type: "string" },
+    ];
+    return out;
+  }
+
   if (Array.isArray(spec.enum)) {
     out.enum = [...spec.enum];
   }
@@ -1793,13 +2093,134 @@ function propSpecToJsonSchema(spec) {
       break;
     case "string | number":
     case "number | string":
-      out.type = ["string", "number"];
+      out.anyOf = [{ type: "string" }, { type: "number" }];
       break;
     case "Action | Action[]":
       out.oneOf = [
         { $ref: "#/definitions/action" },
         { type: "array", items: { $ref: "#/definitions/action" } },
       ];
+      break;
+    case "ComponentNode":
+      out.$ref = "#/definitions/componentNode";
+      break;
+    case "(string | number | { label, value, disabled? })[]":
+      out.type = "array";
+      out.items = {
+        oneOf: [
+          { type: "string" },
+          { type: "number" },
+          {
+            type: "object",
+            properties: {
+              label: { anyOf: [{ type: "string" }, { type: "number" }] },
+              value: { anyOf: [{ type: "string" }, { type: "number" }] },
+              disabled: { type: "boolean" },
+            },
+            anyOf: [
+              {
+                type: "object",
+                required: ["value"],
+                properties: { value: {} },
+              },
+              {
+                type: "object",
+                required: ["label"],
+                properties: { label: {} },
+              },
+            ],
+            additionalProperties: false,
+          },
+        ],
+      };
+      break;
+    case "(string | { label, variant? })[]":
+      out.type = "array";
+      out.items = {
+        oneOf: [
+          { type: "string" },
+          {
+            type: "object",
+            properties: {
+              label: { type: "string" },
+              content: { type: "string" },
+              variant: {
+                type: "string",
+                enum: [
+                  "primary",
+                  "secondary",
+                  "success",
+                  "danger",
+                  "warning",
+                  "info",
+                  "dark",
+                ],
+              },
+            },
+            anyOf: [
+              {
+                type: "object",
+                required: ["label"],
+                properties: { label: {} },
+              },
+              {
+                type: "object",
+                required: ["content"],
+                properties: { content: {} },
+              },
+            ],
+            additionalProperties: false,
+          },
+        ],
+      };
+      break;
+    case "(string | number | ComponentNode)[][]":
+      out.type = "array";
+      out.items = {
+        type: "array",
+        items: {
+          oneOf: [
+            { type: "string" },
+            { type: "number" },
+            { type: "boolean" },
+            { type: "null" },
+            { $ref: "#/definitions/componentNode" },
+          ],
+        },
+      };
+      break;
+    case "{ label: string, value: string, monospace?: boolean }[]":
+      out.type = "array";
+      out.items = {
+        type: "object",
+        required: ["label"],
+        properties: {
+          label: { anyOf: [{ type: "string" }, { type: "number" }] },
+          value: {
+            anyOf: [
+              { type: "string" },
+              { type: "number" },
+              { type: "boolean" },
+              { type: "null" },
+            ],
+          },
+          monospace: { type: "boolean" },
+        },
+        additionalProperties: false,
+      };
+      break;
+    case "{ dataKey: string, name?: string, color?: string }[]":
+      out.type = "array";
+      out.items = {
+        type: "object",
+        required: ["dataKey"],
+        properties: {
+          dataKey: { type: "string", minLength: 1 },
+          name: { type: "string" },
+          color: { type: "string" },
+        },
+        additionalProperties: false,
+      };
       break;
     default:
       break;
@@ -1815,44 +2236,74 @@ export function buildPluginPageJsonSchema() {
   const componentVariants = COMPONENT_CATALOG.map((entry) => {
     const propSchemas = {
       visibleIf: { $ref: "#/definitions/rule" },
-      disabledIf: { $ref: "#/definitions/rule" },
+      ...(entry.category === "input" ||
+      entry.category === "action" ||
+      entry.type === "DraggableList"
+        ? { disabledIf: { $ref: "#/definitions/rule" } }
+        : {}),
     };
+    const requiredProps = [];
     for (const [propName, propSpec] of Object.entries(entry.props ?? {})) {
       propSchemas[propName] = propSpecToJsonSchema(propSpec);
+      if (propSpec.required) {
+        requiredProps.push(propName);
+      }
     }
+
+    const propsSchema = {
+      type: "object",
+      properties: propSchemas,
+    };
+    if (entry.type === "Button") {
+      propsSchema.anyOf = [
+        { type: "object", required: ["label"], properties: { label: {} } },
+        {
+          type: "object",
+          required: ["ariaLabel"],
+          properties: { ariaLabel: {} },
+        },
+      ];
+    } else if (requiredProps.length > 0) {
+      propsSchema.required = requiredProps;
+    }
+
+    const thenSchema = {
+      type: "object",
+      properties: {
+        props: propsSchema,
+        ...(entry.acceptsChildren ? {} : { children: { type: "null" } }),
+      },
+      ...(requiredProps.length > 0 ? { required: ["props"] } : {}),
+    };
+
     return {
       if: {
+        type: "object",
         properties: { type: { const: entry.type } },
         required: ["type"],
       },
-      then: {
-        properties: {
-          props: {
-            type: "object",
-            properties: propSchemas,
-          },
-        },
-      },
+      then: thenSchema,
     };
   });
 
   return {
     $schema: "http://json-schema.org/draft-07/schema#",
     $id: "https://bedrock-server-manager.readthedocs.io/schemas/plugin-page.schema.json",
+    $comment: `Schema version ${PLUGIN_UI_SCHEMA_VERSION}`,
     title: "BSM Dynamic Plugin Page Schema",
     description:
       "Schema for Bedrock Server Manager native plugin UI pages. Supports a page envelope, a single root component node, or an array of component nodes.",
-    version: PLUGIN_UI_SCHEMA_VERSION,
     oneOf: [
       { type: "array", items: { $ref: "#/definitions/node" } },
       { $ref: "#/definitions/pageEnvelope" },
-      { $ref: "#/definitions/componentNode" },
+      { $ref: "#/definitions/rootComponentNode" },
     ],
     definitions: {
       node: {
         oneOf: [
           { type: "string" },
           { type: "number" },
+          { type: "boolean" },
           { type: "null" },
           { $ref: "#/definitions/componentNode" },
         ],
@@ -1860,7 +2311,10 @@ export function buildPluginPageJsonSchema() {
       pageEnvelope: {
         type: "object",
         description: PAGE_ENVELOPE_SPEC.description,
-        anyOf: [{ required: ["body"] }, { required: ["layout"] }],
+        anyOf: [
+          { type: "object", required: ["body"], properties: { body: {} } },
+          { type: "object", required: ["layout"], properties: { layout: {} } },
+        ],
         properties: {
           title: {
             type: "string",
@@ -1891,14 +2345,14 @@ export function buildPluginPageJsonSchema() {
             description: PAGE_ENVELOPE_SPEC.properties.body.description,
             oneOf: [
               { type: "array", items: { $ref: "#/definitions/node" } },
-              { $ref: "#/definitions/componentNode" },
+              { $ref: "#/definitions/node" },
             ],
           },
           layout: {
             description: "Legacy alias for body.",
             oneOf: [
               { type: "array", items: { $ref: "#/definitions/node" } },
-              { $ref: "#/definitions/componentNode" },
+              { $ref: "#/definitions/node" },
             ],
           },
         },
@@ -1909,11 +2363,17 @@ export function buildPluginPageJsonSchema() {
         description: "Declarative condition evaluated against formState.",
         minProperties: 1,
         additionalProperties: false,
+        anyOf: [
+          { type: "object", required: ["field"], properties: { field: {} } },
+          { type: "object", required: ["all"], properties: { all: {} } },
+          { type: "object", required: ["any"], properties: { any: {} } },
+          { type: "object", required: ["not"], properties: { not: {} } },
+        ],
         properties: {
           all: { type: "array", items: { $ref: "#/definitions/rule" } },
           any: { type: "array", items: { $ref: "#/definitions/rule" } },
           not: { $ref: "#/definitions/rule" },
-          field: { type: "string" },
+          field: { type: "string", minLength: 1 },
           equals: {},
           notEquals: {},
           in: { type: "array" },
@@ -1929,10 +2389,20 @@ export function buildPluginPageJsonSchema() {
       action: {
         type: "object",
         required: ["type"],
+        additionalProperties: false,
         properties: {
           type: { type: "string", enum: [...ALLOWED_ACTION_TYPES] },
-          endpoint: { type: "string" },
-          method: { type: "string", enum: [...ALLOWED_ACTION_METHODS] },
+          endpoint: { type: "string", minLength: 1 },
+          method: {
+            anyOf: [
+              { type: "string", enum: [...ALLOWED_ACTION_METHODS] },
+              {
+                type: "string",
+                pattern:
+                  "^([Gg][Ee][Tt]|[Pp][Oo][Ss][Tt]|[Pp][Uu][Tt]|[Pp][Aa][Tt][Cc][Hh]|[Dd][Ee][Ll][Ee][Tt][Ee])$",
+              },
+            ],
+          },
           payload: { type: "object" },
           includeFormState: { type: "boolean" },
           skipValidation: { type: "boolean" },
@@ -1944,6 +2414,7 @@ export function buildPluginPageJsonSchema() {
               { type: "string" },
               {
                 type: "object",
+                additionalProperties: false,
                 properties: {
                   title: { type: "string" },
                   message: { type: "string" },
@@ -1960,22 +2431,102 @@ export function buildPluginPageJsonSchema() {
           replaceParams: { type: "boolean" },
           dynamicParam: { type: "string" },
           route: { type: "string" },
-          modalId: { type: "string" },
+          modalId: { type: "string", minLength: 1 },
           text: { type: "string" },
           content: { type: "string" },
-          message: { type: "string" },
+          message: { type: "string", minLength: 1 },
           variant: {
             type: "string",
             enum: ["info", "success", "warning", "error"],
           },
-          field: { type: "string" },
+          field: { type: "string", minLength: 1 },
           value: {},
           fields: { type: "object" },
         },
+        allOf: [
+          {
+            if: {
+              type: "object",
+              properties: { type: { enum: ["api_call", "download_file"] } },
+              required: ["type"],
+            },
+            then: {
+              type: "object",
+              required: ["endpoint"],
+              properties: { endpoint: {} },
+            },
+          },
+          {
+            if: {
+              type: "object",
+              properties: { type: { const: "open_modal" } },
+              required: ["type"],
+            },
+            then: {
+              type: "object",
+              required: ["modalId"],
+              properties: { modalId: {} },
+            },
+          },
+          {
+            if: {
+              type: "object",
+              properties: { type: { const: "toast" } },
+              required: ["type"],
+            },
+            then: {
+              type: "object",
+              required: ["message"],
+              properties: { message: {} },
+            },
+          },
+          {
+            if: {
+              type: "object",
+              properties: { type: { const: "set_field" } },
+              required: ["type"],
+            },
+            then: {
+              type: "object",
+              anyOf: [
+                {
+                  type: "object",
+                  required: ["field"],
+                  properties: { field: {} },
+                },
+                {
+                  type: "object",
+                  required: ["fields"],
+                  properties: { fields: {} },
+                },
+              ],
+            },
+          },
+        ],
+      },
+      componentVariants: {
+        allOf: componentVariants,
       },
       componentNode: {
         type: "object",
         required: ["type"],
+        additionalProperties: false,
+        properties: {
+          type: { type: "string", enum: [...KNOWN_COMPONENT_TYPES] },
+          props: { type: "object" },
+          children: {
+            oneOf: [
+              { type: "array", items: { $ref: "#/definitions/node" } },
+              { $ref: "#/definitions/node" },
+            ],
+          },
+        },
+        allOf: [{ $ref: "#/definitions/componentVariants" }],
+      },
+      rootComponentNode: {
+        type: "object",
+        required: ["type"],
+        additionalProperties: false,
         properties: {
           type: { type: "string", enum: [...KNOWN_COMPONENT_TYPES] },
           props: { type: "object" },
@@ -1994,7 +2545,7 @@ export function buildPluginPageJsonSchema() {
           },
           initialValues: { type: "object" },
         },
-        allOf: componentVariants,
+        allOf: [{ $ref: "#/definitions/componentVariants" }],
       },
     },
   };
@@ -2096,7 +2647,7 @@ export function buildComponentMarkdownDocs() {
   lines.push("## Actions & Action Chaining");
   lines.push("");
   lines.push(
-    "Action props (`onClickAction`, `onChangeAction`, `onReorderAction`, `onTabChangeAction`) accept either a single action object or an array of actions executed sequentially. Execution stops if a confirmation dialog is cancelled, validation fails, or a request throws.",
+    "Action props (`onClickAction`, `onChangeAction`, `onReorderAction`, `onTabChangeAction`) accept either a single action object or an array of actions executed sequentially. Execution stops if a confirmation dialog is cancelled, validation fails, or a request throws. Props marked with `*` are required.",
   );
   lines.push("");
   for (const action of ACTION_SPECS) {
@@ -2191,40 +2742,61 @@ export function buildComponentMarkdownDocs() {
   return lines.join("\n");
 }
 
-function collectExistingIds(node, ids) {
-  if (!node || typeof node !== "object") return;
+function collectExistingIds(node, ids, depth = 0) {
+  if (!node || typeof node !== "object" || depth > MAX_SCHEMA_DEPTH) return;
   if (Array.isArray(node)) {
-    node.forEach((entry) => collectExistingIds(entry, ids));
+    node.forEach((entry) => collectExistingIds(entry, ids, depth + 1));
     return;
   }
-  if (node.body) collectExistingIds(node.body, ids);
-  if (node.layout) collectExistingIds(node.layout, ids);
+  if (node.body) collectExistingIds(node.body, ids, depth + 1);
+  if (node.layout) collectExistingIds(node.layout, ids, depth + 1);
   if (typeof node.props?.id === "string" && node.props.id) {
     ids.add(node.props.id);
   }
   if (typeof node.props?.name === "string" && node.props.name) {
     ids.add(node.props.name);
   }
-  if (node.children) collectExistingIds(node.children, ids);
+  if (node.type === "Table" && Array.isArray(node.props?.rows)) {
+    node.props.rows.forEach((row) => {
+      if (Array.isArray(row)) {
+        row.forEach((cell) => collectExistingIds(cell, ids, depth + 1));
+      }
+    });
+  }
+  if (
+    node.type === "DraggableList" &&
+    node.props?.itemTemplate &&
+    typeof node.props.itemTemplate === "object"
+  ) {
+    collectExistingIds(node.props.itemTemplate, ids, depth + 1);
+  }
+  if (node.children) collectExistingIds(node.children, ids, depth + 1);
 }
 
-function uniquifyIds(node, usedIds) {
-  if (!node || typeof node !== "object") return node;
+function uniquifyIds(node, usedIds, depth = 0, renamedIds = null) {
+  if (!node || typeof node !== "object" || depth > MAX_SCHEMA_DEPTH)
+    return node;
   if (Array.isArray(node)) {
-    return node.map((entry) => uniquifyIds(entry, usedIds));
+    return node.map((entry) =>
+      uniquifyIds(entry, usedIds, depth + 1, renamedIds),
+    );
   }
   const cloned = { ...node };
   if (cloned.props && typeof cloned.props === "object") {
     cloned.props = { ...cloned.props };
     if (typeof cloned.props.id === "string" && cloned.props.id) {
-      let candidate = cloned.props.id;
+      const originalId = cloned.props.id;
+      let candidate = originalId;
       let counter = 2;
       while (usedIds.has(candidate)) {
-        candidate = `${cloned.props.id}_${counter}`;
+        candidate = `${originalId}_${counter}`;
         counter += 1;
       }
       usedIds.add(candidate);
       cloned.props.id = candidate;
+      if (renamedIds && candidate !== originalId) {
+        renamedIds.set(originalId, candidate);
+      }
     }
     if (
       !cloned.props.id &&
@@ -2240,27 +2812,69 @@ function uniquifyIds(node, usedIds) {
       usedIds.add(candidate);
       cloned.props.name = candidate;
     }
+    if (cloned.type === "Table" && Array.isArray(cloned.props.rows)) {
+      cloned.props.rows = cloned.props.rows.map((row) =>
+        Array.isArray(row)
+          ? row.map((cell) =>
+              cell && typeof cell === "object" && typeof cell.type === "string"
+                ? uniquifyIds(cell, usedIds, depth + 1, renamedIds)
+                : cell,
+            )
+          : row,
+      );
+    }
+    if (
+      cloned.type === "DraggableList" &&
+      cloned.props.itemTemplate &&
+      typeof cloned.props.itemTemplate === "object"
+    ) {
+      cloned.props.itemTemplate = uniquifyIds(
+        cloned.props.itemTemplate,
+        usedIds,
+        depth + 1,
+        renamedIds,
+      );
+    }
   }
   if (cloned.children !== undefined) {
-    cloned.children = uniquifyIds(cloned.children, usedIds);
+    const childRenames = cloned.type === "Tabs" ? new Map() : renamedIds;
+    cloned.children = uniquifyIds(
+      cloned.children,
+      usedIds,
+      depth + 1,
+      childRenames,
+    );
+    if (
+      cloned.type === "Tabs" &&
+      childRenames &&
+      typeof cloned.props?.activeTab === "string" &&
+      childRenames.has(cloned.props.activeTab)
+    ) {
+      cloned.props = {
+        ...cloned.props,
+        activeTab: childRenames.get(cloned.props.activeTab),
+      };
+    }
   }
   return cloned;
 }
 
-function collectRawTopicsFromNode(node, topics) {
-  if (!node || typeof node !== "object") return;
+function collectRawTopicsFromNode(node, topics, depth = 0) {
+  if (!node || typeof node !== "object" || depth > MAX_SCHEMA_DEPTH) return;
   if (Array.isArray(node)) {
-    node.forEach((entry) => collectRawTopicsFromNode(entry, topics));
+    node.forEach((entry) => collectRawTopicsFromNode(entry, topics, depth + 1));
     return;
   }
-  const subs =
-    node.websocketSubscriptions ?? node.props?.websocketSubscriptions;
-  if (Array.isArray(subs)) {
-    subs.forEach((topic) => {
-      if (typeof topic === "string" && topic.trim()) {
-        topics.add(topic.trim());
-      }
-    });
+  if (depth === 0) {
+    const subs =
+      node.websocketSubscriptions ?? node.props?.websocketSubscriptions;
+    if (Array.isArray(subs)) {
+      subs.forEach((topic) => {
+        if (typeof topic === "string" && topic.trim()) {
+          topics.add(topic.trim());
+        }
+      });
+    }
   }
   if (
     typeof node.props?.socketTopic === "string" &&
@@ -2268,9 +2882,25 @@ function collectRawTopicsFromNode(node, topics) {
   ) {
     topics.add(node.props.socketTopic.trim());
   }
-  if (node.body) collectRawTopicsFromNode(node.body, topics);
-  if (node.layout) collectRawTopicsFromNode(node.layout, topics);
-  if (node.children) collectRawTopicsFromNode(node.children, topics);
+  if (node.type === "Table" && Array.isArray(node.props?.rows)) {
+    node.props.rows.forEach((row) => {
+      if (Array.isArray(row)) {
+        row.forEach((cell) =>
+          collectRawTopicsFromNode(cell, topics, depth + 1),
+        );
+      }
+    });
+  }
+  if (
+    node.type === "DraggableList" &&
+    node.props?.itemTemplate &&
+    typeof node.props.itemTemplate === "object"
+  ) {
+    collectRawTopicsFromNode(node.props.itemTemplate, topics, depth + 1);
+  }
+  if (node.body) collectRawTopicsFromNode(node.body, topics, depth + 1);
+  if (node.layout) collectRawTopicsFromNode(node.layout, topics, depth + 1);
+  if (node.children) collectRawTopicsFromNode(node.children, topics, depth + 1);
 }
 
 /**
@@ -2278,7 +2908,7 @@ function collectRawTopicsFromNode(node, topics) {
  */
 export function extractRawSocketTopics(schema) {
   const topics = new Set();
-  collectRawTopicsFromNode(schema, topics);
+  collectRawTopicsFromNode(schema, topics, 0);
   return [...topics];
 }
 
@@ -2328,10 +2958,34 @@ function normalizePageMeta(pageMeta = {}) {
 /**
  * Apply page-level envelope settings (title, description, refreshInterval,
  * websocketSubscriptions, initialValues) to any existing schema, preserving
- * its body components.
+ * its body components (and optionally merging with existing envelope metadata).
  */
-export function applyPageEnvelopeSettings(currentSchema, pageMeta = {}) {
-  const meta = normalizePageMeta(pageMeta);
+export function applyPageEnvelopeSettings(
+  currentSchema,
+  pageMeta = {},
+  { mergeExisting = false } = {},
+) {
+  const existingMeta =
+    mergeExisting &&
+    currentSchema &&
+    typeof currentSchema === "object" &&
+    !Array.isArray(currentSchema)
+      ? normalizePageMeta({
+          title: currentSchema.title,
+          description: currentSchema.description,
+          refreshInterval:
+            currentSchema.refreshInterval ??
+            currentSchema.props?.refreshInterval,
+          websocketSubscriptions:
+            currentSchema.websocketSubscriptions ??
+            currentSchema.props?.websocketSubscriptions,
+          initialValues: currentSchema.initialValues,
+        })
+      : {};
+  const meta = {
+    ...existingMeta,
+    ...normalizePageMeta(pageMeta),
+  };
   let body = [];
   if (Array.isArray(currentSchema)) {
     body = JSON.parse(JSON.stringify(currentSchema));
@@ -2441,13 +3095,17 @@ export function insertComponentsIntoSchema(
   if (Array.isArray(next)) {
     return [...next, ...snippets];
   }
-  if (!Object.hasOwn(next, "type") && Object.hasOwn(next, "body")) {
-    if (Array.isArray(next.body)) {
-      next.body = [...next.body, ...snippets];
-    } else if (next.body) {
-      next.body = [next.body, ...snippets];
+  if (
+    !Object.hasOwn(next, "type") &&
+    (Object.hasOwn(next, "body") || Object.hasOwn(next, "layout"))
+  ) {
+    const bodyKey = Object.hasOwn(next, "body") ? "body" : "layout";
+    if (Array.isArray(next[bodyKey])) {
+      next[bodyKey] = [...next[bodyKey], ...snippets];
+    } else if (next[bodyKey]) {
+      next[bodyKey] = [next[bodyKey], ...snippets];
     } else {
-      next.body = snippets;
+      next[bodyKey] = snippets;
     }
     if (defaultTopic) {
       const existing = Array.isArray(next.websocketSubscriptions)
@@ -2472,6 +3130,16 @@ export function insertComponentsIntoSchema(
         ? [next.children]
         : [];
     next.children = [...existingChildren, ...snippets];
+    if (defaultTopic) {
+      const existing = Array.isArray(next.websocketSubscriptions)
+        ? next.websocketSubscriptions
+        : Array.isArray(next.props?.websocketSubscriptions)
+          ? next.props.websocketSubscriptions
+          : [];
+      if (!existing.includes(defaultTopic)) {
+        next.websocketSubscriptions = [...existing, defaultTopic];
+      }
+    }
     return next;
   }
   return [next, ...snippets];
@@ -2480,7 +3148,8 @@ export function insertComponentsIntoSchema(
 /**
  * Serialize a JS/JSON schema object as a copy-pasteable Python dictionary/list literal.
  */
-export function schemaToPythonDict(value, indent = 0) {
+export function schemaToPythonDict(value, indent = 0, depth = 0) {
+  if (depth > MAX_SCHEMA_DEPTH) return "None";
   const pad = " ".repeat(indent);
   const childPad = " ".repeat(indent + 2);
   if (value === null || value === undefined) return "None";
@@ -2492,7 +3161,8 @@ export function schemaToPythonDict(value, indent = 0) {
   if (Array.isArray(value)) {
     if (value.length === 0) return "[]";
     const items = value.map(
-      (entry) => `${childPad}${schemaToPythonDict(entry, indent + 2)}`,
+      (entry) =>
+        `${childPad}${schemaToPythonDict(entry, indent + 2, depth + 1)}`,
     );
     return `[\n${items.join(",\n")}\n${pad}]`;
   }
@@ -2501,7 +3171,7 @@ export function schemaToPythonDict(value, indent = 0) {
     if (entries.length === 0) return "{}";
     const lines = entries.map(
       ([k, v]) =>
-        `${childPad}${JSON.stringify(k)}: ${schemaToPythonDict(v, indent + 2)}`,
+        `${childPad}${JSON.stringify(k)}: ${schemaToPythonDict(v, indent + 2, depth + 1)}`,
     );
     return `{\n${lines.join(",\n")}\n${pad}}`;
   }

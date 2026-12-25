@@ -41,7 +41,7 @@
         "description": "Auto-refresh interval in seconds (values >= 1000 are treated as milliseconds; clamped to >= 1000 ms)."
       },
       "websocketSubscriptions": {
-        "type": "array",
+        "type": "string[]",
         "items": "string",
         "description": "WebSocket topics to subscribe to on mount. Supports {server} placeholder."
       },
@@ -53,6 +53,10 @@
         "type": "node | node[]",
         "required": true,
         "description": "Root component node or array of component nodes to render."
+      },
+      "layout": {
+        "type": "node | node[]",
+        "description": "Legacy alias for body."
       }
     }
   },
@@ -208,7 +212,7 @@
         },
         "confirm": {
           "type": "string | object",
-          "description": "Optional confirmation prompt."
+          "description": "Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant })."
         }
       },
       "example": {
@@ -241,6 +245,10 @@
         "route": {
           "type": "string",
           "description": "Internal SPA route (e.g. /monitor or /plugins) navigated via React Router."
+        },
+        "confirm": {
+          "type": "string | object",
+          "description": "Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant })."
         }
       },
       "example": {
@@ -258,6 +266,10 @@
           "type": "string",
           "required": true,
           "description": "Matches the target Modal's props.id."
+        },
+        "confirm": {
+          "type": "string | object",
+          "description": "Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant })."
         }
       },
       "example": {
@@ -268,7 +280,12 @@
     {
       "type": "close_modal",
       "summary": "Close the currently open Modal.",
-      "props": {},
+      "props": {
+        "confirm": {
+          "type": "string | object",
+          "description": "Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant })."
+        }
+      },
       "example": {
         "type": "close_modal"
       }
@@ -276,7 +293,12 @@
     {
       "type": "refresh",
       "summary": "Manually refetch the remote dynamic page definition.",
-      "props": {},
+      "props": {
+        "confirm": {
+          "type": "string | object",
+          "description": "Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant })."
+        }
+      },
       "example": {
         "type": "refresh"
       }
@@ -289,10 +311,18 @@
           "type": "string",
           "description": "Text to copy (also accepts content)."
         },
+        "content": {
+          "type": "string",
+          "description": "Alias for text."
+        },
         "message": {
           "type": "string",
           "default": "Copied to clipboard",
           "description": "Success toast message."
+        },
+        "confirm": {
+          "type": "string | object",
+          "description": "Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant })."
         }
       },
       "example": {
@@ -304,7 +334,12 @@
     {
       "type": "reset_form",
       "summary": "Reset formState and validation errors back to initial defaults.",
-      "props": {},
+      "props": {
+        "confirm": {
+          "type": "string | object",
+          "description": "Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant })."
+        }
+      },
       "example": {
         "type": "reset_form"
       }
@@ -324,6 +359,10 @@
         "fields": {
           "type": "object",
           "description": "Batch map of { fieldKey: value } updates."
+        },
+        "confirm": {
+          "type": "string | object",
+          "description": "Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant })."
         }
       },
       "example": {
@@ -351,6 +390,10 @@
             "error"
           ],
           "description": "Toast severity style."
+        },
+        "confirm": {
+          "type": "string | object",
+          "description": "Prompt for user confirmation before executing ({ title, message, confirmLabel, cancelLabel, variant })."
         }
       },
       "example": {
@@ -898,7 +941,7 @@
         "items": {
           "type": "object[]",
           "required": true,
-          "description": "Array of objects (each must have a unique id)."
+          "description": "Array of objects (each should have a unique id or uuid)."
         },
         "labelField": {
           "type": "string",
@@ -915,6 +958,10 @@
         "itemTemplate": {
           "type": "ComponentNode",
           "description": "Optional declarative component template supporting {{item.field}} and {{index}} interpolation."
+        },
+        "itemClassName": {
+          "type": "string",
+          "description": "Optional extra CSS class applied to each sortable item."
         },
         "disabled": {
           "type": "boolean",
@@ -955,7 +1002,8 @@
           "onReorderAction": {
             "type": "api_call",
             "method": "PUT",
-            "endpoint": "/api/plugins/demo/order"
+            "endpoint": "/api/plugins/demo/order",
+            "refresh": true
           }
         }
       }
@@ -983,6 +1031,10 @@
           "type": "string",
           "description": "Visible field label."
         },
+        "ariaLabel": {
+          "type": "string",
+          "description": "Accessible label when visible label is omitted."
+        },
         "type": {
           "type": "string",
           "default": "text",
@@ -992,9 +1044,18 @@
             "password",
             "email",
             "url",
-            "search"
+            "tel",
+            "search",
+            "date",
+            "time",
+            "datetime-local",
+            "color"
           ],
           "description": "HTML input type."
+        },
+        "value": {
+          "type": "string | number",
+          "description": "Initial/fallback value (takes precedence over defaultValue)."
         },
         "defaultValue": {
           "type": "string | number",
@@ -1010,7 +1071,8 @@
         },
         "required": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Require a non-empty value before submission."
         },
         "minLength": {
           "type": "number",
@@ -1024,6 +1086,10 @@
           "type": "string",
           "description": "Regular expression pattern validated before submission."
         },
+        "patternMessage": {
+          "type": "string",
+          "description": "Custom validation error message when pattern fails."
+        },
         "min": {
           "type": "number",
           "description": "Minimum numeric value."
@@ -1036,13 +1102,19 @@
           "type": "number",
           "description": "Numeric step increment."
         },
+        "autoComplete": {
+          "type": "string",
+          "description": "HTML autocomplete hint."
+        },
         "readOnly": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Make input read-only."
         },
         "disabled": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Disable input interaction."
         },
         "onChangeAction": {
           "type": "Action | Action[]",
@@ -1086,6 +1158,14 @@
           "type": "string",
           "description": "Visible field label."
         },
+        "ariaLabel": {
+          "type": "string",
+          "description": "Accessible label when visible label is omitted."
+        },
+        "value": {
+          "type": "string",
+          "description": "Initial/fallback value (takes precedence over defaultValue)."
+        },
         "defaultValue": {
           "type": "string",
           "description": "Initial text content."
@@ -1105,24 +1185,38 @@
         },
         "required": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Require a non-empty value."
         },
         "minLength": {
-          "type": "number"
+          "type": "number",
+          "description": "Minimum string length."
         },
         "maxLength": {
-          "type": "number"
+          "type": "number",
+          "description": "Maximum string length."
+        },
+        "pattern": {
+          "type": "string",
+          "description": "Regular expression pattern validated before submission."
+        },
+        "patternMessage": {
+          "type": "string",
+          "description": "Custom validation error message when pattern fails."
         },
         "readOnly": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Make textarea read-only."
         },
         "disabled": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Disable textarea interaction."
         },
         "onChangeAction": {
-          "type": "Action | Action[]"
+          "type": "Action | Action[]",
+          "description": "Optional action triggered on change."
         },
         "className": {
           "type": "string",
@@ -1162,10 +1256,18 @@
           "type": "string",
           "description": "Visible field label."
         },
+        "ariaLabel": {
+          "type": "string",
+          "description": "Accessible label when visible label is omitted."
+        },
         "options": {
           "type": "(string | number | { label, value, disabled? })[]",
           "required": true,
           "description": "Available dropdown options."
+        },
+        "value": {
+          "type": "string",
+          "description": "Initial/fallback value (takes precedence over defaultValue)."
         },
         "defaultValue": {
           "type": "string",
@@ -1176,18 +1278,22 @@
           "description": "Optional empty-value placeholder option."
         },
         "helpText": {
-          "type": "string"
+          "type": "string",
+          "description": "Helper caption below select."
         },
         "required": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Require a selection."
         },
         "disabled": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Disable select interaction."
         },
         "onChangeAction": {
-          "type": "Action | Action[]"
+          "type": "Action | Action[]",
+          "description": "Optional action triggered on change."
         },
         "className": {
           "type": "string",
@@ -1240,17 +1346,28 @@
           "type": "string",
           "description": "Visible field label."
         },
+        "ariaLabel": {
+          "type": "string",
+          "description": "Accessible label when visible label is omitted."
+        },
         "min": {
           "type": "number",
-          "default": 0
+          "default": 0,
+          "description": "Minimum numeric bound."
         },
         "max": {
           "type": "number",
-          "default": 100
+          "default": 100,
+          "description": "Maximum numeric bound."
         },
         "step": {
           "type": "number",
-          "default": 1
+          "default": 1,
+          "description": "Step increment."
+        },
+        "value": {
+          "type": "number",
+          "description": "Initial/fallback numeric value (takes precedence over defaultValue)."
         },
         "defaultValue": {
           "type": "number",
@@ -1261,15 +1378,23 @@
           "default": "",
           "description": "Optional unit suffix shown beside the value (e.g. % or ms)."
         },
+        "required": {
+          "type": "boolean",
+          "default": false,
+          "description": "Require a value before submission."
+        },
         "helpText": {
-          "type": "string"
+          "type": "string",
+          "description": "Helper caption."
         },
         "disabled": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Disable slider interaction."
         },
         "onChangeAction": {
-          "type": "Action | Action[]"
+          "type": "Action | Action[]",
+          "description": "Optional action triggered on change."
         },
         "className": {
           "type": "string",
@@ -1312,20 +1437,40 @@
           "type": "string",
           "description": "Visible toggle label."
         },
+        "ariaLabel": {
+          "type": "string",
+          "description": "Accessible label when visible label is omitted."
+        },
+        "checked": {
+          "type": "boolean",
+          "description": "Initial/fallback checked state (takes precedence over defaultChecked)."
+        },
         "defaultChecked": {
           "type": "boolean",
           "default": false,
           "description": "Initial toggle state."
         },
+        "value": {
+          "type": "boolean",
+          "description": "Alias for initial toggle state."
+        },
+        "required": {
+          "type": "boolean",
+          "default": false,
+          "description": "Require toggle to be enabled."
+        },
         "helpText": {
-          "type": "string"
+          "type": "string",
+          "description": "Helper caption."
         },
         "disabled": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Disable toggle interaction."
         },
         "onChangeAction": {
-          "type": "Action | Action[]"
+          "type": "Action | Action[]",
+          "description": "Optional action triggered on change."
         },
         "className": {
           "type": "string",
@@ -1364,23 +1509,40 @@
           "type": "string",
           "description": "Visible checkbox label."
         },
+        "ariaLabel": {
+          "type": "string",
+          "description": "Accessible label when visible label is omitted."
+        },
+        "checked": {
+          "type": "boolean",
+          "description": "Initial/fallback checked state (takes precedence over defaultChecked)."
+        },
         "defaultChecked": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Initial checkbox state."
+        },
+        "value": {
+          "type": "boolean",
+          "description": "Alias for initial checkbox state."
         },
         "required": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Require checkbox to be checked."
         },
         "helpText": {
-          "type": "string"
+          "type": "string",
+          "description": "Helper caption."
         },
         "disabled": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Disable checkbox interaction."
         },
         "onChangeAction": {
-          "type": "Action | Action[]"
+          "type": "Action | Action[]",
+          "description": "Optional action triggered on change."
         },
         "className": {
           "type": "string",
@@ -1403,6 +1565,9 @@
       "description": "Stores a File (or File[] when multiple is true) in formState; api_call with includeFormState automatically submits multipart FormData.",
       "acceptsChildren": false,
       "supportsFormBinding": true,
+      "actions": [
+        "onChangeAction"
+      ],
       "props": {
         "id": {
           "type": "string",
@@ -1415,6 +1580,10 @@
         "label": {
           "type": "string",
           "description": "Visible field label."
+        },
+        "ariaLabel": {
+          "type": "string",
+          "description": "Accessible label when visible label is omitted."
         },
         "accept": {
           "type": "string",
@@ -1436,7 +1605,7 @@
         },
         "description": {
           "type": "string",
-          "description": "Dropzone helper text."
+          "description": "Dropzone helper text (implicitly enables dropzone mode)."
         },
         "buttonLabel": {
           "type": "string",
@@ -1444,14 +1613,21 @@
         },
         "required": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Require at least one selected file."
         },
         "helpText": {
-          "type": "string"
+          "type": "string",
+          "description": "Helper caption."
         },
         "disabled": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Disable file selection."
+        },
+        "onChangeAction": {
+          "type": "Action | Action[]",
+          "description": "Optional action triggered when file selection changes."
         },
         "className": {
           "type": "string",
@@ -1773,11 +1949,17 @@
       "props": {
         "href": {
           "type": "string",
-          "required": true
+          "required": true,
+          "description": "Target internal or external URL."
         },
         "label": {
           "type": "string",
-          "required": true
+          "required": true,
+          "description": "Visible link text."
+        },
+        "ariaLabel": {
+          "type": "string",
+          "description": "Optional accessible label override (useful for icon links)."
         },
         "target": {
           "type": "string",
@@ -1785,7 +1967,8 @@
           "enum": [
             "_self",
             "_blank"
-          ]
+          ],
+          "description": "Browser navigation target."
         },
         "icon": {
           "type": "string",
@@ -1834,7 +2017,8 @@
             "Users",
             "Wrench",
             "X"
-          ]
+          ],
+          "description": "Optional icon name."
         },
         "className": {
           "type": "string",
@@ -1863,7 +2047,12 @@
         },
         "height": {
           "type": "number | string",
-          "default": 200
+          "default": 200,
+          "description": "Viewer height in pixels or CSS length."
+        },
+        "ariaLabel": {
+          "type": "string",
+          "description": "Accessible label for the log output region."
         },
         "socketTopic": {
           "type": "string",
@@ -2169,19 +2358,31 @@
       "props": {
         "headers": {
           "type": "string[]",
-          "required": true
+          "required": true,
+          "description": "Column header labels."
         },
         "rows": {
           "type": "(string | number | ComponentNode)[][]",
-          "required": true
+          "required": true,
+          "description": "2D array of cell primitives or nested component nodes."
+        },
+        "caption": {
+          "type": "string",
+          "description": "Optional accessible table caption."
+        },
+        "ariaLabel": {
+          "type": "string",
+          "description": "Optional accessible label for the table."
         },
         "responsive": {
           "type": "boolean",
-          "default": true
+          "default": true,
+          "description": "Enable mobile card layout with column labels."
         },
         "emptyMessage": {
           "type": "string",
-          "default": "No data available."
+          "default": "No data available.",
+          "description": "Fallback message when rows is empty."
         },
         "className": {
           "type": "string",
@@ -2224,7 +2425,7 @@
       "type": "KeyValueList",
       "category": "display",
       "summary": "Responsive key/value metadata grid.",
-      "description": "Displays structured key/value pairs using a semantic description list (<dl>).",
+      "description": "Displays structured key/value pairs using a semantic description list (`<dl>`).",
       "acceptsChildren": false,
       "props": {
         "items": {
@@ -2432,7 +2633,7 @@
         },
         "data": {
           "type": "object[]",
-          "description": "Array of data point objects."
+          "description": "Array of data point objects (pie slices may include an optional per-slice color)."
         },
         "xAxisKey": {
           "type": "string",
@@ -2477,17 +2678,25 @@
         },
         "height": {
           "type": "number",
-          "default": 300
+          "default": 300,
+          "description": "Chart height in pixels."
+        },
+        "ariaLabel": {
+          "type": "string",
+          "description": "Accessible description of the chart for screen readers."
         },
         "colors": {
-          "type": "string[]"
+          "type": "string[]",
+          "description": "Custom series/slice CSS colors."
         },
         "emptyMessage": {
           "type": "string",
-          "default": "No chart data available."
+          "default": "No chart data available.",
+          "description": "Fallback message when data is empty."
         },
         "socketTopic": {
-          "type": "string"
+          "type": "string",
+          "description": "Optional WebSocket topic for live points."
         },
         "updateMode": {
           "type": "string",
@@ -2495,11 +2704,13 @@
           "enum": [
             "append",
             "replace"
-          ]
+          ],
+          "description": "How incoming stream frames update data."
         },
         "maxPoints": {
           "type": "number",
-          "default": 20
+          "default": 20,
+          "description": "Maximum rolling points kept in memory."
         },
         "className": {
           "type": "string",
@@ -2546,7 +2757,12 @@
       "props": {
         "label": {
           "type": "string",
-          "required": true
+          "required": true,
+          "description": "Visible button text."
+        },
+        "ariaLabel": {
+          "type": "string",
+          "description": "Accessible label override (recommended for icon-only buttons)."
         },
         "variant": {
           "type": "string",
@@ -2557,7 +2773,8 @@
             "danger",
             "success",
             "warning"
-          ]
+          ],
+          "description": "Visual button style."
         },
         "icon": {
           "type": "string",
@@ -2606,15 +2823,18 @@
             "Users",
             "Wrench",
             "X"
-          ]
+          ],
+          "description": "Optional leading icon name."
         },
         "compact": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Use compact button sizing."
         },
         "disabled": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Disable button interaction."
         },
         "onClickAction": {
           "type": "Action | Action[]",
@@ -2696,5 +2916,5 @@
       }
     }
   ],
-  "fingerprint": "a4edcaf709b94304a2ad7f644178f08fdec6faa14fa4e66d2fea8f4cbc45d9c5"
+  "fingerprint": "487290c8dbd27ee078624c7d8713f5547b19a2c19e538dc61762a13c5c334a62"
 }

@@ -16,6 +16,8 @@ export default function Modal({
     if (!closeDisabled) onClose?.();
   });
   if (!isOpen) return null;
+  const hasTitle =
+    title !== undefined && title !== null && String(title).trim() !== "";
   return createPortal(
     <div
       className="dialog-backdrop"
@@ -27,24 +29,27 @@ export default function Modal({
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={id}
+        aria-labelledby={hasTitle ? id : undefined}
+        aria-label={hasTitle ? undefined : "Dialog"}
         tabIndex={-1}
         className={`dialog-panel ${className}`}
       >
-        <header className="dialog-header">
-          <h2 id={id}>{title}</h2>
-          {onClose && (
-            <button
-              type="button"
-              className="icon-button"
-              disabled={closeDisabled}
-              onClick={onClose}
-              aria-label="Close dialog"
-            >
-              <X size={18} />
-            </button>
-          )}
-        </header>
+        {(hasTitle || onClose) && (
+          <header className="dialog-header">
+            {hasTitle ? <h2 id={id}>{title}</h2> : <span aria-hidden="true" />}
+            {onClose && (
+              <button
+                type="button"
+                className="icon-button"
+                disabled={closeDisabled}
+                onClick={onClose}
+                aria-label="Close dialog"
+              >
+                <X size={18} />
+              </button>
+            )}
+          </header>
+        )}
         <div className="dialog-body">{children}</div>
       </section>
     </div>,
