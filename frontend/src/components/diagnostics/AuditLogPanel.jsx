@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Download, RefreshCw, Search, X } from "lucide-react";
 import { useResourceQuery } from "../../app/resourceQueries";
 import { useToast } from "../../contexts/ToastContext";
-import { triggerBlobDownload } from "../../utils/download";
+import { downloadJsonEnvelope } from "../../utils/jsonEnvelope";
 import QueryStatus from "../QueryStatus";
 import TaskOutcome from "../TaskOutcome";
 import Timestamp from "../Timestamp";
@@ -54,10 +54,10 @@ export default function AuditLogPanel() {
   };
 
   const handleExport = () => {
-    const blob = new Blob([JSON.stringify(filteredLogs, null, 2)], {
-      type: "application/json; charset=utf-8",
+    downloadJsonEnvelope(`bsm-audit-log-offset-${offset}.json`, "audit-log", {
+      offset,
+      entries: filteredLogs,
     });
-    triggerBlobDownload(blob, `bsm-audit-log-offset-${offset}.json`);
     addToast("Exported audit log entries", "success");
   };
 
