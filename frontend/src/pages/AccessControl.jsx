@@ -740,10 +740,18 @@ const AccessControl = () => {
         });
         reportBatchResult(response, "Player removed from ban list.");
       } else {
-        addToast(
-          "To remove permission, please set level to 'Member' (Default).",
-          "info",
-        );
+        const targetXuid = item.xuid || item.uuid || resolved.xuid;
+        if (!targetXuid) {
+          addToast("Cannot remove permission: XUID is missing.", "error");
+          return;
+        }
+        const response = await writeOperation("remove_permissions", {
+          path: { server_name: selectedServer },
+          body: {
+            players: [targetXuid],
+          },
+        });
+        reportBatchResult(response, "Player removed from permissions.");
       }
     } catch (error) {
       addToast(error.message || "Failed to remove item.", "error");
@@ -753,7 +761,12 @@ const AccessControl = () => {
   const handleBulkRemove = async () => {
     if (!selectedServer || selectedItems.length === 0) return;
     const count = selectedItems.length;
-    const label = activeTab === "bans" ? "ban list" : "allowlist";
+    const label =
+      activeTab === "bans"
+        ? "ban list"
+        : activeTab === "permissions"
+          ? "permissions"
+          : "allowlist";
     if (
       !(await confirmAction(
         `Remove ${count} selected player(s) from ${label}?`,
@@ -789,6 +802,19 @@ const AccessControl = () => {
         reportBatchResult(
           response,
           `Removed ${xuids.length} player(s) from ban list.`,
+        );
+      } else if (activeTab === "permissions") {
+        const xuids = selectedItems
+          .map((item) => item.xuid || item.uuid || resolvePlayerInfo(item).xuid)
+          .filter(Boolean);
+        if (xuids.length === 0) return;
+        response = await writeOperation("remove_permissions", {
+          path: { server_name: selectedServer },
+          body: { players: xuids },
+        });
+        reportBatchResult(
+          response,
+          `Removed ${xuids.length} player(s) from permissions.`,
         );
       }
       setSelectedKeys([]);
@@ -1548,6 +1574,15 @@ const AccessControl = () => {
                   >
                     Apply to Selected ({selectedItems.length})
                   </button>
+                  <button
+                    type="button"
+                    className="action-button danger-button compact"
+                    onClick={handleBulkRemove}
+                    disabled={actionLoading}
+                  >
+                    <Trash2 size={14} aria-hidden="true" /> Remove Selected (
+                    {selectedItems.length})
+                  </button>
                 </>
               ) : (
                 <button
@@ -1597,9 +1632,7 @@ const AccessControl = () => {
                   {activeTab === "allowlist" && <th>Ignore Player Limit</th>}
                   {activeTab === "permissions" && <th>Permission Level</th>}
                   {activeTab === "bans" && <th>Reason</th>}
-                  {(activeTab === "allowlist" || activeTab === "bans") && (
-                    <th className="actions-column">Actions</th>
-                  )}
+                  <th className="actions-column">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -1699,23 +1732,20 @@ const AccessControl = () => {
                           <td data-label="Reason">{item.reason || "-"}</td>
                         )}
 
-                        {(activeTab === "allowlist" ||
-                          activeTab === "bans") && (
-                          <td className="actions-column" data-label="Actions">
-                            <div className="table-actions table-actions-right">
-                              <button
-                                className="action-button danger-button compact"
-                                onClick={() => handleRemove(item)}
-                                title={`Remove from ${activeTab}`}
-                                disabled={actionLoading}
-                                type="button"
-                                aria-label={`Remove from ${activeTab}`}
-                              >
-                                <Trash2 size={14} aria-hidden="true" /> Remove
-                              </button>
-                            </div>
-                          </td>
-                        )}
+                        <td className="actions-column" data-label="Actions">
+                          <div className="table-actions table-actions-right">
+                            <button
+                              className="action-button danger-button compact"
+                              onClick={() => handleRemove(item)}
+                              title={`Remove from ${activeTab}`}
+                              disabled={actionLoading}
+                              type="button"
+                              aria-label={`Remove from ${activeTab}`}
+                            >
+                              <Trash2 size={14} aria-hidden="true" /> Remove
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                     );
                   })

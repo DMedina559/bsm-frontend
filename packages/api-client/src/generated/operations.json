@@ -5083,6 +5083,41 @@
     "bodyTypes": [],
     "responseType": "json"
   },
+  "remove_permissions": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["permissions:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["moderator", "admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["permissions:manage"],
+      "resource_scope": "server",
+      "version": 1
+    },
+    "method": "DELETE",
+    "path": "/api/server/{server_name}/permissions/remove",
+    "parameters": [
+      {
+        "name": "server_name",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
   "set_permissions": {
     "security": [
       {

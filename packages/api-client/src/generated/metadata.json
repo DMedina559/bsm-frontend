@@ -27,7 +27,7 @@
       "bsm_settings"
     ]
   },
-  "schemaHash": "c1bd2c9c05138bfde765eca48ee548b5859719df8e9021b167bcb768395e7414",
+  "schemaHash": "271b0c5d4864058b718f200509b2dae571e58d1ee95600b66a3c85c7fddda13b",
   "openapiVersion": "3.1.0",
   "title": "Bedrock Server Manager",
   "source": "DMedina559/bedrock-server-manager: bedrock_server_manager.web.contract",
@@ -157,6 +157,7 @@
     "reload_plugins",
     "reload_settings",
     "remove_allowlist_players",
+    "remove_permissions",
     "remove_players",
     "remove_server_ban",
     "rename_login_session",
