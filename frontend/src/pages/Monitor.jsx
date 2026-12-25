@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useAccess } from "../app/useAccess";
 import { useTimeFormat } from "../app/useTimeFormat";
 import { useMetricFormat } from "../app/useMetricFormat";
@@ -444,6 +445,12 @@ const Monitor = () => {
             <h2 id="monitor-log-title">
               <FileText size={18} aria-hidden="true" /> Server Log
             </h2>
+            <Link
+              to={`/logs?server=${encodeURIComponent(selectedServer)}`}
+              className="action-button secondary"
+            >
+              Open in Logs
+            </Link>
           </div>
           <LogFileExplorer
             scope="server"
