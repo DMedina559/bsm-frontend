@@ -37,6 +37,7 @@ export default function LogFileExplorer({
   emptyMessage = "Waiting for logs...",
   structuredDefault = false,
   showSettings = false,
+  activeOnly = false,
   refreshKey = 0,
   style,
 }) {
@@ -176,6 +177,16 @@ export default function LogFileExplorer({
         const becameActive = activeName !== null && activeName !== prevActive;
         setFiles(list);
         setActiveFilename(activeName);
+        if (activeOnly) {
+          setSelectedFile(activeName ?? "");
+          if (becameActive) {
+            setOffset(0);
+            setLiveFollow(true);
+            setRawSearchResult(null);
+            setRawSearchError("");
+          }
+          return;
+        }
         if (becameActive && !userSelectedManualRef.current) {
           setSelectedFile(activeName);
           setOffset(0);
@@ -211,6 +222,7 @@ export default function LogFileExplorer({
     scope,
     logScope,
     serverName,
+    activeOnly,
     refreshKey,
     localRefresh,
   ]);
@@ -459,46 +471,48 @@ export default function LogFileExplorer({
   return (
     <div className="log-explorer">
       <div className="log-explorer-toolbar">
-        <div className="log-file-select-group">
-          <select
-            className="form-input"
-            aria-label="Log file"
-            value={selectedFile}
-            disabled={filesLoading && files.length === 0}
-            onChange={(e) => {
-              const nextFile = e.target.value;
-              rawSearchAbortRef.current?.abort();
-              userSelectedManualRef.current =
-                Boolean(nextFile) && nextFile !== activeFilename;
-              setSelectedFile(nextFile);
-              setOffset(0);
-              setLoggerFilter("");
-              setEntryServerFilter("");
-              setLiveUpdatePending(false);
-              setRawSearchResult(null);
-              setRawSearchError("");
-            }}
-          >
-            {files.length === 0 && (
-              <option value="">
-                {filesLoading
-                  ? "Loading log files…"
-                  : "Live log (no files yet)"}
-              </option>
-            )}
-            {files.map((file) => {
-              const tags = [];
-              if (file.is_active) tags.push("Active");
-              if (file.is_rotated) tags.push("Rotated");
-              const suffix = tags.length ? ` [${tags.join(", ")}]` : "";
-              return (
-                <option key={file.filename} value={file.filename}>
-                  {file.filename} ({formatBytes(file.size_bytes)}){suffix}
+        {!activeOnly && (
+          <div className="log-file-select-group">
+            <select
+              className="form-input"
+              aria-label="Log file"
+              value={selectedFile}
+              disabled={filesLoading && files.length === 0}
+              onChange={(e) => {
+                const nextFile = e.target.value;
+                rawSearchAbortRef.current?.abort();
+                userSelectedManualRef.current =
+                  Boolean(nextFile) && nextFile !== activeFilename;
+                setSelectedFile(nextFile);
+                setOffset(0);
+                setLoggerFilter("");
+                setEntryServerFilter("");
+                setLiveUpdatePending(false);
+                setRawSearchResult(null);
+                setRawSearchError("");
+              }}
+            >
+              {files.length === 0 && (
+                <option value="">
+                  {filesLoading
+                    ? "Loading log files…"
+                    : "Live log (no files yet)"}
                 </option>
-              );
-            })}
-          </select>
-        </div>
+              )}
+              {files.map((file) => {
+                const tags = [];
+                if (file.is_active) tags.push("Active");
+                if (file.is_rotated) tags.push("Rotated");
+                const suffix = tags.length ? ` [${tags.join(", ")}]` : "";
+                return (
+                  <option key={file.filename} value={file.filename}>
+                    {file.filename} ({formatBytes(file.size_bytes)}){suffix}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+        )}
 
         <div className="log-toolbar-actions">
           <div

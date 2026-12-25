@@ -466,19 +466,41 @@ const Monitor = () => {
               Open in Logs
             </Link>
           </div>
-          <LogFileExplorer
-            scope="server"
-            serverName={selectedServer}
-            topic={`server_log:${selectedServer}`}
-            label="Server log output"
-            structuredDefault
-            refreshKey={logRefreshKey}
-            style={{
-              height: "360px",
-              fontSize: "var(--bsm-small-size)",
-              borderRadius: "8px",
-            }}
-          />
+          {isRunning ? (
+            <LogFileExplorer
+              scope="server"
+              serverName={selectedServer}
+              topic={`server_log:${selectedServer}`}
+              label="Server log output"
+              structuredDefault
+              activeOnly
+              refreshKey={logRefreshKey}
+              style={{
+                height: "360px",
+                fontSize: "var(--bsm-small-size)",
+                borderRadius: "8px",
+              }}
+            />
+          ) : (
+            <div
+              role="status"
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                height: "360px",
+                background: "var(--bsm-console)",
+                border: "1px solid var(--border-color)",
+                borderRadius: "8px",
+                color: "var(--text-color-secondary)",
+                padding: "16px",
+                textAlign: "center",
+              }}
+            >
+              Server is stopped. Start the server to stream live logs, or click
+              Open in Logs to browse previous sessions.
+            </div>
+          )}
           <form className="monitor-command" onSubmit={handleCommand}>
             <div className="monitor-command-input">
               <Terminal size={18} aria-hidden="true" />
