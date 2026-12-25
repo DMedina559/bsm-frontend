@@ -154,6 +154,21 @@ describe("LogFileExplorer", () => {
       ),
     );
 
+    // Collapse and re-expand the filter panel while preserving active filter badge
+    const filtersToggle = screen.getByRole("button", { name: /^Filters/i });
+    expect(filtersToggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(filtersToggle);
+    expect(filtersToggle.getAttribute("aria-expanded")).toBe("false");
+    expect(
+      screen.queryByRole("group", { name: "Application log filters" }),
+    ).toBeNull();
+    expect(screen.getByRole("button", { name: /Reset filters/i })).toBeTruthy();
+    fireEvent.click(filtersToggle);
+    expect(filtersToggle.getAttribute("aria-expanded")).toBe("true");
+    expect(
+      screen.getByRole("group", { name: "Application log filters" }),
+    ).toBeTruthy();
+
     // Download active log
     fireEvent.click(screen.getByRole("button", { name: /Download/i }));
     await waitFor(() =>

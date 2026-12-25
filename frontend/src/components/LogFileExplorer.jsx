@@ -1,6 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
+  ChevronDown,
+  ChevronUp,
   Download,
+  Filter,
   Pause,
   Radio,
   RefreshCw,
@@ -60,6 +63,8 @@ export default function LogFileExplorer({
     structuredDefault ? "structured" : "raw",
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(true);
+  const filterBarId = useId();
 
   // Structured app log filter state
   const [selectedLevels, setSelectedLevels] = useState([]);
@@ -457,11 +462,21 @@ export default function LogFileExplorer({
     setRawSearchError("");
   };
 
-  const hasFilters =
-    selectedLevels.length > 0 ||
-    Boolean(debouncedSearch) ||
-    Boolean(loggerFilter) ||
-    Boolean(entryServerFilter);
+  const activeFilterCount =
+    (selectedLevels.length > 0 ? 1 : 0) +
+    (debouncedSearch ? 1 : 0) +
+    (loggerFilter ? 1 : 0) +
+    (entryServerFilter ? 1 : 0);
+  const hasFilters = activeFilterCount > 0;
+
+  const resetFilters = () => {
+    setSelectedLevels([]);
+    setSearchInput("");
+    setDebouncedSearch("");
+    setLoggerFilter("");
+    setEntryServerFilter("");
+    setOffset(0);
+  };
 
   const levelCounts = structuredData?.level_counts ?? {};
   const availableLoggers = structuredData?.loggers ?? [];
@@ -537,6 +552,29 @@ export default function LogFileExplorer({
               Raw
             </button>
           </div>
+
+          {viewMode === "structured" && (
+            <button
+              type="button"
+              className="action-button secondary"
+              aria-expanded={filtersOpen}
+              aria-controls={filterBarId}
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <Filter size={15} aria-hidden="true" />
+              Filters
+              {activeFilterCount > 0 && (
+                <span className="log-filter-count-badge">
+                  {activeFilterCount}
+                </span>
+              )}
+              {filtersOpen ? (
+                <ChevronUp size={14} aria-hidden="true" />
+              ) : (
+                <ChevronDown size={14} aria-hidden="true" />
+              )}
+            </button>
+          )}
 
           {viewMode === "structured" && isSelectedActive && (
             <button
@@ -618,137 +656,133 @@ export default function LogFileExplorer({
 
       {viewMode === "structured" ? (
         <>
-          <div
-            className="log-filter-bar"
-            role="group"
-            aria-label={
-              logScope === "server"
-                ? "Server log filters"
-                : "Application log filters"
-            }
-          >
+          {filtersOpen && (
             <div
-              className="log-level-chips"
+              id={filterBarId}
+              className="log-filter-bar"
               role="group"
-              aria-label="Log levels"
+              aria-label={
+                logScope === "server"
+                  ? "Server log filters"
+                  : "Application log filters"
+              }
             >
-              {LEVELS.map((lvl) => {
-                const active =
-                  selectedLevels.length === 0 || selectedLevels.includes(lvl);
-                const count = levelCounts[lvl] ?? 0;
-                return (
+              <div
+                className="log-level-chips"
+                role="group"
+                aria-label="Log levels"
+              >
+                {LEVELS.map((lvl) => {
+                  const active =
+                    selectedLevels.length === 0 || selectedLevels.includes(lvl);
+                  const count = levelCounts[lvl] ?? 0;
+                  return (
+                    <button
+                      key={lvl}
+                      type="button"
+                      className={`log-level-chip level-${lvl.toLowerCase()} ${
+                        active ? "active" : ""
+                      }`}
+                      aria-pressed={selectedLevels.includes(lvl)}
+                      onClick={() => handleToggleLevel(lvl)}
+                    >
+                      <span>{lvl}</span>
+                      <span className="chip-count">{count}</span>
+                    </button>
+                  );
+                })}
+                {hasFilters && (
                   <button
-                    key={lvl}
                     type="button"
-                    className={`log-level-chip level-${lvl.toLowerCase()} ${
-                      active ? "active" : ""
-                    }`}
-                    aria-pressed={selectedLevels.includes(lvl)}
-                    onClick={() => handleToggleLevel(lvl)}
+                    className="action-button secondary"
+                    onClick={resetFilters}
                   >
-                    <span>{lvl}</span>
-                    <span className="chip-count">{count}</span>
+                    <X size={14} aria-hidden="true" />
+                    Reset filters
                   </button>
-                );
-              })}
-              {hasFilters && (
-                <button
-                  type="button"
-                  className="action-button secondary"
-                  onClick={() => {
-                    setSelectedLevels([]);
-                    setSearchInput("");
-                    setDebouncedSearch("");
-                    setLoggerFilter("");
-                    setEntryServerFilter("");
-                    setOffset(0);
-                  }}
-                >
-                  <X size={14} aria-hidden="true" />
-                  Reset filters
-                </button>
-              )}
-            </div>
-
-            <div className="log-filter-inputs">
-              <div className="log-search-input">
-                <Search size={15} aria-hidden="true" />
-                <input
-                  type="search"
-                  className="form-input"
-                  aria-label={
-                    logScope === "server"
-                      ? "Search server logs"
-                      : "Search application logs"
-                  }
-                  placeholder={
-                    logScope === "server"
-                      ? "Search message, category, or details…"
-                      : "Search message, logger, or traceback…"
-                  }
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                />
+                )}
               </div>
 
-              <div className="log-filter-selects">
-                <select
-                  className="form-input log-filter-select"
-                  aria-label={
-                    logScope === "server"
-                      ? "Filter by category"
-                      : "Filter by logger"
-                  }
-                  value={loggerFilter}
-                  onChange={(e) => {
-                    setLoggerFilter(e.target.value);
-                    setOffset(0);
-                  }}
-                >
-                  <option value="">
-                    {logScope === "server" ? "All categories" : "All loggers"}
-                  </option>
-                  {availableLoggers.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
+              <div className="log-filter-inputs">
+                <div className="log-search-input">
+                  <Search size={15} aria-hidden="true" />
+                  <input
+                    type="search"
+                    className="form-input"
+                    aria-label={
+                      logScope === "server"
+                        ? "Search server logs"
+                        : "Search application logs"
+                    }
+                    placeholder={
+                      logScope === "server"
+                        ? "Search message, category, or details…"
+                        : "Search message, logger, or traceback…"
+                    }
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                  />
+                </div>
 
-                {logScope === "app" && availableServers.length > 0 && (
+                <div className="log-filter-selects">
                   <select
                     className="form-input log-filter-select"
-                    aria-label="Filter by server"
-                    value={entryServerFilter}
+                    aria-label={
+                      logScope === "server"
+                        ? "Filter by category"
+                        : "Filter by logger"
+                    }
+                    value={loggerFilter}
                     onChange={(e) => {
-                      setEntryServerFilter(e.target.value);
+                      setLoggerFilter(e.target.value);
                       setOffset(0);
                     }}
                   >
-                    <option value="">All servers</option>
-                    {availableServers.map((srv) => (
-                      <option key={srv} value={srv}>
-                        {srv}
+                    <option value="">
+                      {logScope === "server" ? "All categories" : "All loggers"}
+                    </option>
+                    {availableLoggers.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
                       </option>
                     ))}
                   </select>
-                )}
 
-                <select
-                  className="form-input log-filter-select"
-                  aria-label="Sort order"
-                  value={order}
-                  onChange={(e) => {
-                    setOrder(e.target.value);
-                    setOffset(0);
-                  }}
-                >
-                  <option value="desc">Newest first</option>
-                  <option value="asc">Oldest first</option>
-                </select>
+                  {logScope === "app" && availableServers.length > 0 && (
+                    <select
+                      className="form-input log-filter-select"
+                      aria-label="Filter by server"
+                      value={entryServerFilter}
+                      onChange={(e) => {
+                        setEntryServerFilter(e.target.value);
+                        setOffset(0);
+                      }}
+                    >
+                      <option value="">All servers</option>
+                      {availableServers.map((srv) => (
+                        <option key={srv} value={srv}>
+                          {srv}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+
+                  <select
+                    className="form-input log-filter-select"
+                    aria-label="Sort order"
+                    value={order}
+                    onChange={(e) => {
+                      setOrder(e.target.value);
+                      setOffset(0);
+                    }}
+                  >
+                    <option value="desc">Newest first</option>
+                    <option value="asc">Oldest first</option>
+                  </select>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           <div className="log-status-row">
             <span role="status">
@@ -760,15 +794,27 @@ export default function LogFileExplorer({
                     ? "No entries loaded."
                     : "No application log files available."}
             </span>
-            {liveUpdatePending && (
-              <button
-                type="button"
-                className="action-button primary"
-                onClick={() => setLocalRefresh((k) => k + 1)}
-              >
-                New entries available · Refresh
-              </button>
-            )}
+            <div className="log-status-actions">
+              {!filtersOpen && hasFilters && (
+                <button
+                  type="button"
+                  className="action-button secondary"
+                  onClick={resetFilters}
+                >
+                  <X size={14} aria-hidden="true" />
+                  Reset filters
+                </button>
+              )}
+              {liveUpdatePending && (
+                <button
+                  type="button"
+                  className="action-button primary"
+                  onClick={() => setLocalRefresh((k) => k + 1)}
+                >
+                  New entries available · Refresh
+                </button>
+              )}
+            </div>
           </div>
 
           {entriesError && (

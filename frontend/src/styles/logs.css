@@ -58,6 +58,21 @@
   font-weight: 600;
 }
 
+.log-filter-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--bsm-accent-strong);
+  color: var(--bsm-on-accent);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .log-filter-bar {
   display: flex;
   flex-direction: column;
@@ -175,6 +190,13 @@
   gap: var(--bsm-space-2);
   font-size: var(--bsm-small-size);
   color: var(--bsm-muted);
+}
+
+.log-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bsm-space-2);
 }
 
 .log-entries-viewport {
