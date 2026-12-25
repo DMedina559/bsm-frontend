@@ -29,13 +29,16 @@ const accessState = vi.hoisted(() => ({
   can: vi.fn(() => false),
 }));
 
+const useResourceQueryMock = vi.hoisted(() =>
+  vi.fn((name) => (name === "diagnostics" ? diagnosticsQuery : healthQuery)),
+);
+
 vi.mock("../../../../src/app/useAccess", () => ({
   useAccess: () => accessState,
 }));
 
 vi.mock("../../../../src/app/resourceQueries", () => ({
-  useResourceQuery: (name) =>
-    name === "diagnostics" ? diagnosticsQuery : healthQuery,
+  useResourceQuery: useResourceQueryMock,
 }));
 
 beforeEach(() => {
@@ -113,11 +116,24 @@ it("dynamically renders all diagnostic subsystem statuses and reflects degraded 
   };
 
   render(<ApplicationHealth />);
+  expect(useResourceQueryMock).toHaveBeenCalledWith(
+    "diagnostics",
+    undefined,
+    expect.objectContaining({ enabled: false }),
+  );
+  expect(diagnosticsQuery.refetch).not.toHaveBeenCalled();
+
   const summary = screen.getByLabelText(
     "Connection and application health: Degraded",
   );
   expect(summary).toHaveTextContent("Connected · Degraded");
   fireEvent.click(summary);
+  fireEvent(summary.closest("details"), new Event("toggle"));
+  expect(useResourceQueryMock).toHaveBeenCalledWith(
+    "diagnostics",
+    undefined,
+    expect.objectContaining({ enabled: true }),
+  );
   expect(screen.getByText("Runtime")).toBeVisible();
   expect(screen.getByText("Events")).toBeVisible();
   expect(screen.getByText("Plugins")).toBeVisible();

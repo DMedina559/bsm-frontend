@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Timestamp from "../Timestamp";
 import { useAccess } from "../../app/useAccess";
 import { useResourceQuery } from "../../app/resourceQueries";
@@ -27,6 +27,8 @@ const SUBSYSTEM_STATUS_META = {
 export default function ApplicationHealth() {
   const { can } = useAccess();
   const canDiagnostics = can("get_application_diagnostics");
+  const [open, setOpen] = useState(false);
+  const diagnosticsEnabled = canDiagnostics && open;
   const { isConnected, subscribe, unsubscribe } = useWebSocket({
     optional: true,
   });
@@ -36,7 +38,7 @@ export default function ApplicationHealth() {
     retry: false,
   });
   const diagnosticsQuery = useResourceQuery("diagnostics", undefined, {
-    enabled: canDiagnostics,
+    enabled: diagnosticsEnabled,
     refetchInterval: isConnected ? 60000 : 30000,
     refetchIntervalInBackground: true,
     retry: false,
@@ -47,23 +49,33 @@ export default function ApplicationHealth() {
   useEffect(() => {
     if (!isConnected) {
       void refetch();
-      if (canDiagnostics) void refetchDiagnostics();
       return;
     }
     subscribe("health");
-    if (canDiagnostics) subscribe("diagnostics");
     void refetch();
-    if (canDiagnostics) void refetchDiagnostics();
     return () => {
       unsubscribe("health");
-      if (canDiagnostics) unsubscribe("diagnostics");
+    };
+  }, [isConnected, subscribe, unsubscribe, refetch]);
+
+  useEffect(() => {
+    if (!diagnosticsEnabled) {
+      return;
+    }
+    if (!isConnected) {
+      void refetchDiagnostics();
+      return;
+    }
+    subscribe("diagnostics");
+    void refetchDiagnostics();
+    return () => {
+      unsubscribe("diagnostics");
     };
   }, [
+    diagnosticsEnabled,
     isConnected,
-    canDiagnostics,
     subscribe,
     unsubscribe,
-    refetch,
     refetchDiagnostics,
   ]);
 
@@ -107,9 +119,13 @@ export default function ApplicationHealth() {
   return (
     <details
       className={`application-health health-${label.toLowerCase()}`}
+      onToggle={(event) => {
+        setOpen(event.currentTarget.open);
+      }}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.currentTarget.open = false;
+          setOpen(false);
           event.currentTarget.querySelector("summary")?.focus();
         }
       }}
