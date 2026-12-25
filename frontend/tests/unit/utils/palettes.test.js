@@ -5,6 +5,7 @@ import {
   exportPaletteJson,
   importPaletteJson,
   paletteCss,
+  paletteThemeName,
   validatePalette,
   contrast,
 } from "../../../src/utils/palettes";
@@ -75,5 +76,19 @@ it("exports and imports palettes using a versioned BSM JSON envelope", () => {
   expect(importPaletteJson(exported).name).toBe("Sunset");
   expect(() => importPaletteJson(JSON.stringify(DEFAULT_PALETTE))).toThrow(
     /Unsupported JSON version/,
+  );
+});
+
+it("derives upload-safe theme names and scopes exported CSS to data-theme", () => {
+  expect(paletteThemeName("Midnight Ocean!")).toBe("midnight-ocean");
+  expect(paletteThemeName("default")).toBe("default-custom");
+  expect(paletteThemeName("Blue")).toBe("blue-custom");
+  expect(paletteThemeName("CON")).toBe("con-custom");
+  expect(paletteThemeName("   ")).toBe("bedrock-theme");
+
+  const themeName = paletteThemeName("Midnight Ocean!");
+  const exported = paletteCss(DEFAULT_PALETTE, { themeName });
+  expect(exported).toContain(
+    ':root[data-theme="midnight-ocean"][data-mode][data-density] {',
   );
 });

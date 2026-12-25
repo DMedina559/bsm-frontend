@@ -1,4 +1,5 @@
 import { createJsonEnvelope, parseJsonEnvelope } from "./jsonEnvelope";
+import { BUILT_IN_THEMES } from "./theme";
 
 export const PALETTE_JSON_KIND = "theme-palette";
 
@@ -68,7 +69,32 @@ export function contrast(a, b) {
     y = luminance(b);
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
-export function paletteCss(value) {
+const RESERVED_THEME_NAMES = new Set([
+  ...BUILT_IN_THEMES.map((name) => name.toLowerCase()),
+  "con",
+  "prn",
+  "aux",
+  "nul",
+  ...Array.from({ length: 9 }, (_, i) => `com${i + 1}`),
+  ...Array.from({ length: 9 }, (_, i) => `lpt${i + 1}`),
+]);
+
+export function paletteThemeName(name) {
+  let slug = String(name || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^[^a-z0-9]+/, "")
+    .replace(/-+$/g, "")
+    .slice(0, 64);
+  if (!slug) slug = "bedrock-theme";
+  if (RESERVED_THEME_NAMES.has(slug)) {
+    slug = `${slug.slice(0, 57)}-custom`;
+  }
+  return slug;
+}
+
+export function paletteCss(value, { themeName } = {}) {
   const p = validatePalette(value);
   const onAccent =
     contrast(p.accent, "#ffffff") >= contrast(p.accent, "#000000")
@@ -100,5 +126,8 @@ export function paletteCss(value) {
   const compatibility = Object.entries(aliases)
     .map(([key, value]) => `  --${key}: var(--bsm-${value});`)
     .join("\n");
-  return `:root[data-theme][data-mode][data-density] {\n  --bsm-accent: ${p.accent};\n  --bsm-accent-strong: ${p.accent};\n  --bsm-accent-hover: ${p.accent};\n  --bsm-on-accent: ${onAccent};\n  --bsm-focus: ${p.accent};\n  --bsm-page: ${p.page};\n  --bsm-surface: ${p.surface};\n  --bsm-surface-raised: ${p.surface};\n  --bsm-input: ${p.surface};\n  --bsm-text: ${p.text};\n  --bsm-muted: ${p.muted};\n  --bsm-border: color-mix(in srgb, ${p.muted} 35%, ${p.surface});\n${compatibility}\n}\n`;
+  const selector = themeName
+    ? `:root[data-theme="${paletteThemeName(themeName)}"][data-mode][data-density]`
+    : ":root[data-theme][data-mode][data-density]";
+  return `${selector} {\n  --bsm-accent: ${p.accent};\n  --bsm-accent-strong: ${p.accent};\n  --bsm-accent-hover: ${p.accent};\n  --bsm-on-accent: ${onAccent};\n  --bsm-focus: ${p.accent};\n  --bsm-page: ${p.page};\n  --bsm-surface: ${p.surface};\n  --bsm-surface-raised: ${p.surface};\n  --bsm-input: ${p.surface};\n  --bsm-text: ${p.text};\n  --bsm-muted: ${p.muted};\n  --bsm-border: color-mix(in srgb, ${p.muted} 35%, ${p.surface});\n${compatibility}\n}\n`;
 }

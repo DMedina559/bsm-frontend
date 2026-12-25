@@ -6,7 +6,7 @@ const reads = [
   "/api/account",
   "/api/servers",
   "/api/info",
-  "/api/info/themes",
+  "/api/themes",
   "/api/plugins/pages",
   "/api/plugins",
   "/api/settings/get",

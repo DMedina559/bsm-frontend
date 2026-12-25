@@ -63,7 +63,7 @@ export function fixtureResponse(url) {
       splash_text: "Your worlds. Your infrastructure.",
       timezone: "UTC",
     };
-  if (p === "/api/info/themes")
+  if (p === "/api/themes")
     return { status: "success", themes: ["default", "light", "blue"] };
   if (p === "/api/account/theme") {
     return { status: "success" };

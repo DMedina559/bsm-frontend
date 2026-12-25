@@ -2,7 +2,11 @@ import { keyedItems } from "../utils/keyedItems";
 import React, { useRef, useState } from "react";
 import themePreviews from "../utils/themePreviews.json";
 import Modal from "./Modal";
-import { Palette, Plus, Pencil, Trash2 } from "lucide-react";
+import { Palette, Plus, Pencil, Trash2, Upload } from "lucide-react";
+import { callOperation } from "../api/operations";
+import { queryKeys } from "../app/queryKeys";
+import { useResourceMutation } from "../app/resourceQueries";
+import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
 import {
   DEFAULT_PALETTE,
@@ -11,6 +15,7 @@ import {
   exportPaletteJson,
   importPaletteJson,
   paletteCss,
+  paletteThemeName,
 } from "../utils/palettes";
 import { triggerBlobDownload } from "../utils/download";
 
@@ -18,6 +23,7 @@ function download(name, content, type) {
   triggerBlobDownload(new Blob([content], { type }), name);
 }
 export default function PaletteEditor() {
+  const { access } = useAuth();
   const {
     theme,
     palettes = [],
@@ -31,6 +37,40 @@ export default function PaletteEditor() {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const inputRef = useRef(null);
+  const uploadAccessState = access?.("upload_theme")?.state;
+  const canUploadTheme =
+    Boolean(access) &&
+    uploadAccessState !== "denied" &&
+    uploadAccessState !== "unsupported";
+  const uploadTheme = useResourceMutation(
+    ({ file, overwrite = false }, { session, signal }) => {
+      const body = new FormData();
+      body.append("file", file);
+      return callOperation("upload_theme", {
+        body,
+        ...(overwrite ? { query: { overwrite: true } } : {}),
+        session,
+        signal,
+        timeout: 0,
+      });
+    },
+    [queryKeys.themes()],
+  );
+  const handleUploadToServer = async () => {
+    setError(null);
+    try {
+      const themeName = paletteThemeName(draft.name);
+      const css = paletteCss(draft, { themeName });
+      const file = new File([css], `${themeName}.css`, { type: "text/css" });
+      await uploadTheme.mutateAsync({ file, overwrite: true });
+      setNotice(
+        `Uploaded server theme "${themeName}". You can select it in the Theme grid above.`,
+      );
+      setEditorOpen(false);
+    } catch (e) {
+      setError(e.message || "Could not upload palette as a server theme.");
+    }
+  };
   const run = (action) => {
     try {
       action();
@@ -294,13 +334,29 @@ export default function PaletteEditor() {
               className="action-button secondary"
               type="button"
               onClick={() =>
-                run(() =>
-                  download("bedrock-theme.css", paletteCss(draft), "text/css"),
-                )
+                run(() => {
+                  const themeName = paletteThemeName(draft.name);
+                  download(
+                    `${themeName}.css`,
+                    paletteCss(draft, { themeName }),
+                    "text/css",
+                  );
+                })
               }
             >
               Export CSS theme
             </button>
+            {canUploadTheme && (
+              <button
+                className="action-button secondary"
+                type="button"
+                disabled={uploadTheme.isPending}
+                onClick={handleUploadToServer}
+              >
+                <Upload size={15} aria-hidden="true" />{" "}
+                {uploadTheme.isPending ? "Uploading…" : "Upload to server"}
+              </button>
+            )}
             <button
               className="action-button secondary"
               type="button"

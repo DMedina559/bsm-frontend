@@ -2364,26 +2364,6 @@
     "bodyTypes": [],
     "responseType": "json"
   },
-  "list_themes": {
-    "security": [],
-    "access": {
-      "additional_checks": [],
-      "allowed_roles": [],
-      "authentication": "none",
-      "classification": "public",
-      "credential_alternatives": [],
-      "integration_tokens": "unsupported",
-      "required_permissions": [],
-      "resource_scope": "global",
-      "version": 1
-    },
-    "method": "GET",
-    "path": "/api/info/themes",
-    "parameters": [],
-    "bodyRequired": false,
-    "bodyTypes": [],
-    "responseType": "json"
-  },
   "get_logging_config": {
     "security": [
       {
@@ -3261,6 +3241,76 @@
     "parameters": [],
     "bodyRequired": true,
     "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
+  "upload_plugin": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["plugins:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["plugins:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/plugins/upload",
+    "parameters": [
+      {
+        "name": "overwrite",
+        "in": "query",
+        "required": false
+      }
+    ],
+    "bodyRequired": true,
+    "bodyTypes": ["multipart/form-data"],
+    "responseType": "json"
+  },
+  "delete_plugin": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["plugins:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["plugins:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "DELETE",
+    "path": "/api/plugins/{plugin_name}",
+    "parameters": [
+      {
+        "name": "plugin_name",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
     "responseType": "json"
   },
   "set_plugin_status": {
@@ -6033,6 +6083,96 @@
     "parameters": [
       {
         "name": "task_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "list_themes": {
+    "security": [],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": [],
+      "authentication": "none",
+      "classification": "public",
+      "credential_alternatives": [],
+      "integration_tokens": "unsupported",
+      "required_permissions": [],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/themes",
+    "parameters": [],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "upload_theme": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["settings:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["settings:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/themes/upload",
+    "parameters": [
+      {
+        "name": "overwrite",
+        "in": "query",
+        "required": false
+      }
+    ],
+    "bodyRequired": true,
+    "bodyTypes": ["multipart/form-data"],
+    "responseType": "json"
+  },
+  "delete_theme": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["settings:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["settings:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "DELETE",
+    "path": "/api/themes/{theme_name}",
+    "parameters": [
+      {
+        "name": "theme_name",
         "in": "path",
         "required": true
       }
