@@ -411,4 +411,62 @@ describe("AccessControl", () => {
       ),
     );
   });
+
+  it("removes single and multiple server permissions via DELETE /permissions/remove", async () => {
+    api.del.mockResolvedValue({
+      status: "success",
+      server_name: "TestServer",
+      message: "Removed permissions.",
+      applied: ["123"],
+      skipped: [],
+      failed: {},
+    });
+
+    render(<AccessControl />);
+    await screen.findByText("Player1");
+
+    fireEvent.click(screen.getByText("Permissions"));
+    await screen.findByText("AdminPlayer");
+
+    // Single-row remove
+    const removeButtons = screen.getAllByRole("button", {
+      name: "Remove from permissions",
+    });
+    fireEvent.click(removeButtons[0]);
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+
+    await waitFor(() =>
+      expect(api.del).toHaveBeenCalledWith(
+        "/api/server/TestServer/permissions/remove",
+        {
+          body: { players: ["123"] },
+        },
+      ),
+    );
+
+    // Multi-select bulk remove
+    api.del.mockResolvedValue({
+      status: "success",
+      server_name: "TestServer",
+      message: "Removed permissions for 2 player(s).",
+      applied: ["123", "3333333333333333"],
+      skipped: [],
+      failed: {},
+    });
+
+    fireEvent.click(screen.getByLabelText("Select all entries"));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Remove Selected \(2\)/ }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+
+    await waitFor(() =>
+      expect(api.del).toHaveBeenCalledWith(
+        "/api/server/TestServer/permissions/remove",
+        {
+          body: { players: ["123", "3333333333333333"] },
+        },
+      ),
+    );
+  });
 });

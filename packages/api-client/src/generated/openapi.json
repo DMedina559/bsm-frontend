@@ -6689,6 +6689,26 @@
         "title": "PasskeyOptionsResponse",
         "type": "object"
       },
+      "PermissionsRemovePayload": {
+        "additionalProperties": false,
+        "description": "Request model for removing multiple player permissions by XUID.",
+        "properties": {
+          "players": {
+            "description": "List of player XUIDs to remove from permissions.",
+            "items": {
+              "minLength": 1,
+              "pattern": ".*\\S.*",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Players",
+            "type": "array"
+          }
+        },
+        "required": ["players"],
+        "title": "PermissionsRemovePayload",
+        "type": "object"
+      },
       "PermissionsSetPayload": {
         "additionalProperties": false,
         "description": "Request model for setting multiple player permissions.",
@@ -8383,6 +8403,52 @@
         },
         "required": ["message", "server_name"],
         "title": "RemoveFromAllowlistResponse",
+        "type": "object"
+      },
+      "RemovePermissionsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "applied": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Applied",
+            "type": "array"
+          },
+          "failed": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FailureInfo"
+            },
+            "title": "Failed",
+            "type": "object"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "server_name": {
+            "examples": ["example"],
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "title": "Server Name",
+            "type": "string"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped",
+            "type": "array"
+          },
+          "status": {
+            "default": "success",
+            "enum": ["success", "partial", "skipped", "failed"],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["message", "server_name"],
+        "title": "RemovePermissionsResponse",
         "type": "object"
       },
       "RemovePlayersPayload": {
@@ -32280,6 +32346,158 @@
           "classification": "permission",
           "integration_tokens": "supported",
           "required_permissions": ["permissions:read"],
+          "resource_scope": "server",
+          "version": 1
+        }
+      }
+    },
+    "/api/server/{server_name}/permissions/remove": {
+      "delete": {
+        "operationId": "remove_permissions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_name",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "The name of the server",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermissionsRemovePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovePermissionsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["permissions:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Delete Permissions Remove",
+        "tags": ["Server Access"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["moderator", "admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["permissions:manage"],
           "resource_scope": "server",
           "version": 1
         }

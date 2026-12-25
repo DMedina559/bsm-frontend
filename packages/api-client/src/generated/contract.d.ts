@@ -2425,6 +2425,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/server/{server_name}/permissions/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete Permissions Remove */
+    delete: operations["remove_permissions"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/server/{server_name}/permissions/set": {
     parameters: {
       query?: never;
@@ -5979,6 +5996,17 @@ export interface components {
       };
     };
     /**
+     * PermissionsRemovePayload
+     * @description Request model for removing multiple player permissions by XUID.
+     */
+    PermissionsRemovePayload: {
+      /**
+       * Players
+       * @description List of player XUIDs to remove from permissions.
+       */
+      players: string[];
+    };
+    /**
      * PermissionsSetPayload
      * @description Request model for setting multiple player permissions.
      */
@@ -6771,6 +6799,26 @@ export interface components {
     };
     /** RemoveFromAllowlistResponse */
     RemoveFromAllowlistResponse: {
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
+      /** Message */
+      message: string;
+      /** Server Name */
+      server_name: string;
+      /** Skipped */
+      skipped?: string[];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "partial" | "skipped" | "failed";
+    };
+    /** RemovePermissionsResponse */
+    RemovePermissionsResponse: {
       /** Applied */
       applied?: string[];
       /** Failed */
@@ -22380,6 +22428,113 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["GetPermissionsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  remove_permissions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PermissionsRemovePayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RemovePermissionsResponse"];
         };
       };
       /** @description Bad Request */
