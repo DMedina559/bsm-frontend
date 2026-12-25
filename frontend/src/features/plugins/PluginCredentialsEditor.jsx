@@ -1,5 +1,15 @@
 import { useEffect, useId, useState } from "react";
-import { Eye, EyeOff, KeyRound, RefreshCw, Save, Trash2 } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  KeyRound,
+  RefreshCw,
+  Save,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { callOperation } from "../../api/operations";
 import { draftRegistry } from "../../app/draftRegistry";
 import { queryKeys } from "../../app/queryKeys";
@@ -8,6 +18,7 @@ import {
   useResourceQuery,
 } from "../../app/resourceQueries";
 import { useTimeFormat } from "../../app/useTimeFormat";
+import Modal from "../../components/Modal";
 import QueryStatus from "../../components/QueryStatus";
 import { useAuth } from "../../contexts/AuthContext";
 import { useDialog } from "../../contexts/DialogContext";
@@ -30,6 +41,20 @@ function resolveFieldSchema(schema, original) {
   return field;
 }
 
+const READINESS_META = {
+  configured: {
+    label: "Configured",
+    className: "plugin-credential-configured",
+  },
+  incomplete: { label: "Incomplete", className: "plugin-credential-warning" },
+  invalid: { label: "Invalid", className: "plugin-credential-error" },
+  corrupt: { label: "Corrupt", className: "plugin-credential-error" },
+  unconfigured: {
+    label: "Not configured",
+    className: "plugin-credential-unset",
+  },
+};
+
 /** @param {{ name: string }} props */
 export default function PluginCredentialsEditor({ name }) {
   const fieldId = useId();
@@ -41,11 +66,16 @@ export default function PluginCredentialsEditor({ name }) {
   const query = useResourceQuery("pluginCredentials", name);
   const [draftValues, setDraftValues] = useState({});
   const [visibleFields, setVisibleFields] = useState({});
+  const [revealedSecrets, setRevealedSecrets] = useState(null);
+  const [copiedField, setCopiedField] = useState(null);
 
   const updateAccess = access?.("update_plugin_credentials")?.state;
   const deleteAccess = access?.("delete_plugin_credentials")?.state;
+  const generateAccess = access?.("generate_plugin_credentials")?.state;
   const canUpdate = updateAccess !== "denied" && updateAccess !== "unsupported";
   const canDelete = deleteAccess !== "denied" && deleteAccess !== "unsupported";
+  const canGenerate =
+    generateAccess !== "denied" && generateAccess !== "unsupported";
 
   const hasDraft = Object.values(draftValues).some(
     (value) => typeof value === "string" && value.length > 0,
@@ -55,6 +85,12 @@ export default function PluginCredentialsEditor({ name }) {
     if (hasDraft) return draftRegistry.register();
   }, [hasDraft]);
 
+  const invalidations = [
+    queryKeys.pluginCredentials(name),
+    queryKeys.pluginCredentialsList(),
+    queryKeys.plugins(),
+  ];
+
   const updateMutation = useResourceMutation(
     ({ credentials, replace = false }, { session }) =>
       callOperation("update_plugin_credentials", {
@@ -62,7 +98,7 @@ export default function PluginCredentialsEditor({ name }) {
         body: { credentials, replace },
         session,
       }),
-    [queryKeys.pluginCredentials(name), queryKeys.plugins()],
+    invalidations,
   );
 
   const deleteMutation = useResourceMutation(
@@ -72,11 +108,24 @@ export default function PluginCredentialsEditor({ name }) {
         ...(field ? { query: { field } } : {}),
         session,
       }),
-    [queryKeys.pluginCredentials(name), queryKeys.plugins()],
+    invalidations,
+  );
+
+  const generateMutation = useResourceMutation(
+    ({ fields, force = false }, { session }) =>
+      callOperation("generate_plugin_credentials", {
+        path: { plugin_name: name },
+        body: { fields, force },
+        session,
+      }),
+    invalidations,
   );
 
   const busy =
-    query.isFetching || updateMutation.isPending || deleteMutation.isPending;
+    query.isFetching ||
+    updateMutation.isPending ||
+    deleteMutation.isPending ||
+    generateMutation.isPending;
 
   const schema = query.data?.credentials_schema ?? null;
   const fieldStatuses = query.data?.fields ?? {};
@@ -85,6 +134,9 @@ export default function PluginCredentialsEditor({ name }) {
   const anyConfigured = Object.values(fieldStatuses).some(
     (status) => status?.configured,
   );
+  const readiness = query.data?.readiness ?? "unconfigured";
+  const readinessBadge =
+    READINESS_META[readiness] ?? READINESS_META.unconfigured;
 
   async function handleSave(event) {
     event.preventDefault();
@@ -105,6 +157,36 @@ export default function PluginCredentialsEditor({ name }) {
       addToast("Plugin credentials saved.", "success");
     } catch (error) {
       addToast(error.message || "Could not save credentials.", "error");
+    }
+  }
+
+  async function handleGenerateField(fieldName, label, alreadyConfigured) {
+    if (!canGenerate || busy) return;
+    if (alreadyConfigured) {
+      const confirmed = await confirmAction({
+        title: `Regenerate ${label}`,
+        message: `Replace the existing stored secret for "${label}" in plugin "${name}" with a newly generated value?`,
+        confirmLabel: "Regenerate Secret",
+        variant: "danger",
+      });
+      if (!confirmed) return;
+    }
+    try {
+      const result = await generateMutation.mutateAsync({
+        fields: [fieldName],
+        force: alreadyConfigured,
+      });
+      const revealed = result?.revealed ?? {};
+      if (Object.keys(revealed).length > 0) {
+        setRevealedSecrets(revealed);
+        setCopiedField(null);
+      }
+      addToast(
+        alreadyConfigured ? `Regenerated "${label}".` : `Generated "${label}".`,
+        "success",
+      );
+    } catch (error) {
+      addToast(error.message || "Could not generate credential.", "error");
     }
   }
 
@@ -161,6 +243,16 @@ export default function PluginCredentialsEditor({ name }) {
     await query.refetch();
   }
 
+  async function handleCopyRevealed(fieldName, value) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(fieldName);
+      addToast("Secret copied to clipboard.", "success");
+    } catch {
+      addToast("Could not copy to clipboard.", "error");
+    }
+  }
+
   return (
     <section
       className="settings-group plugin-credentials-section"
@@ -171,17 +263,13 @@ export default function PluginCredentialsEditor({ name }) {
         <div className="plugin-credentials-title">
           <h3>
             <KeyRound size={18} aria-hidden="true" />
-            Credentials
+            {name} Credentials
           </h3>
           {query.data && (
             <span
-              className={`plugin-credential-badge ${
-                query.data.configured
-                  ? "plugin-credential-configured"
-                  : "plugin-credential-unset"
-              }`}
+              className={`plugin-credential-badge ${readinessBadge.className}`}
             >
-              {query.data.configured ? "Configured" : "Not configured"}
+              {readinessBadge.label}
             </span>
           )}
         </div>
@@ -216,8 +304,8 @@ export default function PluginCredentialsEditor({ name }) {
 
       <p className="form-help-text plugin-credentials-notice">
         Stored secrets are write-only and never displayed after saving. Leave
-        configured fields blank to keep their existing values, or enter a new
-        value to replace them.
+        configured fields blank to keep their existing values, enter a new value
+        to replace them, or generate fields that support automatic generation.
       </p>
 
       {query.data && (
@@ -229,6 +317,7 @@ export default function PluginCredentialsEditor({ name }) {
                 const status = fieldStatuses[fieldName] ?? {
                   configured: false,
                   required: Boolean(schema?.required?.includes(fieldName)),
+                  generatable: Boolean(field?.["x-bsm-generate"]),
                 };
                 const label =
                   originalProp?.title ||
@@ -264,6 +353,28 @@ export default function PluginCredentialsEditor({ name }) {
                         >
                           {status.configured ? "Configured" : "Not set"}
                         </span>
+                        {canGenerate && status.generatable && (
+                          <button
+                            type="button"
+                            className="action-button secondary plugin-credential-clear-btn"
+                            disabled={busy}
+                            aria-label={
+                              status.configured
+                                ? `Regenerate ${label}`
+                                : `Generate ${label}`
+                            }
+                            onClick={() =>
+                              void handleGenerateField(
+                                fieldName,
+                                label,
+                                Boolean(status.configured),
+                              )
+                            }
+                          >
+                            <Sparkles size={14} aria-hidden="true" />
+                            {status.configured ? "Regenerate" : "Generate"}
+                          </button>
+                        )}
                         {canDelete && status.configured && (
                           <button
                             type="button"
@@ -360,6 +471,62 @@ export default function PluginCredentialsEditor({ name }) {
             )}
           </fieldset>
         </form>
+      )}
+
+      {revealedSecrets && (
+        <Modal
+          open
+          onClose={() => {
+            setRevealedSecrets(null);
+            setCopiedField(null);
+          }}
+          title="Generated Secret (Shown Once)"
+        >
+          <p className="form-help-text">
+            Copy and store this value now. It will not be displayed again after
+            you close this dialog.
+          </p>
+          {Object.entries(revealedSecrets).map(([fieldName, secretValue]) => (
+            <div className="setting-item" key={fieldName}>
+              <label className="form-label">{fieldName}</label>
+              <div className="plugin-credential-input-row">
+                <input
+                  className="form-input"
+                  type="text"
+                  readOnly
+                  value={secretValue}
+                  onFocus={(event) => event.target.select()}
+                />
+                <button
+                  type="button"
+                  className="action-button secondary"
+                  onClick={() =>
+                    void handleCopyRevealed(fieldName, secretValue)
+                  }
+                >
+                  {copiedField === fieldName ? (
+                    <Check size={16} aria-hidden="true" />
+                  ) : (
+                    <Copy size={16} aria-hidden="true" />
+                  )}
+                  {copiedField === fieldName ? "Copied" : "Copy"}
+                </button>
+              </div>
+            </div>
+          ))}
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="action-button"
+              onClick={() => {
+                setRevealedSecrets(null);
+                setCopiedField(null);
+              }}
+            >
+              Done
+            </button>
+          </div>
+        </Modal>
       )}
     </section>
   );

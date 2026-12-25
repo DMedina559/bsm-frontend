@@ -179,40 +179,7 @@ it("renders schema component choices as checkboxes and enforces a nonempty selec
   );
 });
 
-it("renders write-only credentials forms with status badges, replace, and delete actions", async () => {
-  let credsState = {
-    status: "success",
-    configured: false,
-    updated_at: null,
-    fields: {
-      api_token: { configured: false, required: true },
-      webhook_secret: { configured: false, required: false },
-    },
-    credentials_schema: {
-      type: "object",
-      required: ["api_token"],
-      properties: {
-        api_token: {
-          title: "API Token",
-          description: "Bearer token for remote integration.",
-          type: "string",
-          format: "password",
-          writeOnly: true,
-          minLength: 4,
-        },
-        webhook_secret: {
-          title: "Webhook Secret",
-          description: "Optional HMAC secret.",
-          anyOf: [
-            { type: "string", format: "password", writeOnly: true },
-            { type: "null" },
-          ],
-          writeOnly: true,
-        },
-      },
-    },
-  };
-
+it("links to Administration Credentials when a plugin also declares credentials", async () => {
   api.get.mockImplementation((url) => {
     if (url === "/api/plugins") {
       return Promise.resolve({
@@ -220,149 +187,34 @@ it("renders write-only credentials forms with status badges, replace, and delete
         plugins: {
           secure_plugin: {
             enabled: true,
-            has_settings: false,
+            has_settings: true,
             has_credentials: true,
           },
         },
       });
     }
-    if (url === "/api/plugins/secure_plugin/credentials") {
-      return Promise.resolve(credsState);
+    if (url.startsWith("/api/plugins/secure_plugin/settings")) {
+      return Promise.resolve({
+        status: "success",
+        settings: { endpoint: "https://example.com" },
+        settings_schema: {
+          type: "object",
+          properties: {
+            endpoint: { title: "Endpoint", type: "string" },
+          },
+        },
+      });
     }
     return Promise.resolve({});
   });
 
-  api.put.mockImplementation((url, body) => {
-    if (url === "/api/plugins/secure_plugin/credentials") {
-      credsState = {
-        ...credsState,
-        configured: true,
-        updated_at: "2026-12-25T12:00:00Z",
-        fields: {
-          api_token: {
-            configured:
-              Boolean(body.credentials.api_token) ||
-              credsState.fields.api_token.configured,
-            required: true,
-          },
-          webhook_secret: {
-            configured:
-              Boolean(body.credentials.webhook_secret) ||
-              credsState.fields.webhook_secret.configured,
-            required: false,
-          },
-        },
-      };
-      return Promise.resolve({
-        status: "success",
-        message: "Plugin credentials saved.",
-        configured: credsState.configured,
-        fields: credsState.fields,
-        updated_at: credsState.updated_at,
-      });
-    }
-    return Promise.resolve({ status: "success" });
-  });
-
-  api.del.mockImplementation((url) => {
-    if (url === "/api/plugins/secure_plugin/credentials?field=webhook_secret") {
-      credsState = {
-        ...credsState,
-        fields: {
-          ...credsState.fields,
-          webhook_secret: { configured: false, required: false },
-        },
-      };
-      return Promise.resolve({
-        status: "success",
-        deleted: true,
-        configured: true,
-        fields: credsState.fields,
-        updated_at: credsState.updated_at,
-      });
-    }
-    if (url === "/api/plugins/secure_plugin/credentials") {
-      credsState = {
-        ...credsState,
-        configured: false,
-        updated_at: null,
-        fields: {
-          api_token: { configured: false, required: true },
-          webhook_secret: { configured: false, required: false },
-        },
-      };
-      return Promise.resolve({
-        status: "success",
-        deleted: true,
-        configured: false,
-        fields: credsState.fields,
-        updated_at: null,
-      });
-    }
-    return Promise.resolve({ status: "success" });
-  });
-
   render(<PluginSettings />);
   await screen.findByRole("tab", { name: "secure_plugin" });
-
-  const tokenInput = await screen.findByLabelText(/API Token/i, {
-    selector: "input",
+  const manageLink = await screen.findByRole("link", {
+    name: /Manage Credentials/i,
   });
-  const webhookInput = screen.getByLabelText(/Webhook Secret/i, {
-    selector: "input",
-  });
-  expect(tokenInput).toHaveAttribute("type", "password");
-  expect(screen.getByText("Not configured")).toBeInTheDocument();
-
-  // Toggle visibility works for typed value
-  fireEvent.click(screen.getByRole("button", { name: "Show API Token" }));
-  expect(tokenInput).toHaveAttribute("type", "text");
-  fireEvent.click(screen.getByRole("button", { name: "Hide API Token" }));
-  expect(tokenInput).toHaveAttribute("type", "password");
-
-  // Save credentials -> sends write-only payload and clears inputs afterward
-  fireEvent.change(tokenInput, { target: { value: "tok-secret-1234" } });
-  fireEvent.change(webhookInput, { target: { value: "whsec-5678" } });
-  fireEvent.click(screen.getByRole("button", { name: /Save Credentials/i }));
-
-  await waitFor(() =>
-    expect(api.put).toHaveBeenCalledWith(
-      "/api/plugins/secure_plugin/credentials",
-      {
-        credentials: {
-          api_token: "tok-secret-1234",
-          webhook_secret: "whsec-5678",
-        },
-        replace: false,
-      },
-    ),
-  );
-  await waitFor(() => {
-    expect(tokenInput).toHaveValue("");
-    expect(webhookInput).toHaveValue("");
-  });
-
-  // Delete single credential field (confirmed via modal)
-  const delWebhookBtn = await screen.findByRole("button", {
-    name: "Delete Webhook Secret",
-  });
-  fireEvent.click(delWebhookBtn);
-  let dialog = await screen.findByRole("dialog");
-  fireEvent.click(dialog.querySelector('button[type="submit"]'));
-  await waitFor(() =>
-    expect(api.del).toHaveBeenCalledWith(
-      "/api/plugins/secure_plugin/credentials?field=webhook_secret",
-    ),
-  );
-
-  // Delete all credentials (confirmed via modal)
-  const delAllBtn = await screen.findByRole("button", { name: /Delete All/i });
-  fireEvent.click(delAllBtn);
-  dialog = await screen.findByRole("dialog");
-  fireEvent.click(dialog.querySelector('button[type="submit"]'));
-  await waitFor(() =>
-    expect(api.del).toHaveBeenCalledWith(
-      "/api/plugins/secure_plugin/credentials",
-    ),
+  expect(manageLink).toHaveAttribute(
+    "href",
+    "/credentials?tab=plugins&plugin=secure_plugin",
   );
 });

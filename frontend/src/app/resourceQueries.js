@@ -253,6 +253,21 @@ const resources = {
       settings_schema: data?.settings_schema ?? null,
     }),
   },
+  hostCredentials: {
+    key: queryKeys.hostCredentials,
+    load: (_target, options) => callOperation("list_host_credentials", options),
+    select: (data) => ({
+      jwt: object(data?.jwt, "jwt credentials"),
+      mfa: object(data?.mfa, "mfa credentials"),
+      backup: object(data?.backup, "backup credentials"),
+    }),
+  },
+  pluginCredentialsList: {
+    key: queryKeys.pluginCredentialsList,
+    load: (_target, options) =>
+      callOperation("list_plugin_credentials", options),
+    select: (data) => array(data?.plugins, "plugin credentials list"),
+  },
   pluginCredentials: {
     key: queryKeys.pluginCredentials,
     load: (name, options) =>
@@ -261,6 +276,12 @@ const resources = {
         ...options,
       }),
     select: (data) => ({
+      readiness:
+        typeof data?.readiness === "string"
+          ? data.readiness
+          : data?.configured
+            ? "configured"
+            : "unconfigured",
       configured: Boolean(data?.configured),
       fields: object(data?.fields, "plugin credentials"),
       credentials_schema: data?.credentials_schema ?? null,

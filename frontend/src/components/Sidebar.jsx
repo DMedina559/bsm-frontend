@@ -29,6 +29,7 @@ import {
   User,
   Plug,
   Shield,
+  KeyRound,
   RefreshCw,
   PlusSquare,
   Gamepad2,
@@ -209,6 +210,11 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           label: "Users",
           icon: Users,
         },
+        {
+          path: "/credentials",
+          label: "Credentials",
+          icon: KeyRound,
+        },
       ],
     },
     {
@@ -252,6 +258,7 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
     "/bsm-settings": "get_settings",
     "/scheduler": "list_schedules",
     "/users": "list_users",
+    "/credentials": ["list_host_credentials", "list_plugin_credentials"],
     "/plugins": "list_plugins",
     "/plugin-settings": "list_plugins",
   };

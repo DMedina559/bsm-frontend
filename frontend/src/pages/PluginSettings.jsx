@@ -1,16 +1,14 @@
 import { useRef } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { KeyRound } from "lucide-react";
 import { draftRegistry } from "../app/draftRegistry";
 import { useResourceQuery } from "../app/resourceQueries";
 import QueryStatus from "../components/QueryStatus";
-import PluginCredentialsEditor from "../features/plugins/PluginCredentialsEditor";
 import PluginSettingsEditor from "../features/plugins/PluginSettingsEditor";
 import { useDialog } from "../contexts/DialogContext";
 export default function PluginSettings() {
   const query = useResourceQuery("plugins");
-  const plugins = (query.data ?? []).filter(
-    (plugin) => plugin.has_settings || plugin.has_credentials,
-  );
+  const plugins = (query.data ?? []).filter((plugin) => plugin.has_settings);
   const [params, setParams] = useSearchParams();
   const tabRefs = useRef([]);
   const selectedPlugin =
@@ -77,15 +75,32 @@ export default function PluginSettings() {
               <PluginSettingsEditor key={selected} name={selected} />
             )}
             {selectedPlugin?.has_credentials && (
-              <PluginCredentialsEditor
-                key={`${selected}-credentials`}
-                name={selected}
-              />
+              <section className="settings-group">
+                <div className="plugin-editor-heading">
+                  <div className="plugin-credentials-title">
+                    <h3>
+                      <KeyRound size={18} aria-hidden="true" />
+                      Credentials
+                    </h3>
+                  </div>
+                  <Link
+                    className="action-button secondary"
+                    to={`/credentials?tab=plugins&plugin=${encodeURIComponent(selected)}`}
+                  >
+                    <KeyRound size={16} aria-hidden="true" />
+                    Manage Credentials
+                  </Link>
+                </div>
+                <p className="form-help-text">
+                  Secrets for this plugin are managed in Administration →
+                  Credentials.
+                </p>
+              </section>
             )}
           </div>
         </>
       ) : (
-        !query.isFetching && <p>No plugins provide settings or credentials.</p>
+        !query.isFetching && <p>No plugins provide settings.</p>
       )}
     </div>
   );

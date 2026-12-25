@@ -207,7 +207,7 @@ describe("Plugins", () => {
     const credsLink = screen.getByRole("link", { name: /Credentials/i });
     expect(credsLink).toHaveAttribute(
       "href",
-      "/plugin-settings?plugin=creds_only",
+      "/credentials?tab=plugins&plugin=creds_only",
     );
 
     // 1. Default delete keeps credentials (checkbox unchecked)

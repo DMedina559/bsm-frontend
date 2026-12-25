@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { callOperation } from "../api/operations";
 import { triggerBlobDownload } from "../utils/download";
 import { useToast } from "../contexts/ToastContext";
 import { useDialog } from "../contexts/DialogContext";
 
 export default function BackupKeys() {
-  const [keys, setKeys] = useState(null);
+  const [backupKeys, setBackupKeys] = useState(null);
   const [busy, setBusy] = useState(false);
   const { addToast } = useToast();
   const { confirmAction } = useDialog();
@@ -31,7 +32,8 @@ export default function BackupKeys() {
       <h3>Recovery keys</h3>
       <p>
         Keep an emergency kit outside this host. Older archives still need their
-        original keys. Key operations apply immediately.
+        original keys. Key operations apply immediately and can also be managed
+        from <Link to="/credentials">Administration → Credentials</Link>.
       </p>
       <div className="button-group">
         <button
@@ -40,10 +42,10 @@ export default function BackupKeys() {
           disabled={busy}
           onClick={() =>
             run(async (signal) => {
-              const result = await callOperation("list_backup_keys", {
+              const result = await callOperation("list_host_credentials", {
                 signal,
               });
-              if (!signal.aborted) setKeys(result);
+              if (!signal.aborted) setBackupKeys(result?.backup ?? null);
             })
           }
         >
@@ -62,22 +64,30 @@ export default function BackupKeys() {
               )
                 return;
               if (signal.aborted) return;
-              await callOperation("rotate_backup_key", { signal });
-              const result = await callOperation("list_backup_keys", {
+              await callOperation("rotate_host_credential", {
+                path: { credential_kind: "backup" },
                 signal,
               });
-              if (!signal.aborted) setKeys(result);
+              const result = await callOperation("list_host_credentials", {
+                signal,
+              });
+              if (!signal.aborted) setBackupKeys(result?.backup ?? null);
             })
           }
         >
           Generate / rotate key
         </button>
       </div>
-      {(keys?.keys ?? []).map((key) => (
+      {backupKeys?.error && (
+        <p className="form-help-text" role="alert">
+          {backupKeys.error}
+        </p>
+      )}
+      {(backupKeys?.keys ?? []).map((key) => (
         <div className="backup-destination" key={key.key_id}>
           <code>
             {key.key_id}
-            {keys.active === key.key_id ? " (active)" : ""}
+            {backupKeys.active_key_id === key.key_id ? " (active)" : ""}
           </code>
           <button
             type="button"
@@ -86,7 +96,7 @@ export default function BackupKeys() {
             onClick={() =>
               run(async (signal) => {
                 const blob = await callOperation(
-                  "download_backup_emergency_kit",
+                  "download_credential_backup_emergency_kit",
                   {
                     path: { key_id: key.key_id },
                     responseType: "blob",

@@ -367,10 +367,10 @@ const Plugins = () => {
                   <Settings size={16} aria-hidden="true" /> Settings
                 </Link>
               )}
-              {!plugin.has_settings && plugin.has_credentials && (
+              {plugin.has_credentials && (
                 <Link
                   className="action-button secondary"
-                  to={`/plugin-settings?plugin=${encodeURIComponent(plugin.name)}`}
+                  to={`/credentials?tab=plugins&plugin=${encodeURIComponent(plugin.name)}`}
                 >
                   <KeyRound size={16} aria-hidden="true" /> Credentials
                 </Link>
