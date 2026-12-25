@@ -1,7 +1,10 @@
 import { useEffect } from "react";
 import Timestamp from "../Timestamp";
+import { useAccess } from "../../app/useAccess";
 import { useResourceQuery } from "../../app/resourceQueries";
 import { useWebSocket } from "../../contexts/WebSocketContext";
+import { labelFor } from "../diagnostics/format";
+import { subsystemDescriptions } from "../diagnostics/subsystems";
 
 const labels = {
   lifecycle: "Application runtime",
@@ -12,7 +15,18 @@ const labels = {
   process_manager: "Process manager",
   timezone_data: "Timezone database",
 };
+
+const SUBSYSTEM_STATUS_META = {
+  healthy: { label: "Healthy", className: "check-healthy" },
+  degraded: { label: "Degraded", className: "check-degraded" },
+  unhealthy: { label: "Unhealthy", className: "check-unhealthy" },
+  unavailable: { label: "Unavailable", className: "check-degraded" },
+  unassessed: { label: "Unassessed", className: "check-unassessed" },
+};
+
 export default function ApplicationHealth() {
+  const { can } = useAccess();
+  const canDiagnostics = can("get_application_diagnostics");
   const { isConnected, subscribe, unsubscribe } = useWebSocket({
     optional: true,
   });
@@ -21,25 +35,57 @@ export default function ApplicationHealth() {
     refetchIntervalInBackground: true,
     retry: false,
   });
+  const diagnosticsQuery = useResourceQuery("diagnostics", undefined, {
+    enabled: canDiagnostics,
+    refetchInterval: isConnected ? 60000 : 30000,
+    refetchIntervalInBackground: true,
+    retry: false,
+  });
   const { refetch } = query;
+  const { refetch: refetchDiagnostics } = diagnosticsQuery;
+
   useEffect(() => {
     if (!isConnected) {
       void refetch();
+      if (canDiagnostics) void refetchDiagnostics();
       return;
     }
     subscribe("health");
+    if (canDiagnostics) subscribe("diagnostics");
     void refetch();
-    return () => unsubscribe("health");
-  }, [isConnected, subscribe, unsubscribe, refetch]);
+    if (canDiagnostics) void refetchDiagnostics();
+    return () => {
+      unsubscribe("health");
+      if (canDiagnostics) unsubscribe("diagnostics");
+    };
+  }, [
+    isConnected,
+    canDiagnostics,
+    subscribe,
+    unsubscribe,
+    refetch,
+    refetchDiagnostics,
+  ]);
+
+  const sections = diagnosticsQuery.data?.sections ?? [];
+  const hasUnhealthySection = sections.some(
+    (item) => item.status === "unhealthy",
+  );
+  const hasDegradedSection = sections.some(
+    (item) => item.status === "degraded" || item.status === "unavailable",
+  );
+
   const label = query.error
     ? "Unavailable"
     : query.isPending
       ? "Checking"
-      : query.data?.health === "healthy"
-        ? "Healthy"
-        : query.data?.health === "unhealthy"
-          ? "Unhealthy"
-          : "Degraded";
+      : query.data?.health === "unhealthy" || hasUnhealthySection
+        ? "Unhealthy"
+        : query.data?.health === "degraded" || hasDegradedSection
+          ? "Degraded"
+          : query.data?.health === "healthy"
+            ? "Healthy"
+            : "Degraded";
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -57,6 +103,7 @@ export default function ApplicationHealth() {
       document.title = strip(document.title);
     };
   }, [label]);
+
   return (
     <details
       className={`application-health health-${label.toLowerCase()}`}
@@ -84,29 +131,52 @@ export default function ApplicationHealth() {
           <ul>
             <li>
               <strong>API connection</strong>
-              <span className="check-healthy">Connected</span>
+              <span
+                className={isConnected ? "check-healthy" : "check-degraded"}
+              >
+                {isConnected ? "Connected" : "Polling"}
+              </span>
             </li>
-            {Object.entries(query.data?.checks ?? {}).map(([name, check]) => (
-              <li key={name}>
-                <strong>{labels[name] ?? name}</strong>
-                <span
-                  className={
-                    check.healthy
-                      ? "check-healthy"
-                      : query.data?.health === "unhealthy"
-                        ? "check-unhealthy"
-                        : "check-degraded"
-                  }
-                >
-                  {check.healthy
-                    ? "Healthy"
-                    : query.data?.health === "unhealthy"
-                      ? "Unhealthy"
-                      : "Degraded"}
-                </span>
-                <small>{check.message}</small>
-              </li>
-            ))}
+            {sections.length > 0
+              ? sections.map((section) => {
+                  const meta =
+                    SUBSYSTEM_STATUS_META[section.status] ??
+                    SUBSYSTEM_STATUS_META.degraded;
+                  const detail =
+                    section.issues?.[0]?.message ||
+                    subsystemDescriptions[section.data?.kind ?? section.name] ||
+                    "Subsystem active";
+                  return (
+                    <li key={section.name}>
+                      <strong>{labelFor(section.name)}</strong>
+                      <span className={meta.className}>{meta.label}</span>
+                      <small>{detail}</small>
+                    </li>
+                  );
+                })
+              : Object.entries(query.data?.checks ?? {}).map(
+                  ([name, check]) => (
+                    <li key={name}>
+                      <strong>{labels[name] ?? name}</strong>
+                      <span
+                        className={
+                          check.healthy
+                            ? "check-healthy"
+                            : query.data?.health === "unhealthy"
+                              ? "check-unhealthy"
+                              : "check-degraded"
+                        }
+                      >
+                        {check.healthy
+                          ? "Healthy"
+                          : query.data?.health === "unhealthy"
+                            ? "Unhealthy"
+                            : "Degraded"}
+                      </span>
+                      <small>{check.message}</small>
+                    </li>
+                  ),
+                )}
           </ul>
         )}
         {query.data &&
@@ -128,8 +198,11 @@ export default function ApplicationHealth() {
         <button
           type="button"
           className="action-button secondary"
-          disabled={query.isFetching}
-          onClick={() => query.refetch()}
+          disabled={query.isFetching || diagnosticsQuery.isFetching}
+          onClick={() => {
+            void query.refetch();
+            if (canDiagnostics) void diagnosticsQuery.refetch();
+          }}
         >
           Check again
         </button>

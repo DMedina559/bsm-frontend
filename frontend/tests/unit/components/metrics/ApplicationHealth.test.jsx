@@ -1,7 +1,8 @@
 import { render, screen, fireEvent } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import ApplicationHealth from "../../../../src/components/metrics/ApplicationHealth";
-const query = vi.hoisted(() => ({
+
+const healthQuery = vi.hoisted(() => ({
   data: {
     health: "degraded",
     checked_at: 100,
@@ -11,12 +12,46 @@ const query = vi.hoisted(() => ({
     },
   },
   isPending: false,
+  isFetching: false,
   refetch: vi.fn(),
   error: null,
 }));
-vi.mock("../../../../src/app/resourceQueries", () => ({
-  useResourceQuery: () => query,
+
+const diagnosticsQuery = vi.hoisted(() => ({
+  data: null,
+  isPending: false,
+  isFetching: false,
+  refetch: vi.fn(),
+  error: null,
 }));
+
+const accessState = vi.hoisted(() => ({
+  can: vi.fn(() => false),
+}));
+
+vi.mock("../../../../src/app/useAccess", () => ({
+  useAccess: () => accessState,
+}));
+
+vi.mock("../../../../src/app/resourceQueries", () => ({
+  useResourceQuery: (name) =>
+    name === "diagnostics" ? diagnosticsQuery : healthQuery,
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  accessState.can.mockReturnValue(false);
+  diagnosticsQuery.data = null;
+  healthQuery.data = {
+    health: "degraded",
+    checked_at: 100,
+    checks: {
+      database: { healthy: true, message: "Database reachable" },
+      metrics: { healthy: false, message: "Metrics sampler stopped or stale" },
+    },
+  };
+});
+
 it("opens individual health checks, refreshes, and closes with Escape", () => {
   render(<ApplicationHealth />);
   const summary = screen.getByLabelText(
@@ -26,14 +61,14 @@ it("opens individual health checks, refreshes, and closes with Escape", () => {
   expect(screen.getByText("Database reachable")).toBeVisible();
   expect(screen.getByText("Metrics sampler stopped or stale")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Check again" }));
-  expect(query.refetch).toHaveBeenCalled();
+  expect(healthQuery.refetch).toHaveBeenCalled();
   fireEvent.keyDown(summary, { key: "Escape" });
   expect(summary.closest("details").open).toBe(false);
   expect(summary).toHaveFocus();
 });
 
 it("renders unhealthy status when health is unhealthy", () => {
-  query.data = {
+  healthQuery.data = {
     health: "unhealthy",
     checked_at: 100,
     checks: {
@@ -46,4 +81,49 @@ it("renders unhealthy status when health is unhealthy", () => {
   ).toBeInTheDocument();
   expect(screen.getByText("Connected · Unhealthy")).toBeInTheDocument();
   expect(screen.getByText("Unhealthy")).toBeInTheDocument();
+});
+
+it("dynamically renders all diagnostic subsystem statuses and reflects degraded subsystems on the badge", () => {
+  accessState.can.mockImplementation(
+    (op) => op === "get_application_diagnostics",
+  );
+  healthQuery.data = {
+    health: "healthy",
+    checked_at: 100,
+    checks: {
+      database: { healthy: true, message: "Database reachable" },
+    },
+  };
+  diagnosticsQuery.data = {
+    sections: [
+      { name: "runtime", status: "healthy", data: { kind: "runtime" } },
+      { name: "events", status: "healthy", data: { kind: "events" } },
+      {
+        name: "plugins",
+        status: "degraded",
+        data: { kind: "plugins" },
+        issues: [{ code: "plugin_err", message: "1 plugin reported an error" }],
+      },
+      {
+        name: "custom_addon_diag",
+        status: "healthy",
+        data: { kind: "custom" },
+      },
+    ],
+  };
+
+  render(<ApplicationHealth />);
+  const summary = screen.getByLabelText(
+    "Connection and application health: Degraded",
+  );
+  expect(summary).toHaveTextContent("Connected · Degraded");
+  fireEvent.click(summary);
+  expect(screen.getByText("Runtime")).toBeVisible();
+  expect(screen.getByText("Events")).toBeVisible();
+  expect(screen.getByText("Plugins")).toBeVisible();
+  expect(screen.getByText("1 plugin reported an error")).toBeVisible();
+  expect(screen.getByText("Custom addon diag")).toBeVisible();
+
+  fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+  expect(diagnosticsQuery.refetch).toHaveBeenCalled();
 });

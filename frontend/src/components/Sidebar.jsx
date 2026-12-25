@@ -95,6 +95,15 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           icon: LayoutDashboard,
           end: true,
         },
+        ...(can("install_server")
+          ? [
+              {
+                path: "/server-install",
+                label: "Install Server",
+                icon: PlusSquare,
+              },
+            ]
+          : []),
         {
           path: "/application-monitor",
           label: "Application Monitor",
@@ -106,15 +115,6 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
                 path: "/logs",
                 label: "Logs",
                 icon: ScrollText,
-              },
-            ]
-          : []),
-        ...(can("install_server")
-          ? [
-              {
-                path: "/server-install",
-                label: "Install Server",
-                icon: PlusSquare,
               },
             ]
           : []),
