@@ -6,22 +6,23 @@ const LogLevel = {
   NONE: 4,
 };
 
-// 1. Check local storage first (so you can toggle logs live in production)
-let storedOverride = null;
-try {
-  storedOverride = globalThis.localStorage?.getItem("APP_LOG_LEVEL");
-} catch {
-  /* Use the configured log level when persistence is blocked. */
-}
+const DEFAULT_LEVEL = import.meta.env.VITE_LOG_LEVEL
+  ? (LogLevel[import.meta.env.VITE_LOG_LEVEL.toUpperCase()] ?? LogLevel.INFO)
+  : import.meta.env.MODE === "development"
+    ? LogLevel.DEBUG
+    : LogLevel.WARN;
 
-// 2. Resolve the level
-const currentLevel = storedOverride
-  ? (LogLevel[storedOverride.toUpperCase()] ?? LogLevel.INFO)
-  : import.meta.env.VITE_LOG_LEVEL
-    ? (LogLevel[import.meta.env.VITE_LOG_LEVEL.toUpperCase()] ?? LogLevel.INFO)
-    : import.meta.env.MODE === "development"
-      ? LogLevel.DEBUG
-      : LogLevel.WARN;
+function getCurrentLevel() {
+  try {
+    const storedOverride = globalThis.localStorage?.getItem("APP_LOG_LEVEL");
+    if (storedOverride) {
+      return LogLevel[storedOverride.toUpperCase()] ?? DEFAULT_LEVEL;
+    }
+  } catch {
+    /* Use the configured log level when persistence is blocked. */
+  }
+  return DEFAULT_LEVEL;
+}
 
 const getPrefix = (level, module) => {
   const timestamp = new Date().toISOString();
@@ -29,10 +30,21 @@ const getPrefix = (level, module) => {
   return module ? `${prefix} [${module}]` : prefix;
 };
 
+const SENSITIVE_KEY_RE =
+  /token|password|secret|authorization|credential|registration_url|command|otp|totp|recovery_codes|backup_codes|provisioning_uri|qr_svg|csrf|cookie|api[_-]?key|jwt|session_id|passkey|private_key/i;
+
 export function redactLogValue(value, seen = new WeakSet()) {
   if (!value || typeof value !== "object") return value;
-  if (value instanceof Error)
-    return { name: value.name, message: value.message };
+  if (value instanceof Error) {
+    const out = { name: value.name, message: value.message };
+    if ("status" in value && value.status !== undefined)
+      out.status = value.status;
+    if ("code" in value && value.code !== undefined) out.code = value.code;
+    return out;
+  }
+  if (value instanceof Date) return value.toISOString();
+  if (value instanceof URL) return value.toString();
+  if (value instanceof RegExp) return value.toString();
   if (seen.has(value)) return "[Circular]";
   seen.add(value);
   if (Array.isArray(value))
@@ -40,11 +52,7 @@ export function redactLogValue(value, seen = new WeakSet()) {
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => [
       key,
-      /token|password|secret|authorization|credential|registration_url|command|otp|recovery_codes|provisioning_uri|qr_svg|csrf/i.test(
-        key,
-      )
-        ? "[REDACTED]"
-        : redactLogValue(item, seen),
+      SENSITIVE_KEY_RE.test(key) ? "[REDACTED]" : redactLogValue(item, seen),
     ]),
   );
 }
@@ -52,15 +60,15 @@ export function redactLogValue(value, seen = new WeakSet()) {
 const createLogger = (moduleName) => {
   return {
     debug: (...args) => {
-      if (currentLevel <= LogLevel.DEBUG) {
-        console.log(
+      if (getCurrentLevel() <= LogLevel.DEBUG) {
+        console.debug(
           getPrefix("DEBUG", moduleName),
           ...args.map((value) => redactLogValue(value)),
         );
       }
     },
     info: (...args) => {
-      if (currentLevel <= LogLevel.INFO) {
+      if (getCurrentLevel() <= LogLevel.INFO) {
         console.info(
           getPrefix("INFO", moduleName),
           ...args.map((value) => redactLogValue(value)),
@@ -68,7 +76,7 @@ const createLogger = (moduleName) => {
       }
     },
     warn: (...args) => {
-      if (currentLevel <= LogLevel.WARN) {
+      if (getCurrentLevel() <= LogLevel.WARN) {
         console.warn(
           getPrefix("WARN", moduleName),
           ...args.map((value) => redactLogValue(value)),
@@ -76,7 +84,7 @@ const createLogger = (moduleName) => {
       }
     },
     error: (...args) => {
-      if (currentLevel <= LogLevel.ERROR) {
+      if (getCurrentLevel() <= LogLevel.ERROR) {
         console.error(
           getPrefix("ERROR", moduleName),
           ...args.map((value) => redactLogValue(value)),

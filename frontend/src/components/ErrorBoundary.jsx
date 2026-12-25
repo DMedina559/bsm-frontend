@@ -1,4 +1,6 @@
 import React from "react";
+import { logger } from "../utils/logger";
+
 export default class ErrorBoundary extends React.Component {
   state = {
     failed: false,
@@ -7,6 +9,11 @@ export default class ErrorBoundary extends React.Component {
     return {
       failed: true,
     };
+  }
+  componentDidCatch(error, info) {
+    logger.error("[ErrorBoundary] Uncaught UI error:", error, {
+      componentStack: info?.componentStack,
+    });
   }
   render() {
     if (this.state.failed)

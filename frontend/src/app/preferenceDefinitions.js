@@ -67,6 +67,26 @@ export const preferenceDefinitions = {
       ["name", "status", "version", "players"].includes(value?.key) &&
       ["asc", "desc"].includes(value?.direction),
   },
+  logsWorkspace: {
+    version: 1,
+    validate: (value) =>
+      Boolean(value) &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      ["single", "grid"].includes(value.layout) &&
+      Array.isArray(value.panes) &&
+      value.panes.length <= 6 &&
+      value.panes.every(
+        (pane) =>
+          pane &&
+          typeof pane === "object" &&
+          ((pane.scope === "app" && pane.serverName === null) ||
+            (pane.scope === "server" &&
+              typeof pane.serverName === "string" &&
+              pane.serverName.length > 0 &&
+              pane.serverName.length <= 128)),
+      ),
+  },
 };
 export const legacyPreferenceKeys = {
   sidebarCollapsed: "sidebarCollapsed",

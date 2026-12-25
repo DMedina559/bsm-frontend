@@ -2384,6 +2384,495 @@
     "bodyTypes": [],
     "responseType": "json"
   },
+  "get_logging_config": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["settings:read"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["settings:read"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/logs/config",
+    "parameters": [],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "update_logging_config": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["settings:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": ["recent-interactive-verification"],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "credential_alternatives": [],
+      "integration_tokens": "supported",
+      "required_permissions": ["settings:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "PUT",
+    "path": "/api/logs/config",
+    "parameters": [],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
+  "list_log_files": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["servers:logs"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      },
+      {
+        "OAuth2PasswordBearer": ["application:logs"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": ["application-log-admin", "topic-server-access"],
+      "allowed_roles": ["moderator", "admin"],
+      "authentication": "required",
+      "classification": "custom",
+      "credential_alternatives": [
+        {
+          "condition": "scope=server",
+          "permissions": ["servers:logs"],
+          "schemes": [
+            "OAuth2PasswordBearer",
+            "APIKeyCookie",
+            "IntegrationToken"
+          ]
+        },
+        {
+          "condition": "scope=app",
+          "permissions": ["application:logs"],
+          "schemes": [
+            "OAuth2PasswordBearer",
+            "APIKeyCookie",
+            "IntegrationToken"
+          ]
+        }
+      ],
+      "integration_tokens": "supported",
+      "required_permissions": [],
+      "resource_scope": "collection",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/logs/files",
+    "parameters": [
+      {
+        "name": "scope",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "server_name",
+        "in": "query",
+        "required": false
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "get_log_file_content": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["servers:logs"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      },
+      {
+        "OAuth2PasswordBearer": ["application:logs"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": ["application-log-admin", "topic-server-access"],
+      "allowed_roles": ["moderator", "admin"],
+      "authentication": "required",
+      "classification": "custom",
+      "credential_alternatives": [
+        {
+          "condition": "scope=server",
+          "permissions": ["servers:logs"],
+          "schemes": [
+            "OAuth2PasswordBearer",
+            "APIKeyCookie",
+            "IntegrationToken"
+          ]
+        },
+        {
+          "condition": "scope=app",
+          "permissions": ["application:logs"],
+          "schemes": [
+            "OAuth2PasswordBearer",
+            "APIKeyCookie",
+            "IntegrationToken"
+          ]
+        }
+      ],
+      "integration_tokens": "supported",
+      "required_permissions": [],
+      "resource_scope": "collection",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/logs/files/{filename}/content",
+    "parameters": [
+      {
+        "name": "filename",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "scope",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "server_name",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "before",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "file_id",
+        "in": "query",
+        "required": false
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "download_log_file": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["servers:logs"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      },
+      {
+        "OAuth2PasswordBearer": ["application:logs"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": ["application-log-admin", "topic-server-access"],
+      "allowed_roles": ["moderator", "admin"],
+      "authentication": "required",
+      "classification": "custom",
+      "credential_alternatives": [
+        {
+          "condition": "scope=server",
+          "permissions": ["servers:logs"],
+          "schemes": [
+            "OAuth2PasswordBearer",
+            "APIKeyCookie",
+            "IntegrationToken"
+          ]
+        },
+        {
+          "condition": "scope=app",
+          "permissions": ["application:logs"],
+          "schemes": [
+            "OAuth2PasswordBearer",
+            "APIKeyCookie",
+            "IntegrationToken"
+          ]
+        }
+      ],
+      "integration_tokens": "supported",
+      "required_permissions": [],
+      "resource_scope": "collection",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/logs/files/{filename}/download",
+    "parameters": [
+      {
+        "name": "filename",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "scope",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "server_name",
+        "in": "query",
+        "required": false
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "get_log_file_entries": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["servers:logs"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      },
+      {
+        "OAuth2PasswordBearer": ["application:logs"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": ["application-log-admin", "topic-server-access"],
+      "allowed_roles": ["moderator", "admin"],
+      "authentication": "required",
+      "classification": "custom",
+      "credential_alternatives": [
+        {
+          "condition": "scope=server",
+          "permissions": ["servers:logs"],
+          "schemes": [
+            "OAuth2PasswordBearer",
+            "APIKeyCookie",
+            "IntegrationToken"
+          ]
+        },
+        {
+          "condition": "scope=app",
+          "permissions": ["application:logs"],
+          "schemes": [
+            "OAuth2PasswordBearer",
+            "APIKeyCookie",
+            "IntegrationToken"
+          ]
+        }
+      ],
+      "integration_tokens": "supported",
+      "required_permissions": [],
+      "resource_scope": "collection",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/logs/files/{filename}/entries",
+    "parameters": [
+      {
+        "name": "filename",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "scope",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "server_name",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "levels",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "logger",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "entry_server",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "search",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "since",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "until",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "order",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "offset",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "search_log_file": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["servers:logs"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      },
+      {
+        "OAuth2PasswordBearer": ["application:logs"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": ["application-log-admin", "topic-server-access"],
+      "allowed_roles": ["moderator", "admin"],
+      "authentication": "required",
+      "classification": "custom",
+      "credential_alternatives": [
+        {
+          "condition": "scope=server",
+          "permissions": ["servers:logs"],
+          "schemes": [
+            "OAuth2PasswordBearer",
+            "APIKeyCookie",
+            "IntegrationToken"
+          ]
+        },
+        {
+          "condition": "scope=app",
+          "permissions": ["application:logs"],
+          "schemes": [
+            "OAuth2PasswordBearer",
+            "APIKeyCookie",
+            "IntegrationToken"
+          ]
+        }
+      ],
+      "integration_tokens": "supported",
+      "required_permissions": [],
+      "resource_scope": "collection",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/logs/files/{filename}/search",
+    "parameters": [
+      {
+        "name": "filename",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "search",
+        "in": "query",
+        "required": true
+      },
+      {
+        "name": "scope",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "server_name",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "max_matches",
+        "in": "query",
+        "required": false
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
   "get_log_history": {
     "security": [
       {

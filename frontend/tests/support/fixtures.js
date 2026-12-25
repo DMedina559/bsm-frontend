@@ -178,6 +178,62 @@ export function fixtureResponse(url) {
       file_id: "fixture-log",
       has_more: false,
     };
+  if (p === "/api/logs/files")
+    return {
+      scope: url.searchParams.get("scope") || "app",
+      server_name: url.searchParams.get("server_name") || null,
+      active_filename: "bedrock_server_manager_2026-10-06_02-00-00.log",
+      files: [
+        {
+          filename: "bedrock_server_manager_2026-10-06_02-00-00.log",
+          size_bytes: 512,
+          modified_at: "2026-10-06T02:00:00Z",
+          is_active: true,
+          is_rotated: false,
+        },
+      ],
+    };
+  if (p.startsWith("/api/logs/files/") && p.endsWith("/entries"))
+    return {
+      filename: "bedrock_server_manager_2026-10-06_02-00-00.log",
+      file_id: "fixture-log",
+      entries: [],
+      total_entries: 0,
+      total_matched: 0,
+      offset: 0,
+      limit: 200,
+      has_more: false,
+      truncated: false,
+      level_counts: {},
+      loggers: [],
+      servers: [],
+    };
+  if (p.startsWith("/api/logs/files/") && p.endsWith("/content"))
+    return {
+      data: "",
+      start: 0,
+      end: 0,
+      file_id: "fixture-log",
+      has_more: false,
+    };
+  if (p.startsWith("/api/logs/files/") && p.endsWith("/search"))
+    return {
+      filename: "bedrock_server_manager_2026-10-06_02-00-00.log",
+      file_id: "fixture-log",
+      query: url.searchParams.get("search") || "",
+      matches: [],
+      total_matched: 0,
+      truncated: false,
+    };
+  if (p === "/api/logs/config")
+    return {
+      logging_level: "DEBUG",
+      console_logging_level: "INFO",
+      log_keep: 5,
+      log_max_bytes: 10485760,
+      log_backup_count: 4,
+      config_path: "/tmp/bedrock_server_manager.json",
+    };
   if (p === "/api/tasks/list") return [];
   if (p === "/api/downloads/list")
     return { status: "success", custom_zips: [] };

@@ -12,6 +12,7 @@
 @import "./workspace.css";
 @import "./density.css";
 @import "./scopes.css";
+@import "./logs.css";
 
 body {
   margin: 0;

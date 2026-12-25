@@ -6,7 +6,12 @@ export const PAGE_INFO = {
   "/application-monitor": [
     FLEET_GROUP,
     "Application Monitor",
-    "Monitor application health, performance and diagnostics.",
+    "Monitor application health, performance, diagnostics, tasks, and audit log.",
+  ],
+  "/logs": [
+    FLEET_GROUP,
+    "Logs",
+    "Inspect, filter, and download live application and server logs.",
   ],
   "/monitor": [
     SELECTED_SERVER_GROUP,
