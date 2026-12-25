@@ -47,6 +47,7 @@ AI tools are allowed when contributing to this repository, provided the followin
 ## Pull Requests & Commits
 
 - Branch from `dev` (`feature/...`, `fix/...`) and target `dev`.
+- Prefer smaller, focused, logical commits over a single monolithic commit that bundles everything at once; each commit should represent one coherent unit of change.
 - Format commit messages and PR titles using [Conventional Commits](https://www.conventionalcommits.org/): `<type>(<optional-scope>)<!>: <lowercase concise summary>` (use `!` for breaking changes).
 - Structure PR descriptions with `## Summary`, `## Breaking Changes` (when applicable), and `## Verification`.
 - Keep commits, PRs, comments, and docs strictly about what the code changes do and why.
