@@ -3,16 +3,20 @@ import { useSearchParams } from "react-router-dom";
 import { draftRegistry } from "../app/draftRegistry";
 import { useResourceQuery } from "../app/resourceQueries";
 import QueryStatus from "../components/QueryStatus";
+import PluginCredentialsEditor from "../features/plugins/PluginCredentialsEditor";
 import PluginSettingsEditor from "../features/plugins/PluginSettingsEditor";
 import { useDialog } from "../contexts/DialogContext";
 export default function PluginSettings() {
   const query = useResourceQuery("plugins");
-  const plugins = (query.data ?? []).filter((plugin) => plugin.has_settings);
+  const plugins = (query.data ?? []).filter(
+    (plugin) => plugin.has_settings || plugin.has_credentials,
+  );
   const [params, setParams] = useSearchParams();
   const tabRefs = useRef([]);
-  const selected =
-    plugins.find((plugin) => plugin.name === params.get("plugin"))?.name ??
-    plugins[0]?.name;
+  const selectedPlugin =
+    plugins.find((plugin) => plugin.name === params.get("plugin")) ??
+    plugins[0];
+  const selected = selectedPlugin?.name;
   const { confirmAction } = useDialog();
   async function select(name, focusIndex = null) {
     if (name !== selected && draftRegistry.dirty()) {
@@ -69,11 +73,19 @@ export default function PluginSettings() {
             role="tabpanel"
             aria-labelledby={`plugin-tab-${plugins.findIndex((plugin) => plugin.name === selected)}`}
           >
-            <PluginSettingsEditor key={selected} name={selected} />
+            {selectedPlugin?.has_settings && (
+              <PluginSettingsEditor key={selected} name={selected} />
+            )}
+            {selectedPlugin?.has_credentials && (
+              <PluginCredentialsEditor
+                key={`${selected}-credentials`}
+                name={selected}
+              />
+            )}
           </div>
         </>
       ) : (
-        !query.isFetching && <p>No plugins provide settings.</p>
+        !query.isFetching && <p>No plugins provide settings or credentials.</p>
       )}
     </div>
   );

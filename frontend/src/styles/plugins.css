@@ -311,3 +311,99 @@
 .plugin-scope-none {
   background: transparent;
 }
+
+.plugin-credentials-section {
+  margin-top: calc(20px * var(--bsm-spacing-scale));
+}
+.plugin-credentials-title {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(10px * var(--bsm-spacing-scale));
+  flex-wrap: wrap;
+}
+.plugin-credentials-title h3 {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8px * var(--bsm-spacing-scale));
+}
+.plugin-credentials-header-actions {
+  display: flex;
+  align-items: center;
+  gap: calc(8px * var(--bsm-spacing-scale));
+  flex-wrap: wrap;
+}
+.plugin-credentials-notice {
+  margin-bottom: calc(14px * var(--bsm-spacing-scale));
+}
+.plugin-credential-field-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(8px * var(--bsm-spacing-scale));
+  flex-wrap: wrap;
+  margin-bottom: calc(6px * var(--bsm-spacing-scale));
+}
+.plugin-credential-field-header .form-label {
+  margin-bottom: 0;
+}
+.plugin-credential-field-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8px * var(--bsm-spacing-scale));
+}
+.plugin-credential-required {
+  color: var(--bsm-danger);
+}
+.plugin-credential-badge {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: calc(11px * var(--bsm-type-scale));
+  font-weight: 600;
+}
+.plugin-credential-configured {
+  color: var(--bsm-success);
+  background: color-mix(in srgb, var(--bsm-success) 10%, transparent);
+  border-color: color-mix(in srgb, var(--bsm-success) 30%, transparent);
+}
+.plugin-credential-unset {
+  color: var(--text-color-secondary);
+  background: transparent;
+}
+.plugin-credential-clear-btn {
+  padding: 3px 8px;
+  font-size: calc(11px * var(--bsm-type-scale));
+}
+.plugin-credential-input-row {
+  display: flex;
+  align-items: stretch;
+  gap: calc(6px * var(--bsm-spacing-scale));
+}
+.plugin-credential-input-row .form-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+.plugin-credential-visibility-btn {
+  flex-shrink: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--bsm-radius-md);
+  padding: 0 10px;
+}
+.plugin-delete-purge-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 18px;
+  font-size: calc(13px * var(--bsm-type-scale));
+  color: var(--text-color-secondary);
+  cursor: pointer;
+}
+.plugin-delete-purge-option input {
+  width: auto;
+  flex-shrink: 0;
+  accent-color: var(--bsm-danger);
+}

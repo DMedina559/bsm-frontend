@@ -253,6 +253,20 @@ const resources = {
       settings_schema: data?.settings_schema ?? null,
     }),
   },
+  pluginCredentials: {
+    key: queryKeys.pluginCredentials,
+    load: (name, options) =>
+      callOperation("get_plugin_credentials", {
+        path: { plugin_name: name },
+        ...options,
+      }),
+    select: (data) => ({
+      configured: Boolean(data?.configured),
+      fields: object(data?.fields, "plugin credentials"),
+      credentials_schema: data?.credentials_schema ?? null,
+      updated_at: data?.updated_at ?? null,
+    }),
+  },
   pluginPages: {
     key: queryKeys.pluginPages,
     load: (_target, options) => callOperation("get_plugin_pages", options),
