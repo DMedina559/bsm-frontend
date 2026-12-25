@@ -14,7 +14,7 @@ describe("Account", () => {
     vi.clearAllMocks();
 
     api.get.mockImplementation((url) => {
-      if (url === "/api/info/themes") {
+      if (url === "/api/themes") {
         return Promise.resolve({
           themes: ["default", "dark", "light"],
         });

@@ -16,6 +16,7 @@ vi.mock("../../../src/contexts/AuthContext", () => ({
 }));
 vi.mock("../../../src/app/resourceQueries", () => ({
   useResourceQuery: () => ({ data: [] }),
+  useResourceMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 vi.mock("../../../src/contexts/ThemeContext", () => ({
   useTheme: () => ({

@@ -1,9 +1,12 @@
-import React from "react";
-import { Palette, RotateCcw } from "lucide-react";
+import React, { useState } from "react";
+import { Palette, RotateCcw, Trash2 } from "lucide-react";
+import { callOperation } from "../api/operations";
+import { queryKeys } from "../app/queryKeys";
+import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { useToast } from "../contexts/ToastContext";
 import { usePreference } from "../app/usePreference";
-import { useResourceQuery } from "../app/resourceQueries";
+import { useResourceMutation, useResourceQuery } from "../app/resourceQueries";
 import { DEFAULT_METRIC_UNITS } from "../utils/metricUnits";
 import {
   BUILT_IN_THEMES,
@@ -11,13 +14,17 @@ import {
   availableThemeNames,
 } from "../utils/theme";
 import { useThemePreviews } from "../app/useThemePreviews";
+import FileUploadDropzone from "../components/FileUploadDropzone";
 import TimeDisplaySettings from "../components/appearance/TimeDisplaySettings";
 import MetricUnitSettings from "../components/metrics/MetricUnitSettings";
 import PanoramaSettings from "../components/appearance/PanoramaSettings";
 import PaletteEditor from "../components/PaletteEditor";
 import "../styles/appearance.css";
 export default function AppearanceSettings({ section = "appearance" }) {
+  const { access } = useAuth();
   const [, setMetricUnits] = usePreference("metricUnits", DEFAULT_METRIC_UNITS);
+  const [overwriteTheme, setOverwriteTheme] = useState(false);
+  const [themeUploadError, setThemeUploadError] = useState(null);
   const {
     theme,
     activePalette,
@@ -30,6 +37,35 @@ export default function AppearanceSettings({ section = "appearance" }) {
     resetAppearance,
   } = useTheme();
   const { addToast } = useToast();
+  const uploadThemeAccess = access?.("upload_theme")?.state;
+  const deleteThemeAccess = access?.("delete_theme")?.state;
+  const canUploadTheme =
+    uploadThemeAccess !== "denied" && uploadThemeAccess !== "unsupported";
+  const canDeleteTheme =
+    deleteThemeAccess !== "denied" && deleteThemeAccess !== "unsupported";
+  const uploadTheme = useResourceMutation(
+    ({ file, overwrite = false }, { session, signal }) => {
+      const body = new FormData();
+      body.append("file", file);
+      return callOperation("upload_theme", {
+        body,
+        ...(overwrite ? { query: { overwrite: true } } : {}),
+        session,
+        signal,
+        timeout: 0,
+      });
+    },
+    [queryKeys.themes()],
+  );
+  const deleteTheme = useResourceMutation(
+    (themeName, { session, signal }) =>
+      callOperation("delete_theme", {
+        path: { theme_name: themeName },
+        session,
+        signal,
+      }),
+    [queryKeys.themes()],
+  );
   const themesQuery = useResourceQuery("themes", undefined, {
     enabled: section === "appearance",
   });
@@ -51,6 +87,45 @@ export default function AppearanceSettings({ section = "appearance" }) {
         );
     } catch (error) {
       addToast(error.message || "Theme could not be saved", "error");
+    }
+  };
+  const handleThemeUpload = async (file) => {
+    if (!file) return;
+    setThemeUploadError(null);
+    try {
+      const uploaded = await uploadTheme.mutateAsync({
+        file,
+        overwrite: overwriteTheme,
+      });
+      addToast(
+        `Uploaded custom theme "${uploaded?.theme_name || file.name}".`,
+        "success",
+      );
+    } catch (error) {
+      const message = error.message || "Theme upload failed.";
+      setThemeUploadError(message);
+      addToast(message, "error");
+    }
+  };
+  const handleThemeDelete = async (themeName) => {
+    if (
+      !window.confirm(
+        `Delete custom theme "${themeName}" from the server? Accounts using it will revert to the default theme.`,
+      )
+    ) {
+      return;
+    }
+    try {
+      await deleteTheme.mutateAsync(themeName);
+      if (theme === themeName) {
+        await changeTheme("default");
+      }
+      addToast(`Deleted custom theme "${themeName}".`, "success");
+    } catch (error) {
+      addToast(
+        error.message || `Failed to delete theme "${themeName}"`,
+        "error",
+      );
     }
   };
   return (
@@ -88,51 +163,111 @@ export default function AppearanceSettings({ section = "appearance" }) {
                 role="group"
                 aria-label="Account theme"
               >
-                {availableThemes.map((item) => (
-                  <button
-                    key={item}
-                    className={`theme-card ${theme === item && !activePalette ? "selected" : ""}`}
-                    aria-pressed={theme === item && !activePalette}
-                    disabled={themeSaving}
-                    onClick={() => handleThemeChange(item)}
-                    type="button"
-                  >
-                    <span
-                      className={`theme-swatch theme-swatch-${BUILT_IN_THEMES.includes(item) ? item : "custom"}${Object.hasOwn(themePreviews, item) ? " theme-swatch-preview" : ""}`}
-                      aria-hidden="true"
-                    >
-                      {[0, 1, 2].map((index) => (
-                        <i
-                          key={index}
-                          style={
-                            Object.hasOwn(themePreviews, item)
-                              ? {
-                                  background: themePreviews[item].colors[index],
-                                }
-                              : undefined
-                          }
-                        />
-                      ))}
-                    </span>
-                    <strong>
-                      {THEME_LABELS[item] || item.replace(/_/g, " ")}
-                    </strong>
-                    <small>
-                      {theme === item && !activePalette ? "Selected · " : ""}
-                      {BUILT_IN_THEMES.includes(item)
-                        ? themePreviews[item]?.description || "Built-in theme"
-                        : "Server CSS theme"}
-                    </small>
-                  </button>
-                ))}
+                {availableThemes.map((item) => {
+                  const isBuiltIn = BUILT_IN_THEMES.includes(item);
+                  return (
+                    <div className="theme-card-wrapper" key={item}>
+                      <button
+                        className={`theme-card ${theme === item && !activePalette ? "selected" : ""}`}
+                        aria-pressed={theme === item && !activePalette}
+                        disabled={themeSaving || deleteTheme.isPending}
+                        onClick={() => handleThemeChange(item)}
+                        type="button"
+                      >
+                        <span
+                          className={`theme-swatch theme-swatch-${isBuiltIn ? item : "custom"}${Object.hasOwn(themePreviews, item) ? " theme-swatch-preview" : ""}`}
+                          aria-hidden="true"
+                        >
+                          {[0, 1, 2].map((index) => (
+                            <i
+                              key={index}
+                              style={
+                                Object.hasOwn(themePreviews, item)
+                                  ? {
+                                      background:
+                                        themePreviews[item].colors[index],
+                                    }
+                                  : undefined
+                              }
+                            />
+                          ))}
+                        </span>
+                        <strong>
+                          {THEME_LABELS[item] || item.replace(/_/g, " ")}
+                        </strong>
+                        <small>
+                          {theme === item && !activePalette
+                            ? "Selected · "
+                            : ""}
+                          {isBuiltIn
+                            ? themePreviews[item]?.description ||
+                              "Built-in theme"
+                            : "Server CSS theme"}
+                        </small>
+                      </button>
+                      {!isBuiltIn && canDeleteTheme && (
+                        <button
+                          className="theme-card-delete"
+                          type="button"
+                          aria-label={`Delete theme ${item}`}
+                          title={`Delete custom theme ${item}`}
+                          disabled={deleteTheme.isPending || themeSaving}
+                          onClick={() => handleThemeDelete(item)}
+                        >
+                          <Trash2 size={14} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
+              {canUploadTheme && (
+                <div className="theme-upload-panel">
+                  <FileUploadDropzone
+                    compact
+                    accept=".css,text/css"
+                    title="Upload Custom CSS Theme"
+                    description="Drop a .css theme file to install it into the server's global themes directory."
+                    buttonLabel="Choose CSS Theme"
+                    uploadingButtonLabel="Uploading Theme…"
+                    uploading={uploadTheme.isPending}
+                    disabled={uploadTheme.isPending || deleteTheme.isPending}
+                    onFileSelect={handleThemeUpload}
+                    onInvalidFile={(file) => {
+                      const msg = `Unsupported theme file "${file.name}". Upload a .css file.`;
+                      setThemeUploadError(msg);
+                      addToast(msg, "error");
+                    }}
+                  />
+                  <label className="theme-upload-overwrite">
+                    <input
+                      type="checkbox"
+                      checked={overwriteTheme}
+                      onChange={(event) =>
+                        setOverwriteTheme(event.target.checked)
+                      }
+                      disabled={uploadTheme.isPending}
+                    />
+                    <span>
+                      Overwrite existing custom theme with the same name
+                    </span>
+                  </label>
+                  {themeUploadError && (
+                    <div className="message message-error" role="alert">
+                      {themeUploadError}
+                    </div>
+                  )}
+                </div>
+              )}
               <details className="theme-install-help">
                 <summary>How to add a CSS theme</summary>
                 <p>
-                  Server-installed themes appear below automatically. Ask your
-                  administrator to install a CSS file in the backend’s themes
-                  directory; it must be listed by the themes API and served at
-                  /themes/NAME.css. Reload this page after installation.
+                  Server-installed themes appear above automatically.
+                  Administrators can upload a CSS file directly here, via{" "}
+                  <code>bsm-cli theme upload</code>, or by placing it in the
+                  backend’s themes directory; it is listed by{" "}
+                  <code>GET /api/themes</code> and served at{" "}
+                  <code>/themes/NAME.css</code>.
                 </p>
                 <p>
                   Use the palette creator below to make a theme without writing

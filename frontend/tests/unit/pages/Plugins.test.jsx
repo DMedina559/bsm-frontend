@@ -99,4 +99,73 @@ describe("Plugins", () => {
     });
     expect(screen.getByText("broken")).toBeInTheDocument();
   });
+
+  it("displays origin badges, uploads plugins, and supports delete/revert", async () => {
+    api.get.mockImplementation((url) =>
+      Promise.resolve(
+        url === "/api/plugins"
+          ? {
+              status: "success",
+              plugins: {
+                core_builtin: {
+                  enabled: true,
+                  status: "LOADED",
+                  source: "builtin",
+                  overrides_builtin: false,
+                  version: "1.0.0",
+                },
+                custom_override: {
+                  enabled: true,
+                  status: "LOADED",
+                  source: "user",
+                  overrides_builtin: true,
+                  version: "2.0.0",
+                },
+              },
+            }
+          : {},
+      ),
+    );
+    api.post.mockResolvedValue({
+      status: "success",
+      plugin_name: "uploaded_plug",
+      plugin_type: "standalone",
+      source: "user",
+      overrides_builtin: false,
+      version: "1.0.0",
+      enabled: false,
+    });
+    api.del.mockResolvedValue({
+      status: "success",
+      plugin_name: "custom_override",
+      reverted_to_builtin: true,
+      message: "Reverted to built-in.",
+    });
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    render(<Plugins />);
+    expect(await screen.findByText("core_builtin")).toBeInTheDocument();
+    expect(screen.getByText("Built-in")).toBeInTheDocument();
+    expect(screen.getByText("Overrides built-in")).toBeInTheDocument();
+
+    const fileInput = screen.getByLabelText("Upload Plugin");
+    const file = new File(["# plugin"], "uploaded_plug.py", {
+      type: "text/x-python",
+    });
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/plugins/upload",
+        expect.any(FormData),
+      );
+    });
+
+    fireEvent.click(screen.getByText("Revert to Built-in"));
+    await waitFor(() => {
+      expect(api.del).toHaveBeenCalledWith("/api/plugins/custom_override");
+    });
+
+    confirmSpy.mockRestore();
+  });
 });

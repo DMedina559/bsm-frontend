@@ -1032,7 +1032,7 @@ test("custom theme palettes are visible instead of the striped fallback", async 
   page,
 }) => {
   await backend(context);
-  await context.route("**/api/info/themes", (route) =>
+  await context.route("**/api/themes", (route) =>
     route.fulfill({
       json: { themes: ["palette_preview", "unreadable_theme"] },
     }),

@@ -1,6 +1,7 @@
 import { callOperation } from "../api/operations";
 import { getScopeCategory } from "../utils/scopeCategory";
 import QueryStatus from "../components/QueryStatus";
+import FileUploadDropzone from "../components/FileUploadDropzone";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import React, { useState } from "react";
@@ -8,17 +9,23 @@ import { Link } from "react-router-dom";
 import {
   Plug,
   RefreshCw,
+  RotateCcw,
   ToggleLeft,
   ToggleRight,
   Search,
   Settings,
+  Trash2,
 } from "lucide-react";
+import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 
 const Plugins = () => {
+  const { access } = useAuth();
   const { addToast } = useToast();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
+  const [overwriteUpload, setOverwriteUpload] = useState(false);
+  const [uploadError, setUploadError] = useState(null);
   const write = useResourceMutation(
     ({ id, options }, { session }) =>
       callOperation(id, { ...options, session }),
@@ -28,9 +35,45 @@ const Plugins = () => {
   const writeOperation = (id, ...args) =>
     write.mutateAsync({ id, options: args[0] });
 
+  const uploadAccessState = access?.("upload_plugin")?.state;
+  const deleteAccessState = access?.("delete_plugin")?.state;
+  const canUploadPlugin =
+    uploadAccessState !== "denied" && uploadAccessState !== "unsupported";
+  const canDeletePlugin =
+    deleteAccessState !== "denied" && deleteAccessState !== "unsupported";
+
+  const uploadPlugin = useResourceMutation(
+    ({ file, overwrite = false }, { session, signal }) => {
+      const body = new FormData();
+      body.append("file", file);
+      return callOperation("upload_plugin", {
+        body,
+        ...(overwrite ? { query: { overwrite: true } } : {}),
+        session,
+        signal,
+        timeout: 0,
+      });
+    },
+    [queryKeys.plugins()],
+  );
+
+  const deletePlugin = useResourceMutation(
+    (pluginName, { session, signal }) =>
+      callOperation("delete_plugin", {
+        path: { plugin_name: pluginName },
+        session,
+        signal,
+      }),
+    [queryKeys.plugins()],
+  );
+
   const resourceQuery = useResourceQuery("plugins", undefined);
   const plugins = resourceQuery.data ?? [];
-  const loading = resourceQuery.isFetching || write.isPending;
+  const loading =
+    resourceQuery.isFetching ||
+    write.isPending ||
+    uploadPlugin.isPending ||
+    deletePlugin.isPending;
   const fetchPlugins = async () => {
     const result = await resourceQuery.refetch();
     if (result.error) addToast(result.error.message, "error");
@@ -65,6 +108,43 @@ const Plugins = () => {
         "error",
       );
       fetchPlugins(); // Fetch fresh state to be sure.
+    }
+  };
+  const handleUpload = async (file) => {
+    if (!file) return;
+    setUploadError(null);
+    try {
+      const uploaded = await uploadPlugin.mutateAsync({
+        file,
+        overwrite: overwriteUpload,
+      });
+      const name = uploaded?.plugin_name || file.name;
+      const version = uploaded?.version ? ` v${uploaded.version}` : "";
+      const suffix = uploaded?.overrides_builtin
+        ? " (overrides built-in plugin)"
+        : !uploaded?.enabled
+          ? " (disabled until enabled)"
+          : "";
+      addToast(`Uploaded plugin ${name}${version}${suffix}.`, "success");
+    } catch (error) {
+      const message = error.message || "Failed to upload plugin.";
+      setUploadError(message);
+      addToast(message, "error");
+    }
+  };
+  const handleDelete = async (plugin) => {
+    const promptText = plugin.overrides_builtin
+      ? `Remove your custom override for "${plugin.name}" and revert to the built-in plugin?`
+      : `Delete custom plugin "${plugin.name}"? This removes the plugin files from the server.`;
+    if (!window.confirm(promptText)) return;
+    try {
+      const result = await deletePlugin.mutateAsync(plugin.name);
+      addToast(result?.message || `Deleted plugin ${plugin.name}.`, "success");
+    } catch (error) {
+      addToast(
+        error.message || `Failed to delete plugin ${plugin.name}`,
+        "error",
+      );
     }
   };
   const filteredPlugins = plugins.filter(
@@ -131,6 +211,40 @@ const Plugins = () => {
           <Settings size={16} aria-hidden="true" /> Plugin Settings
         </Link>
       </div>
+      {canUploadPlugin && (
+        <section className="plugin-upload-panel" aria-label="Upload plugin">
+          <FileUploadDropzone
+            compact
+            accept=".py,.zip"
+            title="Upload Plugin"
+            description="Drop a standalone .py plugin or a .zip plugin package to validate and install."
+            buttonLabel="Choose Plugin File"
+            uploadingButtonLabel="Validating & Uploading…"
+            uploading={uploadPlugin.isPending}
+            disabled={loading}
+            onFileSelect={handleUpload}
+            onInvalidFile={(file) => {
+              const msg = `Unsupported plugin file "${file.name}". Upload a .py or .zip file.`;
+              setUploadError(msg);
+              addToast(msg, "error");
+            }}
+          />
+          <label className="plugin-upload-overwrite">
+            <input
+              type="checkbox"
+              checked={overwriteUpload}
+              onChange={(event) => setOverwriteUpload(event.target.checked)}
+              disabled={uploadPlugin.isPending}
+            />
+            <span>Overwrite existing user plugin with the same name</span>
+          </label>
+          {uploadError && (
+            <div className="message message-error" role="alert">
+              {uploadError}
+            </div>
+          )}
+        </section>
+      )}
       {resourceQuery.isPending && <p role="status">Loading plugins…</p>}
       <div className="plugin-grid">
         {filteredPlugins.map((plugin) => (
@@ -150,6 +264,22 @@ const Plugins = () => {
                 title="Runtime status"
               >
                 {plugin.status || "UNKNOWN"}
+              </span>
+              <span
+                className={`plugin-state ${
+                  plugin.overrides_builtin
+                    ? "plugin-origin-override"
+                    : plugin.source === "builtin"
+                      ? "plugin-origin-builtin"
+                      : "plugin-origin-user"
+                }`}
+                title="Plugin origin"
+              >
+                {plugin.overrides_builtin
+                  ? "Overrides built-in"
+                  : plugin.source === "builtin"
+                    ? "Built-in"
+                    : "Custom"}
               </span>
             </div>
             <p className="plugin-card-description">
@@ -214,6 +344,26 @@ const Plugins = () => {
                 >
                   <Settings size={16} aria-hidden="true" /> Settings
                 </Link>
+              )}
+              {canDeletePlugin && plugin.source !== "builtin" && (
+                <button
+                  className="action-button secondary danger-button"
+                  disabled={loading}
+                  onClick={() => handleDelete(plugin)}
+                  title={
+                    plugin.overrides_builtin
+                      ? "Remove override and revert to built-in plugin"
+                      : "Delete custom plugin"
+                  }
+                  type="button"
+                >
+                  {plugin.overrides_builtin ? (
+                    <RotateCcw size={16} aria-hidden="true" />
+                  ) : (
+                    <Trash2 size={16} aria-hidden="true" />
+                  )}{" "}
+                  {plugin.overrides_builtin ? "Revert to Built-in" : "Delete"}
+                </button>
               )}
               <button
                 className="action-button secondary"
