@@ -23,9 +23,24 @@ describe("AuditLog", () => {
       screen.getByText("Survival", { selector: "span" }),
     ).toBeInTheDocument();
   });
-  it("loads application log history when the tab opens", async () => {
+  it("loads application log files and entries when the tab opens", async () => {
     render(<AuditLog />);
-    fireEvent.click(screen.getByRole("button", { name: /App Log/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /App Log/ }));
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith(
+        "/api/logs/files?scope=app",
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      ),
+    );
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith(
+        expect.stringContaining(
+          "/api/logs/files/bedrock_server_manager_2026-10-06_02-00-00.log/entries",
+        ),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Raw" }));
     await waitFor(() =>
       expect(api.get).toHaveBeenCalledWith(
         "/api/logs/history?topic=app_log",

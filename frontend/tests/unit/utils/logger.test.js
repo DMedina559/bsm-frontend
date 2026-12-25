@@ -12,7 +12,7 @@ describe("logger", () => {
     vi.stubEnv("MODE", "development");
     const { default: createLogger } = await import("../../../src/utils/logger");
     const logger = createLogger("test");
-    consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    consoleSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
     logger.debug("test debug");
     expect(consoleSpy).toHaveBeenCalled();
     consoleSpy.mockRestore();
@@ -52,7 +52,7 @@ describe("logger", () => {
     vi.stubEnv("MODE", "production");
     const { default: createLogger } = await import("../../../src/utils/logger");
     const logger = createLogger("test");
-    consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    consoleSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
     logger.debug("test debug");
     expect(consoleSpy).not.toHaveBeenCalled();
     consoleSpy.mockRestore();
@@ -63,7 +63,7 @@ describe("logger", () => {
     const { default: createLogger } = await import("../../../src/utils/logger");
     const logger = createLogger("test");
 
-    consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    consoleSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
     logger.debug("test debug");
     expect(consoleSpy).not.toHaveBeenCalled();
     consoleSpy.mockRestore();

@@ -2,7 +2,7 @@ import { useAccess } from "../app/useAccess";
 import { useTimeFormat } from "../app/useTimeFormat";
 import { useMetricFormat } from "../app/useMetricFormat";
 import { callOperation } from "../api/operations";
-import LogViewer from "../components/LogViewer";
+import LogFileExplorer from "../components/LogFileExplorer";
 import EmptyServerState from "../components/EmptyServerState";
 import "../styles/monitor.css";
 import { queryKeys } from "../app/queryKeys";
@@ -88,6 +88,7 @@ const Monitor = () => {
 
   useEffect(() => {
     setUsageHistory([]);
+    setCommand("");
   }, [selectedServer]);
 
   // Handle WebSocket subscriptions
@@ -104,7 +105,7 @@ const Monitor = () => {
     }
   }, [isConnected, selectedServer, subscribe, unsubscribe, fetchStatus]);
 
-  // Direct listeners preserve every log frame even when React batches renders.
+  // Direct listeners preserve every resource update frame even when React batches renders.
   useEffect(() => {
     if (!selectedServer) return;
     return addMessageListener((lastMessage) => {
@@ -264,7 +265,11 @@ const Monitor = () => {
             </span>
           </div>
         </div>
-        <div className="monitor-actions" aria-label="Server controls">
+        <div
+          className="monitor-actions"
+          role="group"
+          aria-label="Server controls"
+        >
           <button
             type="button"
             className="action-button start-button"
@@ -440,7 +445,9 @@ const Monitor = () => {
               <FileText size={18} aria-hidden="true" /> Server Log
             </h2>
           </div>
-          <LogViewer
+          <LogFileExplorer
+            scope="server"
+            serverName={selectedServer}
             topic={`server_log:${selectedServer}`}
             label="Server log output"
             style={{

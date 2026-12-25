@@ -14,13 +14,15 @@ export function runtimeOperations(schema) {
 }
 
 function alternativeMatches(condition, query) {
-  // Contextual log policies advertise the topic boundary, not a single scope.
+  // Contextual log policies advertise the topic or scope boundary.
   if (condition === "topic=server_log:<server>")
     return (
       typeof query?.topic === "string" && query.topic.startsWith("server_log:")
     );
   if (condition === "topic=app_log or app_logs")
     return ["app_log", "app_logs"].includes(query?.topic);
+  if (condition === "scope=server") return query?.scope === "server";
+  if (condition === "scope=app") return query?.scope === "app";
   return false;
 }
 
@@ -78,7 +80,8 @@ export function operationAccess(
     return unknown;
   if (
     access.resource_scope === "server" ||
-    query?.topic?.startsWith("server_log:")
+    query?.topic?.startsWith("server_log:") ||
+    query?.scope === "server"
   ) {
     if (!serverName) return { state: "conditional", permissions: required };
     if (user.server_access === "assigned") {

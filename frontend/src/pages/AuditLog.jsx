@@ -1,11 +1,12 @@
 import Timestamp from "../components/Timestamp";
 import { useResourceQuery } from "../app/resourceQueries";
+import { useAccess } from "../app/useAccess";
 import React, { useState } from "react";
 import TaskOutcome from "../components/TaskOutcome";
-import LogViewer from "../components/LogViewer";
+import LogFileExplorer from "../components/LogFileExplorer";
 import QueryStatus from "../components/QueryStatus";
 import { useToast } from "../contexts/ToastContext";
-import { RefreshCw, Activity, User, FileText, Trash2 } from "lucide-react";
+import { RefreshCw, Activity, User, FileText } from "lucide-react";
 const AuditLog = () => {
   const [activeTab, setActiveTab] = useState("users");
   const [offset, setOffset] = useState(0);
@@ -31,6 +32,10 @@ const AuditLog = () => {
         : false;
 
   const [logRefreshKey, setLogRefreshKey] = useState(0);
+  const { can } = useAccess();
+  const canViewAppLog =
+    can("list_log_files", undefined, { query: { scope: "app" } }) ||
+    can("get_log_history", undefined, { query: { topic: "app_log" } });
   const { addToast } = useToast();
   const fetchLogs = async () => (await logsQuery.refetch()).isSuccess;
   const fetchTasks = async () => (await tasksQuery.refetch()).isSuccess;
@@ -49,25 +54,23 @@ const AuditLog = () => {
     <div className="container">
       <div className="header">
         <h1>System Logs & Tasks</h1>
-        <div className="header-actions">
-          <button
-            className="action-button secondary"
-            onClick={handleRefresh}
-            disabled={loading && activeTab !== "app_log"}
-            type="button"
-          >
-            {activeTab === "app_log" ? (
-              <Trash2 size={16} aria-hidden="true" />
-            ) : (
+        {activeTab !== "app_log" && (
+          <div className="header-actions">
+            <button
+              className="action-button secondary"
+              onClick={handleRefresh}
+              disabled={loading}
+              type="button"
+            >
               <RefreshCw
                 size={16}
                 aria-hidden="true"
                 className={loading ? "spin" : ""}
               />
-            )}
-            {activeTab === "app_log" ? "Clear" : "Refresh"}
-          </button>
-        </div>
+              Refresh
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="tabs">
@@ -80,15 +83,17 @@ const AuditLog = () => {
           <User size={16} aria-hidden="true" />
           User Actions
         </button>
-        <button
-          className={`tab-button ${activeTab === "app_log" ? "active" : ""}`}
-          onClick={() => setActiveTab("app_log")}
-          type="button"
-          aria-pressed={activeTab === "app_log"}
-        >
-          <FileText size={16} aria-hidden="true" />
-          App Log
-        </button>
+        {canViewAppLog && (
+          <button
+            className={`tab-button ${activeTab === "app_log" ? "active" : ""}`}
+            onClick={() => setActiveTab("app_log")}
+            type="button"
+            aria-pressed={activeTab === "app_log"}
+          >
+            <FileText size={16} aria-hidden="true" />
+            App Log
+          </button>
+        )}
         <button
           className={`tab-button ${activeTab === "tasks" ? "active" : ""}`}
           onClick={() => setActiveTab("tasks")}
@@ -160,20 +165,25 @@ const AuditLog = () => {
                     />
                   </article>
                 ))}
-                {logs.length === 0 && <p>No user audit logs found.</p>}
+                {logs.length === 0 && !logsQuery.isError && (
+                  <p>No user audit logs found.</p>
+                )}
               </div>
             )}
           </>
         )}
 
         {activeTab === "app_log" && (
-          <LogViewer
+          <LogFileExplorer
+            scope="app"
             topic="app_log"
             label="Application log output"
             emptyMessage="Waiting for application logs..."
+            structuredDefault
+            showSettings
             refreshKey={logRefreshKey}
             style={{
-              height: "calc(100vh - 250px)",
+              height: "calc(100vh - 340px)",
               minHeight: "400px",
               fontSize: "var(--bsm-small-size)",
               borderRadius: "5px",
@@ -208,7 +218,9 @@ const AuditLog = () => {
                     <TaskOutcome result={task.result} error={task.error} />
                   </article>
                 ))}
-                {tasks.length === 0 && <p>No background tasks found.</p>}
+                {tasks.length === 0 && !tasksQuery.isError && (
+                  <p>No background tasks found.</p>
+                )}
               </div>
             )}
           </>
