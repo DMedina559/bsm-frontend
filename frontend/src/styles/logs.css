@@ -132,8 +132,13 @@
 
 .log-filter-inputs {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  gap: var(--bsm-space-2);
+}
+
+.log-filter-selects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: var(--bsm-space-2);
 }
 
@@ -141,8 +146,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  flex: 1 1 220px;
-  min-width: 180px;
+  width: 100%;
+  min-width: 0;
 }
 
 .log-search-input svg {
@@ -158,8 +163,8 @@
 }
 
 .log-filter-select {
-  flex: 0 1 220px;
-  min-width: 140px;
+  width: 100%;
+  min-width: 0;
 }
 
 .log-status-row {
@@ -398,6 +403,7 @@
 .logs-pane-grid {
   display: grid;
   grid-template-columns: 1fr;
+  align-items: stretch;
   gap: var(--bsm-space-4);
 }
 
@@ -415,6 +421,8 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  height: calc(100vh - 210px);
+  min-height: 540px;
   background: var(--bsm-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--bsm-radius-md);
@@ -433,6 +441,7 @@
   padding: var(--bsm-space-2) var(--bsm-space-3);
   background: var(--bsm-surface-raised);
   border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
 }
 
 .logs-pane-title {
@@ -460,6 +469,50 @@
 
 .logs-pane-body {
   padding: var(--bsm-space-3);
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.logs-pane-body .log-explorer {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: var(--bsm-space-2);
+}
+
+.logs-pane-body .log-explorer-toolbar {
+  gap: 6px;
+}
+
+.logs-pane-body .log-toolbar-actions {
+  gap: 6px;
+}
+
+.logs-pane-body .log-toolbar-actions .action-button,
+.logs-pane-body .log-mode-toggle button {
+  padding: 5px 9px;
+  font-size: 0.78rem;
+}
+
+.logs-pane-body .log-filter-bar {
+  padding: var(--bsm-space-2);
+  gap: 6px;
+}
+
+.logs-pane-body .log-level-chips {
+  gap: 5px;
+}
+
+.logs-pane-body .log-level-chip {
+  padding: 3px 8px;
+  font-size: 0.72rem;
+}
+
+.logs-pane-body .log-entries-viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto !important;
 }
 
 /* Diagnostics Audit Log & Background Tasks panels */

@@ -88,6 +88,8 @@ export default function LogFileExplorer({
   const downloadAbortRef = useRef(null);
   const currentFileIdRef = useRef(null);
   const silentRefreshRef = useRef(false);
+  const previousActiveRef = useRef(null);
+  const userSelectedManualRef = useRef(false);
 
   const canManageSettings =
     showSettings &&
@@ -96,6 +98,8 @@ export default function LogFileExplorer({
 
   useEffect(() => {
     rawSearchAbortRef.current?.abort();
+    previousActiveRef.current = null;
+    userSelectedManualRef.current = false;
     setSelectedFile("");
     setFiles([]);
     setActiveFilename(null);
@@ -167,8 +171,19 @@ export default function LogFileExplorer({
         if (!active) return;
         const list = Array.isArray(response?.files) ? response.files : [];
         const activeName = response?.active_filename ?? null;
+        const prevActive = previousActiveRef.current;
+        previousActiveRef.current = activeName;
+        const becameActive = activeName !== null && activeName !== prevActive;
         setFiles(list);
         setActiveFilename(activeName);
+        if (becameActive && !userSelectedManualRef.current) {
+          setSelectedFile(activeName);
+          setOffset(0);
+          setLiveFollow(true);
+          setRawSearchResult(null);
+          setRawSearchError("");
+          return;
+        }
         setSelectedFile((current) => {
           if (current && list.some((item) => item.filename === current)) {
             return current;
@@ -283,18 +298,28 @@ export default function LogFileExplorer({
     liveRefreshTick,
   ]);
 
-  // Live-stream updates over WebSocket on active app/server log while in structured mode
+  // Live-stream updates over WebSocket on active app/server log, and detect newly started server runs
   useEffect(() => {
-    if (
-      identity === null ||
-      viewMode !== "structured" ||
-      !isSelectedActive ||
-      !topic
-    ) {
+    if (identity === null || !topic) {
+      return;
+    }
+    const watchForNewServerRun =
+      logScope === "server" &&
+      !isSelectedActive &&
+      !userSelectedManualRef.current;
+    const watchStructuredLive = viewMode === "structured" && isSelectedActive;
+    if (!watchStructuredLive && !watchForNewServerRun) {
       return;
     }
     const removeListener = addMessageListener((message) => {
       if (message?.type !== "log_update" || message?.topic !== topic) return;
+      if (watchForNewServerRun) {
+        if (message.live === true) {
+          setLiveFollow(true);
+          setLocalRefresh((k) => k + 1);
+        }
+        return;
+      }
       if (
         message.file_id &&
         currentFileIdRef.current &&
@@ -321,7 +346,7 @@ export default function LogFileExplorer({
     };
   }, [
     identity,
-    scope,
+    logScope,
     viewMode,
     isSelectedActive,
     topic,
@@ -441,8 +466,11 @@ export default function LogFileExplorer({
             value={selectedFile}
             disabled={filesLoading && files.length === 0}
             onChange={(e) => {
+              const nextFile = e.target.value;
               rawSearchAbortRef.current?.abort();
-              setSelectedFile(e.target.value);
+              userSelectedManualRef.current =
+                Boolean(nextFile) && nextFile !== activeFilename;
+              setSelectedFile(nextFile);
               setOffset(0);
               setLoggerFilter("");
               setEntryServerFilter("");
@@ -649,60 +677,62 @@ export default function LogFileExplorer({
                 />
               </div>
 
-              <select
-                className="form-input log-filter-select"
-                aria-label={
-                  logScope === "server"
-                    ? "Filter by category"
-                    : "Filter by logger"
-                }
-                value={loggerFilter}
-                onChange={(e) => {
-                  setLoggerFilter(e.target.value);
-                  setOffset(0);
-                }}
-              >
-                <option value="">
-                  {logScope === "server" ? "All categories" : "All loggers"}
-                </option>
-                {availableLoggers.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-
-              {logScope === "app" && availableServers.length > 0 && (
+              <div className="log-filter-selects">
                 <select
                   className="form-input log-filter-select"
-                  aria-label="Filter by server"
-                  value={entryServerFilter}
+                  aria-label={
+                    logScope === "server"
+                      ? "Filter by category"
+                      : "Filter by logger"
+                  }
+                  value={loggerFilter}
                   onChange={(e) => {
-                    setEntryServerFilter(e.target.value);
+                    setLoggerFilter(e.target.value);
                     setOffset(0);
                   }}
                 >
-                  <option value="">All servers</option>
-                  {availableServers.map((srv) => (
-                    <option key={srv} value={srv}>
-                      {srv}
+                  <option value="">
+                    {logScope === "server" ? "All categories" : "All loggers"}
+                  </option>
+                  {availableLoggers.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
                     </option>
                   ))}
                 </select>
-              )}
 
-              <select
-                className="form-input"
-                aria-label="Sort order"
-                value={order}
-                onChange={(e) => {
-                  setOrder(e.target.value);
-                  setOffset(0);
-                }}
-              >
-                <option value="desc">Newest first</option>
-                <option value="asc">Oldest first</option>
-              </select>
+                {logScope === "app" && availableServers.length > 0 && (
+                  <select
+                    className="form-input log-filter-select"
+                    aria-label="Filter by server"
+                    value={entryServerFilter}
+                    onChange={(e) => {
+                      setEntryServerFilter(e.target.value);
+                      setOffset(0);
+                    }}
+                  >
+                    <option value="">All servers</option>
+                    {availableServers.map((srv) => (
+                      <option key={srv} value={srv}>
+                        {srv}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                <select
+                  className="form-input log-filter-select"
+                  aria-label="Sort order"
+                  value={order}
+                  onChange={(e) => {
+                    setOrder(e.target.value);
+                    setOffset(0);
+                  }}
+                >
+                  <option value="desc">Newest first</option>
+                  <option value="asc">Oldest first</option>
+                </select>
+              </div>
             </div>
           </div>
 

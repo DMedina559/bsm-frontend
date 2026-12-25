@@ -352,11 +352,8 @@ export default function Logs() {
                     structuredDefault
                     showSettings={isApp}
                     style={{
-                      height:
-                        layout === "grid" && !isMaximized
-                          ? "420px"
-                          : "calc(100vh - 360px)",
-                      minHeight: "340px",
+                      height: "100%",
+                      minHeight: "280px",
                       fontSize: "var(--bsm-small-size)",
                     }}
                   />

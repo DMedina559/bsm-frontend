@@ -52,8 +52,10 @@ const Monitor = () => {
   const processInfo = monitorQuery.data ?? null;
   const [usageHistory, setUsageHistory] = useState([]);
   const [command, setCommand] = useState("");
+  const [logRefreshKey, setLogRefreshKey] = useState(0);
   const [chartReady, setChartReady] = useState(false);
   const chartContainerRef = useRef(null);
+  const wasRunningRef = useRef(false);
 
   // Use a ResizeObserver to wait until the chart container actually has dimensions
   useEffect(() => {
@@ -90,7 +92,16 @@ const Monitor = () => {
   useEffect(() => {
     setUsageHistory([]);
     setCommand("");
+    wasRunningRef.current = false;
   }, [selectedServer]);
+
+  useEffect(() => {
+    const runningNow = Boolean(processInfo?.pid);
+    if (runningNow && !wasRunningRef.current) {
+      setLogRefreshKey((k) => k + 1);
+    }
+    wasRunningRef.current = runningNow;
+  }, [processInfo?.pid]);
 
   // Handle WebSocket subscriptions
   useEffect(() => {
@@ -189,6 +200,9 @@ const Monitor = () => {
         { path: { server_name: selectedServer } },
       );
       addToast(response?.message || "Server action completed.", "success");
+      if (action === "start" || action === "restart") {
+        setLogRefreshKey((k) => k + 1);
+      }
     } catch (error) {
       logger.error(`[Monitor] Action failed`, {
         error,
@@ -458,6 +472,7 @@ const Monitor = () => {
             topic={`server_log:${selectedServer}`}
             label="Server log output"
             structuredDefault
+            refreshKey={logRefreshKey}
             style={{
               height: "360px",
               fontSize: "var(--bsm-small-size)",
