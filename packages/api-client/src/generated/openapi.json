@@ -749,6 +749,80 @@
         "title": "BackupCopy",
         "type": "object"
       },
+      "BackupCredentialKeyEntry": {
+        "description": "Non-secret metadata for one backup key in the host keyring.",
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "key_id": {
+            "title": "Key Id",
+            "type": "string"
+          }
+        },
+        "required": ["key_id", "created_at"],
+        "title": "BackupCredentialKeyEntry",
+        "type": "object"
+      },
+      "BackupCredentialStatus": {
+        "description": "Non-secret status metadata for the host backup encryption keyring.",
+        "properties": {
+          "active_key_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Key Id"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "key_count": {
+            "default": 0,
+            "title": "Key Count",
+            "type": "integer"
+          },
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/BackupCredentialKeyEntry"
+            },
+            "title": "Keys",
+            "type": "array"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": ["configured"],
+        "title": "BackupCredentialStatus",
+        "type": "object"
+      },
       "BackupFile": {
         "additionalProperties": false,
         "properties": {
@@ -981,48 +1055,6 @@
         },
         "required": ["health"],
         "title": "BackupHealthResponse",
-        "type": "object"
-      },
-      "BackupKeyInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "created_at": {
-            "title": "Created At",
-            "type": "string"
-          },
-          "key_id": {
-            "title": "Key Id",
-            "type": "string"
-          }
-        },
-        "required": ["key_id", "created_at"],
-        "title": "BackupKeyInfo",
-        "type": "object"
-      },
-      "BackupKeysInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "active": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Active"
-          },
-          "keys": {
-            "items": {
-              "$ref": "#/components/schemas/BackupKeyInfo"
-            },
-            "title": "Keys",
-            "type": "array"
-          }
-        },
-        "required": ["active", "keys"],
-        "title": "BackupKeysInfo",
         "type": "object"
       },
       "BackupManifest": {
@@ -2431,7 +2463,7 @@
       },
       "DeletePluginCredentialsResponse": {
         "additionalProperties": false,
-        "description": "Status metadata returned after deleting all or one plugin credential field.",
+        "description": "Response model returned after deleting plugin credentials.",
         "properties": {
           "configured": {
             "title": "Configured",
@@ -2453,6 +2485,17 @@
             "title": "Message",
             "type": "string"
           },
+          "readiness": {
+            "enum": [
+              "unconfigured",
+              "incomplete",
+              "invalid",
+              "configured",
+              "corrupt"
+            ],
+            "title": "Readiness",
+            "type": "string"
+          },
           "status": {
             "default": "success",
             "enum": ["success", "skipped", "partial"],
@@ -2472,7 +2515,7 @@
             "title": "Updated At"
           }
         },
-        "required": ["message", "configured", "fields"],
+        "required": ["message", "readiness", "configured"],
         "title": "DeletePluginCredentialsResponse",
         "type": "object"
       },
@@ -4109,6 +4152,73 @@
         "title": "FileNamePayload",
         "type": "object"
       },
+      "GeneratePluginCredentialsResponse": {
+        "additionalProperties": false,
+        "description": "Response model returned after generating declarative plugin credentials.\n\n``revealed`` only contains plaintext values for fields explicitly marked\n``reveal_once=True`` and is returned once at generation time.",
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "fields": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PluginCredentialFieldStatus"
+            },
+            "title": "Fields",
+            "type": "object"
+          },
+          "generated_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Generated Fields",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "readiness": {
+            "enum": [
+              "unconfigured",
+              "incomplete",
+              "invalid",
+              "configured",
+              "corrupt"
+            ],
+            "title": "Readiness",
+            "type": "string"
+          },
+          "revealed": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Revealed",
+            "type": "object"
+          },
+          "status": {
+            "default": "success",
+            "enum": ["success", "skipped", "partial"],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": ["message", "readiness", "configured"],
+        "title": "GeneratePluginCredentialsResponse",
+        "type": "object"
+      },
       "GenerateTokenPayload": {
         "additionalProperties": false,
         "description": "Request payload for generating a registration token.\n\n:ivar role: The role to assign to the user registering with this token.\n:ivar permission_mode: Whether the invited account inherits role grants or uses custom permissions.\n:ivar permissions: Explicit permissions granted when ``permission_mode`` is ``\"custom\"``.",
@@ -4861,7 +4971,7 @@
       },
       "GetPluginCredentialsResponse": {
         "additionalProperties": false,
-        "description": "Write-only metadata and sanitized schema for a plugin's managed credentials.",
+        "description": "Response model containing a plugin's readiness status and sanitized schema.",
         "properties": {
           "configured": {
             "title": "Configured",
@@ -4892,6 +5002,17 @@
             ],
             "title": "Message"
           },
+          "readiness": {
+            "enum": [
+              "unconfigured",
+              "incomplete",
+              "invalid",
+              "configured",
+              "corrupt"
+            ],
+            "title": "Readiness",
+            "type": "string"
+          },
           "status": {
             "const": "success",
             "default": "success",
@@ -4911,7 +5032,7 @@
             "title": "Updated At"
           }
         },
-        "required": ["configured", "fields", "credentials_schema"],
+        "required": ["readiness", "configured"],
         "title": "GetPluginCredentialsResponse",
         "type": "object"
       },
@@ -5505,6 +5626,57 @@
         "type": "object"
       },
       "JsonValue": {},
+      "JwtCredentialStatus": {
+        "description": "Non-secret status metadata for the host JWT signing key.",
+        "properties": {
+          "active_sessions_count": {
+            "default": 0,
+            "title": "Active Sessions Count",
+            "type": "integer"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fingerprint"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": ["configured"],
+        "title": "JwtCredentialStatus",
+        "type": "object"
+      },
       "LifecyclePhase": {
         "enum": ["starting", "ready", "stopping", "stopped", "failed"],
         "title": "LifecyclePhase",
@@ -5574,6 +5746,41 @@
         "title": "ListAvailableWorldsResponse",
         "type": "object"
       },
+      "ListHostCredentialsResponse": {
+        "additionalProperties": false,
+        "description": "Response model containing non-secret host credential status metadata.",
+        "properties": {
+          "backup": {
+            "$ref": "#/components/schemas/BackupCredentialStatus"
+          },
+          "jwt": {
+            "$ref": "#/components/schemas/JwtCredentialStatus"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "mfa": {
+            "$ref": "#/components/schemas/MfaCredentialStatus"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["jwt", "mfa", "backup"],
+        "title": "ListHostCredentialsResponse",
+        "type": "object"
+      },
       "ListInstalledAddonsResponse": {
         "additionalProperties": false,
         "properties": {
@@ -5626,6 +5833,38 @@
         },
         "required": ["files"],
         "title": "ListLogFilesResponse",
+        "type": "object"
+      },
+      "ListPluginCredentialsResponse": {
+        "additionalProperties": false,
+        "description": "Response model listing all plugins declaring ``credentials_model``.",
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "plugins": {
+            "items": {
+              "$ref": "#/components/schemas/PluginCredentialsSummaryItem"
+            },
+            "title": "Plugins",
+            "type": "array"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "ListPluginCredentialsResponse",
         "type": "object"
       },
       "ListSchedulesResponse": {
@@ -6527,6 +6766,57 @@
         "title": "MetricsSample",
         "type": "object"
       },
+      "MfaCredentialStatus": {
+        "description": "Non-secret status metadata for the host MFA encryption key.",
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "enrolled_accounts_count": {
+            "default": 0,
+            "title": "Enrolled Accounts Count",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fingerprint"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": ["configured"],
+        "title": "MfaCredentialStatus",
+        "type": "object"
+      },
       "OperationActivity": {
         "additionalProperties": false,
         "description": "Bounded, metadata-only global activity; recent results are not durable.",
@@ -7132,15 +7422,40 @@
         "type": "object"
       },
       "PluginCredentialFieldStatus": {
-        "additionalProperties": false,
-        "description": "Configured-vs-unset status metadata for one declared plugin credential field.",
+        "description": "Per-field metadata for one declared plugin credential field.",
         "properties": {
+          "auto_init": {
+            "default": false,
+            "title": "Auto Init",
+            "type": "boolean"
+          },
           "configured": {
             "title": "Configured",
             "type": "boolean"
           },
+          "generatable": {
+            "default": false,
+            "title": "Generatable",
+            "type": "boolean"
+          },
+          "generator_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generator Kind"
+          },
           "required": {
             "title": "Required",
+            "type": "boolean"
+          },
+          "reveal_once": {
+            "default": false,
+            "title": "Reveal Once",
             "type": "boolean"
           }
         },
@@ -7148,9 +7463,95 @@
         "title": "PluginCredentialFieldStatus",
         "type": "object"
       },
+      "PluginCredentialsGeneratePayload": {
+        "additionalProperties": false,
+        "description": "HTTP payload for generating or regenerating declarative plugin credentials.",
+        "properties": {
+          "fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "minLength": 1,
+                  "pattern": ".*\\S.*",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fields"
+          },
+          "force": {
+            "default": false,
+            "title": "Force",
+            "type": "boolean"
+          }
+        },
+        "title": "PluginCredentialsGeneratePayload",
+        "type": "object"
+      },
+      "PluginCredentialsSummaryItem": {
+        "description": "Summary metadata for one plugin declaring ``credentials_model``.",
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "fields": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PluginCredentialFieldStatus"
+            },
+            "title": "Fields",
+            "type": "object"
+          },
+          "plugin_id": {
+            "title": "Plugin Id",
+            "type": "string"
+          },
+          "readiness": {
+            "enum": [
+              "unconfigured",
+              "incomplete",
+              "invalid",
+              "configured",
+              "corrupt"
+            ],
+            "title": "Readiness",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": ["plugin_id", "readiness", "configured"],
+        "title": "PluginCredentialsSummaryItem",
+        "type": "object"
+      },
       "PluginCredentialsUpdatePayload": {
         "additionalProperties": false,
-        "description": "Write-only payload to set or replace a plugin's managed credentials.",
+        "description": "HTTP payload for writing or replacing a plugin's managed credentials.",
         "properties": {
           "credentials": {
             "additionalProperties": {
@@ -9045,6 +9446,101 @@
         },
         "required": ["mode"],
         "title": "RevokeTrustedDevices",
+        "type": "object"
+      },
+      "RotateHostCredentialResponse": {
+        "additionalProperties": false,
+        "description": "Response model returned after safely rotating a host credential.",
+        "properties": {
+          "active_key_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Key Id"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fingerprint"
+          },
+          "key_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Count"
+          },
+          "kind": {
+            "enum": ["jwt", "mfa", "backup"],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "reencrypted_accounts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reencrypted Accounts"
+          },
+          "sessions_revoked": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessions Revoked"
+          },
+          "status": {
+            "default": "success",
+            "enum": ["success", "skipped", "partial"],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": ["message", "kind", "configured"],
+        "title": "RotateHostCredentialResponse",
         "type": "object"
       },
       "RuntimeDiagnostics": {
@@ -11519,7 +12015,7 @@
       },
       "UpdatePluginCredentialsResponse": {
         "additionalProperties": false,
-        "description": "Status metadata returned after writing plugin credentials (never contains secrets).",
+        "description": "Write-only response model returned after updating plugin credentials.",
         "properties": {
           "configured": {
             "title": "Configured",
@@ -11534,6 +12030,17 @@
           },
           "message": {
             "title": "Message",
+            "type": "string"
+          },
+          "readiness": {
+            "enum": [
+              "unconfigured",
+              "incomplete",
+              "invalid",
+              "configured",
+              "corrupt"
+            ],
+            "title": "Readiness",
             "type": "string"
           },
           "status": {
@@ -11555,7 +12062,7 @@
             "title": "Updated At"
           }
         },
-        "required": ["message", "configured", "fields"],
+        "required": ["message", "readiness", "configured"],
         "title": "UpdatePluginCredentialsResponse",
         "type": "object"
       },
@@ -11779,7 +12286,6 @@
               "backups:create": "Create backups of authorized servers",
               "backups:destinations": "Prepare server copies and clean up external backup destinations",
               "backups:export": "Export decrypted backup contents",
-              "backups:keys": "Manage backup encryption keys and export secret recovery credentials",
               "backups:manage": "Import, verify, drill and pin server backups",
               "backups:prune": "Prune server backups using configured retention",
               "backups:read": "List, inspect and download stored backup archives",
@@ -11788,6 +12294,8 @@
               "bans:read": "Read server player bans",
               "content:manage": "Upload or delete shared world and add-on template files",
               "content:read": "Read shared world and add-on template libraries",
+              "credentials:manage": "Rotate host encryption and signing keys and manage plugin credentials",
+              "credentials:read": "Inspect host and plugin credential status metadata without reading secret values",
               "diagnostics:read": "Inspect runtime, event and activity diagnostics",
               "downloads:manage": "Upload or delete custom server installer archives",
               "downloads:prune": "Prune cached server download archives",
@@ -18282,412 +18790,6 @@
         }
       }
     },
-    "/api/backups/keys": {
-      "get": {
-        "description": "List key identifiers without exposing recovery credentials.",
-        "operationId": "list_backup_keys",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BackupKeysInfo"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["backups:keys"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "List Keys",
-        "tags": ["Backup & Restore"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "integration_tokens": "supported",
-          "required_permissions": ["backups:keys"],
-          "resource_scope": "global",
-          "version": 1
-        }
-      },
-      "post": {
-        "description": "Generate a new active key and retain all previous keys.",
-        "operationId": "rotate_backup_key",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BackupKeyInfo"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["backups:keys"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "Rotate Key",
-        "tags": ["Backup & Restore"],
-        "x-bsm-access": {
-          "additional_checks": ["recent-interactive-verification"],
-          "allowed_roles": ["admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "credential_alternatives": [],
-          "integration_tokens": "supported",
-          "required_permissions": ["backups:keys"],
-          "resource_scope": "global",
-          "version": 1
-        }
-      }
-    },
-    "/api/backups/keys/{key_id}/emergency-kit": {
-      "get": {
-        "description": "Export one recovery credential through a dedicated administrative route.",
-        "operationId": "download_backup_emergency_kit",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "key_id",
-            "required": true,
-            "schema": {
-              "title": "Key Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["backups:keys"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "Emergency Kit",
-        "tags": ["Backup & Restore"],
-        "x-bsm-access": {
-          "additional_checks": [
-            "interactive-recent-verification-or-explicit-integration-key-grant"
-          ],
-          "allowed_roles": ["admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "credential_alternatives": [],
-          "integration_tokens": "supported",
-          "required_permissions": ["backups:keys"],
-          "resource_scope": "global",
-          "version": 1
-        }
-      }
-    },
     "/api/content/addons": {
       "get": {
         "description": "Return a list of available .mcaddon or .mcpack template files.",
@@ -19391,6 +19493,1132 @@
           "classification": "permission",
           "integration_tokens": "supported",
           "required_permissions": ["content:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/credentials/host": {
+      "get": {
+        "description": "Return non-secret health and status metadata for host credentials.",
+        "operationId": "list_host_credentials",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListHostCredentialsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["credentials:read"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Host Credentials",
+        "tags": ["Credentials"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "unsupported",
+          "required_permissions": ["credentials:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/credentials/host/backup/{key_id}/emergency-kit": {
+      "get": {
+        "description": "Export one host backup recovery emergency kit with step-up verification.",
+        "operationId": "download_credential_backup_emergency_kit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key_id",
+            "required": true,
+            "schema": {
+              "title": "Key Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["credentials:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Credential Backup Emergency Kit",
+        "tags": ["Credentials"],
+        "x-bsm-access": {
+          "additional_checks": ["recent-interactive-verification"],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "credential_alternatives": [],
+          "integration_tokens": "unsupported",
+          "required_permissions": ["credentials:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/credentials/host/{credential_kind}/rotate": {
+      "post": {
+        "description": "Rotate a host credential (``jwt``, ``mfa``, or ``backup``) with step-up verification.",
+        "operationId": "rotate_host_credential",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "credential_kind",
+            "required": true,
+            "schema": {
+              "enum": ["jwt", "mfa", "backup"],
+              "title": "Credential Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RotateHostCredentialResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["credentials:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Post Rotate Host Credential",
+        "tags": ["Credentials"],
+        "x-bsm-access": {
+          "additional_checks": ["recent-interactive-verification"],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "unsupported",
+          "required_permissions": ["credentials:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/credentials/plugins": {
+      "get": {
+        "description": "List all plugins declaring ``credentials_model`` with readiness summaries.",
+        "operationId": "list_plugin_credentials",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListPluginCredentialsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["credentials:read"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get All Plugin Credentials",
+        "tags": ["Credentials"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "unsupported",
+          "required_permissions": ["credentials:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/credentials/plugins/{plugin_name}": {
+      "delete": {
+        "description": "Delete all managed credentials or a single credential field for a plugin.",
+        "operationId": "delete_plugin_credentials",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plugin_name",
+            "required": true,
+            "schema": {
+              "title": "Plugin Name",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional single credential field to remove; omit to delete all managed credentials.",
+            "in": "query",
+            "name": "field",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional single credential field to remove; omit to delete all managed credentials.",
+              "title": "Field"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletePluginCredentialsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["credentials:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Delete Plugin Credentials",
+        "tags": ["Credentials"],
+        "x-bsm-access": {
+          "additional_checks": ["recent-interactive-verification"],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "unsupported",
+          "required_permissions": ["credentials:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      },
+      "get": {
+        "description": "Return readiness metadata and sanitized write-only schema for a plugin's credentials.",
+        "operationId": "get_plugin_credentials",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plugin_name",
+            "required": true,
+            "schema": {
+              "title": "Plugin Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPluginCredentialsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["credentials:read"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Plugin Credentials",
+        "tags": ["Credentials"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "unsupported",
+          "required_permissions": ["credentials:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      },
+      "put": {
+        "description": "Write or replace a plugin's managed credentials without returning stored secret values.",
+        "operationId": "update_plugin_credentials",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plugin_name",
+            "required": true,
+            "schema": {
+              "title": "Plugin Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PluginCredentialsUpdatePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatePluginCredentialsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["credentials:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Update Plugin Credentials",
+        "tags": ["Credentials"],
+        "x-bsm-access": {
+          "additional_checks": ["recent-interactive-verification"],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "unsupported",
+          "required_permissions": ["credentials:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/credentials/plugins/{plugin_name}/generate": {
+      "post": {
+        "description": "Generate unset or regenerate declarative secret fields for a plugin.",
+        "operationId": "generate_plugin_credentials",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plugin_name",
+            "required": true,
+            "schema": {
+              "title": "Plugin Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PluginCredentialsGeneratePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneratePluginCredentialsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["credentials:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Post Generate Plugin Credentials",
+        "tags": ["Credentials"],
+        "x-bsm-access": {
+          "additional_checks": ["recent-interactive-verification"],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "unsupported",
+          "required_permissions": ["credentials:manage"],
           "resource_scope": "global",
           "version": 1
         }
@@ -25726,456 +26954,6 @@
           }
         ],
         "summary": "Post Set Plugin Status",
-        "tags": ["Plugin Management"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "integration_tokens": "supported",
-          "required_permissions": ["plugins:manage"],
-          "resource_scope": "global",
-          "version": 1
-        }
-      }
-    },
-    "/api/plugins/{plugin_name}/credentials": {
-      "delete": {
-        "description": "Delete all managed credentials or a single credential field for a plugin.",
-        "operationId": "delete_plugin_credentials",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "plugin_name",
-            "required": true,
-            "schema": {
-              "title": "Plugin Name",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Optional single credential field to remove; omit to delete all managed credentials.",
-            "in": "query",
-            "name": "field",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Optional single credential field to remove; omit to delete all managed credentials.",
-              "title": "Field"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DeletePluginCredentialsResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["plugins:manage"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "Delete Plugin Credentials",
-        "tags": ["Plugin Management"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "integration_tokens": "supported",
-          "required_permissions": ["plugins:manage"],
-          "resource_scope": "global",
-          "version": 1
-        }
-      },
-      "get": {
-        "description": "Return configured-vs-unset status metadata and write-only schema for a plugin's credentials.",
-        "operationId": "get_plugin_credentials",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "plugin_name",
-            "required": true,
-            "schema": {
-              "title": "Plugin Name",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetPluginCredentialsResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["plugins:read"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "Get Plugin Credentials",
-        "tags": ["Plugin Management"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "integration_tokens": "supported",
-          "required_permissions": ["plugins:read"],
-          "resource_scope": "global",
-          "version": 1
-        }
-      },
-      "put": {
-        "description": "Write or replace a plugin's managed credentials without returning stored secret values.",
-        "operationId": "update_plugin_credentials",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "plugin_name",
-            "required": true,
-            "schema": {
-              "title": "Plugin Name",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PluginCredentialsUpdatePayload"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UpdatePluginCredentialsResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["plugins:manage"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "Update Plugin Credentials",
         "tags": ["Plugin Management"],
         "x-bsm-access": {
           "additional_checks": [],
@@ -39546,6 +40324,10 @@
     {
       "description": "Create, list, prune, and restore server backups.",
       "name": "Backup & Restore"
+    },
+    {
+      "description": "Host encryption and signing keys and declarative plugin credentials.",
+      "name": "Credentials"
     },
     {
       "description": "Downloaded Bedrock versions and cleanup.",
