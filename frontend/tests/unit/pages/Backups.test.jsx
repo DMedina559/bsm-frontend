@@ -73,9 +73,13 @@ const results = {
   restore: { status: "success", result: { committed: true } },
 };
 
+beforeEach(() => {
+  localStorage.clear();
+  vi.clearAllMocks();
+});
+
 describe("Backups", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     localStorage.setItem("selectedServer", "TestServer");
     api.request.mockImplementation((url) => {
       if (url === "/api/account")
@@ -608,6 +612,7 @@ it("imports a backup file via drag-and-drop dropzone", async () => {
   api.post.mockResolvedValue({ status: "accepted", task_id: "import" });
 
   const { container } = render(<Backups />);
+  await screen.findByRole("heading", { name: "Backups: TestServer" });
   await screen.findByText("snapshot.bsmbackup");
   fireEvent.click(screen.getByText("Import a backup"));
 
