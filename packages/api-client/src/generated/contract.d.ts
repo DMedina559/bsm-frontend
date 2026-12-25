@@ -1419,6 +1419,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/players/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Remove Players
+     * @description Remove one or more players from the central player database by XUID.
+     */
+    delete: operations["remove_players"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/players/scan": {
     parameters: {
       query?: never;
@@ -1432,6 +1452,26 @@ export interface paths {
      * @description Scans all server logs to discover and update the central player database.
      */
     put: operations["scan_players"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/players/{xuid}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Put Update Player
+     * @description Update an existing player's gamertag and/or XUID in the central player database.
+     */
+    put: operations["update_player"];
     post?: never;
     delete?: never;
     options?: never;
@@ -3259,35 +3299,37 @@ export interface components {
       /** User Id */
       user_id: number;
     };
-    /** AddPlayersManuallyResponse */
+    /**
+     * AddPlayersManuallyResponse
+     * @description Batch response for adding or updating global players.
+     */
     AddPlayersManuallyResponse: {
-      /** Count */
-      count: number;
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
       /** Message */
-      message?: string | null;
-      /** Parsed Count */
-      parsed_count: number;
+      message: string;
+      /** Skipped */
+      skipped?: string[];
       /**
        * Status
        * @default success
        */
-      status?: "success";
-      /** Submitted Count */
-      submitted_count: number;
-      /** Unique Count */
-      unique_count: number;
+      status?: "success" | "partial" | "skipped" | "failed";
     };
     /**
      * AddPlayersPayload
-     * @description Request model for manually adding players to the database.
-     * Each string in the 'players' list should be in the format "gamertag:xuid".
+     * @description Request model for manually adding or updating players in the database.
      */
     AddPlayersPayload: {
       /**
        * Players
-       * @description List of player strings, e.g., ["PlayerOne:123xuid", "PlayerTwo:456xuid"]
+       * @description List of players to add or update in the global player database.
        */
-      players: string[];
+      players: components["schemas"]["PlayerPayload"][];
     };
     /** AddServerBanResponse */
     AddServerBanResponse: {
@@ -5989,6 +6031,16 @@ export interface components {
       /** Xuid */
       xuid: string;
     };
+    /**
+     * PlayerPayload
+     * @description Single player entry for adding or updating the global player database.
+     */
+    PlayerPayload: {
+      /** Name */
+      name: string;
+      /** Xuid */
+      xuid: string;
+    };
     /** PlayerPermission */
     PlayerPermission: {
       /** Name */
@@ -6729,6 +6781,38 @@ export interface components {
       message: string;
       /** Server Name */
       server_name: string;
+      /** Skipped */
+      skipped?: string[];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "partial" | "skipped" | "failed";
+    };
+    /**
+     * RemovePlayersPayload
+     * @description Request model for removing players from the global player database by XUID.
+     */
+    RemovePlayersPayload: {
+      /**
+       * Players
+       * @description List of player XUIDs to remove from the global player database.
+       */
+      players: string[];
+    };
+    /**
+     * RemovePlayersResponse
+     * @description Batch response for removing global players.
+     */
+    RemovePlayersResponse: {
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
+      /** Message */
+      message: string;
       /** Skipped */
       skipped?: string[];
       /**
@@ -7834,6 +7918,30 @@ export interface components {
       /** Logging Level */
       logging_level?:
         "DEBUG" | "INFO" | "WARNING" | "ERROR" | "CRITICAL" | "NOTSET" | null;
+    };
+    /**
+     * UpdatePlayerPayload
+     * @description Request model for updating an existing player's gamertag or XUID.
+     */
+    UpdatePlayerPayload: {
+      /** Name */
+      name: string;
+      /** Xuid */
+      xuid: string;
+    };
+    /**
+     * UpdatePlayerResponse
+     * @description Response model for updating an existing player.
+     */
+    UpdatePlayerResponse: {
+      /** Message */
+      message?: string | null;
+      player: components["schemas"]["PlayerInfo"];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
     };
     /**
      * UpdateUserRolePayload
@@ -16568,6 +16676,111 @@ export interface operations {
       };
     };
   };
+  remove_players: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RemovePlayersPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RemovePlayersResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
   scan_players: {
     parameters: {
       query?: never;
@@ -16584,6 +16797,113 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ScanAndUpdatePlayerDbResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  update_player: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        xuid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdatePlayerPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UpdatePlayerResponse"];
         };
       };
       /** @description Bad Request */

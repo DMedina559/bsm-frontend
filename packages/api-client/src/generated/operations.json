@@ -3054,6 +3054,35 @@
     "bodyTypes": [],
     "responseType": "json"
   },
+  "remove_players": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["players:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["moderator", "admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["players:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "DELETE",
+    "path": "/api/players/remove",
+    "parameters": [],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
   "scan_players": {
     "security": [
       {
@@ -3081,6 +3110,41 @@
     "parameters": [],
     "bodyRequired": false,
     "bodyTypes": [],
+    "responseType": "json"
+  },
+  "update_player": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["players:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["moderator", "admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["players:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "PUT",
+    "path": "/api/players/{xuid}",
+    "parameters": [
+      {
+        "name": "xuid",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
     "responseType": "json"
   },
   "list_plugins": {

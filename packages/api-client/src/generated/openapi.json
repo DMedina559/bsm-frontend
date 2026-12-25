@@ -246,64 +246,52 @@
       },
       "AddPlayersManuallyResponse": {
         "additionalProperties": false,
+        "description": "Batch response for adding or updating global players.",
         "properties": {
-          "count": {
-            "minimum": 0.0,
-            "title": "Count",
-            "type": "integer"
+          "applied": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Applied",
+            "type": "array"
+          },
+          "failed": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FailureInfo"
+            },
+            "title": "Failed",
+            "type": "object"
           },
           "message": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Message"
-          },
-          "parsed_count": {
-            "minimum": 0.0,
-            "title": "Parsed Count",
-            "type": "integer"
-          },
-          "status": {
-            "const": "success",
-            "default": "success",
-            "title": "Status",
+            "title": "Message",
             "type": "string"
           },
-          "submitted_count": {
-            "minimum": 0.0,
-            "title": "Submitted Count",
-            "type": "integer"
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped",
+            "type": "array"
           },
-          "unique_count": {
-            "minimum": 0.0,
-            "title": "Unique Count",
-            "type": "integer"
+          "status": {
+            "default": "success",
+            "enum": ["success", "partial", "skipped", "failed"],
+            "title": "Status",
+            "type": "string"
           }
         },
-        "required": [
-          "count",
-          "submitted_count",
-          "parsed_count",
-          "unique_count"
-        ],
+        "required": ["message"],
         "title": "AddPlayersManuallyResponse",
         "type": "object"
       },
       "AddPlayersPayload": {
         "additionalProperties": false,
-        "description": "Request model for manually adding players to the database.\n\nEach string in the 'players' list should be in the format \"gamertag:xuid\".",
+        "description": "Request model for manually adding or updating players in the database.",
         "properties": {
           "players": {
-            "description": "List of player strings, e.g., [\"PlayerOne:123xuid\", \"PlayerTwo:456xuid\"]",
+            "description": "List of players to add or update in the global player database.",
             "items": {
-              "minLength": 1,
-              "pattern": ".*\\S.*",
-              "type": "string"
+              "$ref": "#/components/schemas/PlayerPayload"
             },
             "minItems": 1,
             "title": "Players",
@@ -356,7 +344,7 @@
             "type": "string"
           }
         },
-        "required": ["server_name", "message"],
+        "required": ["message", "server_name"],
         "title": "AddServerBanResponse",
         "type": "object"
       },
@@ -402,7 +390,7 @@
             "type": "string"
           }
         },
-        "required": ["server_name", "message"],
+        "required": ["message", "server_name"],
         "title": "AddToAllowlistResponse",
         "type": "object"
       },
@@ -634,8 +622,10 @@
           "xuid": {
             "anyOf": [
               {
+                "examples": ["2535412345678901"],
+                "maxLength": 20,
                 "minLength": 1,
-                "pattern": ".*\\S.*",
+                "pattern": "^\\d{1,20}$",
                 "type": "string"
               },
               {
@@ -1552,8 +1542,10 @@
             "title": "Reason"
           },
           "xuid": {
+            "examples": ["2535412345678901"],
+            "maxLength": 20,
             "minLength": 1,
-            "pattern": ".*\\S.*",
+            "pattern": "^\\d{1,20}$",
             "title": "Xuid",
             "type": "string"
           }
@@ -6830,6 +6822,29 @@
         "title": "PlayerInfo",
         "type": "object"
       },
+      "PlayerPayload": {
+        "additionalProperties": false,
+        "description": "Single player entry for adding or updating the global player database.",
+        "properties": {
+          "name": {
+            "minLength": 1,
+            "pattern": ".*\\S.*",
+            "title": "Name",
+            "type": "string"
+          },
+          "xuid": {
+            "examples": ["2535412345678901"],
+            "maxLength": 20,
+            "minLength": 1,
+            "pattern": "^\\d{1,20}$",
+            "title": "Xuid",
+            "type": "string"
+          }
+        },
+        "required": ["name", "xuid"],
+        "title": "PlayerPayload",
+        "type": "object"
+      },
       "PlayerPermission": {
         "additionalProperties": false,
         "properties": {
@@ -6873,8 +6888,10 @@
             "type": "string"
           },
           "xuid": {
+            "examples": ["2535412345678901"],
+            "maxLength": 20,
             "minLength": 1,
-            "pattern": ".*\\S.*",
+            "pattern": "^\\d{1,20}$",
             "title": "Xuid",
             "type": "string"
           }
@@ -8364,8 +8381,68 @@
             "type": "string"
           }
         },
-        "required": ["server_name", "message"],
+        "required": ["message", "server_name"],
         "title": "RemoveFromAllowlistResponse",
+        "type": "object"
+      },
+      "RemovePlayersPayload": {
+        "additionalProperties": false,
+        "description": "Request model for removing players from the global player database by XUID.",
+        "properties": {
+          "players": {
+            "description": "List of player XUIDs to remove from the global player database.",
+            "items": {
+              "minLength": 1,
+              "pattern": ".*\\S.*",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Players",
+            "type": "array"
+          }
+        },
+        "required": ["players"],
+        "title": "RemovePlayersPayload",
+        "type": "object"
+      },
+      "RemovePlayersResponse": {
+        "additionalProperties": false,
+        "description": "Batch response for removing global players.",
+        "properties": {
+          "applied": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Applied",
+            "type": "array"
+          },
+          "failed": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FailureInfo"
+            },
+            "title": "Failed",
+            "type": "object"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped",
+            "type": "array"
+          },
+          "status": {
+            "default": "success",
+            "enum": ["success", "partial", "skipped", "failed"],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["message"],
+        "title": "RemovePlayersResponse",
         "type": "object"
       },
       "RemoveServerBanResponse": {
@@ -8410,7 +8487,7 @@
             "type": "string"
           }
         },
-        "required": ["server_name", "message"],
+        "required": ["message", "server_name"],
         "title": "RemoveServerBanResponse",
         "type": "object"
       },
@@ -9521,7 +9598,7 @@
             "type": "string"
           }
         },
-        "required": ["server_name", "message"],
+        "required": ["message", "server_name"],
         "title": "SetPermissionsResponse",
         "type": "object"
       },
@@ -10984,6 +11061,58 @@
           }
         },
         "title": "UpdateLoggingConfigRequest",
+        "type": "object"
+      },
+      "UpdatePlayerPayload": {
+        "additionalProperties": false,
+        "description": "Request model for updating an existing player's gamertag or XUID.",
+        "properties": {
+          "name": {
+            "minLength": 1,
+            "pattern": ".*\\S.*",
+            "title": "Name",
+            "type": "string"
+          },
+          "xuid": {
+            "examples": ["2535412345678901"],
+            "maxLength": 20,
+            "minLength": 1,
+            "pattern": "^\\d{1,20}$",
+            "title": "Xuid",
+            "type": "string"
+          }
+        },
+        "required": ["name", "xuid"],
+        "title": "UpdatePlayerPayload",
+        "type": "object"
+      },
+      "UpdatePlayerResponse": {
+        "additionalProperties": false,
+        "description": "Response model for updating an existing player.",
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "player": {
+            "$ref": "#/components/schemas/PlayerInfo"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["player"],
+        "title": "UpdatePlayerResponse",
         "type": "object"
       },
       "UpdateUserRolePayload": {
@@ -23871,6 +24000,147 @@
         }
       }
     },
+    "/api/players/remove": {
+      "delete": {
+        "description": "Remove one or more players from the central player database by XUID.",
+        "operationId": "remove_players",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemovePlayersPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovePlayersResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["players:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Delete Remove Players",
+        "tags": ["Player Management"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["moderator", "admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["players:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
     "/api/players/scan": {
       "put": {
         "description": "Scans all server logs to discover and update the central player database.",
@@ -23989,6 +24259,158 @@
           }
         ],
         "summary": "Put Scan Players",
+        "tags": ["Player Management"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["moderator", "admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["players:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/players/{xuid}": {
+      "put": {
+        "description": "Update an existing player's gamertag and/or XUID in the central player database.",
+        "operationId": "update_player",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "xuid",
+            "required": true,
+            "schema": {
+              "title": "Xuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlayerPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatePlayerResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["players:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Put Update Player",
         "tags": ["Player Management"],
         "x-bsm-access": {
           "additional_checks": [],
