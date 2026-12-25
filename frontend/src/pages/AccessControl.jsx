@@ -30,6 +30,7 @@ import {
   buildKickCommand,
   hasControlCharacters,
 } from "../utils/consoleCommand";
+import { isValidXuid, XUID_ERROR_MESSAGE } from "../utils/xuid";
 import "./AccessControl.css";
 
 const normalizeName = (value) => (value || "").trim().toLowerCase();
@@ -476,6 +477,10 @@ const AccessControl = () => {
       !resolvedXuid
     ) {
       addToast("XUID is required.", "error");
+      return;
+    }
+    if (resolvedXuid && !isValidXuid(resolvedXuid)) {
+      addToast(XUID_ERROR_MESSAGE, "error");
       return;
     }
 
@@ -1058,6 +1063,8 @@ const AccessControl = () => {
               </label>
               <input
                 type="text"
+                inputMode="numeric"
+                maxLength={20}
                 className="form-input"
                 value={playerXuid}
                 onChange={(e) => handlePlayerXuidChange(e.target.value)}
