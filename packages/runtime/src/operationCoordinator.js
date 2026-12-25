@@ -8,6 +8,7 @@ export function createOperationCoordinatorModule({
   queryClient,
   queryKeys,
   resourceInvalidation,
+  logger,
   refreshResources = (keys) =>
     Promise.all(
       keys.map((queryKey) =>
@@ -38,7 +39,7 @@ export function createOperationCoordinatorModule({
         try {
           listener(snapshot);
         } catch (error) {
-          console.error("Operation listener failed", error);
+          logger?.error?.("[Runtime] Operation listener failed", error);
         }
       });
     };
@@ -48,7 +49,7 @@ export function createOperationCoordinatorModule({
         try {
           listener([...operations.values()]);
         } catch (error) {
-          console.error("Operation listener failed", error);
+          logger?.error?.("[Runtime] Operation listener failed", error);
         }
         return () => listeners.delete(listener);
       },

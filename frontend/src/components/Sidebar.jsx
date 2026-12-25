@@ -73,6 +73,17 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
     if (await refreshServers()) addToast("Server list refreshed", "success");
     else addToast("Server list could not be refreshed", "error");
   };
+  const canViewLogs =
+    can("list_log_files", undefined, { query: { scope: "app" } }) ||
+    can("get_log_history", undefined, { query: { topic: "app_log" } }) ||
+    (Array.isArray(servers) &&
+      servers.some(
+        (srv) =>
+          can("list_log_files", srv.name, { query: { scope: "server" } }) ||
+          can("get_log_history", srv.name, {
+            query: { topic: `server_log:${srv.name}` },
+          }),
+      ));
   const groups = [
     {
       label: FLEET_GROUP,
@@ -88,6 +99,15 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           label: "Application Monitor",
           icon: Activity,
         },
+        ...(canViewLogs
+          ? [
+              {
+                path: "/logs",
+                label: "Logs",
+                icon: ScrollText,
+              },
+            ]
+          : []),
         ...(can("install_server")
           ? [
               {
@@ -189,11 +209,6 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           label: "Users",
           icon: Users,
         },
-        {
-          path: "/audit-log",
-          label: "Logs & Tasks",
-          icon: ScrollText,
-        },
       ],
     },
     {
@@ -221,6 +236,8 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
     "/application-monitor": [
       "get_application_metrics",
       "get_application_diagnostics",
+      "list_tasks",
+      "list_audit_logs",
     ],
     "/server-install": "install_server",
     "/monitor": "get_server_process_info",
@@ -235,7 +252,6 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
     "/bsm-settings": "get_settings",
     "/scheduler": "list_schedules",
     "/users": "list_users",
-    "/audit-log": "list_audit_logs",
     "/plugins": "list_plugins",
     "/plugin-settings": "list_plugins",
   };

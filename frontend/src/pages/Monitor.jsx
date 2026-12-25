@@ -1,8 +1,9 @@
+import { Link } from "react-router-dom";
 import { useAccess } from "../app/useAccess";
 import { useTimeFormat } from "../app/useTimeFormat";
 import { useMetricFormat } from "../app/useMetricFormat";
 import { callOperation } from "../api/operations";
-import LogViewer from "../components/LogViewer";
+import LogFileExplorer from "../components/LogFileExplorer";
 import EmptyServerState from "../components/EmptyServerState";
 import "../styles/monitor.css";
 import { queryKeys } from "../app/queryKeys";
@@ -51,8 +52,10 @@ const Monitor = () => {
   const processInfo = monitorQuery.data ?? null;
   const [usageHistory, setUsageHistory] = useState([]);
   const [command, setCommand] = useState("");
+  const [logRefreshKey, setLogRefreshKey] = useState(0);
   const [chartReady, setChartReady] = useState(false);
   const chartContainerRef = useRef(null);
+  const wasRunningRef = useRef(false);
 
   // Use a ResizeObserver to wait until the chart container actually has dimensions
   useEffect(() => {
@@ -88,7 +91,17 @@ const Monitor = () => {
 
   useEffect(() => {
     setUsageHistory([]);
+    setCommand("");
+    wasRunningRef.current = false;
   }, [selectedServer]);
+
+  useEffect(() => {
+    const runningNow = Boolean(processInfo?.pid);
+    if (runningNow && !wasRunningRef.current) {
+      setLogRefreshKey((k) => k + 1);
+    }
+    wasRunningRef.current = runningNow;
+  }, [processInfo?.pid]);
 
   // Handle WebSocket subscriptions
   useEffect(() => {
@@ -104,7 +117,7 @@ const Monitor = () => {
     }
   }, [isConnected, selectedServer, subscribe, unsubscribe, fetchStatus]);
 
-  // Direct listeners preserve every log frame even when React batches renders.
+  // Direct listeners preserve every resource update frame even when React batches renders.
   useEffect(() => {
     if (!selectedServer) return;
     return addMessageListener((lastMessage) => {
@@ -187,6 +200,9 @@ const Monitor = () => {
         { path: { server_name: selectedServer } },
       );
       addToast(response?.message || "Server action completed.", "success");
+      if (action === "start" || action === "restart") {
+        setLogRefreshKey((k) => k + 1);
+      }
     } catch (error) {
       logger.error(`[Monitor] Action failed`, {
         error,
@@ -264,7 +280,11 @@ const Monitor = () => {
             </span>
           </div>
         </div>
-        <div className="monitor-actions" aria-label="Server controls">
+        <div
+          className="monitor-actions"
+          role="group"
+          aria-label="Server controls"
+        >
           <button
             type="button"
             className="action-button start-button"
@@ -439,16 +459,48 @@ const Monitor = () => {
             <h2 id="monitor-log-title">
               <FileText size={18} aria-hidden="true" /> Server Log
             </h2>
+            <Link
+              to={`/logs?server=${encodeURIComponent(selectedServer)}`}
+              className="action-button secondary"
+            >
+              Open in Logs
+            </Link>
           </div>
-          <LogViewer
-            topic={`server_log:${selectedServer}`}
-            label="Server log output"
-            style={{
-              height: "360px",
-              fontSize: "var(--bsm-small-size)",
-              borderRadius: "8px",
-            }}
-          />
+          {isRunning ? (
+            <LogFileExplorer
+              scope="server"
+              serverName={selectedServer}
+              topic={`server_log:${selectedServer}`}
+              label="Server log output"
+              structuredDefault
+              activeOnly
+              refreshKey={logRefreshKey}
+              style={{
+                height: "360px",
+                fontSize: "var(--bsm-small-size)",
+                borderRadius: "8px",
+              }}
+            />
+          ) : (
+            <div
+              role="status"
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                height: "360px",
+                background: "var(--bsm-console)",
+                border: "1px solid var(--border-color)",
+                borderRadius: "8px",
+                color: "var(--text-color-secondary)",
+                padding: "16px",
+                textAlign: "center",
+              }}
+            >
+              Server is stopped. Start the server to stream live logs, or click
+              Open in Logs to browse previous sessions.
+            </div>
+          )}
           <form className="monitor-command" onSubmit={handleCommand}>
             <div className="monitor-command-input">
               <Terminal size={18} aria-hidden="true" />

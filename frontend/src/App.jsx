@@ -26,6 +26,7 @@ import Login from "./pages/Login";
 import Setup from "./pages/Setup";
 import Register from "./pages/Register";
 const ApplicationMonitor = lazy(() => import("./pages/ApplicationMonitor"));
+const Logs = lazy(() => import("./pages/Logs"));
 const Monitor = lazy(() => import("./pages/Monitor"));
 const Overview = lazy(() => import("./pages/Overview"));
 const Scheduler = lazy(() => import("./pages/Scheduler"));
@@ -35,7 +36,6 @@ const BSMSettings = lazy(() => import("./pages/BSMSettings"));
 const Content = lazy(() => import("./pages/Content"));
 const InstalledAddons = lazy(() => import("./pages/InstalledAddons"));
 const Users = lazy(() => import("./pages/Users"));
-const AuditLog = lazy(() => import("./pages/AuditLog"));
 const Account = lazy(() => import("./pages/Account"));
 const FrontendSettings = lazy(() => import("./pages/FrontendSettings"));
 const PluginSettings = lazy(() => import("./pages/PluginSettings"));
@@ -149,7 +149,11 @@ const AppRoutes = () => {
         <Route path="plugin-settings" element={<PluginSettings />} />
         <Route path="users" element={<Users />} />
         <Route path="global-players" element={<GlobalPlayers />} />
-        <Route path="audit-log" element={<AuditLog />} />
+        <Route path="logs" element={<Logs />} />
+        <Route
+          path="audit-log"
+          element={<Navigate to="/application-monitor?view=audit" replace />}
+        />
         <Route path="account" element={<Account />} />
         <Route path="frontend-settings" element={<FrontendSettings />} />
         <Route
