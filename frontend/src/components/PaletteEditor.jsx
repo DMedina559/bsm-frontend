@@ -8,8 +8,9 @@ import {
   DEFAULT_PALETTE,
   PALETTE_FIELDS,
   contrast,
+  exportPaletteJson,
+  importPaletteJson,
   paletteCss,
-  validatePalette,
 } from "../utils/palettes";
 import { triggerBlobDownload } from "../utils/download";
 
@@ -44,7 +45,7 @@ export default function PaletteEditor() {
     try {
       if (file.size > 20000)
         throw new Error("Choose a palette JSON file smaller than 20 KB.");
-      const palette = validatePalette(JSON.parse(await file.text()));
+      const palette = importPaletteJson(await file.text());
       setDraft(palette);
       setEditorOpen(true);
       setError(null);
@@ -281,7 +282,7 @@ export default function PaletteEditor() {
                 run(() =>
                   download(
                     "bedrock-palette.json",
-                    JSON.stringify(validatePalette(draft), null, 2),
+                    exportPaletteJson(draft),
                     "application/json",
                   ),
                 )

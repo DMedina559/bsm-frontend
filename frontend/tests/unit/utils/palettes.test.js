@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach } from "vitest";
 import {
   DEFAULT_PALETTE,
+  exportPaletteJson,
+  importPaletteJson,
   paletteCss,
   validatePalette,
   contrast,
@@ -58,4 +60,20 @@ it("preserves optional descriptions across import and validates their length", (
   expect(() =>
     validatePalette({ ...DEFAULT_PALETTE, description: "x".repeat(161) }),
   ).toThrow();
+});
+
+it("exports and imports palettes using a versioned BSM JSON envelope", () => {
+  const exported = exportPaletteJson({
+    ...DEFAULT_PALETTE,
+    name: "Sunset",
+  });
+  const parsed = JSON.parse(exported);
+  expect(parsed.version).toBe(1);
+  expect(parsed.kind).toBe("theme-palette");
+  expect(parsed.palette.name).toBe("Sunset");
+
+  expect(importPaletteJson(exported).name).toBe("Sunset");
+  expect(() => importPaletteJson(JSON.stringify(DEFAULT_PALETTE))).toThrow(
+    /Unsupported JSON version/,
+  );
 });

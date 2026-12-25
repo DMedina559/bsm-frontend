@@ -356,4 +356,59 @@ describe("AccessControl", () => {
       "2222222222222222",
     );
   });
+
+  it("merges imported allowlist JSON into staging without replacing existing staged entries", async () => {
+    render(<AccessControl />);
+    await screen.findByText("Player1");
+
+    // Stage one allowlist player manually first
+    fireEvent.change(
+      screen.getByPlaceholderText("Enter Gamertag to allow..."),
+      { target: { value: "ManualAllow" } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(screen.getByText("1 staged")).toBeInTheDocument();
+
+    // Import versioned BSM allowlist JSON — should merge with ManualAllow
+    const importInput = screen.getByLabelText("Import allowlist JSON file");
+    const jsonText = JSON.stringify({
+      version: 1,
+      kind: "allowlist",
+      server: "TestServer",
+      players: [
+        { name: "ImportedAllow", xuid: "4444", ignoresPlayerLimit: true },
+      ],
+    });
+    const file = new File([jsonText], "allowlist.json", {
+      type: "application/json",
+    });
+    Object.defineProperty(file, "text", {
+      value: () => Promise.resolve(jsonText),
+    });
+
+    fireEvent.change(importInput, { target: { files: [file] } });
+
+    await waitFor(() => {
+      expect(screen.getByText("2 staged")).toBeInTheDocument();
+    });
+    expect(screen.getByText("ManualAllow")).toBeInTheDocument();
+    expect(screen.getByText("ImportedAllow")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Save \(2\)/ }));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/server/TestServer/allowlist/add",
+        {
+          players: [
+            { name: "ManualAllow", ignoresPlayerLimit: false },
+            {
+              name: "ImportedAllow",
+              ignoresPlayerLimit: true,
+              xuid: "4444",
+            },
+          ],
+        },
+      ),
+    );
+  });
 });

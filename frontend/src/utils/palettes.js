@@ -1,3 +1,7 @@
+import { createJsonEnvelope, parseJsonEnvelope } from "./jsonEnvelope";
+
+export const PALETTE_JSON_KIND = "theme-palette";
+
 export const PALETTE_FIELDS = {
   accent: "Accent",
   page: "Page background",
@@ -37,6 +41,19 @@ export function validatePalette(value) {
     result[key] = value[key];
   }
   return result;
+}
+export function exportPaletteJson(value) {
+  return JSON.stringify(
+    createJsonEnvelope(PALETTE_JSON_KIND, { palette: validatePalette(value) }),
+    null,
+    2,
+  );
+}
+export function importPaletteJson(rawText) {
+  const envelope = parseJsonEnvelope(rawText, PALETTE_JSON_KIND, {
+    maxBytes: 20000,
+  });
+  return validatePalette(envelope.palette);
 }
 function luminance(hex) {
   const c = hex

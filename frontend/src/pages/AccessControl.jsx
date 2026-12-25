@@ -12,12 +12,14 @@ import {
   ChevronDown,
   ChevronUp,
   Database,
+  Download,
   Plus,
   RefreshCw,
   Save,
   Scan,
   Search,
   Trash2,
+  Upload,
   UserCheck,
   Users,
   X,
@@ -31,6 +33,10 @@ import {
   hasControlCharacters,
 } from "../utils/consoleCommand";
 import { isValidXuid, XUID_ERROR_MESSAGE } from "../utils/xuid";
+import {
+  exportPlayersJson,
+  parsePlayersImportJson,
+} from "../utils/playerJsonTransfer";
 import "./AccessControl.css";
 
 const normalizeName = (value) => (value || "").trim().toLowerCase();
@@ -68,6 +74,7 @@ const AccessControl = () => {
   const [banReason, setBanReason] = useState("");
   const banReasonInputRef = useRef(null);
   const permissionSelectRef = useRef(null);
+  const importInputRef = useRef(null);
 
   // Player autocomplete & known players quick-add state
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -866,6 +873,87 @@ const AccessControl = () => {
     }
   };
 
+  const handleExportJson = () => {
+    if (!selectedServer || items.length === 0) {
+      addToast(`No ${activeTab} entries to export.`, "info");
+      return;
+    }
+    const { count } = exportPlayersJson(
+      /** @type {"allowlist" | "permissions" | "bans"} */ (activeTab),
+      items,
+      {
+        server: selectedServer,
+        resolvePlayer: resolvePlayerInfo,
+      },
+    );
+    addToast(
+      `Exported ${count} ${activeTab} entr${count === 1 ? "y" : "ies"} to JSON.`,
+      "success",
+    );
+  };
+
+  const handleImportJson = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !selectedServer) return;
+
+    try {
+      const text = await file.text();
+      const { valid, errors } = parsePlayersImportJson(
+        text,
+        /** @type {"allowlist" | "permissions" | "bans"} */ (activeTab),
+        {
+          resolveNameByXuid: (xuid) =>
+            knownPlayersDirectory.byXuid.get(xuid)?.name || "",
+        },
+      );
+      if (valid.length === 0) {
+        addToast(
+          errors[0]?.message ||
+            `No valid ${activeTab} entries found in JSON file.`,
+          "error",
+        );
+        return;
+      }
+
+      const existingKeys = new Set(stagedEntries.map((item) => item.key));
+      let addedCount = 0;
+      let updatedCount = 0;
+      for (const entry of valid) {
+        if (existingKeys.has(entry.key)) {
+          updatedCount += 1;
+        } else {
+          existingKeys.add(entry.key);
+          addedCount += 1;
+        }
+      }
+
+      setStagedEntries((prev) => {
+        const next = [...prev];
+        for (const entry of valid) {
+          const idx = next.findIndex((item) => item.key === entry.key);
+          if (idx >= 0) {
+            next[idx] = entry;
+          } else {
+            next.push(entry);
+          }
+        }
+        return next;
+      });
+
+      const parts = [];
+      if (addedCount > 0) parts.push(`${addedCount} added`);
+      if (updatedCount > 0) parts.push(`${updatedCount} updated`);
+      if (errors.length > 0) parts.push(`${errors.length} invalid skipped`);
+      addToast(
+        `Merged ${valid.length} ${activeTab} entr${valid.length === 1 ? "y" : "ies"} into staging (${parts.join(", ")}).`,
+        errors.length > 0 ? "warning" : "success",
+      );
+    } catch (error) {
+      addToast(error.message || "Failed to import JSON file.", "error");
+    }
+  };
+
   if (!selectedServer) {
     return <EmptyServerState message="Please select a server." />;
   }
@@ -878,6 +966,32 @@ const AccessControl = () => {
         <div className="header-actions">
           {!setupFlow && (
             <>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept=".json,application/json"
+                hidden
+                aria-label={`Import ${activeTab} JSON file`}
+                onChange={handleImportJson}
+              />
+              <button
+                className="action-button secondary compact"
+                onClick={() => importInputRef.current?.click()}
+                disabled={actionLoading}
+                title={`Import ${activeTab} from BSM JSON into staging`}
+                type="button"
+              >
+                <Upload size={14} aria-hidden="true" /> Import
+              </button>
+              <button
+                className="action-button secondary compact"
+                onClick={handleExportJson}
+                disabled={loading || items.length === 0}
+                title={`Export ${activeTab} as BSM JSON`}
+                type="button"
+              >
+                <Download size={14} aria-hidden="true" /> Export
+              </button>
               <button
                 className="action-button secondary compact"
                 onClick={() => setShowPlayersModal(true)}
