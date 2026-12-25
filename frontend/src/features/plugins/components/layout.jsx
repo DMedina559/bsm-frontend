@@ -1,40 +1,75 @@
+import React, { useEffect, useId, useRef, useState } from "react";
 import Modal from "../../../components/Modal";
-import React, { useState, useEffect, useId } from "react";
-import DraggableList from "../../../components/DraggableList";
 import { PluginIcon } from "./icons";
+
+const MAX_GRID_COLUMNS = 24;
+const SAFE_CSS_LENGTH_RE = /^\d+(?:\.\d+)?(?:px|rem|em|%|vw|vh|ch|fr)$/;
+
+function safeText(value) {
+  if (
+    value == null ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    React.isValidElement(value)
+  ) {
+    return value;
+  }
+  if (typeof value === "boolean") return String(value);
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
+
+function sanitizeDomToken(raw, fallback) {
+  const cleaned = String(raw ?? "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-zA-Z0-9_-]/g, "");
+  return cleaned || fallback;
+}
+
 export const layoutComponents = {
-  Container: ({ children, className = "" }) => (
-    <div className={`container ${className}`}>{children}</div>
-  ),
-  Card: ({ title, children, className = "" }) => (
-    <div className={`server-card ${className}`}>
-      {title && (
-        <div className="server-card-header">
-          <h3>{title}</h3>
-        </div>
-      )}
-      <div className="server-card-body">{children}</div>
+  Container: ({ id, children, className = "" }) => (
+    <div id={id} className={`container plugin-container ${className}`.trim()}>
+      {children}
     </div>
   ),
-  Row: ({ children, gap = "10px", className = "" }) => (
+  Card: ({ title, subtitle, icon, children, className = "" }) => (
+    <section className={`plugin-card server-card ${className}`.trim()}>
+      {(title || subtitle || icon) && (
+        <div className="plugin-card-header server-card-header">
+          <div className="plugin-card-heading">
+            {icon && <PluginIcon name={icon} size={18} />}
+            <div>
+              {title && <h3>{safeText(title)}</h3>}
+              {subtitle && (
+                <p className="plugin-card-subtitle">{safeText(subtitle)}</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      <div className="plugin-card-body server-card-body">{children}</div>
+    </section>
+  ),
+  Row: ({ children, gap = "12px", align, justify, className = "" }) => (
     <div
-      className={className}
+      className={`plugin-row ${className}`.trim()}
       style={{
-        display: "flex",
-        flexDirection: "row",
         gap,
-        flexWrap: "wrap",
+        alignItems: align,
+        justifyContent: justify,
       }}
     >
       {children}
     </div>
   ),
-  Column: ({ children, gap = "10px", className = "", flex = 1 }) => (
+  Column: ({ children, gap = "12px", className = "", flex = 1 }) => (
     <div
-      className={className}
+      className={`plugin-column ${className}`.trim()}
       style={{
-        display: "flex",
-        flexDirection: "column",
         gap,
         flex,
       }}
@@ -42,21 +77,70 @@ export const layoutComponents = {
       {children}
     </div>
   ),
-  Divider: ({ className = "" }) => <hr className={`divider ${className}`} />,
-  Accordion: ({ title, children, defaultOpen = false, className = "" }) => {
-    const [isOpen, setIsOpen] = useState(defaultOpen);
+  Grid: ({
+    children,
+    columns,
+    minColumnWidth = "240px",
+    gap = "16px",
+    className = "",
+  }) => {
+    const colCount = typeof columns === "boolean" ? NaN : Number(columns);
+    const safeMinWidth =
+      typeof minColumnWidth === "string" &&
+      SAFE_CSS_LENGTH_RE.test(minColumnWidth.trim())
+        ? minColumnWidth.trim()
+        : "240px";
+    const gridTemplateColumns =
+      Number.isSafeInteger(colCount) && colCount > 0
+        ? `repeat(${Math.min(colCount, MAX_GRID_COLUMNS)}, minmax(0, 1fr))`
+        : `repeat(auto-fit, minmax(min(100%, ${safeMinWidth}), 1fr))`;
     return (
-      <div className={`accordion ${className}`}>
+      <div
+        className={`plugin-grid ${className}`.trim()}
+        style={{ gap, gridTemplateColumns }}
+      >
+        {children}
+      </div>
+    );
+  },
+  Divider: ({ className = "" }) => (
+    <hr className={`divider ${className}`.trim()} />
+  ),
+  Accordion: function PluginAccordion({
+    title,
+    children,
+    defaultOpen = false,
+    className = "",
+  }) {
+    const accordionId = useId();
+    const [isOpen, setIsOpen] = useState(Boolean(defaultOpen));
+    const displayTitle =
+      title !== undefined && title !== null && String(title).trim() !== ""
+        ? safeText(title)
+        : "Section";
+    return (
+      <div className={`accordion ${className}`.trim()}>
         <button
+          id={`${accordionId}-trigger`}
           type="button"
           className="accordion-header"
           aria-expanded={isOpen}
-          onClick={() => setIsOpen(!isOpen)}
+          aria-controls={`${accordionId}-panel`}
+          onClick={() => setIsOpen((open) => !open)}
         >
-          {title}
+          <span>{displayTitle}</span>
           <PluginIcon name={isOpen ? "ChevronUp" : "ChevronDown"} size={16} />
         </button>
-        {isOpen && <div className="accordion-body">{children}</div>}
+        {isOpen && (
+          <div
+            id={`${accordionId}-panel`}
+            role="region"
+            aria-labelledby={`${accordionId}-trigger`}
+            className="accordion-body"
+          >
+            {children}
+          </div>
+        )}
       </div>
     );
   },
@@ -64,8 +148,8 @@ export const layoutComponents = {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={title}
-      className={`plugin-native-modal ${className}`}
+      title={safeText(title)}
+      className={`plugin-native-modal ${className}`.trim()}
     >
       {children}
     </Modal>
@@ -74,93 +158,114 @@ export const layoutComponents = {
     children,
     activeTab,
     onTabChange,
+    ariaLabel = "Section tabs",
     className = "",
   }) {
     const tabsId = useId();
-    // If children is not an array, make it one
+    const tablistRef = useRef(null);
     const childArray = [children].flat(Infinity).filter(React.isValidElement);
-    const tabHeaders = childArray.map((child, index) => {
+    const seenIds = new Map();
+    const tabEntries = childArray.map((child, index) => {
+      const rawId =
+        child.props.id !== undefined &&
+        child.props.id !== null &&
+        child.props.id !== ""
+          ? child.props.id
+          : index;
+      const baseKey = String(rawId);
+      const count = seenIds.get(baseKey) ?? 0;
+      seenIds.set(baseKey, count + 1);
+      const uniqueKey = count === 0 ? rawId : `${baseKey}__${count}`;
+      const domSlug = sanitizeDomToken(uniqueKey, `tab-${index}`);
       return {
-        id: child.props.id ?? index,
-        label: child.props.label || `Tab ${index + 1}`,
+        child,
+        id: uniqueKey,
+        actionId: rawId,
+        domSlug: `${domSlug}-${index}`,
+        label: safeText(child.props.label) || `Tab ${index + 1}`,
       };
     });
-    const firstTabId = tabHeaders[0]?.id ?? 0;
+    const firstTabId = tabEntries[0]?.id ?? 0;
     const [localActive, setLocalActive] = useState(
       activeTab !== undefined ? activeTab : firstTabId,
     );
 
-    // If activeTab changes from prop (e.g. schema re-fetch with new default), update state
     useEffect(() => {
       if (activeTab !== undefined) {
         setLocalActive(activeTab);
       }
     }, [activeTab]);
 
-    const isControlled = onTabChange !== undefined;
-    const rawTabId =
-      isControlled && activeTab !== undefined ? activeTab : localActive;
-    const currentTabId = tabHeaders.some((header) => header.id === rawTabId)
-      ? rawTabId
+    const currentTabId = tabEntries.some((entry) => entry.id === localActive)
+      ? localActive
       : firstTabId;
-    const handleTabClick = (id) => {
-      if (!isControlled) {
-        setLocalActive(id);
-      }
-      if (onTabChange) onTabChange(id);
+
+    const selectTab = (entry) => {
+      setLocalActive(entry.id);
+      if (typeof onTabChange === "function") onTabChange(entry.actionId);
     };
+
+    const handleTabKeyDown = (event, currentIndex) => {
+      if (!tabEntries.length) return;
+      let nextIndex = null;
+      if (event.key === "ArrowRight") {
+        nextIndex = (currentIndex + 1) % tabEntries.length;
+      } else if (event.key === "ArrowLeft") {
+        nextIndex = (currentIndex - 1 + tabEntries.length) % tabEntries.length;
+      } else if (event.key === "Home") {
+        nextIndex = 0;
+      } else if (event.key === "End") {
+        nextIndex = tabEntries.length - 1;
+      }
+      if (nextIndex === null) return;
+      event.preventDefault();
+      const target = tabEntries[nextIndex];
+      selectTab(target);
+      const buttons = tablistRef.current?.querySelectorAll('[role="tab"]');
+      buttons?.[nextIndex]?.focus();
+    };
+
     return (
-      <div className={`tabs-container ${className}`}>
+      <div className={`tabs-container plugin-tabs ${className}`.trim()}>
         <div
-          className="tabs-header"
+          ref={tablistRef}
+          className="tabs tabs-header"
           role="tablist"
-          style={{
-            display: "flex",
-            gap: "calc(10px * var(--bsm-spacing-scale))",
-            borderBottom: "1px solid var(--border-color)",
-            marginBottom: "calc(15px * var(--bsm-spacing-scale))",
-          }}
+          aria-label={ariaLabel}
         >
-          {tabHeaders.map((header) => (
-            <button
-              key={header.id}
-              id={`${tabsId}-tab-${header.id}`}
-              className={`tab-button ${currentTabId === header.id ? "active" : ""}`}
-              onClick={() => handleTabClick(header.id)}
-              style={{
-                padding:
-                  "calc(8px * var(--bsm-spacing-scale)) calc(16px * var(--bsm-spacing-scale))",
-                background: "transparent",
-                border: "none",
-                borderBottom:
-                  currentTabId === header.id
-                    ? "2px solid var(--primary-color, #007bff)"
-                    : "2px solid transparent",
-                cursor: "pointer",
-                fontWeight: currentTabId === header.id ? "bold" : "normal",
-                color: "inherit",
-              }}
-              type="button"
-              role="tab"
-              aria-selected={currentTabId === header.id}
-              aria-controls={`${tabsId}-panel-${header.id}`}
-            >
-              {header.label}
-            </button>
-          ))}
+          {tabEntries.map((entry, index) => {
+            const isSelected = currentTabId === entry.id;
+            return (
+              <button
+                key={entry.domSlug}
+                id={`${tabsId}-tab-${entry.domSlug}`}
+                className={`tab-button ${isSelected ? "active" : ""}`.trim()}
+                onClick={() => selectTab(entry)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                aria-controls={`${tabsId}-panel-${entry.domSlug}`}
+                tabIndex={isSelected ? 0 : -1}
+              >
+                {entry.label}
+              </button>
+            );
+          })}
         </div>
         <div className="tabs-content">
-          {childArray.map((child, index) => {
-            const childId = child.props.id ?? index;
-            if (childId !== currentTabId) return null;
+          {tabEntries.map((entry) => {
+            if (currentTabId !== entry.id) return null;
             return (
               <div
-                key={childId}
-                id={`${tabsId}-panel-${childId}`}
+                key={entry.domSlug}
+                id={`${tabsId}-panel-${entry.domSlug}`}
                 role="tabpanel"
-                aria-labelledby={`${tabsId}-tab-${childId}`}
+                aria-labelledby={`${tabsId}-tab-${entry.domSlug}`}
+                tabIndex={0}
+                className="plugin-tab-panel"
               >
-                {child}
+                {entry.child}
               </div>
             );
           })}
@@ -169,21 +274,6 @@ export const layoutComponents = {
     );
   },
   Tab: ({ children, className = "" }) => (
-    <div className={`tab-panel ${className}`}>{children}</div>
-  ),
-  DraggableList: ({
-    items,
-    onReorder,
-    renderItem,
-    className,
-    itemClassName,
-  }) => (
-    <DraggableList
-      items={items}
-      onReorder={onReorder}
-      renderItem={renderItem}
-      className={className}
-      itemClassName={itemClassName}
-    />
+    <div className={`tab-panel ${className}`.trim()}>{children}</div>
   ),
 };

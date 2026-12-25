@@ -25,7 +25,12 @@ export const isSafeUrl = (url) => {
   // ^\.\/     -> Starts with ./
   // ^\.\.\/   -> Starts with ../
   if (/^(\/[^/]|\.\/|\.\.\/)/.test(trimmedUrl)) {
-    return true;
+    try {
+      const normalized = new URL(trimmedUrl, "http://plugin.invalid/");
+      return !normalized.pathname.startsWith("//");
+    } catch {
+      return false;
+    }
   }
 
   // Allow simple root path /

@@ -7,6 +7,7 @@ import { vi } from "vitest";
 export const get = vi.fn();
 export const post = vi.fn();
 export const put = vi.fn();
+export const patch = vi.fn();
 export const del = vi.fn();
 export const request = vi.fn();
 export const getApiBaseUrl = vi.fn(() => "");
@@ -17,6 +18,7 @@ const fixtures = {
   get,
   post,
   put,
+  patch,
   del,
   request,
   getApiBaseUrl,
@@ -62,6 +64,10 @@ export function createHttpTransport(actual) {
         return options.body === undefined ? post(url) : post(url, options.body);
       if (method === "PUT")
         return options.body === undefined ? put(url) : put(url, options.body);
+      if (method === "PATCH")
+        return options.body === undefined
+          ? patch(url)
+          : patch(url, options.body);
       if (method === "DELETE")
         return options.body === undefined
           ? del(url)
