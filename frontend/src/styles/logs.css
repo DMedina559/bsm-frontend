@@ -421,8 +421,8 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  height: calc(100vh - 210px);
-  min-height: 540px;
+  height: calc(100vh - 165px);
+  min-height: 600px;
   background: var(--bsm-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--bsm-radius-md);
@@ -438,7 +438,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--bsm-space-2);
-  padding: var(--bsm-space-2) var(--bsm-space-3);
+  padding: 6px var(--bsm-space-3);
   background: var(--bsm-surface-raised);
   border-bottom: 1px solid var(--border-color);
   flex-shrink: 0;
@@ -454,7 +454,7 @@
 
 .logs-pane-title h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.95rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -467,8 +467,12 @@
   flex-shrink: 0;
 }
 
+.logs-pane-actions .action-button {
+  padding: 4px 8px;
+}
+
 .logs-pane-body {
-  padding: var(--bsm-space-3);
+  padding: var(--bsm-space-2) var(--bsm-space-3) var(--bsm-space-3);
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
@@ -478,7 +482,21 @@
 .logs-pane-body .log-explorer {
   flex: 1 1 auto;
   min-height: 0;
-  gap: var(--bsm-space-2);
+  gap: 8px;
+}
+
+.logs-pane-body .form-input {
+  padding: 5px 10px;
+  min-height: 32px;
+  font-size: 0.8rem;
+}
+
+.logs-pane-body .log-search-input input {
+  padding-left: 30px;
+}
+
+.logs-pane-body .log-search-input svg {
+  left: 9px;
 }
 
 .logs-pane-body .log-explorer-toolbar {
@@ -486,27 +504,38 @@
 }
 
 .logs-pane-body .log-toolbar-actions {
-  gap: 6px;
+  gap: 5px;
+  flex-wrap: wrap;
 }
 
 .logs-pane-body .log-toolbar-actions .action-button,
 .logs-pane-body .log-mode-toggle button {
-  padding: 5px 9px;
-  font-size: 0.78rem;
+  padding: 4px 8px;
+  font-size: 0.76rem;
+  white-space: nowrap;
 }
 
 .logs-pane-body .log-filter-bar {
-  padding: var(--bsm-space-2);
+  padding: 8px;
   gap: 6px;
 }
 
 .logs-pane-body .log-level-chips {
-  gap: 5px;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .logs-pane-body .log-level-chip {
-  padding: 3px 8px;
-  font-size: 0.72rem;
+  padding: 2px 7px;
+  font-size: 0.7rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.logs-pane-body .log-status-row {
+  font-size: 0.76rem;
 }
 
 .logs-pane-body .log-entries-viewport {

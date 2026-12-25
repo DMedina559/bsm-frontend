@@ -8,11 +8,13 @@ import {
   Plus,
   Rows2,
   Server,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import { useAccess } from "../app/useAccess";
 import { usePreference } from "../app/usePreference";
 import LogFileExplorer from "../components/LogFileExplorer";
+import LoggingSettingsPanel from "../components/LoggingSettingsPanel";
 import { useServer } from "../contexts/ServerContext";
 
 const MAX_PANES = 6;
@@ -32,6 +34,9 @@ export default function Logs() {
   );
   const [maximizedKey, setMaximizedKey] = useState(null);
   const [addChoice, setAddChoice] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const canManageSettings = can("update_logging_config");
 
   const canAppLog =
     can("list_log_files", undefined, { query: { scope: "app" } }) ||
@@ -255,8 +260,25 @@ export default function Logs() {
               </button>
             </div>
           )}
+          {canManageSettings && (
+            <button
+              type="button"
+              className="action-button secondary"
+              aria-expanded={settingsOpen}
+              onClick={() => setSettingsOpen((open) => !open)}
+            >
+              <SlidersHorizontal size={15} aria-hidden="true" />
+              Settings
+            </button>
+          )}
         </div>
       </div>
+
+      {settingsOpen && canManageSettings && (
+        <div style={{ marginBottom: "var(--bsm-space-3)" }}>
+          <LoggingSettingsPanel />
+        </div>
+      )}
 
       {visiblePanes.length === 0 ? (
         <div className="empty-state-box" role="status">
@@ -350,7 +372,7 @@ export default function Logs() {
                         : `Waiting for ${pane.serverName} logs...`
                     }
                     structuredDefault
-                    showSettings={isApp}
+                    showSettings={false}
                     style={{
                       height: "100%",
                       minHeight: "280px",
