@@ -289,6 +289,52 @@ describe("GlobalPlayers", () => {
     });
   });
 
+  it("merges imported versioned JSON into staging without replacing existing staged entries", async () => {
+    render(<GlobalPlayers />);
+
+    await waitFor(() =>
+      expect(screen.getByText("GlobalPlayer1")).toBeInTheDocument(),
+    );
+
+    // Stage one player manually first
+    fireEvent.change(screen.getByLabelText("Player Name (Gamertag)"), {
+      target: { value: "ManualPlayer" },
+    });
+    fireEvent.change(screen.getByLabelText("XUID"), {
+      target: { value: "700" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(screen.getByText("1 staged")).toBeInTheDocument();
+
+    // Import a versioned BSM JSON file — should merge, not replace
+    const importInput = screen.getByLabelText(
+      "Import global players JSON file",
+    );
+    const jsonText = JSON.stringify({
+      version: 1,
+      kind: "global-players",
+      players: [
+        { name: "ImportedOne", xuid: "800" },
+        { name: "ImportedTwo", xuid: "900" },
+      ],
+    });
+    const file = new File([jsonText], "players.json", {
+      type: "application/json",
+    });
+    Object.defineProperty(file, "text", {
+      value: () => Promise.resolve(jsonText),
+    });
+
+    fireEvent.change(importInput, { target: { files: [file] } });
+
+    await waitFor(() => {
+      expect(screen.getByText("3 staged")).toBeInTheDocument();
+    });
+    expect(screen.getByText("ManualPlayer")).toBeInTheDocument();
+    expect(screen.getByText("ImportedOne")).toBeInTheDocument();
+    expect(screen.getByText("ImportedTwo")).toBeInTheDocument();
+  });
+
   it("hides management controls when user lacks player manage permissions", async () => {
     api.request.mockImplementation((url) => {
       if (url === "/api/account") {

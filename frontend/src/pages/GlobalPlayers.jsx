@@ -9,8 +9,14 @@ import { useDialog } from "../contexts/DialogContext";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
 import { isValidXuid, XUID_ERROR_MESSAGE } from "../utils/xuid";
+import {
+  PLAYER_JSON_KINDS,
+  exportPlayersJson,
+  parsePlayersImportJson,
+} from "../utils/playerJsonTransfer";
 import React, { useMemo, useRef, useState } from "react";
 import {
+  Download,
   Pencil,
   Plus,
   RefreshCw,
@@ -18,6 +24,7 @@ import {
   Scan,
   Search,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import "./GlobalPlayers.css";
@@ -45,6 +52,7 @@ const GlobalPlayers = () => {
   const [playerName, setPlayerName] = useState("");
   const [playerXuid, setPlayerXuid] = useState("");
   const nameInputRef = useRef(null);
+  const importInputRef = useRef(null);
 
   // Edit player modal state
   const [editingPlayer, setEditingPlayer] = useState(
@@ -419,6 +427,63 @@ const GlobalPlayers = () => {
     }
   };
 
+  const handleExportJson = () => {
+    if (players.length === 0) {
+      addToast("No players to export.", "info");
+      return;
+    }
+    const { count } = exportPlayersJson(
+      PLAYER_JSON_KINDS.GLOBAL_PLAYERS,
+      players,
+    );
+    addToast(`Exported ${count} player(s) to JSON.`, "success");
+  };
+
+  const handleImportJson = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const { valid, errors } = parsePlayersImportJson(
+        text,
+        PLAYER_JSON_KINDS.GLOBAL_PLAYERS,
+      );
+      if (valid.length === 0) {
+        addToast(
+          errors[0]?.message || "No valid player entries found in JSON file.",
+          "error",
+        );
+        return;
+      }
+
+      const existingKeys = new Set(stagedEntries.map((item) => item.xuid));
+      let addedCount = 0;
+      let updatedCount = 0;
+      for (const entry of valid) {
+        if (existingKeys.has(entry.xuid)) {
+          updatedCount += 1;
+        } else {
+          existingKeys.add(entry.xuid);
+          addedCount += 1;
+        }
+      }
+      stagePlayers(valid);
+
+      const parts = [];
+      if (addedCount > 0) parts.push(`${addedCount} added`);
+      if (updatedCount > 0) parts.push(`${updatedCount} updated`);
+      if (errors.length > 0) parts.push(`${errors.length} invalid skipped`);
+      addToast(
+        `Merged ${valid.length} player(s) into staging (${parts.join(", ")}).`,
+        errors.length > 0 ? "warning" : "success",
+      );
+    } catch (error) {
+      addToast(error.message || "Failed to import JSON file.", "error");
+    }
+  };
+
   return (
     <div className="container global-players-page">
       <QueryStatus query={resourceQuery} />
@@ -426,6 +491,36 @@ const GlobalPlayers = () => {
       <div className="header">
         <h1>Global Player Database</h1>
         <div className="header-actions">
+          {canAddPlayers && (
+            <>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept=".json,application/json"
+                hidden
+                aria-label="Import global players JSON file"
+                onChange={handleImportJson}
+              />
+              <button
+                className="action-button secondary compact"
+                onClick={() => importInputRef.current?.click()}
+                disabled={actionLoading}
+                title="Import players from BSM JSON into staging"
+                type="button"
+              >
+                <Upload size={14} aria-hidden="true" /> Import
+              </button>
+            </>
+          )}
+          <button
+            className="action-button secondary compact"
+            onClick={handleExportJson}
+            disabled={loading || players.length === 0}
+            title="Export global players as BSM JSON"
+            type="button"
+          >
+            <Download size={14} aria-hidden="true" /> Export
+          </button>
           {canScanPlayers && (
             <button
               className="action-button secondary compact"
