@@ -141,7 +141,6 @@ describe("Plugins", () => {
       reverted_to_builtin: true,
       message: "Reverted to built-in.",
     });
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
 
     render(<Plugins />);
     expect(await screen.findByText("core_builtin")).toBeInTheDocument();
@@ -161,11 +160,82 @@ describe("Plugins", () => {
       );
     });
 
-    fireEvent.click(screen.getByText("Revert to Built-in"));
+    fireEvent.click(screen.getByRole("button", { name: "Revert to Built-in" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      screen.queryByLabelText(
+        /Also permanently delete stored credentials for this plugin/i,
+      ),
+    ).not.toBeInTheDocument();
+    fireEvent.click(dialog.querySelector('button[type="submit"]'));
     await waitFor(() => {
       expect(api.del).toHaveBeenCalledWith("/api/plugins/custom_override");
     });
+  });
 
-    confirmSpy.mockRestore();
+  it("shows credentials badge/link and supports opt-in purge_credentials on custom plugin delete", async () => {
+    api.get.mockImplementation((url) =>
+      Promise.resolve(
+        url === "/api/plugins"
+          ? {
+              status: "success",
+              plugins: {
+                creds_only: {
+                  enabled: true,
+                  status: "LOADED",
+                  source: "user",
+                  overrides_builtin: false,
+                  has_settings: false,
+                  has_credentials: true,
+                  version: "1.0.0",
+                },
+              },
+            }
+          : {},
+      ),
+    );
+    api.del.mockResolvedValue({
+      status: "success",
+      plugin_name: "creds_only",
+      reverted_to_builtin: false,
+      credentials_purged: true,
+      message: "Deleted plugin 'creds_only' and purged its stored credentials.",
+    });
+
+    render(<Plugins />);
+    expect(await screen.findByText("creds_only")).toBeInTheDocument();
+    const credsLink = screen.getByRole("link", { name: /Credentials/i });
+    expect(credsLink).toHaveAttribute(
+      "href",
+      "/plugin-settings?plugin=creds_only",
+    );
+
+    // 1. Default delete keeps credentials (checkbox unchecked)
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    let dialog = await screen.findByRole("dialog");
+    const purgeCheckbox = screen.getByLabelText(
+      /Also permanently delete stored credentials for this plugin/i,
+    );
+    expect(purgeCheckbox).not.toBeChecked();
+    fireEvent.click(dialog.querySelector('button[type="submit"]'));
+    await waitFor(() => {
+      expect(api.del).toHaveBeenCalledWith("/api/plugins/creds_only");
+    });
+
+    // 2. Opt-in purge passes ?purge_credentials=true
+    api.del.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      screen.getByLabelText(
+        /Also permanently delete stored credentials for this plugin/i,
+      ),
+    );
+    fireEvent.click(dialog.querySelector('button[type="submit"]'));
+    await waitFor(() => {
+      expect(api.del).toHaveBeenCalledWith(
+        "/api/plugins/creds_only?purge_credentials=true",
+      );
+    });
   });
 });

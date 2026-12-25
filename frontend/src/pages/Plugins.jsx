@@ -2,11 +2,13 @@ import { callOperation } from "../api/operations";
 import { getScopeCategory } from "../utils/scopeCategory";
 import QueryStatus from "../components/QueryStatus";
 import FileUploadDropzone from "../components/FileUploadDropzone";
+import Modal from "../components/Modal";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  KeyRound,
   Plug,
   RefreshCw,
   RotateCcw,
@@ -26,6 +28,9 @@ const Plugins = () => {
   const [filter, setFilter] = useState("all");
   const [overwriteUpload, setOverwriteUpload] = useState(false);
   const [uploadError, setUploadError] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [purgeCredentialsOnDelete, setPurgeCredentialsOnDelete] =
+    useState(false);
   const write = useResourceMutation(
     ({ id, options }, { session }) =>
       callOperation(id, { ...options, session }),
@@ -58,13 +63,14 @@ const Plugins = () => {
   );
 
   const deletePlugin = useResourceMutation(
-    (pluginName, { session, signal }) =>
+    ({ pluginName, purgeCredentials = false }, { session, signal }) =>
       callOperation("delete_plugin", {
         path: { plugin_name: pluginName },
+        ...(purgeCredentials ? { query: { purge_credentials: true } } : {}),
         session,
         signal,
       }),
-    [queryKeys.plugins()],
+    [queryKeys.plugins(), queryKeys.pluginCredentials()],
   );
 
   const resourceQuery = useResourceQuery("plugins", undefined);
@@ -132,14 +138,28 @@ const Plugins = () => {
       addToast(message, "error");
     }
   };
-  const handleDelete = async (plugin) => {
-    const promptText = plugin.overrides_builtin
-      ? `Remove your custom override for "${plugin.name}" and revert to the built-in plugin?`
-      : `Delete custom plugin "${plugin.name}"? This removes the plugin files from the server.`;
-    if (!window.confirm(promptText)) return;
+  const openDeleteDialog = (plugin) => {
+    setPurgeCredentialsOnDelete(false);
+    setDeleteTarget(plugin);
+  };
+  const closeDeleteDialog = () => {
+    if (deletePlugin.isPending) return;
+    setDeleteTarget(null);
+    setPurgeCredentialsOnDelete(false);
+  };
+  const confirmDelete = async (event) => {
+    event.preventDefault();
+    if (!deleteTarget) return;
+    const plugin = deleteTarget;
+    const shouldPurge = !plugin.overrides_builtin && purgeCredentialsOnDelete;
     try {
-      const result = await deletePlugin.mutateAsync(plugin.name);
+      const result = await deletePlugin.mutateAsync({
+        pluginName: plugin.name,
+        purgeCredentials: shouldPurge,
+      });
       addToast(result?.message || `Deleted plugin ${plugin.name}.`, "success");
+      setDeleteTarget(null);
+      setPurgeCredentialsOnDelete(false);
     } catch (error) {
       addToast(
         error.message || `Failed to delete plugin ${plugin.name}`,
@@ -292,6 +312,7 @@ const Plugins = () => {
                   plugin.has_settings && "Plugin",
                   plugin.has_global_settings && "Global",
                   plugin.has_server_settings && "Server",
+                  plugin.has_credentials && "Credentials",
                 ]
                   .filter(Boolean)
                   .map((scope) => (
@@ -301,7 +322,8 @@ const Plugins = () => {
                   ))}
                 {!plugin.has_settings &&
                   !plugin.has_global_settings &&
-                  !plugin.has_server_settings && (
+                  !plugin.has_server_settings &&
+                  !plugin.has_credentials && (
                     <span className="plugin-scope-badge plugin-scope-none">
                       None
                     </span>
@@ -345,11 +367,19 @@ const Plugins = () => {
                   <Settings size={16} aria-hidden="true" /> Settings
                 </Link>
               )}
+              {!plugin.has_settings && plugin.has_credentials && (
+                <Link
+                  className="action-button secondary"
+                  to={`/plugin-settings?plugin=${encodeURIComponent(plugin.name)}`}
+                >
+                  <KeyRound size={16} aria-hidden="true" /> Credentials
+                </Link>
+              )}
               {canDeletePlugin && plugin.source !== "builtin" && (
                 <button
                   className="action-button secondary danger-button"
                   disabled={loading}
-                  onClick={() => handleDelete(plugin)}
+                  onClick={() => openDeleteDialog(plugin)}
                   title={
                     plugin.overrides_builtin
                       ? "Remove override and revert to built-in plugin"
@@ -407,6 +437,62 @@ const Plugins = () => {
             )}
           </div>
         )}
+      {deleteTarget && (
+        <Modal
+          title={
+            deleteTarget.overrides_builtin
+              ? `Revert "${deleteTarget.name}" to Built-in`
+              : `Delete "${deleteTarget.name}"`
+          }
+          onClose={closeDeleteDialog}
+          closeDisabled={deletePlugin.isPending}
+        >
+          <form onSubmit={confirmDelete}>
+            <p className="dialog-message">
+              {deleteTarget.overrides_builtin
+                ? `Remove your custom override for "${deleteTarget.name}" and revert to the built-in plugin?`
+                : `Delete custom plugin "${deleteTarget.name}"? This removes the plugin files from the server. Stored credentials are kept by default so reinstalling preserves them.`}
+            </p>
+            {!deleteTarget.overrides_builtin && (
+              <label className="plugin-delete-purge-option">
+                <input
+                  type="checkbox"
+                  checked={purgeCredentialsOnDelete}
+                  onChange={(event) =>
+                    setPurgeCredentialsOnDelete(event.target.checked)
+                  }
+                  disabled={deletePlugin.isPending}
+                />
+                <span>
+                  Also permanently delete stored credentials for this plugin
+                </span>
+              </label>
+            )}
+            <div className="form-actions">
+              <button
+                type="button"
+                className="action-button secondary"
+                disabled={deletePlugin.isPending}
+                onClick={closeDeleteDialog}
+                data-autofocus
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="action-button danger-button"
+                disabled={deletePlugin.isPending}
+              >
+                {deletePlugin.isPending
+                  ? "Deleting…"
+                  : deleteTarget.overrides_builtin
+                    ? "Revert to Built-in"
+                    : "Delete Plugin"}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 };
