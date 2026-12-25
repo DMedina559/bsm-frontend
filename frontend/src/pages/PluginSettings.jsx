@@ -1,5 +1,6 @@
 import { useRef } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { KeyRound } from "lucide-react";
 import { draftRegistry } from "../app/draftRegistry";
 import { useResourceQuery } from "../app/resourceQueries";
 import QueryStatus from "../components/QueryStatus";
@@ -10,9 +11,10 @@ export default function PluginSettings() {
   const plugins = (query.data ?? []).filter((plugin) => plugin.has_settings);
   const [params, setParams] = useSearchParams();
   const tabRefs = useRef([]);
-  const selected =
-    plugins.find((plugin) => plugin.name === params.get("plugin"))?.name ??
-    plugins[0]?.name;
+  const selectedPlugin =
+    plugins.find((plugin) => plugin.name === params.get("plugin")) ??
+    plugins[0];
+  const selected = selectedPlugin?.name;
   const { confirmAction } = useDialog();
   async function select(name, focusIndex = null) {
     if (name !== selected && draftRegistry.dirty()) {
@@ -69,7 +71,32 @@ export default function PluginSettings() {
             role="tabpanel"
             aria-labelledby={`plugin-tab-${plugins.findIndex((plugin) => plugin.name === selected)}`}
           >
-            <PluginSettingsEditor key={selected} name={selected} />
+            {selectedPlugin?.has_settings && (
+              <PluginSettingsEditor key={selected} name={selected} />
+            )}
+            {selectedPlugin?.has_credentials && (
+              <section className="settings-group">
+                <div className="plugin-editor-heading">
+                  <div className="plugin-credentials-title">
+                    <h3>
+                      <KeyRound size={18} aria-hidden="true" />
+                      Credentials
+                    </h3>
+                  </div>
+                  <Link
+                    className="action-button secondary"
+                    to={`/credentials?tab=plugins&plugin=${encodeURIComponent(selected)}`}
+                  >
+                    <KeyRound size={16} aria-hidden="true" />
+                    Manage Credentials
+                  </Link>
+                </div>
+                <p className="form-help-text">
+                  Secrets for this plugin are managed in Administration →
+                  Credentials.
+                </p>
+              </section>
+            )}
           </div>
         </>
       ) : (

@@ -178,3 +178,43 @@ it("renders schema component choices as checkboxes and enforces a nonempty selec
     ),
   );
 });
+
+it("links to Administration Credentials when a plugin also declares credentials", async () => {
+  api.get.mockImplementation((url) => {
+    if (url === "/api/plugins") {
+      return Promise.resolve({
+        status: "success",
+        plugins: {
+          secure_plugin: {
+            enabled: true,
+            has_settings: true,
+            has_credentials: true,
+          },
+        },
+      });
+    }
+    if (url.startsWith("/api/plugins/secure_plugin/settings")) {
+      return Promise.resolve({
+        status: "success",
+        settings: { endpoint: "https://example.com" },
+        settings_schema: {
+          type: "object",
+          properties: {
+            endpoint: { title: "Endpoint", type: "string" },
+          },
+        },
+      });
+    }
+    return Promise.resolve({});
+  });
+
+  render(<PluginSettings />);
+  await screen.findByRole("tab", { name: "secure_plugin" });
+  const manageLink = await screen.findByRole("link", {
+    name: /Manage Credentials/i,
+  });
+  expect(manageLink).toHaveAttribute(
+    "href",
+    "/credentials?tab=plugins&plugin=secure_plugin",
+  );
+});

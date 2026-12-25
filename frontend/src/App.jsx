@@ -36,6 +36,7 @@ const BSMSettings = lazy(() => import("./pages/BSMSettings"));
 const Content = lazy(() => import("./pages/Content"));
 const InstalledAddons = lazy(() => import("./pages/InstalledAddons"));
 const Users = lazy(() => import("./pages/Users"));
+const Credentials = lazy(() => import("./pages/Credentials"));
 const Account = lazy(() => import("./pages/Account"));
 const FrontendSettings = lazy(() => import("./pages/FrontendSettings"));
 const PluginSettings = lazy(() => import("./pages/PluginSettings"));
@@ -148,6 +149,7 @@ const AppRoutes = () => {
         <Route path="plugins" element={<Plugins />} />
         <Route path="plugin-settings" element={<PluginSettings />} />
         <Route path="users" element={<Users />} />
+        <Route path="credentials" element={<Credentials />} />
         <Route path="global-players" element={<GlobalPlayers />} />
         <Route path="logs" element={<Logs />} />
         <Route

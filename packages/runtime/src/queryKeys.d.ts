@@ -25,6 +25,9 @@ export const queryKeys: Readonly<{
   plugins(): QueryKey;
   pluginPages(): QueryKey;
   pluginSettings(name?: string): QueryKey;
+  hostCredentials(): QueryKey;
+  pluginCredentialsList(): QueryKey;
+  pluginCredentials(name?: string): QueryKey;
   plugin(name: string): QueryKey;
   tasks(): QueryKey;
   task(id: string): QueryKey;

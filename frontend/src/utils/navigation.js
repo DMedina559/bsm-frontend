@@ -74,6 +74,11 @@ export const PAGE_INFO = {
     "Configure manager, backup, storage and web defaults.",
   ],
   "/users": ["Administration", "Users", "Manage accounts and invitations."],
+  "/credentials": [
+    "Administration",
+    "Credentials",
+    "Manage host encryption keys and plugin credentials.",
+  ],
   "/global-players": [
     "Global",
     "Players",

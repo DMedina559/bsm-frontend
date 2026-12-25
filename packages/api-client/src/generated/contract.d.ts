@@ -728,50 +728,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/backups/keys": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * List Keys
-     * @description List key identifiers without exposing recovery credentials.
-     */
-    get: operations["list_backup_keys"];
-    put?: never;
-    /**
-     * Rotate Key
-     * @description Generate a new active key and retain all previous keys.
-     */
-    post: operations["rotate_backup_key"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/backups/keys/{key_id}/emergency-kit": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Emergency Kit
-     * @description Export one recovery credential through a dedicated administrative route.
-     */
-    get: operations["download_backup_emergency_kit"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/api/content/addons": {
     parameters: {
       query?: never;
@@ -866,6 +822,134 @@ export interface paths {
     get: operations["download_content_file"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/credentials/host": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Host Credentials
+     * @description Return non-secret health and status metadata for host credentials.
+     */
+    get: operations["list_host_credentials"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/credentials/host/backup/{key_id}/emergency-kit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Credential Backup Emergency Kit
+     * @description Export one host backup recovery emergency kit with step-up verification.
+     */
+    get: operations["download_credential_backup_emergency_kit"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/credentials/host/{credential_kind}/rotate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Rotate Host Credential
+     * @description Rotate a host credential (``jwt``, ``mfa``, or ``backup``) with step-up verification.
+     */
+    post: operations["rotate_host_credential"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/credentials/plugins": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get All Plugin Credentials
+     * @description List all plugins declaring ``credentials_model`` with readiness summaries.
+     */
+    get: operations["list_plugin_credentials"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/credentials/plugins/{plugin_name}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Plugin Credentials
+     * @description Return readiness metadata and sanitized write-only schema for a plugin's credentials.
+     */
+    get: operations["get_plugin_credentials"];
+    /**
+     * Update Plugin Credentials
+     * @description Write or replace a plugin's managed credentials without returning stored secret values.
+     */
+    put: operations["update_plugin_credentials"];
+    post?: never;
+    /**
+     * Delete Plugin Credentials
+     * @description Delete all managed credentials or a single credential field for a plugin.
+     */
+    delete: operations["delete_plugin_credentials"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/credentials/plugins/{plugin_name}/generate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Generate Plugin Credentials
+     * @description Generate unset or regenerate declarative secret fields for a plugin.
+     */
+    post: operations["generate_plugin_credentials"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3658,6 +3742,37 @@ export interface components {
       /** Status */
       status: "pending" | "completed" | "failed" | "pruned";
     };
+    /**
+     * BackupCredentialKeyEntry
+     * @description Non-secret metadata for one backup key in the host keyring.
+     */
+    BackupCredentialKeyEntry: {
+      /** Created At */
+      created_at: string;
+      /** Key Id */
+      key_id: string;
+    };
+    /**
+     * BackupCredentialStatus
+     * @description Non-secret status metadata for the host backup encryption keyring.
+     */
+    BackupCredentialStatus: {
+      /** Active Key Id */
+      active_key_id?: string | null;
+      /** Configured */
+      configured: boolean;
+      /** Error */
+      error?: string | null;
+      /**
+       * Key Count
+       * @default 0
+       */
+      key_count?: number;
+      /** Keys */
+      keys?: components["schemas"]["BackupCredentialKeyEntry"][];
+      /** Updated At */
+      updated_at?: string | null;
+    };
     /** BackupFile */
     BackupFile: {
       /** Component */
@@ -3756,20 +3871,6 @@ export interface components {
        * @default success
        */
       status?: "success";
-    };
-    /** BackupKeyInfo */
-    BackupKeyInfo: {
-      /** Created At */
-      created_at: string;
-      /** Key Id */
-      key_id: string;
-    };
-    /** BackupKeysInfo */
-    BackupKeysInfo: {
-      /** Active */
-      active: string | null;
-      /** Keys */
-      keys: components["schemas"]["BackupKeyInfo"][];
     };
     /** BackupManifest */
     BackupManifest: {
@@ -4377,10 +4478,44 @@ export interface components {
       status: "success" | "skipped" | "partial";
     };
     /**
+     * DeletePluginCredentialsResponse
+     * @description Response model returned after deleting plugin credentials.
+     */
+    DeletePluginCredentialsResponse: {
+      /** Configured */
+      configured: boolean;
+      /**
+       * Deleted
+       * @default false
+       */
+      deleted?: boolean;
+      /** Fields */
+      fields?: {
+        [key: string]: components["schemas"]["PluginCredentialFieldStatus"];
+      };
+      /** Message */
+      message: string;
+      /** Readiness */
+      readiness:
+        "unconfigured" | "incomplete" | "invalid" | "configured" | "corrupt";
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "skipped" | "partial";
+      /** Updated At */
+      updated_at?: string | null;
+    };
+    /**
      * DeletePluginResponse
      * @description Response model for deleting a user-installed plugin or override.
      */
     DeletePluginResponse: {
+      /**
+       * Credentials Purged
+       * @default false
+       */
+      credentials_purged?: boolean;
       /** Message */
       message: string;
       /** Plugin Name */
@@ -5035,6 +5170,38 @@ export interface components {
       filename: string;
     };
     /**
+     * GeneratePluginCredentialsResponse
+     * @description Response model returned after generating declarative plugin credentials.
+     * ``revealed`` only contains plaintext values for fields explicitly marked
+     * ``reveal_once=True`` and is returned once at generation time.
+     */
+    GeneratePluginCredentialsResponse: {
+      /** Configured */
+      configured: boolean;
+      /** Fields */
+      fields?: {
+        [key: string]: components["schemas"]["PluginCredentialFieldStatus"];
+      };
+      /** Generated Fields */
+      generated_fields?: string[];
+      /** Message */
+      message: string;
+      /** Readiness */
+      readiness:
+        "unconfigured" | "incomplete" | "invalid" | "configured" | "corrupt";
+      /** Revealed */
+      revealed?: {
+        [key: string]: string;
+      };
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "skipped" | "partial";
+      /** Updated At */
+      updated_at?: string | null;
+    };
+    /**
      * GenerateTokenPayload
      * @description Request payload for generating a registration token.
      * :ivar role: The role to assign to the user registering with this token.
@@ -5301,6 +5468,34 @@ export interface components {
        */
       status?: "success";
     };
+    /**
+     * GetPluginCredentialsResponse
+     * @description Response model containing a plugin's readiness status and sanitized schema.
+     */
+    GetPluginCredentialsResponse: {
+      /** Configured */
+      configured: boolean;
+      /** Credentials Schema */
+      credentials_schema?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      };
+      /** Fields */
+      fields?: {
+        [key: string]: components["schemas"]["PluginCredentialFieldStatus"];
+      };
+      /** Message */
+      message?: string | null;
+      /** Readiness */
+      readiness:
+        "unconfigured" | "incomplete" | "invalid" | "configured" | "corrupt";
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      /** Updated At */
+      updated_at?: string | null;
+    };
     /** GetPluginSettingsResponse */
     GetPluginSettingsResponse: {
       /** Message */
@@ -5535,6 +5730,25 @@ export interface components {
       server_ids?: string[] | null;
     };
     JsonValue: unknown;
+    /**
+     * JwtCredentialStatus
+     * @description Non-secret status metadata for the host JWT signing key.
+     */
+    JwtCredentialStatus: {
+      /**
+       * Active Sessions Count
+       * @default 0
+       */
+      active_sessions_count?: number;
+      /** Configured */
+      configured: boolean;
+      /** Error */
+      error?: string | null;
+      /** Fingerprint */
+      fingerprint?: string | null;
+      /** Updated At */
+      updated_at?: string | null;
+    };
     /** LifecyclePhase */
     LifecyclePhase: "starting" | "ready" | "stopping" | "stopped" | "failed";
     /** ListAvailableAddonsResponse */
@@ -5561,6 +5775,22 @@ export interface components {
        */
       status?: "success";
     };
+    /**
+     * ListHostCredentialsResponse
+     * @description Response model containing non-secret host credential status metadata.
+     */
+    ListHostCredentialsResponse: {
+      backup: components["schemas"]["BackupCredentialStatus"];
+      jwt: components["schemas"]["JwtCredentialStatus"];
+      /** Message */
+      message?: string | null;
+      mfa: components["schemas"]["MfaCredentialStatus"];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
     /** ListInstalledAddonsResponse */
     ListInstalledAddonsResponse: {
       addons: components["schemas"]["InstalledAddons"];
@@ -5581,6 +5811,21 @@ export interface components {
       active_filename?: string | null;
       /** Files */
       files: components["schemas"]["LogFileInfo"][];
+    };
+    /**
+     * ListPluginCredentialsResponse
+     * @description Response model listing all plugins declaring ``credentials_model``.
+     */
+    ListPluginCredentialsResponse: {
+      /** Message */
+      message?: string | null;
+      /** Plugins */
+      plugins?: components["schemas"]["PluginCredentialsSummaryItem"][];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
     };
     /** ListSchedulesResponse */
     ListSchedulesResponse: {
@@ -5938,6 +6183,25 @@ export interface components {
       uptime_seconds?: number | null;
     };
     /**
+     * MfaCredentialStatus
+     * @description Non-secret status metadata for the host MFA encryption key.
+     */
+    MfaCredentialStatus: {
+      /** Configured */
+      configured: boolean;
+      /**
+       * Enrolled Accounts Count
+       * @default 0
+       */
+      enrolled_accounts_count?: number;
+      /** Error */
+      error?: string | null;
+      /** Fingerprint */
+      fingerprint?: string | null;
+      /** Updated At */
+      updated_at?: string | null;
+    };
+    /**
      * OperationActivity
      * @description Bounded, metadata-only global activity; recent results are not durable.
      */
@@ -6207,6 +6471,86 @@ export interface components {
       /** Server */
       server: string;
     };
+    /**
+     * PluginCredentialFieldStatus
+     * @description Per-field metadata for one declared plugin credential field.
+     */
+    PluginCredentialFieldStatus: {
+      /**
+       * Auto Init
+       * @default false
+       */
+      auto_init?: boolean;
+      /** Configured */
+      configured: boolean;
+      /**
+       * Generatable
+       * @default false
+       */
+      generatable?: boolean;
+      /** Generator Kind */
+      generator_kind?: string | null;
+      /** Required */
+      required: boolean;
+      /**
+       * Reveal Once
+       * @default false
+       */
+      reveal_once?: boolean;
+    };
+    /**
+     * PluginCredentialsGeneratePayload
+     * @description HTTP payload for generating or regenerating declarative plugin credentials.
+     */
+    PluginCredentialsGeneratePayload: {
+      /** Fields */
+      fields?: string[] | null;
+      /**
+       * Force
+       * @default false
+       */
+      force?: boolean;
+    };
+    /**
+     * PluginCredentialsSummaryItem
+     * @description Summary metadata for one plugin declaring ``credentials_model``.
+     */
+    PluginCredentialsSummaryItem: {
+      /** Configured */
+      configured: boolean;
+      /** Error */
+      error?: string | null;
+      /** Fields */
+      fields?: {
+        [key: string]: components["schemas"]["PluginCredentialFieldStatus"];
+      };
+      /** Plugin Id */
+      plugin_id: string;
+      /** Readiness */
+      readiness:
+        "unconfigured" | "incomplete" | "invalid" | "configured" | "corrupt";
+      /** Updated At */
+      updated_at?: string | null;
+    };
+    /**
+     * PluginCredentialsUpdatePayload
+     * @description HTTP payload for writing or replacing a plugin's managed credentials.
+     */
+    PluginCredentialsUpdatePayload: {
+      /**
+       * Credentials
+       * @description Credential field values to write; secret values are never returned.
+       */
+      credentials: {
+        [key: string]: components["schemas"]["JsonValue"];
+      };
+      /**
+       * Replace
+       * @description When true, replace all stored credentials instead of merging with existing fields.
+       * @default false
+       */
+      replace?: boolean;
+    };
     /** PluginDiagnostic */
     PluginDiagnostic: {
       /** Active Tasks */
@@ -6270,6 +6614,11 @@ export interface components {
       description?: string;
       /** Enabled */
       enabled: boolean;
+      /**
+       * Has Credentials
+       * @default false
+       */
+      has_credentials?: boolean;
       /**
        * Has Global Settings
        * @default false
@@ -7117,6 +7466,35 @@ export interface components {
     RevokeTrustedDevices: {
       /** Mode */
       mode: "others" | "all";
+    };
+    /**
+     * RotateHostCredentialResponse
+     * @description Response model returned after safely rotating a host credential.
+     */
+    RotateHostCredentialResponse: {
+      /** Active Key Id */
+      active_key_id?: string | null;
+      /** Configured */
+      configured: boolean;
+      /** Fingerprint */
+      fingerprint?: string | null;
+      /** Key Count */
+      key_count?: number | null;
+      /** Kind */
+      kind: "jwt" | "mfa" | "backup";
+      /** Message */
+      message: string;
+      /** Reencrypted Accounts */
+      reencrypted_accounts?: number | null;
+      /** Sessions Revoked */
+      sessions_revoked?: number | null;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "skipped" | "partial";
+      /** Updated At */
+      updated_at?: string | null;
     };
     /** RuntimeDiagnostics */
     RuntimeDiagnostics: {
@@ -8166,6 +8544,30 @@ export interface components {
        * @default success
        */
       status?: "success";
+    };
+    /**
+     * UpdatePluginCredentialsResponse
+     * @description Write-only response model returned after updating plugin credentials.
+     */
+    UpdatePluginCredentialsResponse: {
+      /** Configured */
+      configured: boolean;
+      /** Fields */
+      fields?: {
+        [key: string]: components["schemas"]["PluginCredentialFieldStatus"];
+      };
+      /** Message */
+      message: string;
+      /** Readiness */
+      readiness:
+        "unconfigured" | "incomplete" | "invalid" | "configured" | "corrupt";
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "skipped" | "partial";
+      /** Updated At */
+      updated_at?: string | null;
     };
     /**
      * UpdateUserRolePayload
@@ -13031,311 +13433,6 @@ export interface operations {
       };
     };
   };
-  list_backup_keys: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["BackupKeysInfo"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-    };
-  };
-  rotate_backup_key: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["BackupKeyInfo"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-    };
-  };
-  download_backup_emergency_kit: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        key_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "text/plain": string;
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-    };
-  };
   list_available_addons: {
     parameters: {
       query?: never;
@@ -13766,6 +13863,837 @@ export interface operations {
         };
         content: {
           "application/octet-stream": string;
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  list_host_credentials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListHostCredentialsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  download_credential_backup_emergency_kit: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/plain": string;
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  rotate_host_credential: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        credential_kind: "jwt" | "mfa" | "backup";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RotateHostCredentialResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  list_plugin_credentials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListPluginCredentialsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_plugin_credentials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        plugin_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetPluginCredentialsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  update_plugin_credentials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        plugin_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PluginCredentialsUpdatePayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UpdatePluginCredentialsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  delete_plugin_credentials: {
+    parameters: {
+      query?: {
+        /** @description Optional single credential field to remove; omit to delete all managed credentials. */
+        field?: string | null;
+      };
+      header?: never;
+      path: {
+        plugin_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeletePluginCredentialsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  generate_plugin_credentials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        plugin_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PluginCredentialsGeneratePayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeneratePluginCredentialsResponse"];
         };
       };
       /** @description Bad Request */
@@ -17737,7 +18665,10 @@ export interface operations {
   };
   delete_plugin: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Also permanently delete stored credentials for this plugin. */
+        purge_credentials?: boolean;
+      };
       header?: never;
       path: {
         plugin_name: string;

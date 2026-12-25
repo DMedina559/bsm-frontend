@@ -1425,103 +1425,6 @@
     "bodyTypes": [],
     "responseType": "json"
   },
-  "list_backup_keys": {
-    "security": [
-      {
-        "OAuth2PasswordBearer": ["backups:keys"]
-      },
-      {
-        "APIKeyCookie": []
-      },
-      {
-        "IntegrationToken": []
-      }
-    ],
-    "access": {
-      "additional_checks": [],
-      "allowed_roles": ["admin"],
-      "authentication": "required",
-      "classification": "permission",
-      "integration_tokens": "supported",
-      "required_permissions": ["backups:keys"],
-      "resource_scope": "global",
-      "version": 1
-    },
-    "method": "GET",
-    "path": "/api/backups/keys",
-    "parameters": [],
-    "bodyRequired": false,
-    "bodyTypes": [],
-    "responseType": "json"
-  },
-  "rotate_backup_key": {
-    "security": [
-      {
-        "OAuth2PasswordBearer": ["backups:keys"]
-      },
-      {
-        "APIKeyCookie": []
-      },
-      {
-        "IntegrationToken": []
-      }
-    ],
-    "access": {
-      "additional_checks": ["recent-interactive-verification"],
-      "allowed_roles": ["admin"],
-      "authentication": "required",
-      "classification": "permission",
-      "credential_alternatives": [],
-      "integration_tokens": "supported",
-      "required_permissions": ["backups:keys"],
-      "resource_scope": "global",
-      "version": 1
-    },
-    "method": "POST",
-    "path": "/api/backups/keys",
-    "parameters": [],
-    "bodyRequired": false,
-    "bodyTypes": [],
-    "responseType": "json"
-  },
-  "download_backup_emergency_kit": {
-    "security": [
-      {
-        "OAuth2PasswordBearer": ["backups:keys"]
-      },
-      {
-        "APIKeyCookie": []
-      },
-      {
-        "IntegrationToken": []
-      }
-    ],
-    "access": {
-      "additional_checks": [
-        "interactive-recent-verification-or-explicit-integration-key-grant"
-      ],
-      "allowed_roles": ["admin"],
-      "authentication": "required",
-      "classification": "permission",
-      "credential_alternatives": [],
-      "integration_tokens": "supported",
-      "required_permissions": ["backups:keys"],
-      "resource_scope": "global",
-      "version": 1
-    },
-    "method": "GET",
-    "path": "/api/backups/keys/{key_id}/emergency-kit",
-    "parameters": [
-      {
-        "name": "key_id",
-        "in": "path",
-        "required": true
-      }
-    ],
-    "bodyRequired": false,
-    "bodyTypes": [],
-    "responseType": "json"
-  },
   "list_available_addons": {
     "security": [
       {
@@ -1688,6 +1591,256 @@
     "bodyRequired": false,
     "bodyTypes": [],
     "responseType": "blob"
+  },
+  "list_host_credentials": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["credentials:read"]
+      },
+      {
+        "APIKeyCookie": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "unsupported",
+      "required_permissions": ["credentials:read"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/credentials/host",
+    "parameters": [],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "download_credential_backup_emergency_kit": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["credentials:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      }
+    ],
+    "access": {
+      "additional_checks": ["recent-interactive-verification"],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "credential_alternatives": [],
+      "integration_tokens": "unsupported",
+      "required_permissions": ["credentials:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/credentials/host/backup/{key_id}/emergency-kit",
+    "parameters": [
+      {
+        "name": "key_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "rotate_host_credential": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["credentials:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      }
+    ],
+    "access": {
+      "additional_checks": ["recent-interactive-verification"],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "unsupported",
+      "required_permissions": ["credentials:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/credentials/host/{credential_kind}/rotate",
+    "parameters": [
+      {
+        "name": "credential_kind",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "list_plugin_credentials": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["credentials:read"]
+      },
+      {
+        "APIKeyCookie": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "unsupported",
+      "required_permissions": ["credentials:read"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/credentials/plugins",
+    "parameters": [],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "delete_plugin_credentials": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["credentials:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      }
+    ],
+    "access": {
+      "additional_checks": ["recent-interactive-verification"],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "unsupported",
+      "required_permissions": ["credentials:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "DELETE",
+    "path": "/api/credentials/plugins/{plugin_name}",
+    "parameters": [
+      {
+        "name": "plugin_name",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "field",
+        "in": "query",
+        "required": false
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "get_plugin_credentials": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["credentials:read"]
+      },
+      {
+        "APIKeyCookie": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "unsupported",
+      "required_permissions": ["credentials:read"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/credentials/plugins/{plugin_name}",
+    "parameters": [
+      {
+        "name": "plugin_name",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "update_plugin_credentials": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["credentials:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      }
+    ],
+    "access": {
+      "additional_checks": ["recent-interactive-verification"],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "unsupported",
+      "required_permissions": ["credentials:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "PUT",
+    "path": "/api/credentials/plugins/{plugin_name}",
+    "parameters": [
+      {
+        "name": "plugin_name",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
+  "generate_plugin_credentials": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["credentials:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      }
+    ],
+    "access": {
+      "additional_checks": ["recent-interactive-verification"],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "unsupported",
+      "required_permissions": ["credentials:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/credentials/plugins/{plugin_name}/generate",
+    "parameters": [
+      {
+        "name": "plugin_name",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
   },
   "get_application_diagnostics": {
     "security": [
@@ -3307,6 +3460,11 @@
         "name": "plugin_name",
         "in": "path",
         "required": true
+      },
+      {
+        "name": "purge_credentials",
+        "in": "query",
+        "required": false
       }
     ],
     "bodyRequired": false,
