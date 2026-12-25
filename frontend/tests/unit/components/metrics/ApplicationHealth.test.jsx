@@ -99,8 +99,8 @@ it("dynamically renders all diagnostic subsystem statuses and reflects degraded 
   };
   diagnosticsQuery.data = {
     sections: [
-      { name: "runtime", status: "healthy", data: { kind: "runtime" } },
-      { name: "events", status: "healthy", data: { kind: "events" } },
+      { name: "runtime", status: "ok", data: { kind: "runtime" } },
+      { name: "events", status: "ok", data: { kind: "events" } },
       {
         name: "plugins",
         status: "degraded",
@@ -109,8 +109,8 @@ it("dynamically renders all diagnostic subsystem statuses and reflects degraded 
       },
       {
         name: "custom_addon_diag",
-        status: "healthy",
-        data: { kind: "custom" },
+        status: "unknown",
+        data: { kind: "plugin_values" },
       },
     ],
   };
@@ -136,9 +136,12 @@ it("dynamically renders all diagnostic subsystem statuses and reflects degraded 
   );
   expect(screen.getByText("Runtime")).toBeVisible();
   expect(screen.getByText("Events")).toBeVisible();
+  expect(screen.getAllByText("Healthy")).toHaveLength(2);
   expect(screen.getByText("Plugins")).toBeVisible();
+  expect(screen.getByText("Degraded")).toBeVisible();
   expect(screen.getByText("1 plugin reported an error")).toBeVisible();
   expect(screen.getByText("Custom addon diag")).toBeVisible();
+  expect(screen.getByText("Not assessed")).toBeVisible();
 
   fireEvent.click(screen.getByRole("button", { name: "Check again" }));
   expect(diagnosticsQuery.refetch).toHaveBeenCalled();

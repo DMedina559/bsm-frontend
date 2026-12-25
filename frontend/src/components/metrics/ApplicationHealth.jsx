@@ -17,11 +17,13 @@ const labels = {
 };
 
 const SUBSYSTEM_STATUS_META = {
+  ok: { label: "Healthy", className: "check-healthy" },
   healthy: { label: "Healthy", className: "check-healthy" },
   degraded: { label: "Degraded", className: "check-degraded" },
   unhealthy: { label: "Unhealthy", className: "check-unhealthy" },
   unavailable: { label: "Unavailable", className: "check-degraded" },
-  unassessed: { label: "Unassessed", className: "check-unassessed" },
+  unknown: { label: "Not assessed", className: "check-unassessed" },
+  unassessed: { label: "Not assessed", className: "check-unassessed" },
 };
 
 export default function ApplicationHealth() {
@@ -157,7 +159,7 @@ export default function ApplicationHealth() {
               ? sections.map((section) => {
                   const meta =
                     SUBSYSTEM_STATUS_META[section.status] ??
-                    SUBSYSTEM_STATUS_META.degraded;
+                    SUBSYSTEM_STATUS_META.unknown;
                   const detail =
                     section.issues?.[0]?.message ||
                     subsystemDescriptions[section.data?.kind ?? section.name] ||
