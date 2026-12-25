@@ -198,6 +198,38 @@ describe("LogFileExplorer", () => {
           active_filename: null,
         };
       }
+      if (op === "get_log_file_entries") {
+        return {
+          filename: "alpha_20261224.log",
+          file_id: "srv-1",
+          entries: [
+            {
+              line_number: 1,
+              timestamp: "2026-12-24T12:00:00.000",
+              level: "WARNING",
+              logger: "Scripting",
+              server_name: "alpha",
+              message: "Script warning",
+              traceback: null,
+            },
+          ],
+          total_entries: 1,
+          total_matched: 1,
+          offset: 0,
+          limit: 200,
+          has_more: false,
+          truncated: false,
+          level_counts: {
+            DEBUG: 0,
+            INFO: 0,
+            WARNING: 1,
+            ERROR: 0,
+            CRITICAL: 0,
+          },
+          loggers: ["Scripting"],
+          servers: ["alpha"],
+        };
+      }
       if (op === "get_log_file_content") {
         return {
           data: "[INFO] Player Alex joined\n",

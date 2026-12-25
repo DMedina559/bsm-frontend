@@ -450,6 +450,7 @@ const Monitor = () => {
             serverName={selectedServer}
             topic={`server_log:${selectedServer}`}
             label="Server log output"
+            structuredDefault
             style={{
               height: "360px",
               fontSize: "var(--bsm-small-size)",

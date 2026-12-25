@@ -56,7 +56,7 @@ export default function LogFileExplorer({
   const [downloading, setDownloading] = useState(false);
 
   const [viewMode, setViewMode] = useState(
-    scope === "app" && structuredDefault ? "structured" : "raw",
+    structuredDefault ? "structured" : "raw",
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -110,7 +110,7 @@ export default function LogFileExplorer({
     setRawSearchError("");
     setLiveUpdatePending(false);
     setOffset(0);
-    setViewMode(scope === "app" && structuredDefault ? "structured" : "raw");
+    setViewMode(structuredDefault ? "structured" : "raw");
   }, [scope, serverName, structuredDefault]);
 
   useEffect(() => {
@@ -205,13 +205,13 @@ export default function LogFileExplorer({
     activeFilename !== null &&
     selectedFile === activeFilename;
 
-  // Fetch structured entries for app logs when in structured mode
+  // Fetch structured entries for app and server logs when in structured mode
   useEffect(() => {
     if (
       identity === null ||
-      scope !== "app" ||
       viewMode !== "structured" ||
-      !selectedFile
+      !selectedFile ||
+      (logScope === "server" && !serverName)
     ) {
       return;
     }
@@ -230,10 +230,15 @@ export default function LogFileExplorer({
     callOperation("get_log_file_entries", {
       path: { filename: selectedFile },
       query: {
-        scope: "app",
+        scope: logScope,
+        ...(logScope === "server" && serverName
+          ? { server_name: serverName }
+          : {}),
         ...(selectedLevels.length > 0 ? { levels: selectedLevels } : {}),
         ...(loggerFilter ? { logger: loggerFilter } : {}),
-        ...(entryServerFilter ? { entry_server: entryServerFilter } : {}),
+        ...(logScope === "app" && entryServerFilter
+          ? { entry_server: entryServerFilter }
+          : {}),
         ...(debouncedSearch ? { search: debouncedSearch } : {}),
         order: sortOrder,
         offset,
@@ -263,7 +268,8 @@ export default function LogFileExplorer({
   }, [
     identity,
     sessionGeneration,
-    scope,
+    logScope,
+    serverName,
     viewMode,
     selectedFile,
     selectedLevels,
@@ -277,11 +283,10 @@ export default function LogFileExplorer({
     liveRefreshTick,
   ]);
 
-  // Live-stream updates over WebSocket on active app log while in structured mode
+  // Live-stream updates over WebSocket on active app/server log while in structured mode
   useEffect(() => {
     if (
       identity === null ||
-      scope !== "app" ||
       viewMode !== "structured" ||
       !isSelectedActive ||
       !topic
@@ -468,32 +473,30 @@ export default function LogFileExplorer({
         </div>
 
         <div className="log-toolbar-actions">
-          {scope === "app" && (
-            <div
-              className="log-mode-toggle"
-              role="group"
-              aria-label="Log view mode"
+          <div
+            className="log-mode-toggle"
+            role="group"
+            aria-label="Log view mode"
+          >
+            <button
+              type="button"
+              className={viewMode === "structured" ? "active" : ""}
+              aria-pressed={viewMode === "structured"}
+              onClick={() => setViewMode("structured")}
             >
-              <button
-                type="button"
-                className={viewMode === "structured" ? "active" : ""}
-                aria-pressed={viewMode === "structured"}
-                onClick={() => setViewMode("structured")}
-              >
-                Structured
-              </button>
-              <button
-                type="button"
-                className={viewMode === "raw" ? "active" : ""}
-                aria-pressed={viewMode === "raw"}
-                onClick={() => setViewMode("raw")}
-              >
-                Raw
-              </button>
-            </div>
-          )}
+              Structured
+            </button>
+            <button
+              type="button"
+              className={viewMode === "raw" ? "active" : ""}
+              aria-pressed={viewMode === "raw"}
+              onClick={() => setViewMode("raw")}
+            >
+              Raw
+            </button>
+          </div>
 
-          {scope === "app" && viewMode === "structured" && isSelectedActive && (
+          {viewMode === "structured" && isSelectedActive && (
             <button
               type="button"
               className={`action-button ${liveFollow ? "primary" : "secondary"}`}
@@ -571,12 +574,16 @@ export default function LogFileExplorer({
         />
       )}
 
-      {scope === "app" && viewMode === "structured" ? (
+      {viewMode === "structured" ? (
         <>
           <div
             className="log-filter-bar"
             role="group"
-            aria-label="Application log filters"
+            aria-label={
+              logScope === "server"
+                ? "Server log filters"
+                : "Application log filters"
+            }
           >
             <div
               className="log-level-chips"
@@ -627,8 +634,16 @@ export default function LogFileExplorer({
                 <input
                   type="search"
                   className="form-input"
-                  aria-label="Search application logs"
-                  placeholder="Search message, logger, or traceback…"
+                  aria-label={
+                    logScope === "server"
+                      ? "Search server logs"
+                      : "Search application logs"
+                  }
+                  placeholder={
+                    logScope === "server"
+                      ? "Search message, category, or details…"
+                      : "Search message, logger, or traceback…"
+                  }
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                 />
@@ -636,14 +651,20 @@ export default function LogFileExplorer({
 
               <select
                 className="form-input log-filter-select"
-                aria-label="Filter by logger"
+                aria-label={
+                  logScope === "server"
+                    ? "Filter by category"
+                    : "Filter by logger"
+                }
                 value={loggerFilter}
                 onChange={(e) => {
                   setLoggerFilter(e.target.value);
                   setOffset(0);
                 }}
               >
-                <option value="">All loggers</option>
+                <option value="">
+                  {logScope === "server" ? "All categories" : "All loggers"}
+                </option>
                 {availableLoggers.map((name) => (
                   <option key={name} value={name}>
                     {name}
@@ -651,7 +672,7 @@ export default function LogFileExplorer({
                 ))}
               </select>
 
-              {availableServers.length > 0 && (
+              {logScope === "app" && availableServers.length > 0 && (
                 <select
                   className="form-input log-filter-select"
                   aria-label="Filter by server"
@@ -747,7 +768,7 @@ export default function LogFileExplorer({
                         </span>
                       )}
                       <span className="log-entry-logger">{entry.logger}</span>
-                      {entry.server_name && (
+                      {logScope === "app" && entry.server_name && (
                         <span className="log-entry-server">
                           server={entry.server_name}
                         </span>
@@ -756,7 +777,11 @@ export default function LogFileExplorer({
                     <div className="log-entry-message">{entry.message}</div>
                     {entry.traceback && (
                       <details className="log-entry-traceback">
-                        <summary>Show traceback</summary>
+                        <summary>
+                          {logScope === "server"
+                            ? "Show details"
+                            : "Show traceback"}
+                        </summary>
                         <pre>{entry.traceback}</pre>
                       </details>
                     )}
