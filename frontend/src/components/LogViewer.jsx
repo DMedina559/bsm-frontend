@@ -254,7 +254,7 @@ export default function LogViewer({
   };
 
   return (
-    <div>
+    <div className="log-viewer">
       <div
         style={{
           display: "flex",
@@ -316,6 +316,7 @@ export default function LogViewer({
       </div>
       <div
         ref={containerRef}
+        className="log-viewer-viewport"
         role="region"
         aria-label={label}
         tabIndex={0}

@@ -538,10 +538,20 @@
   font-size: 0.76rem;
 }
 
-.logs-pane-body .log-entries-viewport {
+.logs-pane-body .log-viewer {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.logs-pane-body .log-entries-viewport,
+.logs-pane-body .log-viewer-viewport,
+.logs-pane-body .log-search-matches {
   flex: 1 1 auto;
   min-height: 0;
   height: auto !important;
+  max-height: none;
 }
 
 /* Diagnostics Audit Log & Background Tasks panels */
