@@ -150,7 +150,7 @@ const DraggableList = ({
     ) {
       return;
     }
-    onReorder(arrayMove(items, fromIndex, toIndex));
+    onReorder?.(arrayMove(items, fromIndex, toIndex));
   };
 
   const handleDragEnd = (event) => {
@@ -160,7 +160,7 @@ const DraggableList = ({
       const oldIndex = items.findIndex((item) => getItemId(item) === active.id);
       const newIndex = items.findIndex((item) => getItemId(item) === over.id);
       if (oldIndex < 0 || newIndex < 0) return;
-      onReorder(arrayMove(items, oldIndex, newIndex));
+      onReorder?.(arrayMove(items, oldIndex, newIndex));
     }
   };
 

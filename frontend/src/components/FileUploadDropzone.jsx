@@ -20,16 +20,21 @@ function matchesAccept(file, accept) {
 
 const FileUploadDropzone = ({
   id,
+  name,
   title,
   description,
   uploadingDescription,
   accept,
   multiple = false,
+  required = false,
   disabled = false,
   uploading = false,
   buttonLabel,
   uploadingButtonLabel = "Uploading…",
   inputLabel,
+  ariaInvalid,
+  ariaDescribedBy,
+  ariaLabelledBy,
   compact = false,
   className = "",
   onFileSelect,
@@ -131,10 +136,18 @@ const FileUploadDropzone = ({
         <input
           ref={inputRef}
           id={inputId}
+          name={name}
           type="file"
-          aria-label={inputLabel || title || "Upload file"}
+          aria-label={
+            ariaLabelledBy ? undefined : inputLabel || title || "Upload file"
+          }
+          aria-labelledby={ariaLabelledBy}
+          aria-invalid={ariaInvalid ? true : undefined}
+          aria-required={required || undefined}
+          aria-describedby={ariaDescribedBy}
           accept={accept}
           multiple={multiple}
+          required={required}
           onChange={handleInputChange}
           disabled={isBlocked}
           className="file-upload-input"
