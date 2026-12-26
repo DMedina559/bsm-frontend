@@ -45,10 +45,14 @@ const Plugins = () => {
 
   const uploadAccessState = access?.("upload_plugin")?.state;
   const deleteAccessState = access?.("delete_plugin")?.state;
+  const deleteCredsAccessState = access?.("delete_plugin_credentials")?.state;
   const canUploadPlugin =
     uploadAccessState !== "denied" && uploadAccessState !== "unsupported";
   const canDeletePlugin =
     deleteAccessState !== "denied" && deleteAccessState !== "unsupported";
+  const canPurgeCredentials =
+    deleteCredsAccessState !== "denied" &&
+    deleteCredsAccessState !== "unsupported";
 
   const uploadPlugin = useResourceMutation(
     ({ file, overwrite = false }, { session, signal }) => {
@@ -469,7 +473,7 @@ const Plugins = () => {
                 ? `Remove your custom override for "${deleteTarget.name}" and revert to the built-in plugin?`
                 : `Delete custom plugin "${deleteTarget.name}"? This removes the plugin files from the server. Stored credentials are kept by default so reinstalling preserves them.`}
             </p>
-            {!deleteTarget.overrides_builtin && (
+            {!deleteTarget.overrides_builtin && canPurgeCredentials && (
               <label className="plugin-delete-purge-option">
                 <input
                   type="checkbox"

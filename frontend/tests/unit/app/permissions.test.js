@@ -137,13 +137,13 @@ describe("runtime operation access", () => {
               "APIKeyCookie",
               "IntegrationToken",
             ],
-            permissions: ["settings:manage"],
+            permissions: ["themes:manage"],
           },
         ],
       }),
     };
     const pluginOnlyUser = { role: "admin", permissions: ["plugins:manage"] };
-    const themeOnlyUser = { role: "admin", permissions: ["settings:manage"] };
+    const themeOnlyUser = { role: "admin", permissions: ["themes:manage"] };
     expect(
       check(
         { user: pluginOnlyUser, query: { kind: "plugin" } },

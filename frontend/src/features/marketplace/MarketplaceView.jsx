@@ -114,6 +114,10 @@ const MarketplaceView = () => {
   const canManageSources =
     manageState !== "denied" && manageState !== "unsupported";
 
+  const deleteSourceState = access?.("delete_marketplace_source")?.state;
+  const canDeleteSources =
+    deleteSourceState !== "denied" && deleteSourceState !== "unsupported";
+
   const pluginInstallState = access?.("install_marketplace_item", {
     query: { kind: "plugin" },
   })?.state;
@@ -1042,35 +1046,41 @@ const MarketplaceView = () => {
                         </div>
                       )}
                     </div>
-                    {canManageSources && (
+                    {(canManageSources || canDeleteSources) && (
                       <div className="plugin-source-row-actions">
-                        <button
-                          type="button"
-                          className="action-button secondary"
-                          onClick={() => handleSyncSource(src)}
-                          disabled={busy || !src.enabled}
-                          title="Sync source"
-                        >
-                          <RefreshCw size={15} aria-hidden="true" /> Sync
-                        </button>
-                        <button
-                          type="button"
-                          className="action-button secondary"
-                          onClick={() => openEditModal(src)}
-                          disabled={busy}
-                          title="Edit source"
-                        >
-                          <Pencil size={15} aria-hidden="true" /> Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="action-button secondary danger-button"
-                          onClick={() => setDeleteSourceTarget(src)}
-                          disabled={busy}
-                          title="Delete source"
-                        >
-                          <Trash2 size={15} aria-hidden="true" /> Delete
-                        </button>
+                        {canManageSources && (
+                          <>
+                            <button
+                              type="button"
+                              className="action-button secondary"
+                              onClick={() => handleSyncSource(src)}
+                              disabled={busy || !src.enabled}
+                              title="Sync source"
+                            >
+                              <RefreshCw size={15} aria-hidden="true" /> Sync
+                            </button>
+                            <button
+                              type="button"
+                              className="action-button secondary"
+                              onClick={() => openEditModal(src)}
+                              disabled={busy}
+                              title="Edit source"
+                            >
+                              <Pencil size={15} aria-hidden="true" /> Edit
+                            </button>
+                          </>
+                        )}
+                        {canDeleteSources && (
+                          <button
+                            type="button"
+                            className="action-button secondary danger-button"
+                            onClick={() => setDeleteSourceTarget(src)}
+                            disabled={busy}
+                            title="Delete source"
+                          >
+                            <Trash2 size={15} aria-hidden="true" /> Delete
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>

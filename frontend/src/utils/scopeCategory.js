@@ -41,6 +41,7 @@ export function getScopeCategory(scope) {
     case "access":
     case "tokens":
     case "sessions":
+    case "credentials":
       return "access";
     case "health":
     case "runtime":
@@ -51,9 +52,11 @@ export function getScopeCategory(scope) {
       return "system";
     case "plugins":
     case "plugin":
+    case "marketplace":
       return "plugins";
     case "scheduler":
     case "settings":
+    case "themes":
       return "settings";
     default:
       return "default";
