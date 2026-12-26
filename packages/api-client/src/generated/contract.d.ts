@@ -6432,6 +6432,10 @@ export interface components {
       permissions?: string[];
       /** Plugin Id */
       plugin_id: string;
+      /** Preview Colors */
+      preview_colors?: {
+        [key: string]: string[];
+      };
       /** Ref */
       ref?: string | null;
       /** Release Notes */

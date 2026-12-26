@@ -6787,6 +6787,16 @@
             "title": "Plugin Id",
             "type": "string"
           },
+          "preview_colors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Preview Colors",
+            "type": "object"
+          },
           "ref": {
             "anyOf": [
               {

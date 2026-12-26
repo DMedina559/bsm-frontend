@@ -14,7 +14,6 @@ import {
   Plug,
   Plus,
   RefreshCw,
-  Scale,
   Search,
   Settings,
   ShieldCheck,
@@ -604,112 +603,146 @@ const MarketplaceView = () => {
         <p role="status">Loading BSM Marketplace catalog…</p>
       )}
 
-      <div className="plugin-grid" role="tabpanel">
+      <div className="marketplace-grid" role="tabpanel">
         {filteredItems.map((entry) => {
           const itemKind = entry.kind || "plugin";
           const isTheme = itemKind === "theme";
           const cardKey = `${entry.source_id}:${itemKind}:${entry.plugin_id}`;
           const isInstallingThis = activeInstallKey === cardKey;
+          const previewModes = isTheme
+            ? Object.entries(entry.preview_colors || {}).filter(
+                ([, colors]) => Array.isArray(colors) && colors.length > 0,
+              )
+            : [];
+          const visibleCategories = (entry.categories ?? []).filter((cat) => {
+            if (cat === "theme") return false;
+            if (
+              isTheme &&
+              previewModes.length > 0 &&
+              (cat === "dark-mode" || cat === "light-mode")
+            ) {
+              return false;
+            }
+            return true;
+          });
+          const visibleTags = entry.tags ?? [];
           return (
-            <article className="plugin-card" key={cardKey}>
-              <div className="plugin-card-heading">
-                <span className="plugin-card-icon">
-                  {isTheme ? (
-                    <Palette size={20} aria-hidden="true" />
-                  ) : (
-                    <Plug size={20} aria-hidden="true" />
-                  )}
-                </span>
-                <div>
-                  <h3>{entry.name}</h3>
-                  <span className="plugin-meta-label">
-                    <code>{entry.plugin_id}</code> · by{" "}
-                    {entry.author || "Unknown Author"}
+            <article className="marketplace-card" key={cardKey}>
+              <div className="marketplace-card-header">
+                <div className="marketplace-card-title-group">
+                  <span className="marketplace-card-icon">
+                    {isTheme ? (
+                      <Palette size={16} aria-hidden="true" />
+                    ) : (
+                      <Plug size={16} aria-hidden="true" />
+                    )}
                   </span>
+                  <div className="marketplace-card-titles">
+                    <h3 title={entry.name}>{entry.name}</h3>
+                    <div className="marketplace-card-meta">
+                      <span>v{entry.version}</span>
+                      <span>·</span>
+                      <span>{entry.author || "Unknown"}</span>
+                      <span>·</span>
+                      <span>{entry.source_name}</span>
+                      {entry.license && (
+                        <>
+                          <span>·</span>
+                          {entry.license_url ? (
+                            <a
+                              href={entry.license_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              title={`License: ${entry.license}`}
+                            >
+                              {entry.license}
+                            </a>
+                          ) : (
+                            <span title={`License: ${entry.license}`}>
+                              {entry.license}
+                            </span>
+                          )}
+                        </>
+                      )}
+                      {entry.sha256 && (
+                        <span
+                          className="marketplace-card-verified"
+                          title={`SHA-256 verified: ${entry.sha256}`}
+                        >
+                          <ShieldCheck size={12} aria-hidden="true" />
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              <div className="plugin-card-statuses">
-                {(activeTab === "installed" || activeTab === "updates") && (
-                  <span className="plugin-state">
-                    {isTheme ? "Theme" : "Plugin"}
-                  </span>
-                )}
-                <span className="plugin-state plugin-origin-user">
-                  {entry.source_name}
-                </span>
-                <span className="plugin-state">{entry.artifact_type}</span>
-                {entry.sha256 && (
+                {!entry.compatible ? (
                   <span
-                    className="plugin-state"
-                    title={`SHA-256: ${entry.sha256}`}
-                  >
-                    <ShieldCheck size={12} aria-hidden="true" /> SHA-256
-                  </span>
-                )}
-                {entry.license ? (
-                  entry.license_url ? (
-                    <a
-                      className="plugin-state"
-                      href={entry.license_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      title={`License: ${entry.license}`}
-                    >
-                      <Scale size={12} aria-hidden="true" /> {entry.license}
-                    </a>
-                  ) : (
-                    <span
-                      className="plugin-state"
-                      title={`License: ${entry.license}`}
-                    >
-                      <Scale size={12} aria-hidden="true" /> {entry.license}
-                    </span>
-                  )
-                ) : (
-                  <span
-                    className="plugin-state"
-                    title="No license declared by this item"
-                  >
-                    <Scale size={12} aria-hidden="true" /> Unspecified
-                  </span>
-                )}
-                {entry.installed && !entry.update_available && (
-                  <span className="plugin-state plugin-runtime-loaded">
-                    <CheckCircle2 size={12} aria-hidden="true" /> Installed
-                  </span>
-                )}
-                {entry.update_available && (
-                  <span className="plugin-state plugin-origin-override">
-                    <ArrowUpCircle size={12} aria-hidden="true" /> Update: v
-                    {entry.installed_version || "?"} → v{entry.version}
-                  </span>
-                )}
-                {!entry.compatible && (
-                  <span
-                    className="plugin-state plugin-runtime-error"
+                    className="marketplace-card-badge plugin-runtime-error"
                     title={`Current BSM version: ${bsmVersion}`}
                   >
-                    <AlertTriangle size={12} aria-hidden="true" /> Requires BSM{" "}
+                    <AlertTriangle size={11} aria-hidden="true" /> BSM{" "}
                     {entry.min_bsm_version}+
                   </span>
-                )}
+                ) : entry.update_available ? (
+                  <span
+                    className="marketplace-card-badge plugin-origin-override"
+                    title={`Installed v${entry.installed_version || "?"} → v${entry.version}`}
+                  >
+                    <ArrowUpCircle size={11} aria-hidden="true" /> Update
+                  </span>
+                ) : entry.installed ? (
+                  <span className="marketplace-card-badge plugin-runtime-loaded">
+                    <CheckCircle2 size={11} aria-hidden="true" /> Installed
+                  </span>
+                ) : (activeTab === "installed" || activeTab === "updates") &&
+                  isTheme ? (
+                  <span className="marketplace-card-badge">Theme</span>
+                ) : null}
               </div>
 
-              <p className="plugin-card-description">
+              {previewModes.length > 0 && (
+                <div
+                  className="marketplace-palette-preview"
+                  aria-label={`${entry.name} color palette preview`}
+                >
+                  {previewModes.map(([mode, colors]) => (
+                    <div className="marketplace-palette-mode" key={mode}>
+                      <div className="marketplace-palette-bar">
+                        {colors.map((hex, idx) => (
+                          <span
+                            key={`${mode}-${idx}-${hex}`}
+                            className="marketplace-palette-swatch"
+                            style={{ backgroundColor: hex }}
+                            title={`${mode}: ${hex}`}
+                          />
+                        ))}
+                      </div>
+                      {previewModes.length > 1 && (
+                        <span className="marketplace-palette-label">
+                          {mode}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <p
+                className="marketplace-card-description"
+                title={entry.description || undefined}
+              >
                 {entry.description || "No description provided."}
               </p>
 
-              {(entry.categories?.length > 0 || entry.tags?.length > 0) && (
-                <div className="plugin-card-statuses">
-                  {(entry.categories ?? [])
-                    .filter((cat) => cat !== "theme")
-                    .map((cat) => (
-                      <span className="plugin-scope-badge" key={`cat-${cat}`}>
-                        {formatCategoryLabel(cat)}
-                      </span>
-                    ))}
-                  {(entry.tags ?? []).map((tag) => (
+              {(visibleCategories.length > 0 || visibleTags.length > 0) && (
+                <div className="marketplace-card-tags">
+                  {visibleCategories.map((cat) => (
+                    <span className="plugin-scope-badge" key={`cat-${cat}`}>
+                      {formatCategoryLabel(cat)}
+                    </span>
+                  ))}
+                  {visibleTags.map((tag) => (
                     <span className="plugin-scope-badge" key={`tag-${tag}`}>
                       {tag}
                     </span>
@@ -717,48 +750,37 @@ const MarketplaceView = () => {
                 </div>
               )}
 
-              {!isTheme && (
-                <details className="plugin-permissions">
-                  <summary>
-                    Declared permissions ({(entry.permissions ?? []).length})
-                  </summary>
-                  {entry.permissions?.length ? (
-                    <ul className="plugin-permission-list">
-                      {entry.permissions.map((permission) => (
-                        <li
-                          key={permission}
-                          data-scope={permission}
-                          data-category={getScopeCategory(permission)}
-                        >
-                          <code>{permission}</code>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p>No permissions declared in catalog metadata.</p>
-                  )}
+              {!isTheme && (entry.permissions?.length ?? 0) > 0 && (
+                <details className="marketplace-card-details">
+                  <summary>Permissions ({entry.permissions.length})</summary>
+                  <ul className="plugin-permission-list">
+                    {entry.permissions.map((permission) => (
+                      <li
+                        key={permission}
+                        data-scope={permission}
+                        data-category={getScopeCategory(permission)}
+                      >
+                        <code>{permission}</code>
+                      </li>
+                    ))}
+                  </ul>
                 </details>
               )}
 
               {entry.release_notes && (
-                <details className="plugin-permissions">
+                <details className="marketplace-card-details">
                   <summary>Release notes</summary>
                   <p className="form-help-text">{entry.release_notes}</p>
                 </details>
               )}
 
-              <div className="plugin-card-footer">
-                <span>v{entry.version}</span>
-                <span>{entry.author || "Unknown Author"}</span>
-              </div>
-
-              <div className="plugin-card-actions">
+              <div className="marketplace-card-actions">
                 {entry.installed && isTheme && (
                   <Link
                     className="action-button secondary"
                     to="/frontend-settings?tab=appearance"
                   >
-                    <Palette size={16} aria-hidden="true" /> Appearance
+                    <Palette size={14} aria-hidden="true" /> Appearance
                   </Link>
                 )}
                 {entry.installed && entry.has_settings && (
@@ -766,7 +788,7 @@ const MarketplaceView = () => {
                     className="action-button secondary"
                     to={`/plugin-settings?plugin=${encodeURIComponent(entry.plugin_id)}`}
                   >
-                    <Settings size={16} aria-hidden="true" /> Settings
+                    <Settings size={14} aria-hidden="true" /> Settings
                   </Link>
                 )}
                 {entry.installed && entry.has_credentials && (
@@ -774,63 +796,66 @@ const MarketplaceView = () => {
                     className="action-button secondary"
                     to={`/credentials?tab=plugins&plugin=${encodeURIComponent(entry.plugin_id)}`}
                   >
-                    <KeyRound size={16} aria-hidden="true" /> Credentials
+                    <KeyRound size={14} aria-hidden="true" /> Credentials
                   </Link>
                 )}
-                {canManageSources &&
-                  (entry.update_available ? (
-                    <button
-                      type="button"
-                      className="action-button"
-                      disabled={busy}
-                      onClick={() =>
-                        handleInstallOrUpgrade(entry, {
-                          force: !entry.compatible,
-                        })
-                      }
-                    >
-                      <ArrowUpCircle size={16} aria-hidden="true" />{" "}
-                      {isInstallingThis
-                        ? "Upgrading…"
-                        : !entry.compatible
-                          ? "Upgrade Anyway"
-                          : "Upgrade"}
-                    </button>
-                  ) : entry.installed ? (
-                    <button
-                      type="button"
-                      className="action-button secondary"
-                      disabled={busy}
-                      onClick={() =>
-                        handleInstallOrUpgrade(entry, {
-                          force: !entry.compatible,
-                        })
-                      }
-                    >
-                      <Download size={16} aria-hidden="true" />{" "}
-                      {isInstallingThis ? "Reinstalling…" : "Reinstall"}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="action-button"
-                      disabled={busy}
-                      onClick={() =>
-                        handleInstallOrUpgrade(entry, {
-                          force: !entry.compatible,
-                        })
-                      }
-                    >
-                      <Download size={16} aria-hidden="true" />{" "}
-                      {isInstallingThis
-                        ? "Installing…"
-                        : !entry.compatible
-                          ? "Install Anyway"
-                          : !isTheme && enableOnInstall
-                            ? "Install & Enable"
-                            : "Install"}
-                    </button>
-                  ))}
+                {canManageSources && (
+                  <div className="marketplace-card-actions-primary">
+                    {entry.update_available ? (
+                      <button
+                        type="button"
+                        className="action-button"
+                        disabled={busy}
+                        onClick={() =>
+                          handleInstallOrUpgrade(entry, {
+                            force: !entry.compatible,
+                          })
+                        }
+                      >
+                        <ArrowUpCircle size={14} aria-hidden="true" />{" "}
+                        {isInstallingThis
+                          ? "Upgrading…"
+                          : !entry.compatible
+                            ? "Upgrade Anyway"
+                            : "Upgrade"}
+                      </button>
+                    ) : entry.installed ? (
+                      <button
+                        type="button"
+                        className="action-button secondary"
+                        disabled={busy}
+                        onClick={() =>
+                          handleInstallOrUpgrade(entry, {
+                            force: !entry.compatible,
+                          })
+                        }
+                      >
+                        <Download size={14} aria-hidden="true" />{" "}
+                        {isInstallingThis ? "Reinstalling…" : "Reinstall"}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="action-button"
+                        disabled={busy}
+                        onClick={() =>
+                          handleInstallOrUpgrade(entry, {
+                            force: !entry.compatible,
+                          })
+                        }
+                      >
+                        <Download size={14} aria-hidden="true" />{" "}
+                        {isInstallingThis
+                          ? "Installing…"
+                          : !entry.compatible
+                            ? "Install Anyway"
+                            : !isTheme && enableOnInstall
+                              ? "Install & Enable"
+                              : "Install"}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </article>
           );
@@ -1236,11 +1261,13 @@ const MarketplaceView = () => {
                 className="action-button"
                 disabled={createSource.isPending || updateSource.isPending}
               >
-                {createSource.isPending || updateSource.isPending
-                  ? "Saving…"
-                  : editingSource
-                    ? "Save Changes"
-                    : "Add Source"}
+                {createSource.isPending
+                  ? "Validating & adding…"
+                  : updateSource.isPending
+                    ? "Saving…"
+                    : editingSource
+                      ? "Save Changes"
+                      : "Add Source"}
               </button>
             </div>
           </form>

@@ -99,6 +99,10 @@ describe("Marketplace page", () => {
               artifact_type: "css",
               compatible: true,
               permissions: [],
+              preview_colors: {
+                dark: ["#0f0b16", "#181223", "#221a32", "#c28aea"],
+                light: ["#f2f0f7", "#fcfcfd", "#e3ddee", "#47136c"],
+              },
               installed: false,
               installed_from_this_source: false,
               update_available: false,
@@ -162,9 +166,12 @@ describe("Marketplace page", () => {
       screen.getByRole("link", { name: /^Credentials$/i }),
     ).toHaveAttribute("href", "/credentials?tab=plugins&plugin=market_sample");
 
-    // Switch to Themes tab
+    // Switch to Themes tab and verify palette preview renders
     fireEvent.click(screen.getByRole("tab", { name: /Themes/i }));
     expect(screen.getByText("Dark Theme")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Dark Theme color palette preview"),
+    ).toBeInTheDocument();
     expect(screen.queryByText("New Plugin")).not.toBeInTheDocument();
 
     // Install theme
