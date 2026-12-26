@@ -13,6 +13,7 @@ import {
   Pencil,
   Plug,
   Plus,
+  Power,
   RefreshCw,
   Search,
   Settings,
@@ -282,8 +283,12 @@ const MarketplaceView = () => {
       if (editingSource) {
         const body = {
           name: form.name.trim(),
-          mode: form.mode,
-          location: form.location.trim(),
+          ...(editingSource.is_default
+            ? {}
+            : {
+                mode: form.mode,
+                location: form.location.trim(),
+              }),
           enabled: form.enabled,
           ...(editingSource.source_type === "http_catalog"
             ? { allow_insecure: form.allow_insecure }
@@ -350,6 +355,26 @@ const MarketplaceView = () => {
       setDeleteSourceTarget(null);
     } catch (error) {
       addToast(error.message || "Failed to delete source.", "error");
+    }
+  };
+
+  const handleToggleSourceEnabled = async (source) => {
+    const nextEnabled = !source.enabled;
+    try {
+      await updateSource.mutateAsync({
+        sourceId: source.id,
+        body: { enabled: nextEnabled },
+      });
+      addToast(
+        `${nextEnabled ? "Enabled" : "Disabled"} source "${source.name}".`,
+        "success",
+      );
+    } catch (error) {
+      addToast(
+        error.message ||
+          `Failed to ${nextEnabled ? "enable" : "disable"} source "${source.name}".`,
+        "error",
+      );
     }
   };
 
@@ -995,6 +1020,14 @@ const MarketplaceView = () => {
                           )}
                         </span>
                         <strong>{src.name}</strong>
+                        {src.is_default && (
+                          <span
+                            className="plugin-state plugin-origin-builtin"
+                            title="Built-in official BSM Marketplace catalog"
+                          >
+                            Default
+                          </span>
+                        )}
                         <span className="plugin-state">
                           {src.source_type === "github"
                             ? "GitHub"
@@ -1053,6 +1086,18 @@ const MarketplaceView = () => {
                             <button
                               type="button"
                               className="action-button secondary"
+                              onClick={() => handleToggleSourceEnabled(src)}
+                              disabled={busy}
+                              title={
+                                src.enabled ? "Disable source" : "Enable source"
+                              }
+                            >
+                              <Power size={15} aria-hidden="true" />{" "}
+                              {src.enabled ? "Disable" : "Enable"}
+                            </button>
+                            <button
+                              type="button"
+                              className="action-button secondary"
                               onClick={() => handleSyncSource(src)}
                               disabled={busy || !src.enabled}
                               title="Sync source"
@@ -1070,7 +1115,7 @@ const MarketplaceView = () => {
                             </button>
                           </>
                         )}
-                        {canDeleteSources && (
+                        {canDeleteSources && !src.is_default && (
                           <button
                             type="button"
                             className="action-button secondary danger-button"
@@ -1148,6 +1193,7 @@ const MarketplaceView = () => {
                   id="plugin-source-mode"
                   className="form-input"
                   value={form.mode}
+                  disabled={Boolean(editingSource?.is_default)}
                   onChange={(e) => setForm({ ...form, mode: e.target.value })}
                 >
                   <option value="catalog">
@@ -1173,6 +1219,7 @@ const MarketplaceView = () => {
                 className="form-input"
                 type="text"
                 required
+                disabled={Boolean(editingSource?.is_default)}
                 placeholder={
                   form.source_type === "github"
                     ? "owner/repo or https://github.com/owner/repo"
