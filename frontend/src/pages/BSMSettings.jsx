@@ -1,6 +1,7 @@
 import ScopedPluginSettings from "../features/plugins/ScopedPluginSettings";
 import { Link, useSearchParams } from "react-router-dom";
 import BackupSettings from "../components/BackupSettings";
+import RuntimeControlPanel from "../components/RuntimeControlPanel";
 import "../styles/backup-settings.css";
 import "../styles/server-forms.css";
 import DraftConflictNotice from "../components/DraftConflictNotice";
@@ -384,6 +385,7 @@ const BSMSettings = () => {
           </fieldset>
         </form>
       )}
+      {activeTab === "web" && <RuntimeControlPanel />}
     </div>
   );
 };

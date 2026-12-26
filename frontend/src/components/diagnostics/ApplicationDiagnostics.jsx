@@ -18,6 +18,7 @@ import Status from "./Status";
 import DiagnosticHistory from "./DiagnosticHistory";
 import DiagnosticActivity from "./DiagnosticActivity";
 import DiagnosticSubsystem from "./DiagnosticSubsystem";
+import RuntimeControlPanel from "../RuntimeControlPanel";
 import { subsystemDescriptions } from "./subsystems";
 import MonitorNavigation from "../metrics/MonitorNavigation";
 import "../../styles/diagnostics.css";
@@ -293,6 +294,7 @@ export default function ApplicationDiagnostics() {
                   </p>
                 </section>
               )}
+              <RuntimeControlPanel />
               <section aria-label="Subsystem overview">
                 <h2>Subsystems at a glance</h2>
                 <div className="diagnostic-overview-grid">
