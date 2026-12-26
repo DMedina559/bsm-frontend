@@ -433,3 +433,102 @@
   flex-shrink: 0;
   accent-color: var(--bsm-danger);
 }
+
+.plugin-marketplace {
+  display: flex;
+  flex-direction: column;
+  gap: calc(18px * var(--bsm-spacing-scale));
+}
+.plugin-sources-panel {
+  border: 1px solid var(--border-color);
+  border-radius: var(--bsm-radius-lg);
+  background: var(--container-background-color);
+  padding: calc(16px * var(--bsm-spacing-scale));
+  display: flex;
+  flex-direction: column;
+  gap: calc(14px * var(--bsm-spacing-scale));
+}
+.plugin-sources-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(12px * var(--bsm-spacing-scale));
+  flex-wrap: wrap;
+}
+.plugin-sources-header h2 {
+  margin: 0 0 4px;
+  font-size: calc(16px * var(--bsm-type-scale));
+}
+.plugin-sources-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.plugin-sources-empty {
+  padding: 20px 12px;
+}
+.plugin-sources-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.plugin-source-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--bsm-radius-md);
+}
+.plugin-source-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+.plugin-source-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.plugin-source-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: calc(12px * var(--bsm-type-scale));
+  color: var(--text-color-secondary);
+}
+.plugin-source-meta code {
+  overflow-wrap: anywhere;
+}
+.plugin-source-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(12px * var(--bsm-type-scale));
+  color: var(--bsm-danger);
+}
+.plugin-source-row-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.plugin-source-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.plugin-sources-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: min(100%, 560px);
+}
+.plugin-source-error-icon {
+  color: var(--bsm-danger);
+}

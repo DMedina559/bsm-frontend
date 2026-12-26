@@ -39,6 +39,7 @@ import {
   Settings2,
   Code,
   Search,
+  Store,
 } from "lucide-react";
 import "../styles/sidebar.css";
 const Sidebar = ({ mobileOpen, setMobileOpen }) => {
@@ -64,6 +65,14 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
   );
   const appVersion = infoQuery.data?.app_version || "Unknown";
   const splashText = infoQuery.data?.splash_text || "";
+  const showHidden = sessionSettings.getItem("show_hidden_flag") === "true";
+  const marketplaceQuery = useResourceQuery("pluginMarketplace", undefined, {
+    enabled: showHidden && can("get_plugin_marketplace"),
+    staleTime: 5 * 60 * 1000,
+  });
+  const pluginUpdatesCount = (marketplaceQuery.data?.plugins ?? []).filter(
+    (entry) => entry.update_available,
+  ).length;
   const [query, setQuery] = useState("");
   const effectiveCollapsed = isCollapsed && !mobileOpen;
   const toggleSidebar = () => setIsCollapsed(!isCollapsed);
@@ -186,9 +195,19 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           label: "Settings",
           icon: Settings,
         },
+        ...(showHidden
+          ? [
+              {
+                path: "/plugin-marketplace",
+                label: "Marketplace",
+                icon: Store,
+                badge: pluginUpdatesCount > 0 ? pluginUpdatesCount : null,
+              },
+            ]
+          : []),
       ],
     },
-    ...(sessionSettings.getItem("show_hidden_flag") === "true"
+    ...(showHidden
       ? [
           {
             label: "Experimental",
@@ -260,6 +279,7 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
     "/users": "list_users",
     "/credentials": ["list_host_credentials", "list_plugin_credentials"],
     "/plugins": "list_plugins",
+    "/plugin-marketplace": "get_plugin_marketplace",
     "/plugin-settings": "list_plugins",
   };
   const filtered = groups
@@ -423,7 +443,17 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
                   {effectiveCollapsed ? (
                     <span className="sr-only">{item.label}</span>
                   ) : (
-                    <span className="nav-label">{item.label}</span>
+                    <>
+                      <span className="nav-label">{item.label}</span>
+                      {item.badge != null && (
+                        <span
+                          className="nav-badge"
+                          aria-label={`${item.badge} updates available`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </>
                   )}
                 </NavLink>
               );

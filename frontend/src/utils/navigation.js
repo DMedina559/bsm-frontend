@@ -58,6 +58,11 @@ export const PAGE_INFO = {
     "Installed Addons",
     "Enable, configure subpacks, and reorder installed behavior and resource packs.",
   ],
+  "/plugin-marketplace": [
+    "Global",
+    "Marketplace",
+    "Browse, install, and upgrade plugins from configured sources.",
+  ],
   "/plugin-settings": [
     "Plugins",
     "Plugin Settings",

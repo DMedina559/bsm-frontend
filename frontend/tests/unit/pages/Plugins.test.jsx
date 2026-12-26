@@ -238,4 +238,32 @@ describe("Plugins", () => {
       );
     });
   });
+
+  it("displays installed source provenance and links to Marketplace", async () => {
+    api.get.mockImplementation((url) => {
+      if (url === "/api/plugins") {
+        return Promise.resolve({
+          status: "success",
+          plugins: {
+            market_sample: {
+              version: "1.0.0",
+              author: "BSM Dev",
+              description: "Installed from source",
+              enabled: false,
+              source: "user",
+              installed_source_id: "src-1",
+              installed_source_name: "Local Dev",
+            },
+          },
+        });
+      }
+      return Promise.resolve({});
+    });
+
+    render(<Plugins />);
+    expect(await screen.findByText("Source: Local Dev")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Marketplace/i }),
+    ).not.toBeInTheDocument();
+  });
 });

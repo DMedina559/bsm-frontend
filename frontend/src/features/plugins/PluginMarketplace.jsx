@@ -1,0 +1,1171 @@
+import React, { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  AlertTriangle,
+  ArrowUpCircle,
+  CheckCircle2,
+  Download,
+  FolderOpen,
+  GitBranch,
+  Globe,
+  KeyRound,
+  Pencil,
+  Plug,
+  Plus,
+  RefreshCw,
+  Scale,
+  Search,
+  Settings,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
+import { callOperation } from "../../api/operations";
+import { queryKeys } from "../../app/queryKeys";
+import {
+  useResourceMutation,
+  useResourceQuery,
+} from "../../app/resourceQueries";
+import Modal from "../../components/Modal";
+import QueryStatus from "../../components/QueryStatus";
+import { useAuth } from "../../contexts/AuthContext";
+import { useToast } from "../../contexts/ToastContext";
+import { getScopeCategory } from "../../utils/scopeCategory";
+
+const CATEGORY_LABELS = {
+  "custom-ui": "Custom UI",
+  "api-routes": "API Routes",
+  "scheduled-tasks": "Scheduled Tasks",
+  "background-tasks": "Background Tasks",
+  events: "Events",
+  settings: "Settings",
+  credentials: "Credentials",
+  diagnostics: "Diagnostics",
+  "data-provider": "Data Provider",
+  administration: "Administration",
+  automation: "Automation",
+  players: "Players",
+  utility: "Utility",
+  developer: "Developer",
+};
+
+const formatCategoryLabel = (slug) =>
+  CATEGORY_LABELS[slug] ||
+  slug
+    .split(/[-_]+/)
+    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
+    .join(" ");
+
+const EMPTY_FORM = {
+  name: "",
+  source_type: "local",
+  mode: "catalog",
+  location: "",
+  ref: "",
+  enabled: true,
+  allow_insecure: false,
+  token: "",
+  clear_token: false,
+};
+
+const PluginMarketplace = () => {
+  const { access } = useAuth();
+  const { addToast } = useToast();
+
+  const [search, setSearch] = useState("");
+  const [sourceFilter, setSourceFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [enableOnInstall, setEnableOnInstall] = useState(false);
+
+  const [sourceModalOpen, setSourceModalOpen] = useState(false);
+  const [manageSourcesOpen, setManageSourcesOpen] = useState(false);
+  const [editingSource, setEditingSource] = useState(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [formError, setFormError] = useState(null);
+  const [deleteSourceTarget, setDeleteSourceTarget] = useState(null);
+  const [activeInstallKey, setActiveInstallKey] = useState(null);
+
+  const manageState = access?.("create_plugin_source")?.state;
+  const canManageSources =
+    manageState !== "denied" && manageState !== "unsupported";
+
+  const sourcesQuery = useResourceQuery("pluginSources", undefined);
+  const marketplaceQuery = useResourceQuery("pluginMarketplace", undefined);
+
+  const sources = useMemo(() => sourcesQuery.data ?? [], [sourcesQuery.data]);
+  const marketplacePlugins = useMemo(
+    () => marketplaceQuery.data?.plugins ?? [],
+    [marketplaceQuery.data],
+  );
+  const bsmVersion = marketplaceQuery.data?.bsm_version || "";
+  const updatesCount = useMemo(
+    () => marketplacePlugins.filter((p) => p.update_available).length,
+    [marketplacePlugins],
+  );
+  const sourceErrorsCount = useMemo(
+    () => sources.filter((s) => Boolean(s.last_error)).length,
+    [sources],
+  );
+
+  const invalidateAll = [
+    queryKeys.pluginSources(),
+    queryKeys.pluginMarketplace(),
+    queryKeys.plugins(),
+  ];
+
+  const createSource = useResourceMutation(
+    (body, { session, signal }) =>
+      callOperation("create_plugin_source", { body, session, signal }),
+    invalidateAll,
+  );
+  const updateSource = useResourceMutation(
+    ({ sourceId, body }, { session, signal }) =>
+      callOperation("update_plugin_source", {
+        path: { source_id: sourceId },
+        body,
+        session,
+        signal,
+      }),
+    invalidateAll,
+  );
+  const deleteSource = useResourceMutation(
+    (sourceId, { session, signal }) =>
+      callOperation("delete_plugin_source", {
+        path: { source_id: sourceId },
+        session,
+        signal,
+      }),
+    invalidateAll,
+  );
+  const syncSource = useResourceMutation(
+    (sourceId, { session, signal }) =>
+      callOperation("sync_plugin_source", {
+        path: { source_id: sourceId },
+        session,
+        signal,
+      }),
+    invalidateAll,
+  );
+  const syncAllSources = useResourceMutation(
+    (_unused, { session, signal }) =>
+      callOperation("sync_all_plugin_sources", { session, signal }),
+    invalidateAll,
+  );
+  const installPlugin = useResourceMutation(
+    (body, { session, signal }) =>
+      callOperation("install_marketplace_plugin", {
+        body,
+        session,
+        signal,
+        timeout: 0,
+      }),
+    invalidateAll,
+  );
+  const upgradePlugin = useResourceMutation(
+    ({ pluginName, force = false }, { session, signal }) =>
+      callOperation("upgrade_plugin", {
+        path: { plugin_name: pluginName },
+        body: { force },
+        session,
+        signal,
+        timeout: 0,
+      }),
+    invalidateAll,
+  );
+
+  const busy =
+    createSource.isPending ||
+    updateSource.isPending ||
+    deleteSource.isPending ||
+    syncSource.isPending ||
+    syncAllSources.isPending ||
+    installPlugin.isPending ||
+    upgradePlugin.isPending;
+
+  const openAddModal = () => {
+    setEditingSource(null);
+    setForm(EMPTY_FORM);
+    setFormError(null);
+    setSourceModalOpen(true);
+  };
+
+  const openEditModal = (source) => {
+    setEditingSource(source);
+    setForm({
+      name: source.name || "",
+      source_type: source.source_type || "local",
+      mode: source.mode || "catalog",
+      location: source.location || "",
+      ref: source.ref || "",
+      enabled: Boolean(source.enabled),
+      allow_insecure: Boolean(source.allow_insecure),
+      token: "",
+      clear_token: false,
+    });
+    setFormError(null);
+    setSourceModalOpen(true);
+  };
+
+  const closeSourceModal = () => {
+    if (createSource.isPending || updateSource.isPending) return;
+    setSourceModalOpen(false);
+    setEditingSource(null);
+    setFormError(null);
+  };
+
+  const handleSaveSource = async (event) => {
+    event.preventDefault();
+    setFormError(null);
+    try {
+      if (editingSource) {
+        const body = {
+          name: form.name.trim(),
+          mode: form.mode,
+          location: form.location.trim(),
+          enabled: form.enabled,
+          ...(editingSource.source_type === "http_catalog"
+            ? { allow_insecure: form.allow_insecure }
+            : {}),
+          ...(editingSource.source_type === "github"
+            ? form.ref.trim()
+              ? { ref: form.ref.trim() }
+              : { clear_ref: true }
+            : {}),
+          ...((editingSource.source_type === "github" ||
+            editingSource.source_type === "http_catalog") &&
+          form.clear_token
+            ? { clear_token: true }
+            : (editingSource.source_type === "github" ||
+                  editingSource.source_type === "http_catalog") &&
+                form.token.trim()
+              ? { token: form.token.trim() }
+              : {}),
+        };
+        const res = await updateSource.mutateAsync({
+          sourceId: editingSource.id,
+          body,
+        });
+        addToast(res?.message || "Plugin source updated.", "success");
+      } else {
+        const body = {
+          name: form.name.trim(),
+          source_type: form.source_type,
+          mode: form.mode,
+          location: form.location.trim(),
+          enabled: form.enabled,
+          sync_immediately: true,
+          ...(form.source_type === "http_catalog"
+            ? { allow_insecure: form.allow_insecure }
+            : {}),
+          ...(form.source_type === "github" && form.ref.trim()
+            ? { ref: form.ref.trim() }
+            : {}),
+          ...((form.source_type === "github" ||
+            form.source_type === "http_catalog") &&
+          form.token.trim()
+            ? { token: form.token.trim() }
+            : {}),
+        };
+        const res = await createSource.mutateAsync(body);
+        addToast(res?.message || "Plugin source added.", "success");
+      }
+      setSourceModalOpen(false);
+      setEditingSource(null);
+    } catch (error) {
+      const msg = error.message || "Failed to save plugin source.";
+      setFormError(msg);
+      addToast(msg, "error");
+    }
+  };
+
+  const handleConfirmDeleteSource = async (event) => {
+    event.preventDefault();
+    if (!deleteSourceTarget) return;
+    try {
+      await deleteSource.mutateAsync(deleteSourceTarget.id);
+      addToast(`Deleted source "${deleteSourceTarget.name}".`, "success");
+      if (sourceFilter === deleteSourceTarget.id) setSourceFilter("all");
+      setDeleteSourceTarget(null);
+    } catch (error) {
+      addToast(error.message || "Failed to delete plugin source.", "error");
+    }
+  };
+
+  const handleSyncSource = async (source) => {
+    try {
+      await syncSource.mutateAsync(source.id);
+      addToast(`Synced source "${source.name}".`, "success");
+    } catch (error) {
+      addToast(
+        error.message || `Failed to sync source "${source.name}".`,
+        "error",
+      );
+    }
+  };
+
+  const handleSyncAll = async () => {
+    try {
+      await syncAllSources.mutateAsync(undefined);
+      addToast("Synced all enabled plugin sources.", "success");
+    } catch (error) {
+      addToast(error.message || "Failed to sync plugin sources.", "error");
+    }
+  };
+
+  const handleInstallOrUpgrade = async (entry, { force = false } = {}) => {
+    const key = `${entry.source_id}:${entry.plugin_id}`;
+    setActiveInstallKey(key);
+    try {
+      if (
+        entry.installed &&
+        entry.installed_from_this_source &&
+        entry.update_available
+      ) {
+        const res = await upgradePlugin.mutateAsync({
+          pluginName: entry.plugin_id,
+          force,
+        });
+        addToast(
+          res?.message || `Upgraded ${entry.plugin_id} to v${entry.version}.`,
+          "success",
+        );
+      } else {
+        const res = await installPlugin.mutateAsync({
+          source_id: entry.source_id,
+          plugin_id: entry.plugin_id,
+          overwrite: Boolean(entry.installed),
+          force,
+          enable: !entry.installed && enableOnInstall,
+        });
+        const suffix = res?.enabled
+          ? " (enabled)"
+          : " (disabled until enabled)";
+        addToast(
+          `Installed ${res?.plugin_name || entry.plugin_id} v${res?.version || entry.version}${suffix}.`,
+          "success",
+        );
+      }
+    } catch (error) {
+      addToast(error.message || `Failed to install "${entry.name}".`, "error");
+    } finally {
+      setActiveInstallKey(null);
+    }
+  };
+
+  const availableCategories = useMemo(() => {
+    const set = new Set();
+    for (const entry of marketplacePlugins) {
+      for (const cat of entry.categories ?? []) {
+        if (cat) set.add(cat);
+      }
+    }
+    return Array.from(set).sort();
+  }, [marketplacePlugins]);
+
+  const filteredPlugins = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return marketplacePlugins.filter((entry) => {
+      if (sourceFilter !== "all" && entry.source_id !== sourceFilter) {
+        return false;
+      }
+      if (statusFilter === "available" && entry.installed) return false;
+      if (statusFilter === "installed" && !entry.installed) return false;
+      if (statusFilter === "updates" && !entry.update_available) return false;
+      if (
+        categoryFilter !== "all" &&
+        !(entry.categories ?? []).includes(categoryFilter)
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      const hay =
+        `${entry.name} ${entry.plugin_id} ${entry.description} ${entry.author} ${entry.source_name} ${entry.license || ""} ${(entry.categories ?? []).join(" ")} ${(entry.tags ?? []).join(" ")}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [marketplacePlugins, search, sourceFilter, statusFilter, categoryFilter]);
+
+  return (
+    <div className="plugin-marketplace">
+      <QueryStatus query={marketplaceQuery} />
+
+      <div className="header">
+        <h1>Plugin Marketplace</h1>
+        <div className="header-actions">
+          {canManageSources && (
+            <>
+              <button
+                type="button"
+                className="action-button secondary"
+                onClick={handleSyncAll}
+                disabled={busy || sources.length === 0}
+              >
+                <RefreshCw
+                  size={16}
+                  className={syncAllSources.isPending ? "spin" : ""}
+                  aria-hidden="true"
+                />
+                Sync All
+              </button>
+              <button
+                type="button"
+                className="action-button secondary"
+                onClick={() => setManageSourcesOpen(true)}
+                disabled={busy}
+              >
+                <FolderOpen size={16} aria-hidden="true" />
+                Manage Sources ({sources.length})
+                {sourceErrorsCount > 0 && (
+                  <AlertTriangle
+                    size={14}
+                    className="plugin-source-error-icon"
+                    aria-label={`${sourceErrorsCount} source errors`}
+                  />
+                )}
+              </button>
+            </>
+          )}
+          <Link className="action-button secondary" to="/plugins">
+            <Plug size={16} aria-hidden="true" /> Installed Plugins
+          </Link>
+        </div>
+      </div>
+
+      {sourceErrorsCount > 0 && (
+        <div className="message message-error" role="alert">
+          <AlertTriangle size={15} aria-hidden="true" />{" "}
+          {sourceErrorsCount === 1
+            ? "1 plugin source failed to sync."
+            : `${sourceErrorsCount} plugin sources failed to sync.`}{" "}
+          {canManageSources && (
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => setManageSourcesOpen(true)}
+            >
+              Inspect sources
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="plugin-toolbar">
+        <label className="plugin-search">
+          <Search size={18} aria-hidden="true" />
+          <input
+            className="form-input"
+            aria-label="Search marketplace plugins"
+            type="search"
+            placeholder="Search marketplace plugins…"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        <select
+          className="form-input"
+          aria-label="Filter by source"
+          value={sourceFilter}
+          onChange={(event) => setSourceFilter(event.target.value)}
+        >
+          <option value="all">All sources ({marketplacePlugins.length})</option>
+          {sources.map((src) => (
+            <option key={src.id} value={src.id}>
+              {src.name}
+            </option>
+          ))}
+        </select>
+        <select
+          className="form-input"
+          aria-label="Filter by install status"
+          value={statusFilter}
+          onChange={(event) => setStatusFilter(event.target.value)}
+        >
+          <option value="all">All statuses</option>
+          <option value="available">Not installed</option>
+          <option value="updates">
+            Updates available{updatesCount > 0 ? ` (${updatesCount})` : ""}
+          </option>
+          <option value="installed">Installed</option>
+        </select>
+        {availableCategories.length > 0 && (
+          <select
+            className="form-input"
+            aria-label="Filter by category"
+            value={categoryFilter}
+            onChange={(event) => setCategoryFilter(event.target.value)}
+          >
+            <option value="all">All categories</option>
+            {availableCategories.map((cat) => (
+              <option key={cat} value={cat}>
+                {formatCategoryLabel(cat)}
+              </option>
+            ))}
+          </select>
+        )}
+        {canManageSources && (
+          <label className="plugin-upload-overwrite">
+            <input
+              type="checkbox"
+              checked={enableOnInstall}
+              onChange={(event) => setEnableOnInstall(event.target.checked)}
+            />
+            <span>Enable after install</span>
+          </label>
+        )}
+      </div>
+
+      {marketplaceQuery.isPending && (
+        <p role="status">Loading marketplace catalog…</p>
+      )}
+
+      <div className="plugin-grid">
+        {filteredPlugins.map((entry) => {
+          const cardKey = `${entry.source_id}:${entry.plugin_id}`;
+          const isInstallingThis = activeInstallKey === cardKey;
+          return (
+            <article className="plugin-card" key={cardKey}>
+              <div className="plugin-card-heading">
+                <span className="plugin-card-icon">
+                  <Plug size={20} aria-hidden="true" />
+                </span>
+                <div>
+                  <h3>{entry.name}</h3>
+                  <span className="plugin-meta-label">
+                    <code>{entry.plugin_id}</code> · by{" "}
+                    {entry.author || "Unknown Author"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="plugin-card-statuses">
+                <span className="plugin-state plugin-origin-user">
+                  {entry.source_name}
+                </span>
+                <span className="plugin-state">{entry.artifact_type}</span>
+                {entry.sha256 && (
+                  <span
+                    className="plugin-state"
+                    title={`SHA-256: ${entry.sha256}`}
+                  >
+                    <ShieldCheck size={12} aria-hidden="true" /> SHA-256
+                  </span>
+                )}
+                {entry.license ? (
+                  entry.license_url ? (
+                    <a
+                      className="plugin-state"
+                      href={entry.license_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={`License: ${entry.license}`}
+                    >
+                      <Scale size={12} aria-hidden="true" /> {entry.license}
+                    </a>
+                  ) : (
+                    <span
+                      className="plugin-state"
+                      title={`License: ${entry.license}`}
+                    >
+                      <Scale size={12} aria-hidden="true" /> {entry.license}
+                    </span>
+                  )
+                ) : (
+                  <span
+                    className="plugin-state"
+                    title="No license declared by this plugin"
+                  >
+                    <Scale size={12} aria-hidden="true" /> Unspecified
+                  </span>
+                )}
+                {entry.installed && !entry.update_available && (
+                  <span className="plugin-state plugin-runtime-loaded">
+                    <CheckCircle2 size={12} aria-hidden="true" /> Installed
+                  </span>
+                )}
+                {entry.update_available && (
+                  <span className="plugin-state plugin-origin-override">
+                    <ArrowUpCircle size={12} aria-hidden="true" /> Update: v
+                    {entry.installed_version || "?"} → v{entry.version}
+                  </span>
+                )}
+                {!entry.compatible && (
+                  <span
+                    className="plugin-state plugin-runtime-error"
+                    title={`Current BSM version: ${bsmVersion}`}
+                  >
+                    <AlertTriangle size={12} aria-hidden="true" /> Requires BSM{" "}
+                    {entry.min_bsm_version}+
+                  </span>
+                )}
+              </div>
+
+              <p className="plugin-card-description">
+                {entry.description || "No description provided."}
+              </p>
+
+              {(entry.categories?.length > 0 || entry.tags?.length > 0) && (
+                <div className="plugin-card-statuses">
+                  {(entry.categories ?? []).map((cat) => (
+                    <span className="plugin-scope-badge" key={`cat-${cat}`}>
+                      {formatCategoryLabel(cat)}
+                    </span>
+                  ))}
+                  {(entry.tags ?? []).map((tag) => (
+                    <span className="plugin-scope-badge" key={`tag-${tag}`}>
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <details className="plugin-permissions">
+                <summary>
+                  Declared permissions ({(entry.permissions ?? []).length})
+                </summary>
+                {entry.permissions?.length ? (
+                  <ul className="plugin-permission-list">
+                    {entry.permissions.map((permission) => (
+                      <li
+                        key={permission}
+                        data-scope={permission}
+                        data-category={getScopeCategory(permission)}
+                      >
+                        <code>{permission}</code>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>No permissions declared in catalog metadata.</p>
+                )}
+              </details>
+
+              {entry.release_notes && (
+                <details className="plugin-permissions">
+                  <summary>Release notes</summary>
+                  <p className="form-help-text">{entry.release_notes}</p>
+                </details>
+              )}
+
+              <div className="plugin-card-footer">
+                <span>v{entry.version}</span>
+                <span>{entry.author || "Unknown Author"}</span>
+              </div>
+
+              <div className="plugin-card-actions">
+                {entry.installed && entry.has_settings && (
+                  <Link
+                    className="action-button secondary"
+                    to={`/plugin-settings?plugin=${encodeURIComponent(entry.plugin_id)}`}
+                  >
+                    <Settings size={16} aria-hidden="true" /> Settings
+                  </Link>
+                )}
+                {entry.installed && entry.has_credentials && (
+                  <Link
+                    className="action-button secondary"
+                    to={`/credentials?tab=plugins&plugin=${encodeURIComponent(entry.plugin_id)}`}
+                  >
+                    <KeyRound size={16} aria-hidden="true" /> Credentials
+                  </Link>
+                )}
+                {canManageSources &&
+                  (entry.update_available ? (
+                    <button
+                      type="button"
+                      className="action-button"
+                      disabled={busy}
+                      onClick={() =>
+                        handleInstallOrUpgrade(entry, {
+                          force: !entry.compatible,
+                        })
+                      }
+                    >
+                      <ArrowUpCircle size={16} aria-hidden="true" />{" "}
+                      {isInstallingThis
+                        ? "Upgrading…"
+                        : !entry.compatible
+                          ? "Upgrade Anyway"
+                          : "Upgrade"}
+                    </button>
+                  ) : entry.installed ? (
+                    <button
+                      type="button"
+                      className="action-button secondary"
+                      disabled={busy}
+                      onClick={() =>
+                        handleInstallOrUpgrade(entry, {
+                          force: !entry.compatible,
+                        })
+                      }
+                    >
+                      <Download size={16} aria-hidden="true" />{" "}
+                      {isInstallingThis ? "Reinstalling…" : "Reinstall"}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="action-button"
+                      disabled={busy}
+                      onClick={() =>
+                        handleInstallOrUpgrade(entry, {
+                          force: !entry.compatible,
+                        })
+                      }
+                    >
+                      <Download size={16} aria-hidden="true" />{" "}
+                      {isInstallingThis
+                        ? "Installing…"
+                        : !entry.compatible
+                          ? "Install Anyway"
+                          : enableOnInstall
+                            ? "Install & Enable"
+                            : "Install"}
+                    </button>
+                  ))}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {!marketplaceQuery.isPending &&
+        !marketplaceQuery.error &&
+        filteredPlugins.length === 0 && (
+          <div className="plugin-empty-state">
+            <Plug size={28} aria-hidden="true" />
+            <p>
+              {marketplacePlugins.length
+                ? "No marketplace plugins match your search or filters."
+                : sources.length === 0
+                  ? "No plugin sources configured yet. Add a local folder, GitHub repository, or HTTPS catalog to browse plugins."
+                  : "No plugins available from enabled sources yet."}
+            </p>
+            {sources.length === 0 && canManageSources && (
+              <button
+                type="button"
+                className="action-button"
+                onClick={openAddModal}
+                disabled={busy}
+              >
+                <Plus size={16} aria-hidden="true" /> Add Source
+              </button>
+            )}
+          </div>
+        )}
+
+      {manageSourcesOpen && (
+        <Modal
+          title={`Plugin Sources (${sources.length})`}
+          onClose={() => {
+            if (!busy) setManageSourcesOpen(false);
+          }}
+          closeDisabled={busy}
+        >
+          <div className="plugin-sources-modal">
+            <div className="plugin-sources-header">
+              <p className="form-help-text">
+                Configure local folders, public/private GitHub repositories, or
+                HTTPS catalog URLs.
+              </p>
+              {canManageSources && (
+                <div className="plugin-sources-actions">
+                  <button
+                    type="button"
+                    className="action-button secondary"
+                    onClick={handleSyncAll}
+                    disabled={busy || sources.length === 0}
+                  >
+                    <RefreshCw
+                      size={15}
+                      className={syncAllSources.isPending ? "spin" : ""}
+                      aria-hidden="true"
+                    />
+                    Sync All
+                  </button>
+                  <button
+                    type="button"
+                    className="action-button"
+                    onClick={openAddModal}
+                    disabled={busy}
+                    data-autofocus
+                  >
+                    <Plus size={15} aria-hidden="true" /> Add Source
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {sources.length === 0 ? (
+              <div className="plugin-empty-state plugin-sources-empty">
+                <FolderOpen size={24} aria-hidden="true" />
+                <p>No plugin sources configured yet.</p>
+              </div>
+            ) : (
+              <div className="plugin-sources-list">
+                {sources.map((src) => (
+                  <div className="plugin-source-row" key={src.id}>
+                    <div className="plugin-source-info">
+                      <div className="plugin-source-title">
+                        <span className="plugin-card-icon">
+                          {src.source_type === "github" ? (
+                            <GitBranch size={16} aria-hidden="true" />
+                          ) : src.source_type === "http_catalog" ? (
+                            <Globe size={16} aria-hidden="true" />
+                          ) : (
+                            <FolderOpen size={16} aria-hidden="true" />
+                          )}
+                        </span>
+                        <strong>{src.name}</strong>
+                        <span className="plugin-state">
+                          {src.source_type === "github"
+                            ? "GitHub"
+                            : src.source_type === "http_catalog"
+                              ? "HTTPS Catalog"
+                              : "Local"}
+                        </span>
+                        <span className="plugin-state">{src.mode}</span>
+                        {!src.enabled && (
+                          <span className="plugin-state">Disabled</span>
+                        )}
+                        {src.source_type === "http_catalog" &&
+                          (src.allow_insecure ||
+                            src.location.startsWith("http://")) && (
+                            <span
+                              className="plugin-state plugin-origin-override"
+                              title="Allows HTTP / local network URLs"
+                            >
+                              HTTP / LAN
+                            </span>
+                          )}
+                        {src.has_credentials && (
+                          <span
+                            className="plugin-state plugin-origin-user"
+                            title="Authentication token stored"
+                          >
+                            <KeyRound size={12} aria-hidden="true" /> Token
+                          </span>
+                        )}
+                      </div>
+                      <div className="plugin-source-meta">
+                        <code>{src.location}</code>
+                        {src.ref && <span>@{src.ref}</span>}
+                        <span>
+                          {src.plugin_count}{" "}
+                          {src.plugin_count === 1 ? "plugin" : "plugins"}
+                        </span>
+                        {src.last_synced_at && (
+                          <span>
+                            Synced{" "}
+                            {new Date(src.last_synced_at).toLocaleString()}
+                          </span>
+                        )}
+                      </div>
+                      {src.last_error && (
+                        <div className="plugin-source-error" role="alert">
+                          <AlertTriangle size={14} aria-hidden="true" />{" "}
+                          {src.last_error}
+                        </div>
+                      )}
+                    </div>
+                    {canManageSources && (
+                      <div className="plugin-source-row-actions">
+                        <button
+                          type="button"
+                          className="action-button secondary"
+                          onClick={() => handleSyncSource(src)}
+                          disabled={busy || !src.enabled}
+                          title="Sync source"
+                        >
+                          <RefreshCw size={15} aria-hidden="true" /> Sync
+                        </button>
+                        <button
+                          type="button"
+                          className="action-button secondary"
+                          onClick={() => openEditModal(src)}
+                          disabled={busy}
+                          title="Edit source"
+                        >
+                          <Pencil size={15} aria-hidden="true" /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="action-button secondary danger-button"
+                          onClick={() => setDeleteSourceTarget(src)}
+                          disabled={busy}
+                          title="Delete source"
+                        >
+                          <Trash2 size={15} aria-hidden="true" /> Delete
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </Modal>
+      )}
+
+      {sourceModalOpen && (
+        <Modal
+          title={
+            editingSource
+              ? `Edit Source "${editingSource.name}"`
+              : "Add Plugin Source"
+          }
+          onClose={closeSourceModal}
+          closeDisabled={createSource.isPending || updateSource.isPending}
+        >
+          <form className="plugin-source-form" onSubmit={handleSaveSource}>
+            <div className="form-group">
+              <label htmlFor="plugin-source-name">Name</label>
+              <input
+                id="plugin-source-name"
+                className="form-input"
+                type="text"
+                required
+                placeholder="e.g. Local Dev Plugins or Private Plugins Repo"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                data-autofocus
+              />
+            </div>
+
+            {!editingSource && (
+              <div className="form-group">
+                <label htmlFor="plugin-source-type">Source Type</label>
+                <select
+                  id="plugin-source-type"
+                  className="form-input"
+                  value={form.source_type}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      source_type: e.target.value,
+                      mode:
+                        e.target.value === "http_catalog"
+                          ? "catalog"
+                          : form.mode,
+                    })
+                  }
+                >
+                  <option value="local">Local Directory</option>
+                  <option value="github">GitHub Repository</option>
+                  <option value="http_catalog">HTTPS Catalog URL</option>
+                </select>
+              </div>
+            )}
+
+            {form.source_type !== "http_catalog" && (
+              <div className="form-group">
+                <label htmlFor="plugin-source-mode">Source Mode</label>
+                <select
+                  id="plugin-source-mode"
+                  className="form-input"
+                  value={form.mode}
+                  onChange={(e) => setForm({ ...form, mode: e.target.value })}
+                >
+                  <option value="catalog">
+                    Catalog (multi-plugin directory or catalog.json)
+                  </option>
+                  <option value="repo">
+                    Direct Repo (single-plugin repo or plugin.json)
+                  </option>
+                </select>
+              </div>
+            )}
+
+            <div className="form-group">
+              <label htmlFor="plugin-source-location">
+                {form.source_type === "github"
+                  ? "GitHub Repository"
+                  : form.source_type === "http_catalog"
+                    ? "HTTPS Catalog URL"
+                    : "Local Directory Path"}
+              </label>
+              <input
+                id="plugin-source-location"
+                className="form-input"
+                type="text"
+                required
+                placeholder={
+                  form.source_type === "github"
+                    ? "owner/repo or https://github.com/owner/repo"
+                    : form.source_type === "http_catalog"
+                      ? "https://example.com/catalog.json"
+                      : "/path/to/plugins"
+                }
+                value={form.location}
+                onChange={(e) => setForm({ ...form, location: e.target.value })}
+              />
+            </div>
+
+            {form.source_type === "http_catalog" && (
+              <label className="plugin-upload-overwrite">
+                <input
+                  type="checkbox"
+                  checked={form.allow_insecure}
+                  onChange={(e) =>
+                    setForm({ ...form, allow_insecure: e.target.checked })
+                  }
+                />
+                <span>
+                  Allow HTTP and local network (LAN) URLs for self-hosted
+                  catalogs
+                </span>
+              </label>
+            )}
+
+            {form.source_type === "github" && (
+              <div className="form-group">
+                <label htmlFor="plugin-source-ref">
+                  Branch / Tag Pin (optional)
+                </label>
+                <input
+                  id="plugin-source-ref"
+                  className="form-input"
+                  type="text"
+                  placeholder="Leave blank to prefer GitHub Releases"
+                  value={form.ref}
+                  onChange={(e) => setForm({ ...form, ref: e.target.value })}
+                />
+              </div>
+            )}
+
+            {(form.source_type === "github" ||
+              form.source_type === "http_catalog") && (
+              <div className="form-group">
+                <label htmlFor="plugin-source-token">
+                  {form.source_type === "github"
+                    ? "GitHub Personal Access Token (optional, for private repos)"
+                    : "Bearer Token (optional, for authenticated catalogs)"}
+                </label>
+                <input
+                  id="plugin-source-token"
+                  className="form-input"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder={
+                    editingSource?.has_credentials
+                      ? "Leave blank to keep stored token"
+                      : form.source_type === "github"
+                        ? "ghp_..."
+                        : "Bearer token"
+                  }
+                  value={form.token}
+                  disabled={form.clear_token}
+                  onChange={(e) => setForm({ ...form, token: e.target.value })}
+                />
+                <p className="form-help-text">
+                  Stored in private server credential storage and never returned
+                  in API responses.
+                </p>
+                {form.source_type === "http_catalog" &&
+                  form.location.trim().startsWith("http://") &&
+                  form.token.trim() && (
+                    <div className="plugin-source-error" role="alert">
+                      <AlertTriangle size={14} aria-hidden="true" /> Sending a
+                      Bearer token over unencrypted HTTP is only recommended on
+                      trusted local networks.
+                    </div>
+                  )}
+                {editingSource?.has_credentials && (
+                  <label className="plugin-upload-overwrite">
+                    <input
+                      type="checkbox"
+                      checked={form.clear_token}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          clear_token: e.target.checked,
+                          token: e.target.checked ? "" : form.token,
+                        })
+                      }
+                    />
+                    <span>Remove stored authentication token</span>
+                  </label>
+                )}
+              </div>
+            )}
+
+            <label className="plugin-upload-overwrite">
+              <input
+                type="checkbox"
+                checked={form.enabled}
+                onChange={(e) =>
+                  setForm({ ...form, enabled: e.target.checked })
+                }
+              />
+              <span>Enable this source</span>
+            </label>
+
+            {formError && (
+              <div className="message message-error" role="alert">
+                {formError}
+              </div>
+            )}
+
+            <div className="form-actions">
+              <button
+                type="button"
+                className="action-button secondary"
+                onClick={closeSourceModal}
+                disabled={createSource.isPending || updateSource.isPending}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="action-button"
+                disabled={createSource.isPending || updateSource.isPending}
+              >
+                {createSource.isPending || updateSource.isPending
+                  ? "Saving…"
+                  : editingSource
+                    ? "Save Changes"
+                    : "Add Source"}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {deleteSourceTarget && (
+        <Modal
+          title={`Delete Source "${deleteSourceTarget.name}"`}
+          onClose={() => {
+            if (!deleteSource.isPending) setDeleteSourceTarget(null);
+          }}
+          closeDisabled={deleteSource.isPending}
+        >
+          <form onSubmit={handleConfirmDeleteSource}>
+            <p className="dialog-message">
+              Delete plugin source &ldquo;{deleteSourceTarget.name}&rdquo;?
+              Already-installed plugins will remain installed, and any stored
+              authentication token for this source will be permanently deleted.
+            </p>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="action-button secondary"
+                disabled={deleteSource.isPending}
+                onClick={() => setDeleteSourceTarget(null)}
+                data-autofocus
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="action-button danger-button"
+                disabled={deleteSource.isPending}
+              >
+                {deleteSource.isPending ? "Deleting…" : "Delete Source"}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </div>
+  );
+};
+
+export default PluginMarketplace;

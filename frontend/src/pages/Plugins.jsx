@@ -4,6 +4,7 @@ import QueryStatus from "../components/QueryStatus";
 import FileUploadDropzone from "../components/FileUploadDropzone";
 import Modal from "../components/Modal";
 import { queryKeys } from "../app/queryKeys";
+import { sessionSettings } from "../app/browserStorage";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
@@ -12,6 +13,7 @@ import {
   Plug,
   RefreshCw,
   RotateCcw,
+  Store,
   ToggleLeft,
   ToggleRight,
   Search,
@@ -24,6 +26,7 @@ import { useToast } from "../contexts/ToastContext";
 const Plugins = () => {
   const { access } = useAuth();
   const { addToast } = useToast();
+  const showHidden = sessionSettings.getItem("show_hidden_flag") === "true";
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [overwriteUpload, setOverwriteUpload] = useState(false);
@@ -227,6 +230,11 @@ const Plugins = () => {
           <option value="unloaded">Unloaded</option>
           <option value="error">Errors</option>
         </select>
+        {showHidden && (
+          <Link className="action-button secondary" to="/plugin-marketplace">
+            <Store size={16} aria-hidden="true" /> Marketplace
+          </Link>
+        )}
         <Link className="action-button secondary" to="/plugin-settings">
           <Settings size={16} aria-hidden="true" /> Plugin Settings
         </Link>
@@ -301,6 +309,14 @@ const Plugins = () => {
                     ? "Built-in"
                     : "Custom"}
               </span>
+              {plugin.installed_source_name && (
+                <span
+                  className="plugin-state"
+                  title="Installed from plugin source"
+                >
+                  Source: {plugin.installed_source_name}
+                </span>
+              )}
             </div>
             <p className="plugin-card-description">
               {plugin.description || "No description provided."}

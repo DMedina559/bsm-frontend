@@ -3,13 +3,18 @@ import { useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
   Download,
+  GitBranch,
+  Globe,
   KeyRound,
   Lock,
   Plug,
   RefreshCw,
   Shield,
+  Store,
+  Trash2,
 } from "lucide-react";
 import { callOperation } from "../api/operations";
+import { sessionSettings } from "../app/browserStorage";
 import { draftRegistry } from "../app/draftRegistry";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceMutation, useResourceQuery } from "../app/resourceQueries";
@@ -31,8 +36,15 @@ const READINESS_LABELS = {
 
 export default function Credentials() {
   const [params, setParams] = useSearchParams();
-  const activeTab = params.get("tab") === "plugins" ? "plugins" : "host";
+  const tabParam = params.get("tab");
+  const activeTab =
+    tabParam === "plugins"
+      ? "plugins"
+      : tabParam === "sources"
+        ? "sources"
+        : "host";
   const selectedPluginParam = params.get("plugin") || "";
+  const showHidden = sessionSettings.getItem("show_hidden_flag") === "true";
 
   const { access } = useAuth();
   const { addToast } = useToast();
@@ -41,7 +53,18 @@ export default function Credentials() {
 
   const hostQuery = useResourceQuery("hostCredentials");
   const pluginsQuery = useResourceQuery("pluginCredentialsList");
+  const listSourcesAccess = access?.("list_plugin_sources")?.state;
+  const manageSourcesAccess = access?.("update_plugin_source")?.state;
+  const canReadSources =
+    listSourcesAccess !== "denied" && listSourcesAccess !== "unsupported";
+  const canManageSources =
+    manageSourcesAccess !== "denied" && manageSourcesAccess !== "unsupported";
+  const sourcesQuery = useResourceQuery("pluginSources", undefined, {
+    enabled: canReadSources && (showHidden || activeTab === "sources"),
+  });
   const [downloadingKeyId, setDownloadingKeyId] = useState(null);
+  const [sourceTokens, setSourceTokens] = useState({});
+  const [savingSourceId, setSavingSourceId] = useState(null);
 
   const rotateAccess = access?.("rotate_host_credential")?.state;
   const kitAccess = access?.("download_credential_backup_emergency_kit")?.state;
@@ -56,6 +79,23 @@ export default function Credentials() {
       }),
     [queryKeys.hostCredentials()],
   );
+  const updateSourceTokenMutation = useResourceMutation(
+    ({ sourceId, body }, { session, signal }) =>
+      callOperation("update_plugin_source", {
+        path: { source_id: sourceId },
+        body,
+        session,
+        signal,
+      }),
+    [queryKeys.pluginSources()],
+  );
+
+  const remoteSources = (sourcesQuery.data ?? []).filter(
+    (src) => src.source_type === "github" || src.source_type === "http_catalog",
+  );
+  const showSourcesTab =
+    canReadSources &&
+    (showHidden || activeTab === "sources" || remoteSources.length > 0);
 
   const pluginItems = pluginsQuery.data ?? [];
   const selectedPlugin =
@@ -74,8 +114,53 @@ export default function Credentials() {
           ? { tab: "plugins", plugin: selectedPlugin }
           : { tab: "plugins" },
       );
+    } else if (nextTab === "sources") {
+      setParams({ tab: "sources" });
     } else {
       setParams({});
+    }
+  }
+
+  async function handleSaveSourceToken(source) {
+    const token = (sourceTokens[source.id] || "").trim();
+    if (!token || !canManageSources) return;
+    setSavingSourceId(source.id);
+    try {
+      await updateSourceTokenMutation.mutateAsync({
+        sourceId: source.id,
+        body: { token },
+      });
+      setSourceTokens((prev) => ({ ...prev, [source.id]: "" }));
+      addToast(`Updated token for source "${source.name}".`, "success");
+    } catch (error) {
+      addToast(error.message || "Failed to update source token.", "error");
+    } finally {
+      setSavingSourceId(null);
+    }
+  }
+
+  async function handleClearSourceToken(source) {
+    if (!canManageSources) return;
+    const confirmed = await confirmAction({
+      title: `Remove Token for "${source.name}"`,
+      message:
+        "Remove the stored authentication token for this marketplace source? Private repositories or authenticated catalogs will fail to sync until a new token is saved.",
+      confirmLabel: "Remove Token",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+    setSavingSourceId(source.id);
+    try {
+      await updateSourceTokenMutation.mutateAsync({
+        sourceId: source.id,
+        body: { clear_token: true },
+      });
+      setSourceTokens((prev) => ({ ...prev, [source.id]: "" }));
+      addToast(`Removed token for source "${source.name}".`, "success");
+    } catch (error) {
+      addToast(error.message || "Failed to remove source token.", "error");
+    } finally {
+      setSavingSourceId(null);
     }
   }
 
@@ -170,10 +255,15 @@ export default function Credentials() {
         <button
           type="button"
           className="action-button secondary"
-          disabled={hostQuery.isFetching || pluginsQuery.isFetching}
+          disabled={
+            hostQuery.isFetching ||
+            pluginsQuery.isFetching ||
+            sourcesQuery.isFetching
+          }
           onClick={() => {
             void hostQuery.refetch();
             void pluginsQuery.refetch();
+            if (showSourcesTab) void sourcesQuery.refetch();
           }}
         >
           <RefreshCw size={16} aria-hidden="true" />
@@ -202,6 +292,18 @@ export default function Credentials() {
           <Plug size={16} aria-hidden="true" />
           Plugin Credentials ({pluginItems.length})
         </button>
+        {showSourcesTab && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "sources"}
+            className={`tab-button ${activeTab === "sources" ? "active" : ""}`}
+            onClick={() => void selectTab("sources")}
+          >
+            <Store size={16} aria-hidden="true" />
+            Marketplace Sources ({remoteSources.length})
+          </button>
+        )}
       </div>
 
       {activeTab === "host" && (
@@ -472,6 +574,105 @@ export default function Credentials() {
               </p>
             )
           )}
+        </div>
+      )}
+
+      {activeTab === "sources" && showSourcesTab && (
+        <div role="tabpanel" aria-label="Marketplace Sources">
+          <QueryStatus query={sourcesQuery} />
+          {remoteSources.length > 0
+            ? remoteSources.map((src) => {
+                const isSaving = savingSourceId === src.id;
+                return (
+                  <section className="settings-group" key={src.id}>
+                    <div className="plugin-editor-heading">
+                      <div className="plugin-credentials-title">
+                        <h3>
+                          {src.source_type === "github" ? (
+                            <GitBranch size={18} aria-hidden="true" />
+                          ) : (
+                            <Globe size={18} aria-hidden="true" />
+                          )}
+                          {src.name}
+                        </h3>
+                        <span
+                          className={`plugin-credential-badge ${
+                            src.has_credentials
+                              ? "plugin-credential-configured"
+                              : "plugin-credential-unset"
+                          }`}
+                        >
+                          {src.has_credentials
+                            ? "Configured"
+                            : "Not configured"}
+                        </span>
+                      </div>
+                      {canManageSources && src.has_credentials && (
+                        <button
+                          type="button"
+                          className="action-button secondary danger-button"
+                          disabled={isSaving}
+                          onClick={() => void handleClearSourceToken(src)}
+                        >
+                          <Trash2 size={15} aria-hidden="true" />
+                          Remove Token
+                        </button>
+                      )}
+                    </div>
+                    <p className="form-help-text">
+                      <code>{src.location}</code> —{" "}
+                      {src.source_type === "github"
+                        ? "GitHub Personal Access Token for private repositories."
+                        : "Bearer token for authenticated HTTP/HTTPS catalogs."}
+                    </p>
+                    {canManageSources && (
+                      <div className="plugin-credential-input-row">
+                        <input
+                          className="form-input"
+                          type="password"
+                          autoComplete="new-password"
+                          aria-label={`Token for ${src.name}`}
+                          placeholder={
+                            src.has_credentials
+                              ? "Enter a new token to rotate…"
+                              : src.source_type === "github"
+                                ? "ghp_..."
+                                : "Bearer token…"
+                          }
+                          value={sourceTokens[src.id] || ""}
+                          disabled={isSaving}
+                          onChange={(e) =>
+                            setSourceTokens((prev) => ({
+                              ...prev,
+                              [src.id]: e.target.value,
+                            }))
+                          }
+                        />
+                        <button
+                          type="button"
+                          className="action-button"
+                          disabled={
+                            isSaving || !(sourceTokens[src.id] || "").trim()
+                          }
+                          onClick={() => void handleSaveSourceToken(src)}
+                        >
+                          {isSaving
+                            ? "Saving…"
+                            : src.has_credentials
+                              ? "Rotate Token"
+                              : "Save Token"}
+                        </button>
+                      </div>
+                    )}
+                  </section>
+                );
+              })
+            : !sourcesQuery.isFetching && (
+                <p className="form-help-text">
+                  No remote GitHub or HTTP catalog marketplace sources are
+                  configured.
+                </p>
+              )}
         </div>
       )}
     </div>

@@ -40,6 +40,7 @@ const Credentials = lazy(() => import("./pages/Credentials"));
 const Account = lazy(() => import("./pages/Account"));
 const FrontendSettings = lazy(() => import("./pages/FrontendSettings"));
 const PluginSettings = lazy(() => import("./pages/PluginSettings"));
+const PluginMarketplace = lazy(() => import("./pages/PluginMarketplace"));
 const Plugins = lazy(() => import("./pages/Plugins"));
 const ServerConfig = lazy(() => import("./pages/ServerConfig"));
 const AccessControl = lazy(() => import("./pages/AccessControl"));
@@ -147,6 +148,7 @@ const AppRoutes = () => {
         <Route path="content" element={<Content />} />
         <Route path="installed-addons" element={<InstalledAddons />} />
         <Route path="plugins" element={<Plugins />} />
+        <Route path="plugin-marketplace" element={<PluginMarketplace />} />
         <Route path="plugin-settings" element={<PluginSettings />} />
         <Route path="users" element={<Users />} />
         <Route path="credentials" element={<Credentials />} />
