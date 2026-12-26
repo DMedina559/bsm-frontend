@@ -6458,11 +6458,11 @@
       },
       "MarketplacePluginInfo": {
         "additionalProperties": false,
-        "description": "Plugin entry from a configured source enriched with local install state.",
+        "description": "Marketplace item from a configured source enriched with local install state.",
         "properties": {
           "artifact_type": {
             "default": "py",
-            "enum": ["py", "zip", "directory"],
+            "enum": ["py", "zip", "directory", "css"],
             "title": "Artifact Type",
             "type": "string"
           },
@@ -6534,6 +6534,12 @@
               }
             ],
             "title": "Installed Version"
+          },
+          "kind": {
+            "default": "plugin",
+            "enum": ["plugin", "theme"],
+            "title": "Kind",
+            "type": "string"
           },
           "license": {
             "anyOf": [
@@ -8304,7 +8310,7 @@
       },
       "PluginSourceInstallPayload": {
         "additionalProperties": false,
-        "description": "Request payload for installing a plugin from a configured source.",
+        "description": "Request payload for installing a plugin or theme from a configured source.",
         "properties": {
           "enable": {
             "default": false,
@@ -8317,6 +8323,19 @@
             "description": "Bypass min_bsm_version compatibility warning.",
             "title": "Force",
             "type": "boolean"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": ["plugin", "theme"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional item kind ('plugin' or 'theme') to disambiguate matching IDs.",
+            "title": "Kind"
           },
           "overwrite": {
             "default": false,
@@ -8343,7 +8362,7 @@
       },
       "PluginSourceInstallResponse": {
         "additionalProperties": false,
-        "description": "Response model for installing or upgrading a plugin from a source.",
+        "description": "Response model for installing or upgrading a plugin or theme from a source.",
         "properties": {
           "author": {
             "default": "",
@@ -8359,6 +8378,12 @@
             "default": false,
             "title": "Enabled",
             "type": "boolean"
+          },
+          "kind": {
+            "default": "plugin",
+            "enum": ["plugin", "theme"],
+            "title": "Kind",
+            "type": "string"
           },
           "message": {
             "anyOf": [
@@ -8388,7 +8413,7 @@
             "type": "string"
           },
           "plugin_type": {
-            "enum": ["standalone", "package"],
+            "enum": ["standalone", "package", "theme"],
             "title": "Plugin Type",
             "type": "string"
           },
@@ -8614,19 +8639,26 @@
       },
       "PluginUpgradePayload": {
         "additionalProperties": false,
-        "description": "Request payload for upgrading a tracked plugin from its source.",
+        "description": "Request payload for upgrading a tracked plugin or theme from its source.",
         "properties": {
-          "enable": {
-            "default": false,
-            "description": "Immediately enable and load the plugin after installation.",
-            "title": "Enable",
-            "type": "boolean"
-          },
           "force": {
             "default": false,
             "description": "Bypass min_bsm_version compatibility warning.",
             "title": "Force",
             "type": "boolean"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": ["plugin", "theme"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional item kind ('plugin' or 'theme') to upgrade.",
+            "title": "Kind"
           }
         },
         "title": "PluginUpgradePayload",
@@ -27136,7 +27168,7 @@
     },
     "/api/plugins/marketplace": {
       "get": {
-        "description": "Return the aggregated plugin marketplace catalog enriched with install/update status.",
+        "description": "Return the aggregated marketplace catalog enriched with install/update status.",
         "operationId": "get_plugin_marketplace",
         "parameters": [
           {
@@ -27173,6 +27205,25 @@
               ],
               "description": "Optional text search across name, author, description, and tags.",
               "title": "Search"
+            }
+          },
+          {
+            "description": "Optional item kind filter ('plugin' or 'theme').",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["plugin", "theme"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional item kind filter ('plugin' or 'theme').",
+              "title": "Kind"
             }
           }
         ],

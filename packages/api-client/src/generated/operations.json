@@ -3343,6 +3343,11 @@
         "name": "search",
         "in": "query",
         "required": false
+      },
+      {
+        "name": "kind",
+        "in": "query",
+        "required": false
       }
     ],
     "bodyRequired": false,

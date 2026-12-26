@@ -1572,7 +1572,7 @@ export interface paths {
     };
     /**
      * Get Plugin Marketplace
-     * @description Return the aggregated plugin marketplace catalog enriched with install/update status.
+     * @description Return the aggregated marketplace catalog enriched with install/update status.
      */
     get: operations["get_plugin_marketplace"];
     put?: never;
@@ -6253,14 +6253,14 @@ export interface components {
     };
     /**
      * MarketplacePluginInfo
-     * @description Plugin entry from a configured source enriched with local install state.
+     * @description Marketplace item from a configured source enriched with local install state.
      */
     MarketplacePluginInfo: {
       /**
        * Artifact Type
        * @default py
        */
-      artifact_type?: "py" | "zip" | "directory";
+      artifact_type?: "py" | "zip" | "directory" | "css";
       /**
        * Author
        * @default
@@ -6307,6 +6307,11 @@ export interface components {
       installed_from_this_source?: boolean;
       /** Installed Version */
       installed_version?: string | null;
+      /**
+       * Kind
+       * @default plugin
+       */
+      kind?: "plugin" | "theme";
       /** License */
       license?: string | null;
       /** License Url */
@@ -7085,7 +7090,7 @@ export interface components {
     };
     /**
      * PluginSourceInstallPayload
-     * @description Request payload for installing a plugin from a configured source.
+     * @description Request payload for installing a plugin or theme from a configured source.
      */
     PluginSourceInstallPayload: {
       /**
@@ -7101,6 +7106,11 @@ export interface components {
        */
       force?: boolean;
       /**
+       * Kind
+       * @description Optional item kind ('plugin' or 'theme') to disambiguate matching IDs.
+       */
+      kind?: "plugin" | "theme" | null;
+      /**
        * Overwrite
        * @description Overwrite an existing user plugin with the same name.
        * @default false
@@ -7113,7 +7123,7 @@ export interface components {
     };
     /**
      * PluginSourceInstallResponse
-     * @description Response model for installing or upgrading a plugin from a source.
+     * @description Response model for installing or upgrading a plugin or theme from a source.
      */
     PluginSourceInstallResponse: {
       /**
@@ -7131,6 +7141,11 @@ export interface components {
        * @default false
        */
       enabled?: boolean;
+      /**
+       * Kind
+       * @default plugin
+       */
+      kind?: "plugin" | "theme";
       /** Message */
       message?: string | null;
       /**
@@ -7143,7 +7158,7 @@ export interface components {
       /** Plugin Name */
       plugin_name: string;
       /** Plugin Type */
-      plugin_type: "standalone" | "package";
+      plugin_type: "standalone" | "package" | "theme";
       /** Sha256 */
       sha256: string;
       /** Source */
@@ -7234,21 +7249,20 @@ export interface components {
     };
     /**
      * PluginUpgradePayload
-     * @description Request payload for upgrading a tracked plugin from its source.
+     * @description Request payload for upgrading a tracked plugin or theme from its source.
      */
     PluginUpgradePayload: {
-      /**
-       * Enable
-       * @description Immediately enable and load the plugin after installation.
-       * @default false
-       */
-      enable?: boolean;
       /**
        * Force
        * @description Bypass min_bsm_version compatibility warning.
        * @default false
        */
       force?: boolean;
+      /**
+       * Kind
+       * @description Optional item kind ('plugin' or 'theme') to upgrade.
+       */
+      kind?: "plugin" | "theme" | null;
     };
     /**
      * PluginUploadResponse
@@ -18814,6 +18828,8 @@ export interface operations {
         source_id?: string | null;
         /** @description Optional text search across name, author, description, and tags. */
         search?: string | null;
+        /** @description Optional item kind filter ('plugin' or 'theme'). */
+        kind?: "plugin" | "theme" | null;
       };
       header?: never;
       path?: never;

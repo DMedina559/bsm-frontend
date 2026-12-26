@@ -9,6 +9,7 @@ import {
   GitBranch,
   Globe,
   KeyRound,
+  Palette,
   Pencil,
   Plug,
   Plus,
@@ -46,6 +47,9 @@ const CATEGORY_LABELS = {
   players: "Players",
   utility: "Utility",
   developer: "Developer",
+  theme: "Theme",
+  "light-mode": "Light Mode",
+  "dark-mode": "Dark Mode",
 };
 
 const formatCategoryLabel = (slug) =>
@@ -72,6 +76,7 @@ const PluginMarketplace = () => {
   const { addToast } = useToast();
 
   const [search, setSearch] = useState("");
+  const [kindFilter, setKindFilter] = useState("all");
   const [sourceFilter, setSourceFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -111,6 +116,7 @@ const PluginMarketplace = () => {
     queryKeys.pluginSources(),
     queryKeys.pluginMarketplace(),
     queryKeys.plugins(),
+    queryKeys.themes(),
   ];
 
   const createSource = useResourceMutation(
@@ -162,10 +168,10 @@ const PluginMarketplace = () => {
     invalidateAll,
   );
   const upgradePlugin = useResourceMutation(
-    ({ pluginName, force = false }, { session, signal }) =>
+    ({ pluginName, kind = "plugin", force = false }, { session, signal }) =>
       callOperation("upgrade_plugin", {
         path: { plugin_name: pluginName },
-        body: { force },
+        body: { kind: kind === "theme" ? "theme" : "plugin", force },
         session,
         signal,
         timeout: 0,
@@ -313,7 +319,8 @@ const PluginMarketplace = () => {
   };
 
   const handleInstallOrUpgrade = async (entry, { force = false } = {}) => {
-    const key = `${entry.source_id}:${entry.plugin_id}`;
+    const itemKind = entry.kind || "plugin";
+    const key = `${entry.source_id}:${itemKind}:${entry.plugin_id}`;
     setActiveInstallKey(key);
     try {
       if (
@@ -323,6 +330,7 @@ const PluginMarketplace = () => {
       ) {
         const res = await upgradePlugin.mutateAsync({
           pluginName: entry.plugin_id,
+          kind: itemKind,
           force,
         });
         addToast(
@@ -333,15 +341,19 @@ const PluginMarketplace = () => {
         const res = await installPlugin.mutateAsync({
           source_id: entry.source_id,
           plugin_id: entry.plugin_id,
+          kind: itemKind,
           overwrite: Boolean(entry.installed),
           force,
-          enable: !entry.installed && enableOnInstall,
+          enable: itemKind === "plugin" && !entry.installed && enableOnInstall,
         });
-        const suffix = res?.enabled
-          ? " (enabled)"
-          : " (disabled until enabled)";
+        const suffix =
+          itemKind === "theme"
+            ? ""
+            : res?.enabled
+              ? " (enabled)"
+              : " (disabled until enabled)";
         addToast(
-          `Installed ${res?.plugin_name || entry.plugin_id} v${res?.version || entry.version}${suffix}.`,
+          `Installed ${itemKind} ${res?.plugin_name || entry.plugin_id} v${res?.version || entry.version}${suffix}.`,
           "success",
         );
       }
@@ -362,9 +374,24 @@ const PluginMarketplace = () => {
     return Array.from(set).sort();
   }, [marketplacePlugins]);
 
+  const pluginCount = useMemo(
+    () =>
+      marketplacePlugins.filter((p) => (p.kind || "plugin") === "plugin")
+        .length,
+    [marketplacePlugins],
+  );
+  const themeCount = useMemo(
+    () => marketplacePlugins.filter((p) => p.kind === "theme").length,
+    [marketplacePlugins],
+  );
+
   const filteredPlugins = useMemo(() => {
     const q = search.trim().toLowerCase();
     return marketplacePlugins.filter((entry) => {
+      const itemKind = entry.kind || "plugin";
+      if (kindFilter !== "all" && itemKind !== kindFilter) {
+        return false;
+      }
       if (sourceFilter !== "all" && entry.source_id !== sourceFilter) {
         return false;
       }
@@ -379,17 +406,24 @@ const PluginMarketplace = () => {
       }
       if (!q) return true;
       const hay =
-        `${entry.name} ${entry.plugin_id} ${entry.description} ${entry.author} ${entry.source_name} ${entry.license || ""} ${(entry.categories ?? []).join(" ")} ${(entry.tags ?? []).join(" ")}`.toLowerCase();
+        `${itemKind} ${entry.name} ${entry.plugin_id} ${entry.description} ${entry.author} ${entry.source_name} ${entry.license || ""} ${(entry.categories ?? []).join(" ")} ${(entry.tags ?? []).join(" ")}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [marketplacePlugins, search, sourceFilter, statusFilter, categoryFilter]);
+  }, [
+    marketplacePlugins,
+    search,
+    kindFilter,
+    sourceFilter,
+    statusFilter,
+    categoryFilter,
+  ]);
 
   return (
     <div className="plugin-marketplace">
       <QueryStatus query={marketplaceQuery} />
 
       <div className="header">
-        <h1>Plugin Marketplace</h1>
+        <h1>Marketplace</h1>
         <div className="header-actions">
           {canManageSources && (
             <>
@@ -453,13 +487,23 @@ const PluginMarketplace = () => {
           <Search size={18} aria-hidden="true" />
           <input
             className="form-input"
-            aria-label="Search marketplace plugins"
+            aria-label="Search marketplace items"
             type="search"
-            placeholder="Search marketplace plugins…"
+            placeholder="Search plugins and themes…"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
         </label>
+        <select
+          className="form-input"
+          aria-label="Filter by type"
+          value={kindFilter}
+          onChange={(event) => setKindFilter(event.target.value)}
+        >
+          <option value="all">All types ({marketplacePlugins.length})</option>
+          <option value="plugin">Plugins ({pluginCount})</option>
+          <option value="theme">Themes ({themeCount})</option>
+        </select>
         <select
           className="form-input"
           aria-label="Filter by source"
@@ -519,13 +563,19 @@ const PluginMarketplace = () => {
 
       <div className="plugin-grid">
         {filteredPlugins.map((entry) => {
-          const cardKey = `${entry.source_id}:${entry.plugin_id}`;
+          const itemKind = entry.kind || "plugin";
+          const isTheme = itemKind === "theme";
+          const cardKey = `${entry.source_id}:${itemKind}:${entry.plugin_id}`;
           const isInstallingThis = activeInstallKey === cardKey;
           return (
             <article className="plugin-card" key={cardKey}>
               <div className="plugin-card-heading">
                 <span className="plugin-card-icon">
-                  <Plug size={20} aria-hidden="true" />
+                  {isTheme ? (
+                    <Palette size={20} aria-hidden="true" />
+                  ) : (
+                    <Plug size={20} aria-hidden="true" />
+                  )}
                 </span>
                 <div>
                   <h3>{entry.name}</h3>
@@ -537,6 +587,9 @@ const PluginMarketplace = () => {
               </div>
 
               <div className="plugin-card-statuses">
+                <span className="plugin-state">
+                  {isTheme ? "Theme" : "Plugin"}
+                </span>
                 <span className="plugin-state plugin-origin-user">
                   {entry.source_name}
                 </span>
@@ -617,26 +670,28 @@ const PluginMarketplace = () => {
                 </div>
               )}
 
-              <details className="plugin-permissions">
-                <summary>
-                  Declared permissions ({(entry.permissions ?? []).length})
-                </summary>
-                {entry.permissions?.length ? (
-                  <ul className="plugin-permission-list">
-                    {entry.permissions.map((permission) => (
-                      <li
-                        key={permission}
-                        data-scope={permission}
-                        data-category={getScopeCategory(permission)}
-                      >
-                        <code>{permission}</code>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>No permissions declared in catalog metadata.</p>
-                )}
-              </details>
+              {!isTheme && (
+                <details className="plugin-permissions">
+                  <summary>
+                    Declared permissions ({(entry.permissions ?? []).length})
+                  </summary>
+                  {entry.permissions?.length ? (
+                    <ul className="plugin-permission-list">
+                      {entry.permissions.map((permission) => (
+                        <li
+                          key={permission}
+                          data-scope={permission}
+                          data-category={getScopeCategory(permission)}
+                        >
+                          <code>{permission}</code>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>No permissions declared in catalog metadata.</p>
+                  )}
+                </details>
+              )}
 
               {entry.release_notes && (
                 <details className="plugin-permissions">
@@ -651,6 +706,14 @@ const PluginMarketplace = () => {
               </div>
 
               <div className="plugin-card-actions">
+                {entry.installed && isTheme && (
+                  <Link
+                    className="action-button secondary"
+                    to="/frontend-settings?tab=appearance"
+                  >
+                    <Palette size={16} aria-hidden="true" /> Appearance
+                  </Link>
+                )}
                 {entry.installed && entry.has_settings && (
                   <Link
                     className="action-button secondary"
@@ -716,7 +779,7 @@ const PluginMarketplace = () => {
                         ? "Installing…"
                         : !entry.compatible
                           ? "Install Anyway"
-                          : enableOnInstall
+                          : !isTheme && enableOnInstall
                             ? "Install & Enable"
                             : "Install"}
                     </button>

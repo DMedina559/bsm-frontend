@@ -145,7 +145,7 @@ describe("PluginMarketplace page", () => {
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(
         "/api/plugins/market_sample/upgrade",
-        { force: false },
+        { kind: "plugin", force: false },
       );
     });
 
@@ -160,6 +160,7 @@ describe("PluginMarketplace page", () => {
         {
           source_id: "src-1",
           plugin_id: "new_plugin",
+          kind: "plugin",
           overwrite: false,
           force: false,
           enable: true,
