@@ -30,6 +30,20 @@ vi.mock("../../../../src/api/operations", () => ({
   callOperation: vi.fn(async (id, options) => {
     fixtures.calls.push([id, options]);
     if (id === "get_access_policy") return { server_permissions: [] };
+    if (id === "get_web_runtime")
+      return {
+        instance_id: "instance",
+        pid: 4242,
+        phase: "ready",
+        hosting_mode: "direct",
+        debug: false,
+        reload_enabled: false,
+        restart_supported: true,
+        shutdown_requested: false,
+        shutdown_reason: null,
+        restart_requested: false,
+        restart_reason: null,
+      };
     if (id === "get_application_diagnostics") {
       if (fixtures.failure) throw new Error("Backend unreachable");
       return snapshot();

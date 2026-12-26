@@ -116,6 +116,49 @@ describe("runtime operation access", () => {
       "unknown",
     );
   });
+  it("resolves account credential alternatives for runtime control operations", () => {
+    const ops = {
+      restart_web_runtime: entry([], "global", {
+        classification: "custom",
+        credential_alternatives: [
+          {
+            condition: "Administrator credential",
+            schemes: [
+              "OAuth2PasswordBearer",
+              "APIKeyCookie",
+              "IntegrationToken",
+            ],
+            permissions: ["runtime:restart"],
+          },
+          {
+            condition: "Local restart credential",
+            schemes: ["LocalRestart"],
+            permissions: [],
+          },
+        ],
+      }),
+    };
+    expect(
+      check(
+        {
+          user: { role: "admin", permissions: ["runtime:restart"] },
+          serverName: undefined,
+        },
+        ops,
+        "restart_web_runtime",
+      ).state,
+    ).toBe("conditional");
+    expect(
+      check(
+        {
+          user: { role: "admin", permissions: ["runtime:read"] },
+          serverName: undefined,
+        },
+        ops,
+        "restart_web_runtime",
+      ).state,
+    ).toBe("denied");
+  });
   it("derives token presets from operation requirements and intersects delegatable permissions", () => {
     expect(
       tokenPresetPermissions(operations, ["future:start"], "operator"),
