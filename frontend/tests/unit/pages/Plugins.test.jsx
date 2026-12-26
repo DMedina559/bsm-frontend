@@ -262,8 +262,9 @@ describe("Plugins", () => {
 
     render(<Plugins />);
     expect(await screen.findByText("Source: Local Dev")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: /Marketplace/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Marketplace/i })).toHaveAttribute(
+      "href",
+      "/marketplace",
+    );
   });
 });

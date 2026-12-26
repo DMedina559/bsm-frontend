@@ -6537,6 +6537,11 @@ export interface components {
       has_credentials?: boolean;
       /** Id */
       id: string;
+      /**
+       * Is Default
+       * @default false
+       */
+      is_default?: boolean;
       /** Last Error */
       last_error?: string | null;
       /** Last Synced At */

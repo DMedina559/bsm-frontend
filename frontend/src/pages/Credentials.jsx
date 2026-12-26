@@ -14,7 +14,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { callOperation } from "../api/operations";
-import { sessionSettings } from "../app/browserStorage";
 import { draftRegistry } from "../app/draftRegistry";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceMutation, useResourceQuery } from "../app/resourceQueries";
@@ -44,7 +43,6 @@ export default function Credentials() {
         ? "sources"
         : "host";
   const selectedPluginParam = params.get("plugin") || "";
-  const showHidden = sessionSettings.getItem("show_hidden_flag") === "true";
 
   const { access } = useAuth();
   const { addToast } = useToast();
@@ -60,7 +58,7 @@ export default function Credentials() {
   const canManageSources =
     manageSourcesAccess !== "denied" && manageSourcesAccess !== "unsupported";
   const sourcesQuery = useResourceQuery("marketplaceSources", undefined, {
-    enabled: canReadSources && (showHidden || activeTab === "sources"),
+    enabled: canReadSources,
   });
   const [downloadingKeyId, setDownloadingKeyId] = useState(null);
   const [sourceTokens, setSourceTokens] = useState({});
@@ -93,9 +91,7 @@ export default function Credentials() {
   const remoteSources = (sourcesQuery.data ?? []).filter(
     (src) => src.source_type === "github" || src.source_type === "http_catalog",
   );
-  const showSourcesTab =
-    canReadSources &&
-    (showHidden || activeTab === "sources" || remoteSources.length > 0);
+  const showSourcesTab = canReadSources;
 
   const pluginItems = pluginsQuery.data ?? [];
   const selectedPlugin =

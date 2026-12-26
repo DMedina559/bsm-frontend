@@ -67,7 +67,7 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
   const splashText = infoQuery.data?.splash_text || "";
   const showHidden = sessionSettings.getItem("show_hidden_flag") === "true";
   const marketplaceQuery = useResourceQuery("marketplaceCatalog", undefined, {
-    enabled: showHidden && can("get_marketplace_catalog"),
+    enabled: can("get_marketplace_catalog"),
     staleTime: 5 * 60 * 1000,
   });
   const pluginUpdatesCount = (marketplaceQuery.data?.plugins ?? []).filter(
@@ -195,16 +195,12 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           label: "Settings",
           icon: Settings,
         },
-        ...(showHidden
-          ? [
-              {
-                path: "/marketplace",
-                label: "BSM Marketplace",
-                icon: Store,
-                badge: pluginUpdatesCount > 0 ? pluginUpdatesCount : null,
-              },
-            ]
-          : []),
+        {
+          path: "/marketplace",
+          label: "BSM Marketplace",
+          icon: Store,
+          badge: pluginUpdatesCount > 0 ? pluginUpdatesCount : null,
+        },
       ],
     },
     ...(showHidden

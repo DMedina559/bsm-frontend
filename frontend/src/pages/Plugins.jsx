@@ -4,7 +4,6 @@ import QueryStatus from "../components/QueryStatus";
 import FileUploadDropzone from "../components/FileUploadDropzone";
 import Modal from "../components/Modal";
 import { queryKeys } from "../app/queryKeys";
-import { sessionSettings } from "../app/browserStorage";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
@@ -26,7 +25,6 @@ import { useToast } from "../contexts/ToastContext";
 const Plugins = () => {
   const { access } = useAuth();
   const { addToast } = useToast();
-  const showHidden = sessionSettings.getItem("show_hidden_flag") === "true";
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [overwriteUpload, setOverwriteUpload] = useState(false);
@@ -46,6 +44,7 @@ const Plugins = () => {
   const uploadAccessState = access?.("upload_plugin")?.state;
   const deleteAccessState = access?.("delete_plugin")?.state;
   const deleteCredsAccessState = access?.("delete_plugin_credentials")?.state;
+  const marketplaceAccessState = access?.("get_marketplace_catalog")?.state;
   const canUploadPlugin =
     uploadAccessState !== "denied" && uploadAccessState !== "unsupported";
   const canDeletePlugin =
@@ -53,6 +52,9 @@ const Plugins = () => {
   const canPurgeCredentials =
     deleteCredsAccessState !== "denied" &&
     deleteCredsAccessState !== "unsupported";
+  const canViewMarketplace =
+    marketplaceAccessState !== "denied" &&
+    marketplaceAccessState !== "unsupported";
 
   const uploadPlugin = useResourceMutation(
     ({ file, overwrite = false }, { session, signal }) => {
@@ -234,7 +236,7 @@ const Plugins = () => {
           <option value="unloaded">Unloaded</option>
           <option value="error">Errors</option>
         </select>
-        {showHidden && (
+        {canViewMarketplace && (
           <Link className="action-button secondary" to="/marketplace">
             <Store size={16} aria-hidden="true" /> BSM Marketplace
           </Link>
