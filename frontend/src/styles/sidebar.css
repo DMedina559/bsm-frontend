@@ -225,3 +225,20 @@
     display: inline-flex;
   }
 }
+
+.nav-badge {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: calc(11px * var(--bsm-type-scale));
+  font-weight: 700;
+  color: var(--bsm-warning, #d97706);
+  background: color-mix(in srgb, var(--bsm-warning, #d97706) 15%, transparent);
+  border: 1px solid
+    color-mix(in srgb, var(--bsm-warning, #d97706) 40%, transparent);
+}

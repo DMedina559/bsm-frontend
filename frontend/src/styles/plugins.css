@@ -433,3 +433,261 @@
   flex-shrink: 0;
   accent-color: var(--bsm-danger);
 }
+
+.plugin-marketplace {
+  display: flex;
+  flex-direction: column;
+  gap: calc(18px * var(--bsm-spacing-scale));
+}
+.plugin-sources-panel {
+  border: 1px solid var(--border-color);
+  border-radius: var(--bsm-radius-lg);
+  background: var(--container-background-color);
+  padding: calc(16px * var(--bsm-spacing-scale));
+  display: flex;
+  flex-direction: column;
+  gap: calc(14px * var(--bsm-spacing-scale));
+}
+.plugin-sources-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(12px * var(--bsm-spacing-scale));
+  flex-wrap: wrap;
+}
+.plugin-sources-header h2 {
+  margin: 0 0 4px;
+  font-size: calc(16px * var(--bsm-type-scale));
+}
+.plugin-sources-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.plugin-sources-empty {
+  padding: 20px 12px;
+}
+.plugin-sources-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.plugin-source-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--bsm-radius-md);
+}
+.plugin-source-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+.plugin-source-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.plugin-source-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: calc(12px * var(--bsm-type-scale));
+  color: var(--text-color-secondary);
+}
+.plugin-source-meta code {
+  overflow-wrap: anywhere;
+}
+.plugin-source-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(12px * var(--bsm-type-scale));
+  color: var(--bsm-danger);
+}
+.plugin-source-row-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.plugin-source-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.plugin-sources-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: min(100%, 560px);
+}
+.plugin-source-error-icon {
+  color: var(--bsm-danger);
+}
+
+/* Compact BSM Marketplace cards & theme palette previews */
+.marketplace-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr));
+  gap: calc(12px * var(--bsm-spacing-scale));
+}
+.marketplace-card {
+  padding: calc(13px * var(--bsm-spacing-scale));
+  border: 1px solid var(--border-color);
+  border-radius: var(--bsm-radius-md);
+  background: var(--container-background-color);
+  display: flex;
+  flex-direction: column;
+  gap: calc(8px * var(--bsm-spacing-scale));
+  min-width: 0;
+}
+.marketplace-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.marketplace-card-title-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.marketplace-card-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--bsm-radius-sm);
+  background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+  color: var(--primary-color);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.marketplace-card-titles {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.marketplace-card-titles h3 {
+  margin: 0;
+  font-size: calc(14.5px * var(--bsm-type-scale));
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.marketplace-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 2px;
+  font-size: calc(11.5px * var(--bsm-type-scale));
+  color: var(--text-color-secondary);
+}
+.marketplace-card-meta a {
+  color: inherit;
+  text-decoration: underline dotted;
+}
+.marketplace-card-verified {
+  display: inline-flex;
+  align-items: center;
+  color: var(--bsm-success);
+}
+.marketplace-card-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  font-size: calc(10.5px * var(--bsm-type-scale));
+  font-weight: 600;
+  white-space: nowrap;
+}
+.marketplace-palette-preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 6px;
+}
+.marketplace-palette-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.marketplace-palette-bar {
+  display: flex;
+  height: 22px;
+  border-radius: var(--bsm-radius-sm);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+}
+.marketplace-palette-swatch {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.marketplace-palette-label {
+  font-size: calc(10px * var(--bsm-type-scale));
+  color: var(--text-color-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+.marketplace-card-description {
+  margin: 0;
+  font-size: calc(12.5px * var(--bsm-type-scale));
+  line-height: 1.45;
+  color: var(--text-color-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.marketplace-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.marketplace-card-tags .plugin-scope-badge {
+  padding: 1px 6px;
+  font-size: calc(10.5px * var(--bsm-type-scale));
+}
+.marketplace-card-details {
+  border-top: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent);
+  padding-top: 6px;
+  font-size: calc(11.5px * var(--bsm-type-scale));
+}
+.marketplace-card-details summary {
+  color: var(--text-color-secondary);
+  cursor: pointer;
+}
+.marketplace-card-actions {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.marketplace-card-actions .action-button {
+  padding: 5px 10px;
+  font-size: calc(12px * var(--bsm-type-scale));
+  min-height: 0;
+}
+.marketplace-card-actions-primary {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 6px;
+}

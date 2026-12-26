@@ -1399,6 +1399,154 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/marketplace/catalog": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Marketplace Catalog
+     * @description Return the aggregated BSM Marketplace catalog enriched with install/update status.
+     */
+    get: operations["get_marketplace_catalog"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/marketplace/install": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Install Marketplace Item
+     * @description Download, validate, and install an item from a configured BSM Marketplace source.
+     */
+    post: operations["install_marketplace_item"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/marketplace/sources": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Marketplace Sources
+     * @description List all configured BSM Marketplace sources.
+     */
+    get: operations["list_marketplace_sources"];
+    put?: never;
+    /**
+     * Post Create Marketplace Source
+     * @description Create a new local, GitHub, or HTTP catalog BSM Marketplace source.
+     */
+    post: operations["create_marketplace_source"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/marketplace/sources/sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Sync All Marketplace Sources
+     * @description Force-refresh all enabled BSM Marketplace sources.
+     */
+    post: operations["sync_all_marketplace_sources"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/marketplace/sources/{source_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Marketplace Source
+     * @description Delete a configured BSM Marketplace source and its stored credentials.
+     */
+    delete: operations["delete_marketplace_source"];
+    options?: never;
+    head?: never;
+    /**
+     * Patch Update Marketplace Source
+     * @description Update an existing BSM Marketplace source configuration or credentials.
+     */
+    patch: operations["update_marketplace_source"];
+    trace?: never;
+  };
+  "/api/marketplace/sources/{source_id}/sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Sync Marketplace Source
+     * @description Force-refresh a single BSM Marketplace source catalog.
+     */
+    post: operations["sync_marketplace_source"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/marketplace/{item_id}/upgrade": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Upgrade Marketplace Item
+     * @description Upgrade a tracked BSM Marketplace item from its configured source.
+     */
+    post: operations["upgrade_marketplace_item"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/metrics": {
     parameters: {
       query?: never;
@@ -3480,6 +3628,16 @@ export interface components {
       policy_revision: string;
       /** User Id */
       user_id: number;
+    };
+    /** ActionResponse */
+    ActionResponse: {
+      /** Message */
+      message: string;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "skipped" | "partial";
     };
     /**
      * AddPlayersManuallyResponse
@@ -6093,6 +6251,388 @@ export interface components {
        */
       status?: "success";
     };
+    /**
+     * MarketplaceCatalogResponse
+     * @description Aggregated BSM Marketplace catalog across enabled sources.
+     */
+    MarketplaceCatalogResponse: {
+      /** Bsm Version */
+      bsm_version: string;
+      /** Message */
+      message?: string | null;
+      /** Plugins */
+      plugins?: components["schemas"]["MarketplaceItemInfo"][];
+      /** Sources */
+      sources?: components["schemas"]["MarketplaceSourceInfo"][];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
+    /**
+     * MarketplaceInstallPayload
+     * @description Request payload for installing an item from a BSM Marketplace source.
+     */
+    MarketplaceInstallPayload: {
+      /**
+       * Enable
+       * @description Immediately enable and load the plugin after installation.
+       * @default false
+       */
+      enable?: boolean;
+      /**
+       * Force
+       * @description Bypass min_bsm_version compatibility warning.
+       * @default false
+       */
+      force?: boolean;
+      /**
+       * Kind
+       * @description Optional item kind ('plugin' or 'theme') to disambiguate matching IDs.
+       */
+      kind?: "plugin" | "theme" | null;
+      /**
+       * Overwrite
+       * @description Overwrite an existing user item with the same name.
+       * @default false
+       */
+      overwrite?: boolean;
+      /** Plugin Id */
+      plugin_id: string;
+      /** Source Id */
+      source_id: string;
+    };
+    /**
+     * MarketplaceInstallResponse
+     * @description Response model for installing or upgrading a BSM Marketplace item.
+     */
+    MarketplaceInstallResponse: {
+      /**
+       * Author
+       * @default
+       */
+      author?: string;
+      /**
+       * Description
+       * @default
+       */
+      description?: string;
+      /**
+       * Enabled
+       * @default false
+       */
+      enabled?: boolean;
+      /**
+       * Kind
+       * @default plugin
+       */
+      kind?: "plugin" | "theme";
+      /** Message */
+      message?: string | null;
+      /**
+       * Overrides Builtin
+       * @default false
+       */
+      overrides_builtin?: boolean;
+      /** Permissions */
+      permissions?: string[];
+      /** Plugin Name */
+      plugin_name: string;
+      /** Plugin Type */
+      plugin_type: "standalone" | "package" | "theme";
+      /** Sha256 */
+      sha256: string;
+      /** Source */
+      source: "user" | "override";
+      /** Source Id */
+      source_id: string;
+      /** Source Name */
+      source_name: string;
+      /** Source Plugin Id */
+      source_plugin_id: string;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      /** Version */
+      version: string;
+    };
+    /**
+     * MarketplaceItemInfo
+     * @description BSM Marketplace item from a configured source enriched with local install state.
+     */
+    MarketplaceItemInfo: {
+      /**
+       * Artifact Type
+       * @default py
+       */
+      artifact_type?: "py" | "zip" | "directory" | "css";
+      /**
+       * Author
+       * @default
+       */
+      author?: string;
+      /** Categories */
+      categories?: string[];
+      /**
+       * Compatible
+       * @default true
+       */
+      compatible?: boolean;
+      /**
+       * Description
+       * @default
+       */
+      description?: string;
+      /**
+       * Has Credentials
+       * @default false
+       */
+      has_credentials?: boolean;
+      /**
+       * Has Settings
+       * @default false
+       */
+      has_settings?: boolean;
+      /** Homepage */
+      homepage?: string | null;
+      /**
+       * Installed
+       * @default false
+       */
+      installed?: boolean;
+      /**
+       * Installed Enabled
+       * @default false
+       */
+      installed_enabled?: boolean;
+      /**
+       * Installed From This Source
+       * @default false
+       */
+      installed_from_this_source?: boolean;
+      /** Installed Version */
+      installed_version?: string | null;
+      /**
+       * Kind
+       * @default plugin
+       */
+      kind?: "plugin" | "theme";
+      /** License */
+      license?: string | null;
+      /** License Url */
+      license_url?: string | null;
+      /** Min Bsm Version */
+      min_bsm_version?: string | null;
+      /** Name */
+      name: string;
+      /** Permissions */
+      permissions?: string[];
+      /** Plugin Id */
+      plugin_id: string;
+      /** Preview Colors */
+      preview_colors?: {
+        [key: string]: string[];
+      };
+      /** Ref */
+      ref?: string | null;
+      /** Release Notes */
+      release_notes?: string | null;
+      /** Repository */
+      repository?: string | null;
+      /** Sha256 */
+      sha256?: string | null;
+      /** Source Id */
+      source_id: string;
+      /** Source Name */
+      source_name: string;
+      /** Source Type */
+      source_type: "local" | "github" | "http_catalog";
+      /** Tags */
+      tags?: string[];
+      /**
+       * Update Available
+       * @default false
+       */
+      update_available?: boolean;
+      /** Version */
+      version: string;
+    };
+    /**
+     * MarketplaceSourceCreatePayload
+     * @description Request payload for creating a new BSM Marketplace source.
+     */
+    MarketplaceSourceCreatePayload: {
+      /**
+       * Allow Insecure
+       * @description Allow HTTP and private/LAN network URLs for self-hosted http_catalog sources.
+       * @default false
+       */
+      allow_insecure?: boolean;
+      /**
+       * Enabled
+       * @description Whether this source is active.
+       * @default true
+       */
+      enabled?: boolean;
+      /**
+       * Location
+       * @description Local directory path, GitHub repository ('owner/repo' or URL), or catalog URL.
+       */
+      location: string;
+      /**
+       * Mode
+       * @description 'catalog' for multi-item indexes/directories or 'repo' for single-item repos.
+       * @default catalog
+       */
+      mode?: "catalog" | "repo";
+      /**
+       * Name
+       * @description Unique display name for the source.
+       */
+      name: string;
+      /**
+       * Ref
+       * @description Optional GitHub branch or tag pin (omit to prefer GitHub Releases).
+       */
+      ref?: string | null;
+      /**
+       * Source Type
+       * @description Provider type ('local' directory, 'github' repository, or 'http_catalog' URL).
+       */
+      source_type: "local" | "github" | "http_catalog";
+      /**
+       * Sync Immediately
+       * @description Whether to immediately fetch the source catalog after creation.
+       * @default true
+       */
+      sync_immediately?: boolean;
+      /**
+       * Token
+       * @description Optional authentication token (e.g. GitHub PAT or Bearer token).
+       */
+      token?: string | null;
+    };
+    /**
+     * MarketplaceSourceInfo
+     * @description Non-secret metadata and sync status for a configured BSM Marketplace source.
+     */
+    MarketplaceSourceInfo: {
+      /**
+       * Allow Insecure
+       * @default false
+       */
+      allow_insecure?: boolean;
+      /**
+       * Enabled
+       * @default true
+       */
+      enabled?: boolean;
+      /**
+       * Has Credentials
+       * @default false
+       */
+      has_credentials?: boolean;
+      /** Id */
+      id: string;
+      /** Last Error */
+      last_error?: string | null;
+      /** Last Synced At */
+      last_synced_at?: string | null;
+      /** Location */
+      location: string;
+      /** Mode */
+      mode: "catalog" | "repo";
+      /** Name */
+      name: string;
+      /**
+       * Plugin Count
+       * @default 0
+       */
+      plugin_count?: number;
+      /** Ref */
+      ref?: string | null;
+      /** Source Type */
+      source_type: "local" | "github" | "http_catalog";
+    };
+    /**
+     * MarketplaceSourceResponse
+     * @description Response model returning a single BSM Marketplace source.
+     */
+    MarketplaceSourceResponse: {
+      /** Message */
+      message?: string | null;
+      source: components["schemas"]["MarketplaceSourceInfo"];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
+    /**
+     * MarketplaceSourceUpdatePayload
+     * @description Request payload for updating an existing BSM Marketplace source.
+     */
+    MarketplaceSourceUpdatePayload: {
+      /** Allow Insecure */
+      allow_insecure?: boolean | null;
+      /**
+       * Clear Ref
+       * @default false
+       */
+      clear_ref?: boolean;
+      /**
+       * Clear Token
+       * @default false
+       */
+      clear_token?: boolean;
+      /** Enabled */
+      enabled?: boolean | null;
+      /** Location */
+      location?: string | null;
+      /** Mode */
+      mode?: "catalog" | "repo" | null;
+      /** Name */
+      name?: string | null;
+      /** Ref */
+      ref?: string | null;
+      /** Token */
+      token?: string | null;
+    };
+    /**
+     * MarketplaceSourcesListResponse
+     * @description Response model listing all configured BSM Marketplace sources.
+     */
+    MarketplaceSourcesListResponse: {
+      /** Message */
+      message?: string | null;
+      /** Sources */
+      sources?: components["schemas"]["MarketplaceSourceInfo"][];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
+    /**
+     * MarketplaceUpgradePayload
+     * @description Request payload for upgrading a tracked BSM Marketplace item from its source.
+     */
+    MarketplaceUpgradePayload: {
+      /**
+       * Force
+       * @description Bypass min_bsm_version compatibility warning.
+       * @default false
+       */
+      force?: boolean;
+      /**
+       * Kind
+       * @description Optional item kind ('plugin' or 'theme') to upgrade.
+       */
+      kind?: "plugin" | "theme" | null;
+    };
     /** MetricsDiagnostics */
     MetricsDiagnostics: {
       /**
@@ -6651,6 +7191,14 @@ export interface components {
        * @default false
        */
       has_settings?: boolean;
+      /** Installed Ref */
+      installed_ref?: string | null;
+      /** Installed Sha256 */
+      installed_sha256?: string | null;
+      /** Installed Source Id */
+      installed_source_id?: string | null;
+      /** Installed Source Name */
+      installed_source_name?: string | null;
       /**
        * Overrides Builtin
        * @default false
@@ -17368,6 +17916,947 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["LogHistoryPage"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_marketplace_catalog: {
+    parameters: {
+      query?: {
+        /** @description Optional source ID to filter marketplace entries. */
+        source_id?: string | null;
+        /** @description Optional text search across name, author, description, and tags. */
+        search?: string | null;
+        /** @description Optional item kind filter ('plugin' or 'theme'). */
+        kind?: "plugin" | "theme" | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketplaceCatalogResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  install_marketplace_item: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MarketplaceInstallPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketplaceInstallResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  list_marketplace_sources: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketplaceSourcesListResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  create_marketplace_source: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MarketplaceSourceCreatePayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketplaceSourceResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  sync_all_marketplace_sources: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketplaceSourcesListResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  delete_marketplace_source: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        source_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ActionResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  update_marketplace_source: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        source_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MarketplaceSourceUpdatePayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketplaceSourceResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  sync_marketplace_source: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        source_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketplaceSourceResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  upgrade_marketplace_item: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json":
+          components["schemas"]["MarketplaceUpgradePayload"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketplaceInstallResponse"];
         };
       };
       /** @description Bad Request */

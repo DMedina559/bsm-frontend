@@ -25,6 +25,8 @@ export const queryKeys: Readonly<{
   downloads(): QueryKey;
   plugins(): QueryKey;
   pluginPages(): QueryKey;
+  marketplaceSources(): QueryKey;
+  marketplaceCatalog(sourceId?: string): QueryKey;
   pluginSettings(name?: string): QueryKey;
   hostCredentials(): QueryKey;
   pluginCredentialsList(): QueryKey;

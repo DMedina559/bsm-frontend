@@ -58,6 +58,11 @@ export const PAGE_INFO = {
     "Installed Addons",
     "Enable, configure subpacks, and reorder installed behavior and resource packs.",
   ],
+  "/marketplace": [
+    "Global",
+    "BSM Marketplace",
+    "Browse, install, and upgrade plugins and themes from configured sources.",
+  ],
   "/plugin-settings": [
     "Plugins",
     "Plugin Settings",
