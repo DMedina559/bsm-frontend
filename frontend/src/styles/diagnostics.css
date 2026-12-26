@@ -451,3 +451,16 @@
 .runtime-observation-modal {
   max-width: 640px;
 }
+
+.runtime-control-card {
+  margin-top: var(--bsm-space-3);
+}
+.runtime-control-grid {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+.runtime-control-instance {
+  grid-column: 1 / -1;
+}
+.runtime-control-actions {
+  margin-top: var(--bsm-space-3);
+}

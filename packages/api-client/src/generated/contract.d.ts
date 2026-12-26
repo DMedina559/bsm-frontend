@@ -1782,6 +1782,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/runtime/restart": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Restart Runtime */
+    post: operations["restart_web_runtime"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/runtime/shutdown": {
     parameters: {
       query?: never;
@@ -7412,6 +7429,55 @@ export interface components {
       /** Resource */
       resource: string;
     };
+    /** RestartRequest */
+    RestartRequest: Record<string, never>;
+    /** RestartResponse */
+    RestartResponse: {
+      /**
+       * Debug
+       * @default false
+       */
+      debug?: boolean;
+      /**
+       * Hosting Mode
+       * @default direct
+       */
+      hosting_mode?:
+        "direct" | "detached" | "windows_service" | "external_asgi";
+      /** Instance Id */
+      instance_id: string;
+      phase: components["schemas"]["LifecyclePhase"];
+      /** Pid */
+      pid: number;
+      /**
+       * Reload Enabled
+       * @default false
+       */
+      reload_enabled?: boolean;
+      /** Restart Reason */
+      restart_reason?:
+        "administrator" | "local_cli" | "service" | "signal" | null;
+      /**
+       * Restart Requested
+       * @default false
+       */
+      restart_requested?: boolean;
+      /**
+       * Restart Supported
+       * @default false
+       */
+      restart_supported?: boolean;
+      /** Shutdown Reason */
+      shutdown_reason?:
+        "administrator" | "local_cli" | "service" | "signal" | null;
+      /** Shutdown Requested */
+      shutdown_requested: boolean;
+      /**
+       * Status
+       * @default accepted
+       */
+      status?: "accepted";
+    };
     /** RestartServerResponse */
     RestartServerResponse: {
       /** Message */
@@ -7498,11 +7564,15 @@ export interface components {
     };
     /** RuntimeDiagnostics */
     RuntimeDiagnostics: {
+      /** Debug */
+      debug?: boolean | null;
       /**
        * Draining Workers
        * @default 0
        */
       draining_workers?: number;
+      /** Hosting Mode */
+      hosting_mode?: string | null;
       /**
        * Kind
        * @default runtime
@@ -7528,6 +7598,14 @@ export interface components {
        * @default false
        */
       ready?: boolean;
+      /** Reload Enabled */
+      reload_enabled?: boolean | null;
+      /** Restart Reason */
+      restart_reason?: string | null;
+      /** Restart Requested */
+      restart_requested?: boolean | null;
+      /** Restart Supported */
+      restart_supported?: boolean | null;
       /**
        * Running Workers
        * @default 0
@@ -7552,11 +7630,40 @@ export interface components {
     };
     /** RuntimeStatus */
     RuntimeStatus: {
+      /**
+       * Debug
+       * @default false
+       */
+      debug?: boolean;
+      /**
+       * Hosting Mode
+       * @default direct
+       */
+      hosting_mode?:
+        "direct" | "detached" | "windows_service" | "external_asgi";
       /** Instance Id */
       instance_id: string;
       phase: components["schemas"]["LifecyclePhase"];
       /** Pid */
       pid: number;
+      /**
+       * Reload Enabled
+       * @default false
+       */
+      reload_enabled?: boolean;
+      /** Restart Reason */
+      restart_reason?:
+        "administrator" | "local_cli" | "service" | "signal" | null;
+      /**
+       * Restart Requested
+       * @default false
+       */
+      restart_requested?: boolean;
+      /**
+       * Restart Supported
+       * @default false
+       */
+      restart_supported?: boolean;
       /** Shutdown Reason */
       shutdown_reason?:
         "administrator" | "local_cli" | "service" | "signal" | null;
@@ -7946,11 +8053,40 @@ export interface components {
     ShutdownRequest: Record<string, never>;
     /** ShutdownResponse */
     ShutdownResponse: {
+      /**
+       * Debug
+       * @default false
+       */
+      debug?: boolean;
+      /**
+       * Hosting Mode
+       * @default direct
+       */
+      hosting_mode?:
+        "direct" | "detached" | "windows_service" | "external_asgi";
       /** Instance Id */
       instance_id: string;
       phase: components["schemas"]["LifecyclePhase"];
       /** Pid */
       pid: number;
+      /**
+       * Reload Enabled
+       * @default false
+       */
+      reload_enabled?: boolean;
+      /** Restart Reason */
+      restart_reason?:
+        "administrator" | "local_cli" | "service" | "signal" | null;
+      /**
+       * Restart Requested
+       * @default false
+       */
+      restart_requested?: boolean;
+      /**
+       * Restart Supported
+       * @default false
+       */
+      restart_supported?: boolean;
       /** Shutdown Reason */
       shutdown_reason?:
         "administrator" | "local_cli" | "service" | "signal" | null;
@@ -19416,6 +19552,111 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["RuntimeStatus"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  restart_web_runtime: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RestartRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RestartResponse"];
         };
       };
       /** @description Bad Request */

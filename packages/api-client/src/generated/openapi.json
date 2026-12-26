@@ -9298,6 +9298,91 @@
         "title": "ResourceFailure",
         "type": "object"
       },
+      "RestartRequest": {
+        "additionalProperties": false,
+        "properties": {},
+        "title": "RestartRequest",
+        "type": "object"
+      },
+      "RestartResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "debug": {
+            "default": false,
+            "title": "Debug",
+            "type": "boolean"
+          },
+          "hosting_mode": {
+            "default": "direct",
+            "enum": ["direct", "detached", "windows_service", "external_asgi"],
+            "title": "Hosting Mode",
+            "type": "string"
+          },
+          "instance_id": {
+            "title": "Instance Id",
+            "type": "string"
+          },
+          "phase": {
+            "$ref": "#/components/schemas/LifecyclePhase"
+          },
+          "pid": {
+            "title": "Pid",
+            "type": "integer"
+          },
+          "reload_enabled": {
+            "default": false,
+            "title": "Reload Enabled",
+            "type": "boolean"
+          },
+          "restart_reason": {
+            "anyOf": [
+              {
+                "enum": ["administrator", "local_cli", "service", "signal"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restart Reason"
+          },
+          "restart_requested": {
+            "default": false,
+            "title": "Restart Requested",
+            "type": "boolean"
+          },
+          "restart_supported": {
+            "default": false,
+            "title": "Restart Supported",
+            "type": "boolean"
+          },
+          "shutdown_reason": {
+            "anyOf": [
+              {
+                "enum": ["administrator", "local_cli", "service", "signal"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shutdown Reason"
+          },
+          "shutdown_requested": {
+            "title": "Shutdown Requested",
+            "type": "boolean"
+          },
+          "status": {
+            "const": "accepted",
+            "default": "accepted",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["instance_id", "pid", "phase", "shutdown_requested"],
+        "title": "RestartResponse",
+        "type": "object"
+      },
       "RestartServerResponse": {
         "additionalProperties": false,
         "properties": {
@@ -9546,10 +9631,32 @@
       "RuntimeDiagnostics": {
         "additionalProperties": false,
         "properties": {
+          "debug": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Debug"
+          },
           "draining_workers": {
             "default": 0,
             "title": "Draining Workers",
             "type": "integer"
+          },
+          "hosting_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hosting Mode"
           },
           "kind": {
             "const": "runtime",
@@ -9596,6 +9703,50 @@
             "default": false,
             "title": "Ready",
             "type": "boolean"
+          },
+          "reload_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reload Enabled"
+          },
+          "restart_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restart Reason"
+          },
+          "restart_requested": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restart Requested"
+          },
+          "restart_supported": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restart Supported"
           },
           "running_workers": {
             "default": 0,
@@ -9690,6 +9841,17 @@
       "RuntimeStatus": {
         "additionalProperties": false,
         "properties": {
+          "debug": {
+            "default": false,
+            "title": "Debug",
+            "type": "boolean"
+          },
+          "hosting_mode": {
+            "default": "direct",
+            "enum": ["direct", "detached", "windows_service", "external_asgi"],
+            "title": "Hosting Mode",
+            "type": "string"
+          },
           "instance_id": {
             "title": "Instance Id",
             "type": "string"
@@ -9700,6 +9862,33 @@
           "pid": {
             "title": "Pid",
             "type": "integer"
+          },
+          "reload_enabled": {
+            "default": false,
+            "title": "Reload Enabled",
+            "type": "boolean"
+          },
+          "restart_reason": {
+            "anyOf": [
+              {
+                "enum": ["administrator", "local_cli", "service", "signal"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restart Reason"
+          },
+          "restart_requested": {
+            "default": false,
+            "title": "Restart Requested",
+            "type": "boolean"
+          },
+          "restart_supported": {
+            "default": false,
+            "title": "Restart Supported",
+            "type": "boolean"
           },
           "shutdown_reason": {
             "anyOf": [
@@ -10608,6 +10797,17 @@
       "ShutdownResponse": {
         "additionalProperties": false,
         "properties": {
+          "debug": {
+            "default": false,
+            "title": "Debug",
+            "type": "boolean"
+          },
+          "hosting_mode": {
+            "default": "direct",
+            "enum": ["direct", "detached", "windows_service", "external_asgi"],
+            "title": "Hosting Mode",
+            "type": "string"
+          },
           "instance_id": {
             "title": "Instance Id",
             "type": "string"
@@ -10618,6 +10818,33 @@
           "pid": {
             "title": "Pid",
             "type": "integer"
+          },
+          "reload_enabled": {
+            "default": false,
+            "title": "Reload Enabled",
+            "type": "boolean"
+          },
+          "restart_reason": {
+            "anyOf": [
+              {
+                "enum": ["administrator", "local_cli", "service", "signal"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restart Reason"
+          },
+          "restart_requested": {
+            "default": false,
+            "title": "Restart Requested",
+            "type": "boolean"
+          },
+          "restart_supported": {
+            "default": false,
+            "title": "Restart Supported",
+            "type": "boolean"
           },
           "shutdown_reason": {
             "anyOf": [
@@ -12270,6 +12497,11 @@
         "name": "X-BSM-Readiness-Token",
         "type": "apiKey"
       },
+      "LocalRestart": {
+        "in": "header",
+        "name": "X-BSM-Restart-Token",
+        "type": "apiKey"
+      },
       "OAuth2PasswordBearer": {
         "flows": {
           "password": {
@@ -12312,6 +12544,7 @@
               "properties:read": "Read server.properties configuration",
               "runtime:metrics": "Read application and host performance metrics",
               "runtime:read": "Inspect the hosting web runtime",
+              "runtime:restart": "Restart the hosting web runtime",
               "runtime:shutdown": "Shut down the hosting web runtime",
               "scheduler:manage": "Configure and run installation-wide automation, including commands, updates, world resets and maintenance; jobs run as the application",
               "scheduler:read": "Read global schedules and run history",
@@ -28061,6 +28294,165 @@
           "classification": "permission",
           "integration_tokens": "supported",
           "required_permissions": ["runtime:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/runtime/restart": {
+      "post": {
+        "operationId": "restart_web_runtime",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestartResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["runtime:restart"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          },
+          {
+            "LocalRestart": []
+          }
+        ],
+        "summary": "Restart Runtime",
+        "tags": ["Runtime"],
+        "x-bsm-access": {
+          "additional_checks": ["administrator-or-local-restart-token"],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "custom",
+          "credential_alternatives": [
+            {
+              "condition": "Administrator credential",
+              "permissions": ["runtime:restart"],
+              "schemes": [
+                "OAuth2PasswordBearer",
+                "APIKeyCookie",
+                "IntegrationToken"
+              ]
+            },
+            {
+              "condition": "Local restart credential",
+              "permissions": [],
+              "schemes": ["LocalRestart"]
+            }
+          ],
+          "integration_tokens": "supported",
+          "required_permissions": [],
           "resource_scope": "global",
           "version": 1
         }

@@ -3,6 +3,7 @@ export const queryKeys: Readonly<{
   schedules(serverName?: string): QueryKey;
   bootstrap(): QueryKey;
   applicationHealth(): QueryKey;
+  webRuntime(): QueryKey;
   applicationMetrics(): QueryKey;
   diagnostics(): QueryKey;
   diagnosticActivity(filters: unknown): QueryKey;

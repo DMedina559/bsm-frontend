@@ -106,6 +106,20 @@ const resources = {
       return health;
     },
   },
+  webRuntime: {
+    key: queryKeys.webRuntime,
+    load: (_target, options) => callOperation("get_web_runtime", options),
+    select: (data) => {
+      const status = object(data, "web runtime");
+      if (
+        typeof status.instance_id !== "string" ||
+        !Number.isInteger(status.pid) ||
+        typeof status.phase !== "string"
+      )
+        throw new Error("Invalid web runtime response");
+      return status;
+    },
+  },
   applicationMetrics: {
     key: queryKeys.applicationMetrics,
     load: (_target, options) =>

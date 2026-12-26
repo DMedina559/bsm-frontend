@@ -13,6 +13,21 @@ export function runtimeOperations(schema) {
   return buildOperationRegistry(schema);
 }
 
+function isQueryCondition(condition) {
+  return (
+    typeof condition === "string" &&
+    (condition.startsWith("topic=") || condition.startsWith("scope="))
+  );
+}
+
+function isAccountAlternative(item) {
+  return (
+    Array.isArray(item?.schemes) &&
+    (item.schemes.includes("OAuth2PasswordBearer") ||
+      item.schemes.includes("APIKeyCookie"))
+  );
+}
+
 function alternativeMatches(condition, query) {
   // Contextual log policies advertise the topic or scope boundary.
   if (condition === "topic=server_log:<server>")
@@ -31,9 +46,18 @@ export function operationPermissions(operations, id, { query } = {}) {
   if (access?.version !== 1 || !Array.isArray(access.required_permissions))
     return null;
   if (access.credential_alternatives?.length) {
-    const alternative = access.credential_alternatives.find((item) =>
+    let alternative = access.credential_alternatives.find((item) =>
       alternativeMatches(item.condition, query),
     );
+    if (
+      !alternative &&
+      !query &&
+      access.credential_alternatives.every(
+        (item) => !isQueryCondition(item.condition),
+      )
+    ) {
+      alternative = access.credential_alternatives.find(isAccountAlternative);
+    }
     if (!alternative || !Array.isArray(alternative.permissions)) return null;
     return [
       ...new Set([...access.required_permissions, ...alternative.permissions]),

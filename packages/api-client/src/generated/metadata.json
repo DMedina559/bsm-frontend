@@ -27,7 +27,7 @@
       "bsm_settings"
     ]
   },
-  "schemaHash": "7ec8ae3288d389e109ba0fc23155de076bd4c8fa26dc49a3d44b8edc32f37f62",
+  "schemaHash": "5a7d3ce61e5df5a3e0210388d764bd73f5f240dd39aa270ae6fe608191e0969b",
   "openapiVersion": "3.1.0",
   "title": "Bedrock Server Manager",
   "source": "DMedina559/bedrock-server-manager: bedrock_server_manager.web.contract",
@@ -172,6 +172,7 @@
     "reset_account_mfa",
     "reset_world",
     "restart_server",
+    "restart_web_runtime",
     "restore_server_snapshot",
     "revoke_account_integration_token",
     "revoke_account_login_session",
