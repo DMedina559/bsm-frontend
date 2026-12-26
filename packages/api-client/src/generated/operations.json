@@ -3309,6 +3309,75 @@
     "bodyTypes": [],
     "responseType": "json"
   },
+  "get_plugin_marketplace": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["plugins:read"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["plugins:read"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/plugins/marketplace",
+    "parameters": [
+      {
+        "name": "source_id",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "search",
+        "in": "query",
+        "required": false
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "install_marketplace_plugin": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["plugins:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["plugins:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/plugins/marketplace/install",
+    "parameters": [],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
   "get_plugin_pages": {
     "security": [
       {
@@ -3363,6 +3432,198 @@
     "method": "PUT",
     "path": "/api/plugins/reload",
     "parameters": [],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "list_plugin_sources": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["plugins:read"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["plugins:read"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/plugins/sources",
+    "parameters": [],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "create_plugin_source": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["plugins:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["plugins:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/plugins/sources",
+    "parameters": [],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
+  "sync_all_plugin_sources": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["plugins:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["plugins:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/plugins/sources/sync",
+    "parameters": [],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "delete_plugin_source": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["plugins:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["plugins:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "DELETE",
+    "path": "/api/plugins/sources/{source_id}",
+    "parameters": [
+      {
+        "name": "source_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "update_plugin_source": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["plugins:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["plugins:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "PATCH",
+    "path": "/api/plugins/sources/{source_id}",
+    "parameters": [
+      {
+        "name": "source_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
+  "sync_plugin_source": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["plugins:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["plugins:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/plugins/sources/{source_id}/sync",
+    "parameters": [
+      {
+        "name": "source_id",
+        "in": "path",
+        "required": true
+      }
+    ],
     "bodyRequired": false,
     "bodyTypes": [],
     "responseType": "json"
@@ -3712,6 +3973,41 @@
       }
     ],
     "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
+  "upgrade_plugin": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["plugins:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["plugins:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/plugins/{plugin_name}/upgrade",
+    "parameters": [
+      {
+        "name": "plugin_name",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": false,
     "bodyTypes": ["application/json"],
     "responseType": "json"
   },

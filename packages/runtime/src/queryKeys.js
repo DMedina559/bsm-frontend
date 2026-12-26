@@ -25,6 +25,11 @@ export const queryKeys = Object.freeze({
   downloads: () => ["downloads"],
   plugins: () => ["plugins"],
   pluginPages: () => ["plugins", "pages"],
+  pluginSources: () => ["plugins", "sources"],
+  pluginMarketplace: (sourceId) =>
+    sourceId
+      ? ["plugins", "marketplace", sourceId]
+      : ["plugins", "marketplace"],
   pluginSettings: (name) =>
     name ? ["plugin-settings", name] : ["plugin-settings"],
   hostCredentials: () => ["credentials", "host"],
