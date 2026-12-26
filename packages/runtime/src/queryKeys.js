@@ -3,6 +3,7 @@ export const queryKeys = Object.freeze({
   schedules: (serverName) => ["schedules", serverName],
   bootstrap: () => ["bootstrap"],
   applicationHealth: () => ["application-health"],
+  webRuntime: () => ["web-runtime"],
   applicationMetrics: () => ["application-metrics"],
   diagnostics: () => ["diagnostics"],
   diagnosticActivity: (filters) => ["diagnostic-activity", filters],

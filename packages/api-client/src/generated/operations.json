@@ -3822,6 +3822,54 @@
     "bodyTypes": [],
     "responseType": "json"
   },
+  "restart_web_runtime": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["runtime:restart"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      },
+      {
+        "LocalRestart": []
+      }
+    ],
+    "access": {
+      "additional_checks": ["administrator-or-local-restart-token"],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "custom",
+      "credential_alternatives": [
+        {
+          "condition": "Administrator credential",
+          "permissions": ["runtime:restart"],
+          "schemes": [
+            "OAuth2PasswordBearer",
+            "APIKeyCookie",
+            "IntegrationToken"
+          ]
+        },
+        {
+          "condition": "Local restart credential",
+          "permissions": [],
+          "schemes": ["LocalRestart"]
+        }
+      ],
+      "integration_tokens": "supported",
+      "required_permissions": [],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/runtime/restart",
+    "parameters": [],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
   "shutdown_web_runtime": {
     "security": [
       {
