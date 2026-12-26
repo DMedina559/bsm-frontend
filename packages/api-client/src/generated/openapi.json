@@ -6456,9 +6456,207 @@
         "title": "ManageSnapshotResponse",
         "type": "object"
       },
-      "MarketplacePluginInfo": {
+      "MarketplaceCatalogResponse": {
         "additionalProperties": false,
-        "description": "Marketplace item from a configured source enriched with local install state.",
+        "description": "Aggregated BSM Marketplace catalog across enabled sources.",
+        "properties": {
+          "bsm_version": {
+            "title": "Bsm Version",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "plugins": {
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceItemInfo"
+            },
+            "title": "Plugins",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceSourceInfo"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["bsm_version"],
+        "title": "MarketplaceCatalogResponse",
+        "type": "object"
+      },
+      "MarketplaceInstallPayload": {
+        "additionalProperties": false,
+        "description": "Request payload for installing an item from a BSM Marketplace source.",
+        "properties": {
+          "enable": {
+            "default": false,
+            "description": "Immediately enable and load the plugin after installation.",
+            "title": "Enable",
+            "type": "boolean"
+          },
+          "force": {
+            "default": false,
+            "description": "Bypass min_bsm_version compatibility warning.",
+            "title": "Force",
+            "type": "boolean"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": ["plugin", "theme"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional item kind ('plugin' or 'theme') to disambiguate matching IDs.",
+            "title": "Kind"
+          },
+          "overwrite": {
+            "default": false,
+            "description": "Overwrite an existing user item with the same name.",
+            "title": "Overwrite",
+            "type": "boolean"
+          },
+          "plugin_id": {
+            "minLength": 1,
+            "pattern": ".*\\S.*",
+            "title": "Plugin Id",
+            "type": "string"
+          },
+          "source_id": {
+            "minLength": 1,
+            "pattern": ".*\\S.*",
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": ["source_id", "plugin_id"],
+        "title": "MarketplaceInstallPayload",
+        "type": "object"
+      },
+      "MarketplaceInstallResponse": {
+        "additionalProperties": false,
+        "description": "Response model for installing or upgrading a BSM Marketplace item.",
+        "properties": {
+          "author": {
+            "default": "",
+            "title": "Author",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "kind": {
+            "default": "plugin",
+            "enum": ["plugin", "theme"],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "overrides_builtin": {
+            "default": false,
+            "title": "Overrides Builtin",
+            "type": "boolean"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "plugin_name": {
+            "title": "Plugin Name",
+            "type": "string"
+          },
+          "plugin_type": {
+            "enum": ["standalone", "package", "theme"],
+            "title": "Plugin Type",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "source": {
+            "enum": ["user", "override"],
+            "title": "Source",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "source_plugin_id": {
+            "title": "Source Plugin Id",
+            "type": "string"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plugin_name",
+          "plugin_type",
+          "source",
+          "version",
+          "source_id",
+          "source_name",
+          "source_plugin_id",
+          "sha256"
+        ],
+        "title": "MarketplaceInstallResponse",
+        "type": "object"
+      },
+      "MarketplaceItemInfo": {
+        "additionalProperties": false,
+        "description": "BSM Marketplace item from a configured source enriched with local install state.",
         "properties": {
           "artifact_type": {
             "default": "py",
@@ -6671,7 +6869,357 @@
           "name",
           "version"
         ],
-        "title": "MarketplacePluginInfo",
+        "title": "MarketplaceItemInfo",
+        "type": "object"
+      },
+      "MarketplaceSourceCreatePayload": {
+        "additionalProperties": false,
+        "description": "Request payload for creating a new BSM Marketplace source.",
+        "properties": {
+          "allow_insecure": {
+            "default": false,
+            "description": "Allow HTTP and private/LAN network URLs for self-hosted http_catalog sources.",
+            "title": "Allow Insecure",
+            "type": "boolean"
+          },
+          "enabled": {
+            "default": true,
+            "description": "Whether this source is active.",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "location": {
+            "description": "Local directory path, GitHub repository ('owner/repo' or URL), or catalog URL.",
+            "minLength": 1,
+            "pattern": ".*\\S.*",
+            "title": "Location",
+            "type": "string"
+          },
+          "mode": {
+            "default": "catalog",
+            "description": "'catalog' for multi-item indexes/directories or 'repo' for single-item repos.",
+            "enum": ["catalog", "repo"],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "description": "Unique display name for the source.",
+            "minLength": 1,
+            "pattern": ".*\\S.*",
+            "title": "Name",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional GitHub branch or tag pin (omit to prefer GitHub Releases).",
+            "title": "Ref"
+          },
+          "source_type": {
+            "description": "Provider type ('local' directory, 'github' repository, or 'http_catalog' URL).",
+            "enum": ["local", "github", "http_catalog"],
+            "title": "Source Type",
+            "type": "string"
+          },
+          "sync_immediately": {
+            "default": true,
+            "description": "Whether to immediately fetch the source catalog after creation.",
+            "title": "Sync Immediately",
+            "type": "boolean"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional authentication token (e.g. GitHub PAT or Bearer token).",
+            "title": "Token"
+          }
+        },
+        "required": ["name", "source_type", "location"],
+        "title": "MarketplaceSourceCreatePayload",
+        "type": "object"
+      },
+      "MarketplaceSourceInfo": {
+        "additionalProperties": false,
+        "description": "Non-secret metadata and sync status for a configured BSM Marketplace source.",
+        "properties": {
+          "allow_insecure": {
+            "default": false,
+            "title": "Allow Insecure",
+            "type": "boolean"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "has_credentials": {
+            "default": false,
+            "title": "Has Credentials",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "mode": {
+            "enum": ["catalog", "repo"],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "plugin_count": {
+            "default": 0,
+            "title": "Plugin Count",
+            "type": "integer"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "source_type": {
+            "enum": ["local", "github", "http_catalog"],
+            "title": "Source Type",
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "source_type", "mode", "location"],
+        "title": "MarketplaceSourceInfo",
+        "type": "object"
+      },
+      "MarketplaceSourceResponse": {
+        "additionalProperties": false,
+        "description": "Response model returning a single BSM Marketplace source.",
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "source": {
+            "$ref": "#/components/schemas/MarketplaceSourceInfo"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["source"],
+        "title": "MarketplaceSourceResponse",
+        "type": "object"
+      },
+      "MarketplaceSourceUpdatePayload": {
+        "additionalProperties": false,
+        "description": "Request payload for updating an existing BSM Marketplace source.",
+        "properties": {
+          "allow_insecure": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow Insecure"
+          },
+          "clear_ref": {
+            "default": false,
+            "title": "Clear Ref",
+            "type": "boolean"
+          },
+          "clear_token": {
+            "default": false,
+            "title": "Clear Token",
+            "type": "boolean"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": ".*\\S.*",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": ["catalog", "repo"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": ".*\\S.*",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "title": "MarketplaceSourceUpdatePayload",
+        "type": "object"
+      },
+      "MarketplaceSourcesListResponse": {
+        "additionalProperties": false,
+        "description": "Response model listing all configured BSM Marketplace sources.",
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceSourceInfo"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "MarketplaceSourcesListResponse",
+        "type": "object"
+      },
+      "MarketplaceUpgradePayload": {
+        "additionalProperties": false,
+        "description": "Request payload for upgrading a tracked BSM Marketplace item from its source.",
+        "properties": {
+          "force": {
+            "default": false,
+            "description": "Bypass min_bsm_version compatibility warning.",
+            "title": "Force",
+            "type": "boolean"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": ["plugin", "theme"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional item kind ('plugin' or 'theme') to upgrade.",
+            "title": "Kind"
+          }
+        },
+        "title": "MarketplaceUpgradePayload",
         "type": "object"
       },
       "MetricsDiagnostics": {
@@ -8025,50 +8573,6 @@
         "title": "PluginInfo",
         "type": "object"
       },
-      "PluginMarketplaceResponse": {
-        "additionalProperties": false,
-        "description": "Aggregated marketplace catalog across enabled plugin sources.",
-        "properties": {
-          "bsm_version": {
-            "title": "Bsm Version",
-            "type": "string"
-          },
-          "message": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Message"
-          },
-          "plugins": {
-            "items": {
-              "$ref": "#/components/schemas/MarketplacePluginInfo"
-            },
-            "title": "Plugins",
-            "type": "array"
-          },
-          "sources": {
-            "items": {
-              "$ref": "#/components/schemas/PluginSourceInfo"
-            },
-            "title": "Sources",
-            "type": "array"
-          },
-          "status": {
-            "const": "success",
-            "default": "success",
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": ["bsm_version"],
-        "title": "PluginMarketplaceResponse",
-        "type": "object"
-      },
       "PluginPagesResponse": {
         "additionalProperties": false,
         "description": "Response model for plugin native UI pages.",
@@ -8146,483 +8650,6 @@
         "title": "PluginSettingsPayload",
         "type": "object"
       },
-      "PluginSourceCreatePayload": {
-        "additionalProperties": false,
-        "description": "Request payload for creating a new plugin marketplace source.",
-        "properties": {
-          "allow_insecure": {
-            "default": false,
-            "description": "Allow HTTP and private/LAN network URLs for self-hosted http_catalog sources.",
-            "title": "Allow Insecure",
-            "type": "boolean"
-          },
-          "enabled": {
-            "default": true,
-            "description": "Whether this source is active.",
-            "title": "Enabled",
-            "type": "boolean"
-          },
-          "location": {
-            "description": "Local directory path or GitHub repository ('owner/repo' or HTTPS URL).",
-            "minLength": 1,
-            "pattern": ".*\\S.*",
-            "title": "Location",
-            "type": "string"
-          },
-          "mode": {
-            "default": "catalog",
-            "description": "'catalog' for multi-plugin indexes/directories or 'repo' for single-plugin repos.",
-            "enum": ["catalog", "repo"],
-            "title": "Mode",
-            "type": "string"
-          },
-          "name": {
-            "description": "Unique display name for the source.",
-            "minLength": 1,
-            "pattern": ".*\\S.*",
-            "title": "Name",
-            "type": "string"
-          },
-          "ref": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Optional GitHub branch or tag pin (omit to prefer GitHub Releases).",
-            "title": "Ref"
-          },
-          "source_type": {
-            "description": "Provider type ('local' directory, 'github' repository, or 'http_catalog' HTTPS URL).",
-            "enum": ["local", "github", "http_catalog"],
-            "title": "Source Type",
-            "type": "string"
-          },
-          "sync_immediately": {
-            "default": true,
-            "description": "Whether to immediately fetch the source catalog after creation.",
-            "title": "Sync Immediately",
-            "type": "boolean"
-          },
-          "token": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Optional authentication token (e.g. GitHub PAT for private repositories).",
-            "title": "Token"
-          }
-        },
-        "required": ["name", "source_type", "location"],
-        "title": "PluginSourceCreatePayload",
-        "type": "object"
-      },
-      "PluginSourceInfo": {
-        "additionalProperties": false,
-        "description": "Non-secret metadata and sync status for a configured plugin source.",
-        "properties": {
-          "allow_insecure": {
-            "default": false,
-            "title": "Allow Insecure",
-            "type": "boolean"
-          },
-          "enabled": {
-            "default": true,
-            "title": "Enabled",
-            "type": "boolean"
-          },
-          "has_credentials": {
-            "default": false,
-            "title": "Has Credentials",
-            "type": "boolean"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "last_error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Error"
-          },
-          "last_synced_at": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Synced At"
-          },
-          "location": {
-            "title": "Location",
-            "type": "string"
-          },
-          "mode": {
-            "enum": ["catalog", "repo"],
-            "title": "Mode",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "plugin_count": {
-            "default": 0,
-            "title": "Plugin Count",
-            "type": "integer"
-          },
-          "ref": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ref"
-          },
-          "source_type": {
-            "enum": ["local", "github", "http_catalog"],
-            "title": "Source Type",
-            "type": "string"
-          }
-        },
-        "required": ["id", "name", "source_type", "mode", "location"],
-        "title": "PluginSourceInfo",
-        "type": "object"
-      },
-      "PluginSourceInstallPayload": {
-        "additionalProperties": false,
-        "description": "Request payload for installing a plugin or theme from a configured source.",
-        "properties": {
-          "enable": {
-            "default": false,
-            "description": "Immediately enable and load the plugin after installation.",
-            "title": "Enable",
-            "type": "boolean"
-          },
-          "force": {
-            "default": false,
-            "description": "Bypass min_bsm_version compatibility warning.",
-            "title": "Force",
-            "type": "boolean"
-          },
-          "kind": {
-            "anyOf": [
-              {
-                "enum": ["plugin", "theme"],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Optional item kind ('plugin' or 'theme') to disambiguate matching IDs.",
-            "title": "Kind"
-          },
-          "overwrite": {
-            "default": false,
-            "description": "Overwrite an existing user plugin with the same name.",
-            "title": "Overwrite",
-            "type": "boolean"
-          },
-          "plugin_id": {
-            "minLength": 1,
-            "pattern": ".*\\S.*",
-            "title": "Plugin Id",
-            "type": "string"
-          },
-          "source_id": {
-            "minLength": 1,
-            "pattern": ".*\\S.*",
-            "title": "Source Id",
-            "type": "string"
-          }
-        },
-        "required": ["source_id", "plugin_id"],
-        "title": "PluginSourceInstallPayload",
-        "type": "object"
-      },
-      "PluginSourceInstallResponse": {
-        "additionalProperties": false,
-        "description": "Response model for installing or upgrading a plugin or theme from a source.",
-        "properties": {
-          "author": {
-            "default": "",
-            "title": "Author",
-            "type": "string"
-          },
-          "description": {
-            "default": "",
-            "title": "Description",
-            "type": "string"
-          },
-          "enabled": {
-            "default": false,
-            "title": "Enabled",
-            "type": "boolean"
-          },
-          "kind": {
-            "default": "plugin",
-            "enum": ["plugin", "theme"],
-            "title": "Kind",
-            "type": "string"
-          },
-          "message": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Message"
-          },
-          "overrides_builtin": {
-            "default": false,
-            "title": "Overrides Builtin",
-            "type": "boolean"
-          },
-          "permissions": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Permissions",
-            "type": "array"
-          },
-          "plugin_name": {
-            "title": "Plugin Name",
-            "type": "string"
-          },
-          "plugin_type": {
-            "enum": ["standalone", "package", "theme"],
-            "title": "Plugin Type",
-            "type": "string"
-          },
-          "sha256": {
-            "title": "Sha256",
-            "type": "string"
-          },
-          "source": {
-            "enum": ["user", "override"],
-            "title": "Source",
-            "type": "string"
-          },
-          "source_id": {
-            "title": "Source Id",
-            "type": "string"
-          },
-          "source_name": {
-            "title": "Source Name",
-            "type": "string"
-          },
-          "source_plugin_id": {
-            "title": "Source Plugin Id",
-            "type": "string"
-          },
-          "status": {
-            "const": "success",
-            "default": "success",
-            "title": "Status",
-            "type": "string"
-          },
-          "version": {
-            "title": "Version",
-            "type": "string"
-          }
-        },
-        "required": [
-          "plugin_name",
-          "plugin_type",
-          "source",
-          "version",
-          "source_id",
-          "source_name",
-          "source_plugin_id",
-          "sha256"
-        ],
-        "title": "PluginSourceInstallResponse",
-        "type": "object"
-      },
-      "PluginSourceResponse": {
-        "additionalProperties": false,
-        "description": "Response model returning a single plugin source.",
-        "properties": {
-          "message": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Message"
-          },
-          "source": {
-            "$ref": "#/components/schemas/PluginSourceInfo"
-          },
-          "status": {
-            "const": "success",
-            "default": "success",
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": ["source"],
-        "title": "PluginSourceResponse",
-        "type": "object"
-      },
-      "PluginSourceUpdatePayload": {
-        "additionalProperties": false,
-        "description": "Request payload for updating an existing plugin marketplace source.",
-        "properties": {
-          "allow_insecure": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Allow Insecure"
-          },
-          "clear_ref": {
-            "default": false,
-            "title": "Clear Ref",
-            "type": "boolean"
-          },
-          "clear_token": {
-            "default": false,
-            "title": "Clear Token",
-            "type": "boolean"
-          },
-          "enabled": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Enabled"
-          },
-          "location": {
-            "anyOf": [
-              {
-                "minLength": 1,
-                "pattern": ".*\\S.*",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Location"
-          },
-          "mode": {
-            "anyOf": [
-              {
-                "enum": ["catalog", "repo"],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Mode"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "minLength": 1,
-                "pattern": ".*\\S.*",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "ref": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ref"
-          },
-          "token": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Token"
-          }
-        },
-        "title": "PluginSourceUpdatePayload",
-        "type": "object"
-      },
-      "PluginSourcesListResponse": {
-        "additionalProperties": false,
-        "description": "Response model listing all configured plugin sources.",
-        "properties": {
-          "message": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Message"
-          },
-          "sources": {
-            "items": {
-              "$ref": "#/components/schemas/PluginSourceInfo"
-            },
-            "title": "Sources",
-            "type": "array"
-          },
-          "status": {
-            "const": "success",
-            "default": "success",
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "title": "PluginSourcesListResponse",
-        "type": "object"
-      },
       "PluginStatusSetPayload": {
         "additionalProperties": false,
         "description": "Request model for setting a plugin's enabled status.",
@@ -8635,33 +8662,6 @@
         },
         "required": ["enabled"],
         "title": "PluginStatusSetPayload",
-        "type": "object"
-      },
-      "PluginUpgradePayload": {
-        "additionalProperties": false,
-        "description": "Request payload for upgrading a tracked plugin or theme from its source.",
-        "properties": {
-          "force": {
-            "default": false,
-            "description": "Bypass min_bsm_version compatibility warning.",
-            "title": "Force",
-            "type": "boolean"
-          },
-          "kind": {
-            "anyOf": [
-              {
-                "enum": ["plugin", "theme"],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Optional item kind ('plugin' or 'theme') to upgrade.",
-            "title": "Kind"
-          }
-        },
-        "title": "PluginUpgradePayload",
         "type": "object"
       },
       "PluginUploadResponse": {
@@ -26073,6 +26073,1329 @@
         }
       }
     },
+    "/api/marketplace/catalog": {
+      "get": {
+        "description": "Return the aggregated BSM Marketplace catalog enriched with install/update status.",
+        "operationId": "get_marketplace_catalog",
+        "parameters": [
+          {
+            "description": "Optional source ID to filter marketplace entries.",
+            "in": "query",
+            "name": "source_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional source ID to filter marketplace entries.",
+              "title": "Source Id"
+            }
+          },
+          {
+            "description": "Optional text search across name, author, description, and tags.",
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional text search across name, author, description, and tags.",
+              "title": "Search"
+            }
+          },
+          {
+            "description": "Optional item kind filter ('plugin' or 'theme').",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["plugin", "theme"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional item kind filter ('plugin' or 'theme').",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketplaceCatalogResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["plugins:read"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Get Marketplace Catalog",
+        "tags": ["BSM Marketplace"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["plugins:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/marketplace/install": {
+      "post": {
+        "description": "Download, validate, and install an item from a configured BSM Marketplace source.",
+        "operationId": "install_marketplace_item",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketplaceInstallPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketplaceInstallResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["plugins:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Post Install Marketplace Item",
+        "tags": ["BSM Marketplace"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["plugins:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/marketplace/sources": {
+      "get": {
+        "description": "List all configured BSM Marketplace sources.",
+        "operationId": "list_marketplace_sources",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketplaceSourcesListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["plugins:read"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Get Marketplace Sources",
+        "tags": ["BSM Marketplace"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["plugins:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      },
+      "post": {
+        "description": "Create a new local, GitHub, or HTTP catalog BSM Marketplace source.",
+        "operationId": "create_marketplace_source",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketplaceSourceCreatePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketplaceSourceResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["plugins:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Post Create Marketplace Source",
+        "tags": ["BSM Marketplace"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["plugins:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/marketplace/sources/sync": {
+      "post": {
+        "description": "Force-refresh all enabled BSM Marketplace sources.",
+        "operationId": "sync_all_marketplace_sources",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketplaceSourcesListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["plugins:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Post Sync All Marketplace Sources",
+        "tags": ["BSM Marketplace"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["plugins:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/marketplace/sources/{source_id}": {
+      "delete": {
+        "description": "Delete a configured BSM Marketplace source and its stored credentials.",
+        "operationId": "delete_marketplace_source",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["plugins:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Delete Marketplace Source",
+        "tags": ["BSM Marketplace"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["plugins:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      },
+      "patch": {
+        "description": "Update an existing BSM Marketplace source configuration or credentials.",
+        "operationId": "update_marketplace_source",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketplaceSourceUpdatePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketplaceSourceResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["plugins:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Patch Update Marketplace Source",
+        "tags": ["BSM Marketplace"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["plugins:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/marketplace/sources/{source_id}/sync": {
+      "post": {
+        "description": "Force-refresh a single BSM Marketplace source catalog.",
+        "operationId": "sync_marketplace_source",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketplaceSourceResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["plugins:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Post Sync Marketplace Source",
+        "tags": ["BSM Marketplace"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["plugins:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/marketplace/{item_id}/upgrade": {
+      "post": {
+        "description": "Upgrade a tracked BSM Marketplace item from its configured source.",
+        "operationId": "upgrade_marketplace_item",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/MarketplaceUpgradePayload"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketplaceInstallResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["plugins:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Post Upgrade Marketplace Item",
+        "tags": ["BSM Marketplace"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["plugins:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
     "/api/metrics": {
       "get": {
         "description": "Authenticated application and host performance observations.",
@@ -27166,335 +28489,6 @@
         }
       }
     },
-    "/api/plugins/marketplace": {
-      "get": {
-        "description": "Return the aggregated marketplace catalog enriched with install/update status.",
-        "operationId": "get_plugin_marketplace",
-        "parameters": [
-          {
-            "description": "Optional source ID to filter marketplace entries.",
-            "in": "query",
-            "name": "source_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Optional source ID to filter marketplace entries.",
-              "title": "Source Id"
-            }
-          },
-          {
-            "description": "Optional text search across name, author, description, and tags.",
-            "in": "query",
-            "name": "search",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Optional text search across name, author, description, and tags.",
-              "title": "Search"
-            }
-          },
-          {
-            "description": "Optional item kind filter ('plugin' or 'theme').",
-            "in": "query",
-            "name": "kind",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": ["plugin", "theme"],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Optional item kind filter ('plugin' or 'theme').",
-              "title": "Kind"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PluginMarketplaceResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["plugins:read"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "Get Plugin Marketplace",
-        "tags": ["Plugin Management"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "integration_tokens": "supported",
-          "required_permissions": ["plugins:read"],
-          "resource_scope": "global",
-          "version": 1
-        }
-      }
-    },
-    "/api/plugins/marketplace/install": {
-      "post": {
-        "description": "Download, validate, and install a plugin from a configured source.",
-        "operationId": "install_marketplace_plugin",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PluginSourceInstallPayload"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PluginSourceInstallResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["plugins:manage"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "Post Install Marketplace Plugin",
-        "tags": ["Plugin Management"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "integration_tokens": "supported",
-          "required_permissions": ["plugins:manage"],
-          "resource_scope": "global",
-          "version": 1
-        }
-      }
-    },
     "/api/plugins/pages": {
       "get": {
         "description": "Return a list of custom native UI pages registered by plugins.",
@@ -27744,841 +28738,6 @@
           }
         ],
         "summary": "Put Reload Plugins",
-        "tags": ["Plugin Management"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "integration_tokens": "supported",
-          "required_permissions": ["plugins:manage"],
-          "resource_scope": "global",
-          "version": 1
-        }
-      }
-    },
-    "/api/plugins/sources": {
-      "get": {
-        "description": "List all configured plugin marketplace sources.",
-        "operationId": "list_plugin_sources",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PluginSourcesListResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["plugins:read"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "Get Plugin Sources",
-        "tags": ["Plugin Management"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "integration_tokens": "supported",
-          "required_permissions": ["plugins:read"],
-          "resource_scope": "global",
-          "version": 1
-        }
-      },
-      "post": {
-        "description": "Create a new local or GitHub plugin source.",
-        "operationId": "create_plugin_source",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PluginSourceCreatePayload"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PluginSourceResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["plugins:manage"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "Post Create Plugin Source",
-        "tags": ["Plugin Management"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "integration_tokens": "supported",
-          "required_permissions": ["plugins:manage"],
-          "resource_scope": "global",
-          "version": 1
-        }
-      }
-    },
-    "/api/plugins/sources/sync": {
-      "post": {
-        "description": "Force-refresh all enabled plugin sources.",
-        "operationId": "sync_all_plugin_sources",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PluginSourcesListResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["plugins:manage"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "Post Sync All Plugin Sources",
-        "tags": ["Plugin Management"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "integration_tokens": "supported",
-          "required_permissions": ["plugins:manage"],
-          "resource_scope": "global",
-          "version": 1
-        }
-      }
-    },
-    "/api/plugins/sources/{source_id}": {
-      "delete": {
-        "description": "Delete a configured plugin source and its stored credentials.",
-        "operationId": "delete_plugin_source",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "source_id",
-            "required": true,
-            "schema": {
-              "title": "Source Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ActionResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["plugins:manage"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "Delete Plugin Source",
-        "tags": ["Plugin Management"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "integration_tokens": "supported",
-          "required_permissions": ["plugins:manage"],
-          "resource_scope": "global",
-          "version": 1
-        }
-      },
-      "patch": {
-        "description": "Update an existing plugin source configuration or credentials.",
-        "operationId": "update_plugin_source",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "source_id",
-            "required": true,
-            "schema": {
-              "title": "Source Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PluginSourceUpdatePayload"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PluginSourceResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["plugins:manage"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "Patch Update Plugin Source",
-        "tags": ["Plugin Management"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "integration_tokens": "supported",
-          "required_permissions": ["plugins:manage"],
-          "resource_scope": "global",
-          "version": 1
-        }
-      }
-    },
-    "/api/plugins/sources/{source_id}/sync": {
-      "post": {
-        "description": "Force-refresh a single plugin source catalog.",
-        "operationId": "sync_plugin_source",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "source_id",
-            "required": true,
-            "schema": {
-              "title": "Source Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PluginSourceResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["plugins:manage"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "Post Sync Plugin Source",
         "tags": ["Plugin Management"],
         "x-bsm-access": {
           "additional_checks": [],
@@ -29741,165 +29900,6 @@
           "integration_tokens": "supported",
           "required_permissions": [],
           "resource_scope": "collection",
-          "version": 1
-        }
-      }
-    },
-    "/api/plugins/{plugin_name}/upgrade": {
-      "post": {
-        "description": "Upgrade a tracked plugin from its configured source.",
-        "operationId": "upgrade_plugin",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "plugin_name",
-            "required": true,
-            "schema": {
-              "title": "Plugin Name",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/PluginUpgradePayload"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Payload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PluginSourceInstallResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["plugins:manage"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "Post Upgrade Plugin",
-        "tags": ["Plugin Management"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "integration_tokens": "supported",
-          "required_permissions": ["plugins:manage"],
-          "resource_scope": "global",
           "version": 1
         }
       }
@@ -42879,6 +42879,10 @@
     {
       "description": "Plugin discovery, configuration, events, and reloads.",
       "name": "Plugin Management"
+    },
+    {
+      "description": "Marketplace sources, catalog discovery, and plugin/theme installations.",
+      "name": "BSM Marketplace"
     },
     {
       "description": "Hosting runtime status and graceful shutdown.",

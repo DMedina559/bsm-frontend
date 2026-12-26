@@ -53,13 +53,13 @@ export default function Credentials() {
 
   const hostQuery = useResourceQuery("hostCredentials");
   const pluginsQuery = useResourceQuery("pluginCredentialsList");
-  const listSourcesAccess = access?.("list_plugin_sources")?.state;
-  const manageSourcesAccess = access?.("update_plugin_source")?.state;
+  const listSourcesAccess = access?.("list_marketplace_sources")?.state;
+  const manageSourcesAccess = access?.("update_marketplace_source")?.state;
   const canReadSources =
     listSourcesAccess !== "denied" && listSourcesAccess !== "unsupported";
   const canManageSources =
     manageSourcesAccess !== "denied" && manageSourcesAccess !== "unsupported";
-  const sourcesQuery = useResourceQuery("pluginSources", undefined, {
+  const sourcesQuery = useResourceQuery("marketplaceSources", undefined, {
     enabled: canReadSources && (showHidden || activeTab === "sources"),
   });
   const [downloadingKeyId, setDownloadingKeyId] = useState(null);
@@ -81,13 +81,13 @@ export default function Credentials() {
   );
   const updateSourceTokenMutation = useResourceMutation(
     ({ sourceId, body }, { session, signal }) =>
-      callOperation("update_plugin_source", {
+      callOperation("update_marketplace_source", {
         path: { source_id: sourceId },
         body,
         session,
         signal,
       }),
-    [queryKeys.pluginSources()],
+    [queryKeys.marketplaceSources()],
   );
 
   const remoteSources = (sourcesQuery.data ?? []).filter(
@@ -301,7 +301,7 @@ export default function Credentials() {
             onClick={() => void selectTab("sources")}
           >
             <Store size={16} aria-hidden="true" />
-            Marketplace Sources ({remoteSources.length})
+            BSM Marketplace Sources ({remoteSources.length})
           </button>
         )}
       </div>
@@ -578,7 +578,7 @@ export default function Credentials() {
       )}
 
       {activeTab === "sources" && showSourcesTab && (
-        <div role="tabpanel" aria-label="Marketplace Sources">
+        <div role="tabpanel" aria-label="BSM Marketplace Sources">
           <QueryStatus query={sourcesQuery} />
           {remoteSources.length > 0
             ? remoteSources.map((src) => {
@@ -669,7 +669,7 @@ export default function Credentials() {
               })
             : !sourcesQuery.isFetching && (
                 <p className="form-help-text">
-                  No remote GitHub or HTTP catalog marketplace sources are
+                  No remote GitHub or HTTP catalog BSM Marketplace sources are
                   configured.
                 </p>
               )}

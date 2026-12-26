@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowUpCircle,
@@ -71,14 +71,18 @@ const EMPTY_FORM = {
   clear_token: false,
 };
 
-const PluginMarketplace = () => {
+const VALID_TABS = new Set(["plugins", "themes", "installed", "updates"]);
+
+const MarketplaceView = () => {
+  const [params, setParams] = useSearchParams();
+  const tabParam = params.get("tab") || "plugins";
+  const activeTab = VALID_TABS.has(tabParam) ? tabParam : "plugins";
+
   const { access } = useAuth();
   const { addToast } = useToast();
 
   const [search, setSearch] = useState("");
-  const [kindFilter, setKindFilter] = useState("all");
   const [sourceFilter, setSourceFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [enableOnInstall, setEnableOnInstall] = useState(false);
 
@@ -90,43 +94,63 @@ const PluginMarketplace = () => {
   const [deleteSourceTarget, setDeleteSourceTarget] = useState(null);
   const [activeInstallKey, setActiveInstallKey] = useState(null);
 
-  const manageState = access?.("create_plugin_source")?.state;
+  const manageState = access?.("create_marketplace_source")?.state;
   const canManageSources =
     manageState !== "denied" && manageState !== "unsupported";
 
-  const sourcesQuery = useResourceQuery("pluginSources", undefined);
-  const marketplaceQuery = useResourceQuery("pluginMarketplace", undefined);
+  const sourcesQuery = useResourceQuery("marketplaceSources", undefined);
+  const marketplaceQuery = useResourceQuery("marketplaceCatalog", undefined);
 
   const sources = useMemo(() => sourcesQuery.data ?? [], [sourcesQuery.data]);
-  const marketplacePlugins = useMemo(
+  const allItems = useMemo(
     () => marketplaceQuery.data?.plugins ?? [],
     [marketplaceQuery.data],
   );
   const bsmVersion = marketplaceQuery.data?.bsm_version || "";
-  const updatesCount = useMemo(
-    () => marketplacePlugins.filter((p) => p.update_available).length,
-    [marketplacePlugins],
-  );
+
+  const counts = useMemo(() => {
+    let plugins = 0;
+    let themes = 0;
+    let installed = 0;
+    let updates = 0;
+    for (const item of allItems) {
+      if ((item.kind || "plugin") === "theme") themes += 1;
+      else plugins += 1;
+      if (item.installed) installed += 1;
+      if (item.update_available) updates += 1;
+    }
+    return { plugins, themes, installed, updates };
+  }, [allItems]);
+
   const sourceErrorsCount = useMemo(
     () => sources.filter((s) => Boolean(s.last_error)).length,
     [sources],
   );
 
+  const selectTab = (nextTab) => {
+    setCategoryFilter("all");
+    if (nextTab === "plugins") {
+      setParams({});
+    } else {
+      setParams({ tab: nextTab });
+    }
+  };
+
   const invalidateAll = [
-    queryKeys.pluginSources(),
-    queryKeys.pluginMarketplace(),
+    queryKeys.marketplaceSources(),
+    queryKeys.marketplaceCatalog(),
     queryKeys.plugins(),
     queryKeys.themes(),
   ];
 
   const createSource = useResourceMutation(
     (body, { session, signal }) =>
-      callOperation("create_plugin_source", { body, session, signal }),
+      callOperation("create_marketplace_source", { body, session, signal }),
     invalidateAll,
   );
   const updateSource = useResourceMutation(
     ({ sourceId, body }, { session, signal }) =>
-      callOperation("update_plugin_source", {
+      callOperation("update_marketplace_source", {
         path: { source_id: sourceId },
         body,
         session,
@@ -136,7 +160,7 @@ const PluginMarketplace = () => {
   );
   const deleteSource = useResourceMutation(
     (sourceId, { session, signal }) =>
-      callOperation("delete_plugin_source", {
+      callOperation("delete_marketplace_source", {
         path: { source_id: sourceId },
         session,
         signal,
@@ -145,7 +169,7 @@ const PluginMarketplace = () => {
   );
   const syncSource = useResourceMutation(
     (sourceId, { session, signal }) =>
-      callOperation("sync_plugin_source", {
+      callOperation("sync_marketplace_source", {
         path: { source_id: sourceId },
         session,
         signal,
@@ -154,12 +178,12 @@ const PluginMarketplace = () => {
   );
   const syncAllSources = useResourceMutation(
     (_unused, { session, signal }) =>
-      callOperation("sync_all_plugin_sources", { session, signal }),
+      callOperation("sync_all_marketplace_sources", { session, signal }),
     invalidateAll,
   );
-  const installPlugin = useResourceMutation(
+  const installItem = useResourceMutation(
     (body, { session, signal }) =>
-      callOperation("install_marketplace_plugin", {
+      callOperation("install_marketplace_item", {
         body,
         session,
         signal,
@@ -167,10 +191,10 @@ const PluginMarketplace = () => {
       }),
     invalidateAll,
   );
-  const upgradePlugin = useResourceMutation(
+  const upgradeItem = useResourceMutation(
     ({ pluginName, kind = "plugin", force = false }, { session, signal }) =>
-      callOperation("upgrade_plugin", {
-        path: { plugin_name: pluginName },
+      callOperation("upgrade_marketplace_item", {
+        path: { item_id: pluginName },
         body: { kind: kind === "theme" ? "theme" : "plugin", force },
         session,
         signal,
@@ -185,8 +209,8 @@ const PluginMarketplace = () => {
     deleteSource.isPending ||
     syncSource.isPending ||
     syncAllSources.isPending ||
-    installPlugin.isPending ||
-    upgradePlugin.isPending;
+    installItem.isPending ||
+    upgradeItem.isPending;
 
   const openAddModal = () => {
     setEditingSource(null);
@@ -251,7 +275,7 @@ const PluginMarketplace = () => {
           sourceId: editingSource.id,
           body,
         });
-        addToast(res?.message || "Plugin source updated.", "success");
+        addToast(res?.message || "BSM Marketplace source updated.", "success");
       } else {
         const body = {
           name: form.name.trim(),
@@ -273,12 +297,12 @@ const PluginMarketplace = () => {
             : {}),
         };
         const res = await createSource.mutateAsync(body);
-        addToast(res?.message || "Plugin source added.", "success");
+        addToast(res?.message || "BSM Marketplace source added.", "success");
       }
       setSourceModalOpen(false);
       setEditingSource(null);
     } catch (error) {
-      const msg = error.message || "Failed to save plugin source.";
+      const msg = error.message || "Failed to save BSM Marketplace source.";
       setFormError(msg);
       addToast(msg, "error");
     }
@@ -293,7 +317,7 @@ const PluginMarketplace = () => {
       if (sourceFilter === deleteSourceTarget.id) setSourceFilter("all");
       setDeleteSourceTarget(null);
     } catch (error) {
-      addToast(error.message || "Failed to delete plugin source.", "error");
+      addToast(error.message || "Failed to delete source.", "error");
     }
   };
 
@@ -312,9 +336,9 @@ const PluginMarketplace = () => {
   const handleSyncAll = async () => {
     try {
       await syncAllSources.mutateAsync(undefined);
-      addToast("Synced all enabled plugin sources.", "success");
+      addToast("Synced all enabled BSM Marketplace sources.", "success");
     } catch (error) {
-      addToast(error.message || "Failed to sync plugin sources.", "error");
+      addToast(error.message || "Failed to sync sources.", "error");
     }
   };
 
@@ -328,7 +352,7 @@ const PluginMarketplace = () => {
         entry.installed_from_this_source &&
         entry.update_available
       ) {
-        const res = await upgradePlugin.mutateAsync({
+        const res = await upgradeItem.mutateAsync({
           pluginName: entry.plugin_id,
           kind: itemKind,
           force,
@@ -338,7 +362,7 @@ const PluginMarketplace = () => {
           "success",
         );
       } else {
-        const res = await installPlugin.mutateAsync({
+        const res = await installItem.mutateAsync({
           source_id: entry.source_id,
           plugin_id: entry.plugin_id,
           kind: itemKind,
@@ -364,40 +388,34 @@ const PluginMarketplace = () => {
     }
   };
 
+  const tabItems = useMemo(() => {
+    return allItems.filter((entry) => {
+      const itemKind = entry.kind || "plugin";
+      if (activeTab === "plugins") return itemKind === "plugin";
+      if (activeTab === "themes") return itemKind === "theme";
+      if (activeTab === "installed") return Boolean(entry.installed);
+      if (activeTab === "updates") return Boolean(entry.update_available);
+      return true;
+    });
+  }, [allItems, activeTab]);
+
   const availableCategories = useMemo(() => {
     const set = new Set();
-    for (const entry of marketplacePlugins) {
+    for (const entry of tabItems) {
       for (const cat of entry.categories ?? []) {
-        if (cat) set.add(cat);
+        if (cat && cat !== "theme") set.add(cat);
       }
     }
     return Array.from(set).sort();
-  }, [marketplacePlugins]);
+  }, [tabItems]);
 
-  const pluginCount = useMemo(
-    () =>
-      marketplacePlugins.filter((p) => (p.kind || "plugin") === "plugin")
-        .length,
-    [marketplacePlugins],
-  );
-  const themeCount = useMemo(
-    () => marketplacePlugins.filter((p) => p.kind === "theme").length,
-    [marketplacePlugins],
-  );
-
-  const filteredPlugins = useMemo(() => {
+  const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return marketplacePlugins.filter((entry) => {
+    return tabItems.filter((entry) => {
       const itemKind = entry.kind || "plugin";
-      if (kindFilter !== "all" && itemKind !== kindFilter) {
-        return false;
-      }
       if (sourceFilter !== "all" && entry.source_id !== sourceFilter) {
         return false;
       }
-      if (statusFilter === "available" && entry.installed) return false;
-      if (statusFilter === "installed" && !entry.installed) return false;
-      if (statusFilter === "updates" && !entry.update_available) return false;
       if (
         categoryFilter !== "all" &&
         !(entry.categories ?? []).includes(categoryFilter)
@@ -409,21 +427,14 @@ const PluginMarketplace = () => {
         `${itemKind} ${entry.name} ${entry.plugin_id} ${entry.description} ${entry.author} ${entry.source_name} ${entry.license || ""} ${(entry.categories ?? []).join(" ")} ${(entry.tags ?? []).join(" ")}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [
-    marketplacePlugins,
-    search,
-    kindFilter,
-    sourceFilter,
-    statusFilter,
-    categoryFilter,
-  ]);
+  }, [tabItems, search, sourceFilter, categoryFilter]);
 
   return (
     <div className="plugin-marketplace">
       <QueryStatus query={marketplaceQuery} />
 
       <div className="header">
-        <h1>Marketplace</h1>
+        <h1>BSM Marketplace</h1>
         <div className="header-actions">
           {canManageSources && (
             <>
@@ -468,8 +479,8 @@ const PluginMarketplace = () => {
         <div className="message message-error" role="alert">
           <AlertTriangle size={15} aria-hidden="true" />{" "}
           {sourceErrorsCount === 1
-            ? "1 plugin source failed to sync."
-            : `${sourceErrorsCount} plugin sources failed to sync.`}{" "}
+            ? "1 BSM Marketplace source failed to sync."
+            : `${sourceErrorsCount} BSM Marketplace sources failed to sync.`}{" "}
           {canManageSources && (
             <button
               type="button"
@@ -482,54 +493,86 @@ const PluginMarketplace = () => {
         </div>
       )}
 
+      <div
+        className="tabs"
+        role="tablist"
+        aria-label="BSM Marketplace sections"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "plugins"}
+          className={`tab-button ${activeTab === "plugins" ? "active" : ""}`}
+          onClick={() => selectTab("plugins")}
+        >
+          <Plug size={16} aria-hidden="true" />
+          Plugins ({counts.plugins})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "themes"}
+          className={`tab-button ${activeTab === "themes" ? "active" : ""}`}
+          onClick={() => selectTab("themes")}
+        >
+          <Palette size={16} aria-hidden="true" />
+          Themes ({counts.themes})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "installed"}
+          className={`tab-button ${activeTab === "installed" ? "active" : ""}`}
+          onClick={() => selectTab("installed")}
+        >
+          <CheckCircle2 size={16} aria-hidden="true" />
+          Installed ({counts.installed})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "updates"}
+          className={`tab-button ${activeTab === "updates" ? "active" : ""}`}
+          onClick={() => selectTab("updates")}
+        >
+          <ArrowUpCircle size={16} aria-hidden="true" />
+          Updates ({counts.updates})
+        </button>
+      </div>
+
       <div className="plugin-toolbar">
         <label className="plugin-search">
           <Search size={18} aria-hidden="true" />
           <input
             className="form-input"
-            aria-label="Search marketplace items"
+            aria-label="Search BSM Marketplace"
             type="search"
-            placeholder="Search plugins and themes…"
+            placeholder={
+              activeTab === "themes"
+                ? "Search themes…"
+                : activeTab === "plugins"
+                  ? "Search plugins…"
+                  : "Search BSM Marketplace…"
+            }
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
         </label>
-        <select
-          className="form-input"
-          aria-label="Filter by type"
-          value={kindFilter}
-          onChange={(event) => setKindFilter(event.target.value)}
-        >
-          <option value="all">All types ({marketplacePlugins.length})</option>
-          <option value="plugin">Plugins ({pluginCount})</option>
-          <option value="theme">Themes ({themeCount})</option>
-        </select>
-        <select
-          className="form-input"
-          aria-label="Filter by source"
-          value={sourceFilter}
-          onChange={(event) => setSourceFilter(event.target.value)}
-        >
-          <option value="all">All sources ({marketplacePlugins.length})</option>
-          {sources.map((src) => (
-            <option key={src.id} value={src.id}>
-              {src.name}
-            </option>
-          ))}
-        </select>
-        <select
-          className="form-input"
-          aria-label="Filter by install status"
-          value={statusFilter}
-          onChange={(event) => setStatusFilter(event.target.value)}
-        >
-          <option value="all">All statuses</option>
-          <option value="available">Not installed</option>
-          <option value="updates">
-            Updates available{updatesCount > 0 ? ` (${updatesCount})` : ""}
-          </option>
-          <option value="installed">Installed</option>
-        </select>
+        {sources.length > 1 && (
+          <select
+            className="form-input"
+            aria-label="Filter by source"
+            value={sourceFilter}
+            onChange={(event) => setSourceFilter(event.target.value)}
+          >
+            <option value="all">All sources</option>
+            {sources.map((src) => (
+              <option key={src.id} value={src.id}>
+                {src.name}
+              </option>
+            ))}
+          </select>
+        )}
         {availableCategories.length > 0 && (
           <select
             className="form-input"
@@ -545,7 +588,7 @@ const PluginMarketplace = () => {
             ))}
           </select>
         )}
-        {canManageSources && (
+        {canManageSources && activeTab === "plugins" && (
           <label className="plugin-upload-overwrite">
             <input
               type="checkbox"
@@ -558,11 +601,11 @@ const PluginMarketplace = () => {
       </div>
 
       {marketplaceQuery.isPending && (
-        <p role="status">Loading marketplace catalog…</p>
+        <p role="status">Loading BSM Marketplace catalog…</p>
       )}
 
-      <div className="plugin-grid">
-        {filteredPlugins.map((entry) => {
+      <div className="plugin-grid" role="tabpanel">
+        {filteredItems.map((entry) => {
           const itemKind = entry.kind || "plugin";
           const isTheme = itemKind === "theme";
           const cardKey = `${entry.source_id}:${itemKind}:${entry.plugin_id}`;
@@ -587,9 +630,11 @@ const PluginMarketplace = () => {
               </div>
 
               <div className="plugin-card-statuses">
-                <span className="plugin-state">
-                  {isTheme ? "Theme" : "Plugin"}
-                </span>
+                {(activeTab === "installed" || activeTab === "updates") && (
+                  <span className="plugin-state">
+                    {isTheme ? "Theme" : "Plugin"}
+                  </span>
+                )}
                 <span className="plugin-state plugin-origin-user">
                   {entry.source_name}
                 </span>
@@ -624,7 +669,7 @@ const PluginMarketplace = () => {
                 ) : (
                   <span
                     className="plugin-state"
-                    title="No license declared by this plugin"
+                    title="No license declared by this item"
                   >
                     <Scale size={12} aria-hidden="true" /> Unspecified
                   </span>
@@ -657,11 +702,13 @@ const PluginMarketplace = () => {
 
               {(entry.categories?.length > 0 || entry.tags?.length > 0) && (
                 <div className="plugin-card-statuses">
-                  {(entry.categories ?? []).map((cat) => (
-                    <span className="plugin-scope-badge" key={`cat-${cat}`}>
-                      {formatCategoryLabel(cat)}
-                    </span>
-                  ))}
+                  {(entry.categories ?? [])
+                    .filter((cat) => cat !== "theme")
+                    .map((cat) => (
+                      <span className="plugin-scope-badge" key={`cat-${cat}`}>
+                        {formatCategoryLabel(cat)}
+                      </span>
+                    ))}
                   {(entry.tags ?? []).map((tag) => (
                     <span className="plugin-scope-badge" key={`tag-${tag}`}>
                       {tag}
@@ -792,15 +839,23 @@ const PluginMarketplace = () => {
 
       {!marketplaceQuery.isPending &&
         !marketplaceQuery.error &&
-        filteredPlugins.length === 0 && (
+        filteredItems.length === 0 && (
           <div className="plugin-empty-state">
-            <Plug size={28} aria-hidden="true" />
+            {activeTab === "themes" ? (
+              <Palette size={28} aria-hidden="true" />
+            ) : (
+              <Plug size={28} aria-hidden="true" />
+            )}
             <p>
-              {marketplacePlugins.length
-                ? "No marketplace plugins match your search or filters."
-                : sources.length === 0
-                  ? "No plugin sources configured yet. Add a local folder, GitHub repository, or HTTPS catalog to browse plugins."
-                  : "No plugins available from enabled sources yet."}
+              {sources.length === 0
+                ? "No BSM Marketplace sources configured yet. Add a local folder, GitHub repository, or HTTPS catalog to browse plugins and themes."
+                : tabItems.length > 0
+                  ? "No items match your search or filters."
+                  : activeTab === "updates"
+                    ? "All installed plugins and themes are up to date."
+                    : activeTab === "installed"
+                      ? "No BSM Marketplace items are installed yet."
+                      : `No ${activeTab} available from enabled sources yet.`}
             </p>
             {sources.length === 0 && canManageSources && (
               <button
@@ -817,7 +872,7 @@ const PluginMarketplace = () => {
 
       {manageSourcesOpen && (
         <Modal
-          title={`Plugin Sources (${sources.length})`}
+          title={`BSM Marketplace Sources (${sources.length})`}
           onClose={() => {
             if (!busy) setManageSourcesOpen(false);
           }}
@@ -827,7 +882,7 @@ const PluginMarketplace = () => {
             <div className="plugin-sources-header">
               <p className="form-help-text">
                 Configure local folders, public/private GitHub repositories, or
-                HTTPS catalog URLs.
+                HTTP/HTTPS catalog URLs.
               </p>
               {canManageSources && (
                 <div className="plugin-sources-actions">
@@ -860,7 +915,7 @@ const PluginMarketplace = () => {
             {sources.length === 0 ? (
               <div className="plugin-empty-state plugin-sources-empty">
                 <FolderOpen size={24} aria-hidden="true" />
-                <p>No plugin sources configured yet.</p>
+                <p>No BSM Marketplace sources configured yet.</p>
               </div>
             ) : (
               <div className="plugin-sources-list">
@@ -913,7 +968,7 @@ const PluginMarketplace = () => {
                         {src.ref && <span>@{src.ref}</span>}
                         <span>
                           {src.plugin_count}{" "}
-                          {src.plugin_count === 1 ? "plugin" : "plugins"}
+                          {src.plugin_count === 1 ? "item" : "items"}
                         </span>
                         {src.last_synced_at && (
                           <span>
@@ -973,7 +1028,7 @@ const PluginMarketplace = () => {
           title={
             editingSource
               ? `Edit Source "${editingSource.name}"`
-              : "Add Plugin Source"
+              : "Add BSM Marketplace Source"
           }
           onClose={closeSourceModal}
           closeDisabled={createSource.isPending || updateSource.isPending}
@@ -986,7 +1041,7 @@ const PluginMarketplace = () => {
                 className="form-input"
                 type="text"
                 required
-                placeholder="e.g. Local Dev Plugins or Private Plugins Repo"
+                placeholder="e.g. Local BSM Marketplace or Private Repo"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 data-autofocus
@@ -1028,7 +1083,7 @@ const PluginMarketplace = () => {
                   onChange={(e) => setForm({ ...form, mode: e.target.value })}
                 >
                   <option value="catalog">
-                    Catalog (multi-plugin directory or catalog.json)
+                    Catalog (multi-item directory or catalog.json)
                   </option>
                   <option value="repo">
                     Direct Repo (single-plugin repo or plugin.json)
@@ -1042,7 +1097,7 @@ const PluginMarketplace = () => {
                 {form.source_type === "github"
                   ? "GitHub Repository"
                   : form.source_type === "http_catalog"
-                    ? "HTTPS Catalog URL"
+                    ? "Catalog URL"
                     : "Local Directory Path"}
               </label>
               <input
@@ -1055,7 +1110,7 @@ const PluginMarketplace = () => {
                     ? "owner/repo or https://github.com/owner/repo"
                     : form.source_type === "http_catalog"
                       ? "https://example.com/catalog.json"
-                      : "/path/to/plugins"
+                      : "/path/to/bsm-market"
                 }
                 value={form.location}
                 onChange={(e) => setForm({ ...form, location: e.target.value })}
@@ -1202,9 +1257,10 @@ const PluginMarketplace = () => {
         >
           <form onSubmit={handleConfirmDeleteSource}>
             <p className="dialog-message">
-              Delete plugin source &ldquo;{deleteSourceTarget.name}&rdquo;?
-              Already-installed plugins will remain installed, and any stored
-              authentication token for this source will be permanently deleted.
+              Delete BSM Marketplace source &ldquo;{deleteSourceTarget.name}
+              &rdquo;? Already-installed items will remain installed, and any
+              stored authentication token for this source will be permanently
+              deleted.
             </p>
             <div className="form-actions">
               <button
@@ -1231,4 +1287,4 @@ const PluginMarketplace = () => {
   );
 };
 
-export default PluginMarketplace;
+export default MarketplaceView;

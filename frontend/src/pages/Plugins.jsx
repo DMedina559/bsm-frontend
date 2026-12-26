@@ -231,8 +231,8 @@ const Plugins = () => {
           <option value="error">Errors</option>
         </select>
         {showHidden && (
-          <Link className="action-button secondary" to="/plugin-marketplace">
-            <Store size={16} aria-hidden="true" /> Marketplace
+          <Link className="action-button secondary" to="/marketplace">
+            <Store size={16} aria-hidden="true" /> BSM Marketplace
           </Link>
         )}
         <Link className="action-button secondary" to="/plugin-settings">

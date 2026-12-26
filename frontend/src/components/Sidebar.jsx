@@ -66,8 +66,8 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
   const appVersion = infoQuery.data?.app_version || "Unknown";
   const splashText = infoQuery.data?.splash_text || "";
   const showHidden = sessionSettings.getItem("show_hidden_flag") === "true";
-  const marketplaceQuery = useResourceQuery("pluginMarketplace", undefined, {
-    enabled: showHidden && can("get_plugin_marketplace"),
+  const marketplaceQuery = useResourceQuery("marketplaceCatalog", undefined, {
+    enabled: showHidden && can("get_marketplace_catalog"),
     staleTime: 5 * 60 * 1000,
   });
   const pluginUpdatesCount = (marketplaceQuery.data?.plugins ?? []).filter(
@@ -198,8 +198,8 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
         ...(showHidden
           ? [
               {
-                path: "/plugin-marketplace",
-                label: "Marketplace",
+                path: "/marketplace",
+                label: "BSM Marketplace",
                 icon: Store,
                 badge: pluginUpdatesCount > 0 ? pluginUpdatesCount : null,
               },
@@ -279,7 +279,7 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
     "/users": "list_users",
     "/credentials": ["list_host_credentials", "list_plugin_credentials"],
     "/plugins": "list_plugins",
-    "/plugin-marketplace": "get_plugin_marketplace",
+    "/marketplace": "get_marketplace_catalog",
     "/plugin-settings": "list_plugins",
   };
   const filtered = groups

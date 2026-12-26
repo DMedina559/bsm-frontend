@@ -315,23 +315,23 @@ const resources = {
         .map(([name, details]) => ({ name, ...details }))
         .sort((a, b) => a.name.localeCompare(b.name)),
   },
-  pluginSources: {
-    key: queryKeys.pluginSources,
+  marketplaceSources: {
+    key: queryKeys.marketplaceSources,
     load: (_target, options) =>
-      callOperation("list_plugin_sources", { ...options }),
-    select: (data) => array(data?.sources, "plugin sources"),
+      callOperation("list_marketplace_sources", { ...options }),
+    select: (data) => array(data?.sources, "marketplace sources"),
   },
-  pluginMarketplace: {
-    key: queryKeys.pluginMarketplace,
+  marketplaceCatalog: {
+    key: queryKeys.marketplaceCatalog,
     load: (sourceId, options) =>
-      callOperation("get_plugin_marketplace", {
+      callOperation("get_marketplace_catalog", {
         ...(sourceId ? { query: { source_id: sourceId } } : {}),
         ...options,
       }),
     select: (data) => ({
       bsm_version: String(data?.bsm_version || ""),
       sources: array(data?.sources, "marketplace sources"),
-      plugins: array(data?.plugins, "marketplace plugins"),
+      plugins: array(data?.plugins, "marketplace items"),
     }),
   },
   users: {

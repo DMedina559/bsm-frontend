@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor } from "../../support/utils";
-import PluginMarketplace from "../../../src/pages/PluginMarketplace";
+import Marketplace from "../../../src/pages/Marketplace";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import * as api from "../../support/httpFixtures";
 
@@ -8,14 +8,14 @@ vi.mock("../../../src/api/transport", async (importOriginal) => {
   return createHttpTransport(await importOriginal());
 });
 
-describe("PluginMarketplace page", () => {
+describe("Marketplace page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("browses marketplace, adds a source, and installs or upgrades plugins", async () => {
+  it("navigates Plugins, Themes, Installed, and Updates tabs, installs/upgrades items, and adds a source", async () => {
     api.get.mockImplementation((url) => {
-      if (url === "/api/plugins/sources") {
+      if (url === "/api/marketplace/sources") {
         return Promise.resolve({
           status: "success",
           sources: [
@@ -24,15 +24,15 @@ describe("PluginMarketplace page", () => {
               name: "Local Dev",
               source_type: "local",
               mode: "catalog",
-              location: "/tmp/plugins",
+              location: "/tmp/bsm-market",
               enabled: true,
               has_credentials: false,
-              plugin_count: 2,
+              plugin_count: 3,
             },
           ],
         });
       }
-      if (url === "/api/plugins/marketplace") {
+      if (url === "/api/marketplace/catalog") {
         return Promise.resolve({
           status: "success",
           bsm_version: "4.2.0",
@@ -42,10 +42,10 @@ describe("PluginMarketplace page", () => {
               name: "Local Dev",
               source_type: "local",
               mode: "catalog",
-              location: "/tmp/plugins",
+              location: "/tmp/bsm-market",
               enabled: true,
               has_credentials: false,
-              plugin_count: 2,
+              plugin_count: 3,
             },
           ],
           plugins: [
@@ -53,6 +53,7 @@ describe("PluginMarketplace page", () => {
               source_id: "src-1",
               source_name: "Local Dev",
               source_type: "local",
+              kind: "plugin",
               plugin_id: "market_sample",
               name: "Market Sample",
               version: "2.0.0",
@@ -72,6 +73,7 @@ describe("PluginMarketplace page", () => {
               source_id: "src-1",
               source_name: "Local Dev",
               source_type: "local",
+              kind: "plugin",
               plugin_id: "new_plugin",
               name: "New Plugin",
               version: "1.0.0",
@@ -84,6 +86,23 @@ describe("PluginMarketplace page", () => {
               installed_from_this_source: false,
               update_available: false,
             },
+            {
+              source_id: "src-1",
+              source_name: "Local Dev",
+              source_type: "local",
+              kind: "theme",
+              plugin_id: "dark_theme",
+              name: "Dark Theme",
+              version: "1.0.0",
+              description: "A clean dark theme",
+              author: "BSM Dev",
+              artifact_type: "css",
+              compatible: true,
+              permissions: [],
+              installed: false,
+              installed_from_this_source: false,
+              update_available: false,
+            },
           ],
         });
       }
@@ -91,7 +110,7 @@ describe("PluginMarketplace page", () => {
     });
 
     api.post.mockImplementation((url) => {
-      if (url === "/api/plugins/sources") {
+      if (url === "/api/marketplace/sources") {
         return Promise.resolve({
           status: "success",
           source: {
@@ -107,7 +126,7 @@ describe("PluginMarketplace page", () => {
           message: "Plugin source 'Private Repo' created.",
         });
       }
-      if (url === "/api/plugins/marketplace/install") {
+      if (url === "/api/marketplace/install") {
         return Promise.resolve({
           status: "success",
           plugin_name: "new_plugin",
@@ -115,7 +134,7 @@ describe("PluginMarketplace page", () => {
           enabled: false,
         });
       }
-      if (url === "/api/plugins/market_sample/upgrade") {
+      if (url === "/api/marketplace/market_sample/upgrade") {
         return Promise.resolve({
           status: "success",
           plugin_name: "market_sample",
@@ -126,9 +145,12 @@ describe("PluginMarketplace page", () => {
       return Promise.resolve({ status: "success" });
     });
 
-    render(<PluginMarketplace />);
+    render(<Marketplace />);
+
+    // Default tab is Plugins — shows plugins, not themes
     expect(await screen.findByText("Market Sample")).toBeInTheDocument();
     expect(screen.getByText("New Plugin")).toBeInTheDocument();
+    expect(screen.queryByText("Dark Theme")).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /Installed Plugins/i }),
     ).toHaveAttribute("href", "/plugins");
@@ -140,32 +162,53 @@ describe("PluginMarketplace page", () => {
       screen.getByRole("link", { name: /^Credentials$/i }),
     ).toHaveAttribute("href", "/credentials?tab=plugins&plugin=market_sample");
 
+    // Switch to Themes tab
+    fireEvent.click(screen.getByRole("tab", { name: /Themes/i }));
+    expect(screen.getByText("Dark Theme")).toBeInTheDocument();
+    expect(screen.queryByText("New Plugin")).not.toBeInTheDocument();
+
+    // Install theme
+    fireEvent.click(screen.getByRole("button", { name: /^Install$/i }));
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith("/api/marketplace/install", {
+        source_id: "src-1",
+        plugin_id: "dark_theme",
+        kind: "theme",
+        overwrite: false,
+        force: false,
+        enable: false,
+      });
+    });
+
+    // Switch to Updates tab — only items with updates
+    fireEvent.click(screen.getByRole("tab", { name: /Updates/i }));
+    expect(screen.getByText("Market Sample")).toBeInTheDocument();
+    expect(screen.queryByText("New Plugin")).not.toBeInTheDocument();
+
     // Upgrade tracked plugin
     fireEvent.click(screen.getByRole("button", { name: /^Upgrade$/i }));
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(
-        "/api/plugins/market_sample/upgrade",
+        "/api/marketplace/market_sample/upgrade",
         { kind: "plugin", force: false },
       );
     });
 
-    // Install new plugin with Enable after install checked
+    // Switch back to Plugins tab and install new plugin with Enable after install
+    fireEvent.click(screen.getByRole("tab", { name: /Plugins/i }));
     fireEvent.click(screen.getByLabelText(/Enable after install/i));
     fireEvent.click(
       screen.getByRole("button", { name: /^Install & Enable$/i }),
     );
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith(
-        "/api/plugins/marketplace/install",
-        {
-          source_id: "src-1",
-          plugin_id: "new_plugin",
-          kind: "plugin",
-          overwrite: false,
-          force: false,
-          enable: true,
-        },
-      );
+      expect(api.post).toHaveBeenCalledWith("/api/marketplace/install", {
+        source_id: "src-1",
+        plugin_id: "new_plugin",
+        kind: "plugin",
+        overwrite: false,
+        force: false,
+        enable: true,
+      });
     });
 
     // Open Manage Sources modal and add a GitHub source
@@ -192,7 +235,7 @@ describe("PluginMarketplace page", () => {
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(
-        "/api/plugins/sources",
+        "/api/marketplace/sources",
         expect.objectContaining({
           name: "Private Repo",
           source_type: "github",
