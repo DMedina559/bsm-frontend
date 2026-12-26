@@ -3135,15 +3135,44 @@
       },
       {
         "IntegrationToken": []
+      },
+      {
+        "OAuth2PasswordBearer": ["settings:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
       }
     ],
     "access": {
-      "additional_checks": [],
+      "additional_checks": ["marketplace-item-kind"],
       "allowed_roles": ["admin"],
       "authentication": "required",
-      "classification": "permission",
+      "classification": "custom",
+      "credential_alternatives": [
+        {
+          "condition": "kind=plugin",
+          "permissions": ["plugins:manage"],
+          "schemes": [
+            "OAuth2PasswordBearer",
+            "APIKeyCookie",
+            "IntegrationToken"
+          ]
+        },
+        {
+          "condition": "kind=theme",
+          "permissions": ["settings:manage"],
+          "schemes": [
+            "OAuth2PasswordBearer",
+            "APIKeyCookie",
+            "IntegrationToken"
+          ]
+        }
+      ],
       "integration_tokens": "supported",
-      "required_permissions": ["plugins:manage"],
+      "required_permissions": [],
       "resource_scope": "global",
       "version": 1
     },
@@ -3356,15 +3385,44 @@
       },
       {
         "IntegrationToken": []
+      },
+      {
+        "OAuth2PasswordBearer": ["settings:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
       }
     ],
     "access": {
-      "additional_checks": [],
+      "additional_checks": ["marketplace-item-kind"],
       "allowed_roles": ["admin"],
       "authentication": "required",
-      "classification": "permission",
+      "classification": "custom",
+      "credential_alternatives": [
+        {
+          "condition": "kind=plugin",
+          "permissions": ["plugins:manage"],
+          "schemes": [
+            "OAuth2PasswordBearer",
+            "APIKeyCookie",
+            "IntegrationToken"
+          ]
+        },
+        {
+          "condition": "kind=theme",
+          "permissions": ["settings:manage"],
+          "schemes": [
+            "OAuth2PasswordBearer",
+            "APIKeyCookie",
+            "IntegrationToken"
+          ]
+        }
+      ],
       "integration_tokens": "supported",
-      "required_permissions": ["plugins:manage"],
+      "required_permissions": [],
       "resource_scope": "global",
       "version": 1
     },
