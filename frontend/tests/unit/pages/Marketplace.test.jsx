@@ -253,4 +253,64 @@ describe("Marketplace page", () => {
       );
     });
   });
+
+  it("blocks unsafe license_url schemes and renders valid HTTPS license links", async () => {
+    api.get.mockImplementation((url) => {
+      if (url === "/api/marketplace/sources") {
+        return Promise.resolve({ status: "success", sources: [] });
+      }
+      if (url === "/api/marketplace/catalog") {
+        return Promise.resolve({
+          status: "success",
+          bsm_version: "4.2.0",
+          sources: [],
+          plugins: [
+            {
+              source_id: "src-1",
+              source_name: "Demo",
+              source_type: "http_catalog",
+              kind: "plugin",
+              plugin_id: "safe_lic",
+              name: "Safe License Plugin",
+              version: "1.0.0",
+              artifact_type: "py",
+              compatible: true,
+              license: "MIT",
+              license_url: "https://opensource.org/licenses/MIT",
+              installed: false,
+            },
+            {
+              source_id: "src-1",
+              source_name: "Demo",
+              source_type: "http_catalog",
+              kind: "plugin",
+              plugin_id: "unsafe_lic",
+              name: "Unsafe License Plugin",
+              version: "1.0.0",
+              artifact_type: "py",
+              compatible: true,
+              license: "Evil",
+              license_url: "javascript:alert(1)",
+              installed: false,
+            },
+          ],
+        });
+      }
+      return Promise.resolve({});
+    });
+
+    render(<Marketplace />);
+
+    expect(await screen.findByText("Safe License Plugin")).toBeInTheDocument();
+    const safeLink = screen.getByRole("link", { name: "MIT" });
+    expect(safeLink).toHaveAttribute(
+      "href",
+      "https://opensource.org/licenses/MIT",
+    );
+    // javascript: URL must be rendered as plain text, never an anchor link.
+    expect(screen.getByText("Evil")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Evil" }),
+    ).not.toBeInTheDocument();
+  });
 });

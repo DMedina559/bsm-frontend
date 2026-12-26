@@ -116,6 +116,63 @@ describe("runtime operation access", () => {
       "unknown",
     );
   });
+  it("selects marketplace install alternatives by item kind", () => {
+    const ops = {
+      install_marketplace_item: entry([], "global", {
+        classification: "custom",
+        credential_alternatives: [
+          {
+            condition: "kind=plugin",
+            schemes: [
+              "OAuth2PasswordBearer",
+              "APIKeyCookie",
+              "IntegrationToken",
+            ],
+            permissions: ["plugins:manage"],
+          },
+          {
+            condition: "kind=theme",
+            schemes: [
+              "OAuth2PasswordBearer",
+              "APIKeyCookie",
+              "IntegrationToken",
+            ],
+            permissions: ["settings:manage"],
+          },
+        ],
+      }),
+    };
+    const pluginOnlyUser = { role: "admin", permissions: ["plugins:manage"] };
+    const themeOnlyUser = { role: "admin", permissions: ["settings:manage"] };
+    expect(
+      check(
+        { user: pluginOnlyUser, query: { kind: "plugin" } },
+        ops,
+        "install_marketplace_item",
+      ).state,
+    ).toBe("conditional");
+    expect(
+      check(
+        { user: pluginOnlyUser, query: { kind: "theme" } },
+        ops,
+        "install_marketplace_item",
+      ).state,
+    ).toBe("denied");
+    expect(
+      check(
+        { user: themeOnlyUser, query: { kind: "theme" } },
+        ops,
+        "install_marketplace_item",
+      ).state,
+    ).toBe("conditional");
+    expect(
+      check(
+        { user: themeOnlyUser, query: { kind: "plugin" } },
+        ops,
+        "install_marketplace_item",
+      ).state,
+    ).toBe("denied");
+  });
   it("resolves account credential alternatives for runtime control operations", () => {
     const ops = {
       restart_web_runtime: entry([], "global", {
