@@ -1515,7 +1515,7 @@
   "delete_content_file": {
     "security": [
       {
-        "OAuth2PasswordBearer": ["content:manage"]
+        "OAuth2PasswordBearer": ["content:delete"]
       },
       {
         "APIKeyCookie": []
@@ -1530,7 +1530,7 @@
       "authentication": "required",
       "classification": "permission",
       "integration_tokens": "supported",
-      "required_permissions": ["content:manage"],
+      "required_permissions": ["content:delete"],
       "resource_scope": "global",
       "version": 1
     },
@@ -1712,7 +1712,7 @@
   "delete_plugin_credentials": {
     "security": [
       {
-        "OAuth2PasswordBearer": ["credentials:manage"]
+        "OAuth2PasswordBearer": ["credentials:delete"]
       },
       {
         "APIKeyCookie": []
@@ -1724,7 +1724,7 @@
       "authentication": "required",
       "classification": "permission",
       "integration_tokens": "unsupported",
-      "required_permissions": ["credentials:manage"],
+      "required_permissions": ["credentials:delete"],
       "resource_scope": "global",
       "version": 1
     },
@@ -2242,7 +2242,7 @@
   "delete_custom_zip": {
     "security": [
       {
-        "OAuth2PasswordBearer": ["downloads:manage"]
+        "OAuth2PasswordBearer": ["downloads:delete"]
       },
       {
         "APIKeyCookie": []
@@ -2257,7 +2257,7 @@
       "authentication": "required",
       "classification": "permission",
       "integration_tokens": "supported",
-      "required_permissions": ["downloads:manage"],
+      "required_permissions": ["downloads:delete"],
       "resource_scope": "global",
       "version": 1
     },
@@ -3083,7 +3083,7 @@
   "get_marketplace_catalog": {
     "security": [
       {
-        "OAuth2PasswordBearer": ["plugins:read"]
+        "OAuth2PasswordBearer": ["marketplace:read"]
       },
       {
         "APIKeyCookie": []
@@ -3098,7 +3098,7 @@
       "authentication": "required",
       "classification": "permission",
       "integration_tokens": "supported",
-      "required_permissions": ["plugins:read"],
+      "required_permissions": ["marketplace:read"],
       "resource_scope": "global",
       "version": 1
     },
@@ -3137,7 +3137,7 @@
         "IntegrationToken": []
       },
       {
-        "OAuth2PasswordBearer": ["settings:manage"]
+        "OAuth2PasswordBearer": ["themes:manage"]
       },
       {
         "APIKeyCookie": []
@@ -3163,7 +3163,7 @@
         },
         {
           "condition": "kind=theme",
-          "permissions": ["settings:manage"],
+          "permissions": ["themes:manage"],
           "schemes": [
             "OAuth2PasswordBearer",
             "APIKeyCookie",
@@ -3186,7 +3186,7 @@
   "list_marketplace_sources": {
     "security": [
       {
-        "OAuth2PasswordBearer": ["plugins:read"]
+        "OAuth2PasswordBearer": ["marketplace:read"]
       },
       {
         "APIKeyCookie": []
@@ -3201,7 +3201,7 @@
       "authentication": "required",
       "classification": "permission",
       "integration_tokens": "supported",
-      "required_permissions": ["plugins:read"],
+      "required_permissions": ["marketplace:read"],
       "resource_scope": "global",
       "version": 1
     },
@@ -3215,7 +3215,7 @@
   "create_marketplace_source": {
     "security": [
       {
-        "OAuth2PasswordBearer": ["plugins:manage"]
+        "OAuth2PasswordBearer": ["marketplace:manage"]
       },
       {
         "APIKeyCookie": []
@@ -3230,7 +3230,7 @@
       "authentication": "required",
       "classification": "permission",
       "integration_tokens": "supported",
-      "required_permissions": ["plugins:manage"],
+      "required_permissions": ["marketplace:manage"],
       "resource_scope": "global",
       "version": 1
     },
@@ -3244,7 +3244,7 @@
   "sync_all_marketplace_sources": {
     "security": [
       {
-        "OAuth2PasswordBearer": ["plugins:manage"]
+        "OAuth2PasswordBearer": ["marketplace:manage"]
       },
       {
         "APIKeyCookie": []
@@ -3259,7 +3259,7 @@
       "authentication": "required",
       "classification": "permission",
       "integration_tokens": "supported",
-      "required_permissions": ["plugins:manage"],
+      "required_permissions": ["marketplace:manage"],
       "resource_scope": "global",
       "version": 1
     },
@@ -3273,7 +3273,7 @@
   "delete_marketplace_source": {
     "security": [
       {
-        "OAuth2PasswordBearer": ["plugins:manage"]
+        "OAuth2PasswordBearer": ["marketplace:delete"]
       },
       {
         "APIKeyCookie": []
@@ -3288,7 +3288,7 @@
       "authentication": "required",
       "classification": "permission",
       "integration_tokens": "supported",
-      "required_permissions": ["plugins:manage"],
+      "required_permissions": ["marketplace:delete"],
       "resource_scope": "global",
       "version": 1
     },
@@ -3308,7 +3308,7 @@
   "update_marketplace_source": {
     "security": [
       {
-        "OAuth2PasswordBearer": ["plugins:manage"]
+        "OAuth2PasswordBearer": ["marketplace:manage"]
       },
       {
         "APIKeyCookie": []
@@ -3323,7 +3323,7 @@
       "authentication": "required",
       "classification": "permission",
       "integration_tokens": "supported",
-      "required_permissions": ["plugins:manage"],
+      "required_permissions": ["marketplace:manage"],
       "resource_scope": "global",
       "version": 1
     },
@@ -3343,7 +3343,7 @@
   "sync_marketplace_source": {
     "security": [
       {
-        "OAuth2PasswordBearer": ["plugins:manage"]
+        "OAuth2PasswordBearer": ["marketplace:manage"]
       },
       {
         "APIKeyCookie": []
@@ -3358,7 +3358,7 @@
       "authentication": "required",
       "classification": "permission",
       "integration_tokens": "supported",
-      "required_permissions": ["plugins:manage"],
+      "required_permissions": ["marketplace:manage"],
       "resource_scope": "global",
       "version": 1
     },
@@ -3387,7 +3387,7 @@
         "IntegrationToken": []
       },
       {
-        "OAuth2PasswordBearer": ["settings:manage"]
+        "OAuth2PasswordBearer": ["themes:manage"]
       },
       {
         "APIKeyCookie": []
@@ -3413,7 +3413,7 @@
         },
         {
           "condition": "kind=theme",
-          "permissions": ["settings:manage"],
+          "permissions": ["themes:manage"],
           "schemes": [
             "OAuth2PasswordBearer",
             "APIKeyCookie",
@@ -3793,7 +3793,7 @@
   "delete_plugin": {
     "security": [
       {
-        "OAuth2PasswordBearer": ["plugins:manage"]
+        "OAuth2PasswordBearer": ["plugins:delete"]
       },
       {
         "APIKeyCookie": []
@@ -3803,12 +3803,13 @@
       }
     ],
     "access": {
-      "additional_checks": [],
+      "additional_checks": ["purge-credentials-permission"],
       "allowed_roles": ["admin"],
       "authentication": "required",
       "classification": "permission",
+      "credential_alternatives": [],
       "integration_tokens": "supported",
-      "required_permissions": ["plugins:manage"],
+      "required_permissions": ["plugins:delete"],
       "resource_scope": "global",
       "version": 1
     },
@@ -4315,7 +4316,7 @@
   "delete_schedule": {
     "security": [
       {
-        "OAuth2PasswordBearer": ["scheduler:manage"]
+        "OAuth2PasswordBearer": ["scheduler:delete"]
       },
       {
         "APIKeyCookie": []
@@ -4330,7 +4331,7 @@
       "authentication": "required",
       "classification": "permission",
       "integration_tokens": "supported",
-      "required_permissions": ["scheduler:manage"],
+      "required_permissions": ["scheduler:delete"],
       "resource_scope": "global",
       "version": 1
     },
@@ -5164,7 +5165,7 @@
   "delete_server_snapshot": {
     "security": [
       {
-        "OAuth2PasswordBearer": ["backups:manage"]
+        "OAuth2PasswordBearer": ["backups:delete"]
       },
       {
         "APIKeyCookie": []
@@ -5179,7 +5180,7 @@
       "authentication": "required",
       "classification": "permission",
       "integration_tokens": "supported",
-      "required_permissions": ["backups:manage"],
+      "required_permissions": ["backups:delete"],
       "resource_scope": "server",
       "version": 1
     },
@@ -6679,7 +6680,7 @@
   "upload_theme": {
     "security": [
       {
-        "OAuth2PasswordBearer": ["settings:manage"]
+        "OAuth2PasswordBearer": ["themes:manage"]
       },
       {
         "APIKeyCookie": []
@@ -6694,7 +6695,7 @@
       "authentication": "required",
       "classification": "permission",
       "integration_tokens": "supported",
-      "required_permissions": ["settings:manage"],
+      "required_permissions": ["themes:manage"],
       "resource_scope": "global",
       "version": 1
     },
@@ -6714,7 +6715,7 @@
   "delete_theme": {
     "security": [
       {
-        "OAuth2PasswordBearer": ["settings:manage"]
+        "OAuth2PasswordBearer": ["themes:delete"]
       },
       {
         "APIKeyCookie": []
@@ -6729,7 +6730,7 @@
       "authentication": "required",
       "classification": "permission",
       "integration_tokens": "supported",
-      "required_permissions": ["settings:manage"],
+      "required_permissions": ["themes:delete"],
       "resource_scope": "global",
       "version": 1
     },
@@ -6778,7 +6779,7 @@
   "delete_user": {
     "security": [
       {
-        "OAuth2PasswordBearer": ["users:manage"]
+        "OAuth2PasswordBearer": ["users:delete"]
       },
       {
         "APIKeyCookie": []
@@ -6790,7 +6791,7 @@
       "authentication": "required",
       "classification": "permission",
       "integration_tokens": "unsupported",
-      "required_permissions": ["users:manage"],
+      "required_permissions": ["users:delete"],
       "resource_scope": "global",
       "version": 1
     },
