@@ -58,6 +58,23 @@ const formatCategoryLabel = (slug) =>
     .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
     .join(" ");
 
+const safeExternalUrl = (raw) => {
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (
+      (parsed.protocol !== "https:" && parsed.protocol !== "http:") ||
+      parsed.username ||
+      parsed.password
+    ) {
+      return null;
+    }
+    return parsed.href;
+  } catch {
+    return null;
+  }
+};
+
 const EMPTY_FORM = {
   name: "",
   source_type: "local",
@@ -96,6 +113,18 @@ const MarketplaceView = () => {
   const manageState = access?.("create_marketplace_source")?.state;
   const canManageSources =
     manageState !== "denied" && manageState !== "unsupported";
+
+  const pluginInstallState = access?.("install_marketplace_item", {
+    query: { kind: "plugin" },
+  })?.state;
+  const canInstallPlugins =
+    pluginInstallState !== "denied" && pluginInstallState !== "unsupported";
+
+  const themeInstallState = access?.("install_marketplace_item", {
+    query: { kind: "theme" },
+  })?.state;
+  const canInstallThemes =
+    themeInstallState !== "denied" && themeInstallState !== "unsupported";
 
   const sourcesQuery = useResourceQuery("marketplaceSources", undefined);
   const marketplaceQuery = useResourceQuery("marketplaceCatalog", undefined);
@@ -587,7 +616,7 @@ const MarketplaceView = () => {
             ))}
           </select>
         )}
-        {canManageSources && activeTab === "plugins" && (
+        {canInstallPlugins && activeTab === "plugins" && (
           <label className="plugin-upload-overwrite">
             <input
               type="checkbox"
@@ -626,6 +655,10 @@ const MarketplaceView = () => {
             return true;
           });
           const visibleTags = entry.tags ?? [];
+          const safeLicenseUrl = safeExternalUrl(entry.license_url);
+          const canInstallEntry = isTheme
+            ? canInstallThemes
+            : canInstallPlugins;
           return (
             <article className="marketplace-card" key={cardKey}>
               <div className="marketplace-card-header">
@@ -648,9 +681,9 @@ const MarketplaceView = () => {
                       {entry.license && (
                         <>
                           <span>·</span>
-                          {entry.license_url ? (
+                          {safeLicenseUrl ? (
                             <a
-                              href={entry.license_url}
+                              href={safeLicenseUrl}
                               target="_blank"
                               rel="noreferrer"
                               title={`License: ${entry.license}`}
@@ -799,7 +832,7 @@ const MarketplaceView = () => {
                     <KeyRound size={14} aria-hidden="true" /> Credentials
                   </Link>
                 )}
-                {canManageSources && (
+                {canInstallEntry && (
                   <div className="marketplace-card-actions-primary">
                     {entry.update_available ? (
                       <button

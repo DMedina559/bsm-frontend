@@ -6900,6 +6900,7 @@
           },
           "location": {
             "description": "Local directory path, GitHub repository ('owner/repo' or URL), or catalog URL.",
+            "maxLength": 1024,
             "minLength": 1,
             "pattern": ".*\\S.*",
             "title": "Location",
@@ -6914,6 +6915,7 @@
           },
           "name": {
             "description": "Unique display name for the source.",
+            "maxLength": 120,
             "minLength": 1,
             "pattern": ".*\\S.*",
             "title": "Name",
@@ -6922,6 +6924,7 @@
           "ref": {
             "anyOf": [
               {
+                "maxLength": 255,
                 "type": "string"
               },
               {
@@ -6946,6 +6949,7 @@
           "token": {
             "anyOf": [
               {
+                "maxLength": 4096,
                 "type": "string"
               },
               {
@@ -7112,6 +7116,7 @@
           "location": {
             "anyOf": [
               {
+                "maxLength": 1024,
                 "minLength": 1,
                 "pattern": ".*\\S.*",
                 "type": "string"
@@ -7137,6 +7142,7 @@
           "name": {
             "anyOf": [
               {
+                "maxLength": 120,
                 "minLength": 1,
                 "pattern": ".*\\S.*",
                 "type": "string"
@@ -7150,6 +7156,7 @@
           "ref": {
             "anyOf": [
               {
+                "maxLength": 255,
                 "type": "string"
               },
               {
@@ -7161,6 +7168,7 @@
           "token": {
             "anyOf": [
               {
+                "maxLength": 4096,
                 "type": "string"
               },
               {
@@ -26396,17 +26404,46 @@
           },
           {
             "IntegrationToken": []
+          },
+          {
+            "OAuth2PasswordBearer": ["settings:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
           }
         ],
         "summary": "Post Install Marketplace Item",
         "tags": ["BSM Marketplace"],
         "x-bsm-access": {
-          "additional_checks": [],
+          "additional_checks": ["marketplace-item-kind"],
           "allowed_roles": ["admin"],
           "authentication": "required",
-          "classification": "permission",
+          "classification": "custom",
+          "credential_alternatives": [
+            {
+              "condition": "kind=plugin",
+              "permissions": ["plugins:manage"],
+              "schemes": [
+                "OAuth2PasswordBearer",
+                "APIKeyCookie",
+                "IntegrationToken"
+              ]
+            },
+            {
+              "condition": "kind=theme",
+              "permissions": ["settings:manage"],
+              "schemes": [
+                "OAuth2PasswordBearer",
+                "APIKeyCookie",
+                "IntegrationToken"
+              ]
+            }
+          ],
           "integration_tokens": "supported",
-          "required_permissions": ["plugins:manage"],
+          "required_permissions": [],
           "resource_scope": "global",
           "version": 1
         }
@@ -27390,17 +27427,46 @@
           },
           {
             "IntegrationToken": []
+          },
+          {
+            "OAuth2PasswordBearer": ["settings:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
           }
         ],
         "summary": "Post Upgrade Marketplace Item",
         "tags": ["BSM Marketplace"],
         "x-bsm-access": {
-          "additional_checks": [],
+          "additional_checks": ["marketplace-item-kind"],
           "allowed_roles": ["admin"],
           "authentication": "required",
-          "classification": "permission",
+          "classification": "custom",
+          "credential_alternatives": [
+            {
+              "condition": "kind=plugin",
+              "permissions": ["plugins:manage"],
+              "schemes": [
+                "OAuth2PasswordBearer",
+                "APIKeyCookie",
+                "IntegrationToken"
+              ]
+            },
+            {
+              "condition": "kind=theme",
+              "permissions": ["settings:manage"],
+              "schemes": [
+                "OAuth2PasswordBearer",
+                "APIKeyCookie",
+                "IntegrationToken"
+              ]
+            }
+          ],
           "integration_tokens": "supported",
-          "required_permissions": ["plugins:manage"],
+          "required_permissions": [],
           "resource_scope": "global",
           "version": 1
         }

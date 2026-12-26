@@ -16,7 +16,9 @@ export function runtimeOperations(schema) {
 function isQueryCondition(condition) {
   return (
     typeof condition === "string" &&
-    (condition.startsWith("topic=") || condition.startsWith("scope="))
+    (condition.startsWith("topic=") ||
+      condition.startsWith("scope=") ||
+      condition.startsWith("kind="))
   );
 }
 
@@ -38,6 +40,8 @@ function alternativeMatches(condition, query) {
     return ["app_log", "app_logs"].includes(query?.topic);
   if (condition === "scope=server") return query?.scope === "server";
   if (condition === "scope=app") return query?.scope === "app";
+  if (condition === "kind=plugin") return query?.kind === "plugin";
+  if (condition === "kind=theme") return query?.kind === "theme";
   return false;
 }
 
