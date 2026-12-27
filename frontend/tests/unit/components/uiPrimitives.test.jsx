@@ -178,5 +178,15 @@ describe("Shared UI primitives", () => {
     );
     fireEvent.click(screen.getByRole("button"));
     await waitFor(() => expect(onCopyError).toHaveBeenCalledTimes(1));
+
+    const originalExecCommand = document.execCommand;
+    document.execCommand = vi.fn(() => true);
+    try {
+      fireEvent.click(screen.getByRole("button"));
+      await waitFor(() => expect(onCopySuccess).toHaveBeenCalledTimes(2));
+      expect(document.execCommand).toHaveBeenCalledWith("copy");
+    } finally {
+      document.execCommand = originalExecCommand;
+    }
   });
 });
