@@ -23,8 +23,18 @@ textarea.form-input {
 }
 select.form-input,
 .server-dropdown {
-  appearance: auto;
+  appearance: none;
   cursor: pointer;
+  padding-right: calc(34px * var(--bsm-spacing-scale));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239ab3a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right calc(10px * var(--bsm-spacing-scale)) center;
+  background-size: 15px 15px;
+}
+select.form-input option,
+.server-dropdown option {
+  background-color: var(--bsm-surface);
+  color: var(--bsm-text);
 }
 .form-input:focus,
 .server-dropdown:focus {

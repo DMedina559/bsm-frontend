@@ -4,6 +4,7 @@ import { queryClient } from "../app/queryClient";
 import { queryKeys } from "../app/queryKeys";
 import { getPreferenceIdentity } from "../app/backendIdentity";
 import InstanceSwitcher from "../components/InstanceSwitcher";
+import ServerSwitcher from "../components/ServerSwitcher";
 import "../styles/instances.css";
 import RuntimeRecordingIndicator from "../components/diagnostics/RuntimeRecordingIndicator";
 import { useTimeFormat } from "../app/useTimeFormat";
@@ -16,7 +17,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import NotificationHistory from "../components/NotificationHistory";
 import Sidebar from "../components/Sidebar";
 import Footer from "../components/Footer";
-import { Menu, ChevronRight, Radio, Server } from "lucide-react";
+import { Menu, ChevronRight, Radio } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useServer } from "../contexts/ServerContext";
 import { useWebSocket } from "../contexts/WebSocketContext";
@@ -108,12 +109,7 @@ const Layout = () => {
     },
     () => "",
   );
-  const {
-    servers = [],
-    selectedServer,
-    setSelectedServer,
-    offlineSnapshot,
-  } = useServer();
+  const { offlineSnapshot } = useServer();
   const online = useOnline();
   const { isConnected, isFallback } = useWebSocket();
   const [group, baseTitle] = PAGE_INFO[pathname] || [
@@ -186,32 +182,7 @@ const Layout = () => {
             <ChevronRight size={12} aria-hidden="true" />
             <span aria-current="page">{title}</span>
           </nav>
-          {group === SELECTED_SERVER_GROUP && (
-            <div className="workspace-server topbar-server-switcher">
-              <Server size={13} aria-hidden="true" />
-              {servers.length > 0 && setSelectedServer ? (
-                <select
-                  className="topbar-server-select"
-                  aria-label="Active server"
-                  value={selectedServer || ""}
-                  onChange={(event) => setSelectedServer(event.target.value)}
-                >
-                  {!selectedServer && (
-                    <option value="" disabled>
-                      No server selected
-                    </option>
-                  )}
-                  {servers.map((server) => (
-                    <option key={server.name} value={server.name}>
-                      {server.name}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <span>{selectedServer || "No server selected"}</span>
-              )}
-            </div>
-          )}
+          {group === SELECTED_SERVER_GROUP && <ServerSwitcher />}
           <div className="workspace-indicators">
             <InstanceSwitcher />
             <span
