@@ -195,13 +195,7 @@ const Layout = () => {
               <span
                 className={`connection-indicator ${isConnected ? "connected" : "degraded"}`}
                 role="status"
-                aria-label={
-                  isConnected
-                    ? "WebSocket connected"
-                    : isFallback
-                      ? "WebSocket disconnected; HTTP polling active"
-                      : "WebSocket disconnected"
-                }
+                aria-label="WebSocket health"
                 title={
                   isConnected
                     ? "WebSocket connected"

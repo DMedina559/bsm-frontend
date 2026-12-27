@@ -173,6 +173,16 @@
     display: flex;
     align-items: center;
   }
+  .application-health-popover {
+    position: fixed;
+    left: var(--bsm-space-3);
+    right: var(--bsm-space-3);
+    top: auto;
+    bottom: var(--bsm-space-3);
+    width: auto;
+    max-height: 70dvh;
+    z-index: var(--bsm-z-modal);
+  }
 }
 
 .application-health-dot {

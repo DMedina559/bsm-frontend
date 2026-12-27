@@ -178,7 +178,10 @@ test("installation survives navigation and reconnect then resumes setup", async 
 }) => {
   const state = await backend(context);
   await login(page, "alice");
-  await page.getByRole("link", { name: /Install Server/ }).click();
+  await page
+    .getByRole("navigation", { name: "Application pages" })
+    .getByRole("link", { name: /Install Server/ })
+    .click();
   const serverName = page.getByLabel("Server Name");
   await serverName.fill("NewServer");
   await expect(serverName).toHaveValue("NewServer");
