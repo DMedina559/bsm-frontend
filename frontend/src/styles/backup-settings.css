@@ -119,7 +119,7 @@
   white-space: nowrap;
   margin: 0.35rem 0;
 }
-.backups-page .table td:last-child {
+.backups-page .table:not(.restore-plan-table) td:last-child {
   min-width: 240px;
 }
 .backups-page .table td:last-child button {

@@ -52,20 +52,39 @@ pre {
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
-  padding: calc(28px * var(--bsm-spacing-scale));
+  padding: var(--bsm-panel-padding);
   border: 1px solid var(--border-color);
   border-radius: var(--bsm-radius-lg);
   background: var(--container-background-color);
   min-width: 0;
 }
+.workspace-fluid .container,
+.container.container-fluid {
+  max-width: none;
+}
+.container.container-narrow {
+  max-width: 1080px;
+}
+.table-scroll-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.resource-icon-img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: var(--bsm-radius-sm);
+  flex-shrink: 0;
+}
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--bsm-space-4);
+  gap: var(--bsm-space-3);
   flex-wrap: wrap;
-  margin-bottom: calc(28px * var(--bsm-spacing-scale));
-  padding-bottom: calc(24px * var(--bsm-spacing-scale));
+  margin-bottom: var(--bsm-space-4);
+  padding-bottom: var(--bsm-space-3);
   border-bottom: 1px solid var(--border-color);
 }
 .header h1 {

@@ -118,20 +118,21 @@
   height: 28px;
 }
 .main-content {
-  padding: calc(32px * var(--bsm-spacing-scale));
+  padding: var(--bsm-page-padding, 20px);
   min-width: 0;
   outline: none;
 }
 .workspace-shell .main-content.overview-main {
-  padding-top: calc(8px * var(--bsm-spacing-scale));
+  padding-top: var(--bsm-space-2);
 }
 .page-context {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: calc(12px * var(--bsm-spacing-scale));
-  margin-bottom: calc(20px * var(--bsm-spacing-scale));
+  gap: var(--bsm-space-3);
+  margin-bottom: var(--bsm-space-3);
   font-size: calc(12px * var(--bsm-type-scale));
+  line-height: 1.35;
   color: var(--text-color-secondary);
 }
 .workspace-server {
@@ -279,7 +280,7 @@
   input.form-input,
   select.form-input,
   textarea.form-input {
-    font-size: calc(16px * var(--bsm-type-scale));
+    font-size: 16px;
   }
   .page-context {
     flex-direction: column;

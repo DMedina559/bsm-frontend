@@ -829,8 +829,8 @@ export default function LogFileExplorer({
             aria-label={label}
             tabIndex={0}
             style={{
-              height: "calc(100vh - 340px)",
-              minHeight: "380px",
+              height: "calc(100dvh - 280px)",
+              minHeight: "320px",
               ...style,
             }}
           >

@@ -731,43 +731,46 @@ export default function PlaygroundComponentBuilder({
             {Object.keys(inspectedSpec.props ?? {}).length > 0 && (
               <div className="playground-inspector-props">
                 <h4>Props</h4>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Prop</th>
-                      <th>Type</th>
-                      <th>Default</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {Object.entries(inspectedSpec.props).map(
-                      ([propName, spec]) => (
-                        <tr key={propName}>
-                          <td>
-                            <code>
-                              {propName}
-                              {spec.required ? "*" : ""}
-                            </code>
-                          </td>
-                          <td>
-                            <code>
-                              {Array.isArray(spec.enum) && spec.enum.length <= 5
-                                ? spec.enum.join(" | ")
-                                : spec.type}
-                            </code>
-                          </td>
-                          <td>
-                            <code>
-                              {spec.default !== undefined
-                                ? JSON.stringify(spec.default)
-                                : "—"}
-                            </code>
-                          </td>
-                        </tr>
-                      ),
-                    )}
-                  </tbody>
-                </table>
+                <div className="table-scroll-wrapper">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Prop</th>
+                        <th>Type</th>
+                        <th>Default</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(inspectedSpec.props).map(
+                        ([propName, spec]) => (
+                          <tr key={propName}>
+                            <td>
+                              <code>
+                                {propName}
+                                {spec.required ? "*" : ""}
+                              </code>
+                            </td>
+                            <td>
+                              <code>
+                                {Array.isArray(spec.enum) &&
+                                spec.enum.length <= 5
+                                  ? spec.enum.join(" | ")
+                                  : spec.type}
+                              </code>
+                            </td>
+                            <td>
+                              <code>
+                                {spec.default !== undefined
+                                  ? JSON.stringify(spec.default)
+                                  : "—"}
+                              </code>
+                            </td>
+                          </tr>
+                        ),
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
 

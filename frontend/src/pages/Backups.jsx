@@ -1172,32 +1172,34 @@ function ServerBackups({ prepared, onPrepared }) {
                       </p>
                     )}
                     {!!plan.volumes?.length && (
-                      <table className="table">
-                        <thead>
-                          <tr>
-                            <th>Storage volume</th>
-                            <th>Required</th>
-                            <th>Available</th>
-                            <th>Result</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {keyedItems(plan.volumes).map(
-                            ({ item: volume, key }) => (
-                              <tr key={key}>
-                                <td>{volume.roles.join(" + ")}</td>
-                                <td>{bytes(volume.required_bytes)}</td>
-                                <td>{bytes(volume.available_bytes)}</td>
-                                <td>
-                                  {volume.sufficient
-                                    ? "Enough space"
-                                    : "Not enough space"}
-                                </td>
-                              </tr>
-                            ),
-                          )}
-                        </tbody>
-                      </table>
+                      <div className="table-scroll-wrapper">
+                        <table className="table restore-plan-table">
+                          <thead>
+                            <tr>
+                              <th>Storage volume</th>
+                              <th>Required</th>
+                              <th>Available</th>
+                              <th>Result</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {keyedItems(plan.volumes).map(
+                              ({ item: volume, key }) => (
+                                <tr key={key}>
+                                  <td>{volume.roles.join(" + ")}</td>
+                                  <td>{bytes(volume.required_bytes)}</td>
+                                  <td>{bytes(volume.available_bytes)}</td>
+                                  <td>
+                                    {volume.sufficient
+                                      ? "Enough space"
+                                      : "Not enough space"}
+                                  </td>
+                                </tr>
+                              ),
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
                     )}
                     {components.some((component) =>
                       [
@@ -1238,24 +1240,26 @@ function ServerBackups({ prepared, onPrepared }) {
                         </p>
                       )}
                     </details>
-                    <table className="table">
-                      <thead>
-                        <tr>
-                          <th>Setting</th>
-                          <th>Current</th>
-                          <th>Backup</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(plan.setting_changes ?? []).map((change) => (
-                          <tr key={`${change.component}:${change.key}`}>
-                            <td>{change.key}</td>
-                            <td>{change.before ?? "Absent"}</td>
-                            <td>{change.after ?? "Absent"}</td>
+                    <div className="table-scroll-wrapper">
+                      <table className="table restore-plan-table">
+                        <thead>
+                          <tr>
+                            <th>Setting</th>
+                            <th>Current</th>
+                            <th>Backup</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {(plan.setting_changes ?? []).map((change) => (
+                            <tr key={`${change.component}:${change.key}`}>
+                              <td>{change.key}</td>
+                              <td>{change.before ?? "Absent"}</td>
+                              <td>{change.after ?? "Absent"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                     <ul>
                       {Object.entries(plan.destinations ?? {}).map(
                         ([name, destination]) => (

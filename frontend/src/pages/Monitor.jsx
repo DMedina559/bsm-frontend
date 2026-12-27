@@ -470,7 +470,7 @@ const Monitor = () => {
               style={{
                 height: "360px",
                 fontSize: "var(--bsm-small-size)",
-                borderRadius: "8px",
+                borderRadius: "var(--bsm-radius-md)",
               }}
             />
           ) : (

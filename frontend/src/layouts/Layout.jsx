@@ -27,6 +27,23 @@ import {
 } from "../utils/navigation";
 import { useFocusTrap } from "../utils/useFocusTrap";
 
+const FLUID_ROUTES = new Set([
+  "/logs",
+  "/monitor",
+  "/api-explorer",
+  "/playground",
+  "/backups",
+  "/addons",
+  "/access-control",
+  "/players",
+  "/properties",
+  "/application-monitor",
+  "/plugins",
+  "/content",
+  "/users",
+  "/credentials",
+]);
+
 const Layout = () => {
   const instanceTitle = React.useSyncExternalStore(
     subscribeInstances,
@@ -190,7 +207,7 @@ const Layout = () => {
         </header>
         <main
           id="main-content"
-          className={`main-content${pathname === "/" ? " overview-main" : ""}`}
+          className={`main-content${pathname === "/" ? " overview-main" : ""}${FLUID_ROUTES.has(pathname) ? " workspace-fluid" : ""}`}
           ref={mainRef}
           tabIndex={-1}
         >

@@ -8,8 +8,8 @@
   --bsm-label-size: 14px;
   --bsm-small-size: 12px;
   --bsm-nav-size: 14px;
-  --bsm-page-padding: 36px;
-  --bsm-grid-gap: 24px;
+  --bsm-page-padding: 20px;
+  --bsm-grid-gap: 20px;
   --bsm-card-min-width: 340px;
   --bsm-card-padding: 20px;
   --bsm-theme-card-width: 184px;
@@ -30,7 +30,7 @@
   --bsm-label-size: 12px;
   --bsm-small-size: 11px;
   --bsm-nav-size: 12px;
-  --bsm-page-padding: 20px;
+  --bsm-page-padding: 12px;
   --bsm-grid-gap: 12px;
   --bsm-card-min-width: 270px;
   --bsm-card-padding: 12px;
@@ -160,12 +160,12 @@ html {
 }
 @media (max-width: 768px) {
   :root {
-    --bsm-page-padding: 20px;
+    --bsm-page-padding: 14px;
     --bsm-card-min-width: 300px;
     --bsm-heading-size: 30px;
   }
   :root[data-density="compact"] {
-    --bsm-page-padding: 12px;
+    --bsm-page-padding: 10px;
     --bsm-card-min-width: 260px;
     --bsm-heading-size: 24px;
   }
