@@ -19,7 +19,14 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { logger } from "../utils/logger";
 import { sortServers, SERVER_SORTS } from "../utils/serverSort";
-import { RefreshCw, LayoutGrid, List, Grid2X2, Server } from "lucide-react";
+import {
+  RefreshCw,
+  LayoutGrid,
+  List,
+  Grid2X2,
+  Server,
+  Plus,
+} from "lucide-react";
 import { CardGridSkeleton, EmptyState } from "../components/ui";
 const LAYOUTS = [
   { id: "grid", label: "Grid", Icon: LayoutGrid },
@@ -204,15 +211,26 @@ const Overview = () => {
         <div className="overview-heading-copy">
           <h1>Overview</h1>
         </div>
-        <button
-          className="action-button secondary overview-refresh"
-          onClick={handleRefresh}
-          disabled={refreshing}
-          type="button"
-        >
-          <RefreshCw size={16} aria-hidden="true" />
-          {refreshing ? "Refreshing..." : "Refresh"}
-        </button>
+        <div className="overview-heading-actions">
+          {can("install_server") && (
+            <Link
+              to="/server-install"
+              className="action-button primary-button overview-install-cta"
+            >
+              <Plus size={16} aria-hidden="true" />
+              Install Server
+            </Link>
+          )}
+          <button
+            className="action-button secondary overview-refresh"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            type="button"
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </button>
+        </div>
       </header>
 
       <div className="overview-dashboard-top">
@@ -313,7 +331,10 @@ const Overview = () => {
           }
           action={
             can("install_server") ? (
-              <Link to="/install" className="action-button primary-button">
+              <Link
+                to="/server-install"
+                className="action-button primary-button"
+              >
                 Install Server
               </Link>
             ) : null

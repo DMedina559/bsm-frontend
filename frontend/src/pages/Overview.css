@@ -29,10 +29,17 @@
   font-size: clamp(1.3rem, 1.7vw, 1.65rem);
   line-height: 1.15;
 }
+.workspace-overview .overview-heading-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--bsm-space-2);
+}
+.workspace-overview .overview-install-cta,
 .workspace-overview .overview-refresh {
   display: inline-flex;
   align-items: center;
-  gap: calc(8px * var(--bsm-spacing-scale));
+  gap: calc(6px * var(--bsm-spacing-scale));
   flex-shrink: 0;
   min-height: 34px;
   padding: calc(6px * var(--bsm-spacing-scale))
@@ -40,30 +47,27 @@
   font-size: 0.86rem;
   line-height: 1.2;
 }
+.workspace-overview .overview-install-cta svg,
 .workspace-overview .overview-refresh svg {
   width: 15px;
   height: 15px;
 }
 .workspace-overview .overview-dashboard-top {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: clamp(
-    calc(10px * var(--bsm-spacing-scale)),
-    1vw,
-    calc(14px * var(--bsm-spacing-scale))
-  );
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: var(--bsm-space-3);
   align-items: stretch;
 }
 .workspace-overview .overview-dashboard-top .overview-intro {
   min-height: 0;
   min-width: 0;
-  padding: calc(10px * var(--bsm-spacing-scale))
-    calc(14px * var(--bsm-spacing-scale));
+  margin-bottom: 0;
+  padding: var(--bsm-space-2) var(--bsm-space-3);
   display: flex;
   align-items: center;
   align-content: center;
   flex-wrap: wrap;
-  gap: calc(12px * var(--bsm-spacing-scale));
+  gap: var(--bsm-space-2) var(--bsm-space-3);
 }
 .workspace-overview .overview-monitor-link {
   display: inline-flex;
@@ -112,7 +116,7 @@
     calc(12px * var(--bsm-spacing-scale))
   );
   margin: 0;
-  align-self: start;
+  align-self: stretch;
 }
 .workspace-overview .overview-metrics .workspace-metric {
   display: flex;
@@ -378,12 +382,10 @@
   outline: 2px solid var(--bsm-text);
   outline-offset: 2px;
 }
-@media (max-width: 1280px) {
+@media (max-width: 1024px) {
   .workspace-overview .overview-dashboard-top {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-@media (max-width: 1024px) {
   .workspace-overview .overview-layout-list .overview-server-card {
     grid-template-columns: minmax(180px, 1fr) minmax(130px, 1fr);
   }
