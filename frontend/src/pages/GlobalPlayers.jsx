@@ -383,9 +383,12 @@ const GlobalPlayers = () => {
     if (!player?.xuid) return;
     const label = player.name || player.xuid;
     if (
-      !(await confirmAction(
-        `Remove ${label} (${player.xuid}) from the global player database?`,
-      ))
+      !(await confirmAction({
+        title: "Remove player",
+        message: `Remove ${label} (${player.xuid}) from the global player database?`,
+        confirmLabel: "Remove player",
+        variant: "danger",
+      }))
     ) {
       return;
     }
@@ -406,9 +409,12 @@ const GlobalPlayers = () => {
     const xuids = selectedPlayers.map((player) => player.xuid).filter(Boolean);
     if (xuids.length === 0) return;
     if (
-      !(await confirmAction(
-        `Remove ${xuids.length} selected player(s) from the global player database?`,
-      ))
+      !(await confirmAction({
+        title: "Remove selected players",
+        message: `Remove ${xuids.length} selected player(s) from the global player database?`,
+        confirmLabel: `Remove ${xuids.length}`,
+        variant: "danger",
+      }))
     ) {
       return;
     }

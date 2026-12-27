@@ -292,6 +292,13 @@ const Monitor = () => {
             disabled={
               loadingAction || isRunning || !can("start_server", selectedServer)
             }
+            title={
+              !can("start_server", selectedServer)
+                ? "You do not have permission to start this server"
+                : isRunning
+                  ? "Server is already running"
+                  : undefined
+            }
           >
             <Play size={16} aria-hidden="true" /> Start
           </button>
@@ -302,6 +309,13 @@ const Monitor = () => {
             disabled={
               loadingAction || !isRunning || !can("stop_server", selectedServer)
             }
+            title={
+              !can("stop_server", selectedServer)
+                ? "You do not have permission to stop this server"
+                : !isRunning
+                  ? "Server is already stopped"
+                  : undefined
+            }
           >
             <Square size={16} aria-hidden="true" /> Stop
           </button>
@@ -310,6 +324,11 @@ const Monitor = () => {
             className="action-button warning-button"
             onClick={() => sendAction("restart")}
             disabled={loadingAction || !can("restart_server", selectedServer)}
+            title={
+              !can("restart_server", selectedServer)
+                ? "You do not have permission to restart this server"
+                : undefined
+            }
           >
             <RotateCcw size={16} aria-hidden="true" /> Restart
           </button>
@@ -488,11 +507,18 @@ const Monitor = () => {
                 value={command}
                 onChange={(event) => setCommand(event.target.value)}
                 placeholder={
-                  isRunning
-                    ? "Enter command..."
-                    : "Start the server to send commands"
+                  !can("send_command", selectedServer)
+                    ? "You do not have permission to send commands"
+                    : isRunning
+                      ? "Enter command..."
+                      : "Start the server to send commands"
                 }
                 aria-label="Console command"
+                title={
+                  !can("send_command", selectedServer)
+                    ? "You do not have permission to send commands"
+                    : undefined
+                }
                 disabled={
                   loadingAction ||
                   !isRunning ||

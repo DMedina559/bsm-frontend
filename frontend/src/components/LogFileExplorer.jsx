@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { callOperation } from "../api/operations";
 import { useAccess } from "../app/useAccess";
+import { useMetricFormat } from "../app/useMetricFormat";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import { useWebSocket } from "../contexts/WebSocketContext";
@@ -24,13 +25,6 @@ import Timestamp from "./Timestamp";
 
 const LEVELS = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"];
 const PAGE_SIZE = 200;
-
-function formatBytes(bytes) {
-  if (typeof bytes !== "number" || Number.isNaN(bytes)) return "";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KiB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
-}
 
 export default function LogFileExplorer({
   scope = "app",
@@ -46,6 +40,7 @@ export default function LogFileExplorer({
 }) {
   const { user, sessionGeneration } = useAuth();
   const { can } = useAccess();
+  const { bytes: formatBytes } = useMetricFormat();
   const { addToast } = useToast();
   const { subscribe, unsubscribe, addMessageListener } = useWebSocket();
   const identity = user?.id ?? user?.username ?? null;

@@ -9,7 +9,7 @@ export function Tabs({
   size = "default",
   className = "",
 }) {
-  const buttonRefs = useRef([]);
+  const buttonListRef = useRef([]);
 
   const enabledIndices = tabs
     .map((tab, index) => (tab.disabled ? -1 : index))
@@ -19,7 +19,7 @@ export function Tabs({
     const target = tabs[targetIndex];
     if (!target || target.disabled) return;
     onChange(target.id);
-    buttonRefs.current[targetIndex]?.focus();
+    buttonListRef.current[targetIndex]?.focus();
   };
 
   const handleKeyDown = (event, currentIndex) => {
@@ -59,7 +59,7 @@ export function Tabs({
           <button
             key={tab.id}
             ref={(el) => {
-              buttonRefs.current[index] = el;
+              buttonListRef.current[index] = el;
             }}
             id={tabId}
             type="button"

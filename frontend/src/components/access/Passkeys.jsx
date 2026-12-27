@@ -63,7 +63,11 @@ function PasskeyRow({ record, admin, busy, canRevoke, perform, time }) {
               value={name}
               onChange={(event) => setName(event.target.value)}
             />
-            <button className="action-button secondary" disabled={busy}>
+            <button
+              type="submit"
+              className="action-button secondary"
+              disabled={busy}
+            >
               Save name
             </button>
           </form>

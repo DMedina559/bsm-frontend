@@ -1,6 +1,7 @@
 import { useAuth } from "../contexts/AuthContext";
 import React, { useEffect, useRef, useState } from "react";
 import { callOperation } from "../api/operations";
+import { useMetricFormat } from "../app/useMetricFormat";
 import { useResourceMutation } from "../app/resourceQueries";
 import { queryKeys } from "../app/queryKeys";
 import { useDialog } from "../contexts/DialogContext";
@@ -22,6 +23,7 @@ function Cleanup({ serverName, destination }) {
   const scopeRef = useRef(null);
   const { confirmAction } = useDialog();
   const { addToast } = useToast();
+  const { bytes } = useMetricFormat();
   useEffect(() => {
     const controller = new AbortController();
     scopeRef.current = controller;
@@ -85,9 +87,8 @@ function Cleanup({ serverName, destination }) {
       {plan && (
         <div role="status">
           <p>
-            {plan.delete.length} copies eligible ·{" "}
-            {(plan.reclaim_bytes / 1073741824).toFixed(2)} GiB reclaimable.{" "}
-            {plan.retain.length} retained.
+            {plan.delete.length} copies eligible · {bytes(plan.reclaim_bytes)}{" "}
+            reclaimable. {plan.retain.length} retained.
           </p>
           <ul>
             {plan.delete.map((name) => (

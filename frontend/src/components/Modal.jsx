@@ -45,7 +45,7 @@ export default function Modal({
                 onClick={onClose}
                 aria-label="Close dialog"
               >
-                <X size={18} />
+                <X size={18} aria-hidden="true" />
               </button>
             )}
           </header>

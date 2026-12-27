@@ -283,7 +283,12 @@ export default function ScheduleManager({
                 disabled={busy}
                 onClick={async () => {
                   if (
-                    await confirmAction(`Remove schedule ${entry.schedule_id}?`)
+                    await confirmAction({
+                      title: "Remove schedule",
+                      message: `Remove schedule ${entry.schedule_id}?`,
+                      confirmLabel: "Remove schedule",
+                      variant: "danger",
+                    })
                   )
                     await perform("delete_schedule", {
                       path: { schedule_id: entry.schedule_id },

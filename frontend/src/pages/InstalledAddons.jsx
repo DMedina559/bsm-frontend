@@ -217,9 +217,12 @@ const InstalledAddons = () => {
     const restartNotice = stopStartServer ? " Server will restart." : "";
     if (
       action === "uninstall" &&
-      !(await confirmAction(
-        `Are you sure you want to uninstall ${pack.name || "this addon"}?${restartNotice}`,
-      ))
+      !(await confirmAction({
+        title: "Uninstall addon",
+        message: `Are you sure you want to uninstall ${pack.name || "this addon"}?${restartNotice}`,
+        confirmLabel: "Uninstall",
+        variant: "danger",
+      }))
     )
       return;
 
@@ -258,9 +261,12 @@ const InstalledAddons = () => {
     const restartNotice = stopStartServer ? " Server will restart." : "";
     if (
       action === "uninstall" &&
-      !(await confirmAction(
-        `Are you sure you want to uninstall ${count} selected addon${count === 1 ? "" : "s"}?${restartNotice}`,
-      ))
+      !(await confirmAction({
+        title: "Uninstall selected addons",
+        message: `Are you sure you want to uninstall ${count} selected addon${count === 1 ? "" : "s"}?${restartNotice}`,
+        confirmLabel: `Uninstall ${count}`,
+        variant: "danger",
+      }))
     )
       return;
 
@@ -319,9 +325,12 @@ const InstalledAddons = () => {
   const handleCopyUuid = async (uuid) => {
     if (!uuid) return;
     try {
-      await navigator.clipboard?.writeText(uuid);
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard API unavailable");
+      }
+      await navigator.clipboard.writeText(uuid);
       setCopiedUuid(uuid);
-      addToast("Copied pack UUID.", "info");
+      addToast("Copied pack UUID.", "success");
       window.setTimeout(() => {
         setCopiedUuid((current) => (current === uuid ? null : current));
       }, 1800);
@@ -667,8 +676,11 @@ const InstalledAddons = () => {
           onKeyDown={handlePackTabKeyDown}
         >
           <button
+            id="addons-tab-behavior"
             role="tab"
             aria-selected={packTab === "behavior"}
+            aria-controls="addons-panel-behavior"
+            tabIndex={packTab === "behavior" ? 0 : -1}
             className={`addons-pack-tab ${packTab === "behavior" ? "active" : ""}`}
             onClick={() => {
               setPackTab("behavior");
@@ -690,8 +702,11 @@ const InstalledAddons = () => {
             )}
           </button>
           <button
+            id="addons-tab-resource"
             role="tab"
             aria-selected={packTab === "resource"}
+            aria-controls="addons-panel-resource"
+            tabIndex={packTab === "resource" ? 0 : -1}
             className={`addons-pack-tab ${packTab === "resource" ? "active" : ""}`}
             onClick={() => {
               setPackTab("resource");

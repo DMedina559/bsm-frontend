@@ -18,6 +18,7 @@ import { draftRegistry } from "../app/draftRegistry";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceMutation, useResourceQuery } from "../app/resourceQueries";
 import { useTimeFormat } from "../app/useTimeFormat";
+import { Tabs } from "../components/ui";
 import QueryStatus from "../components/QueryStatus";
 import { useAuth } from "../contexts/AuthContext";
 import { useDialog } from "../contexts/DialogContext";
@@ -267,40 +268,29 @@ export default function Credentials() {
         </button>
       </div>
 
-      <div className="tabs" role="tablist" aria-label="Credential categories">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "host"}
-          className={`tab-button ${activeTab === "host" ? "active" : ""}`}
-          onClick={() => void selectTab("host")}
-        >
-          <Shield size={16} aria-hidden="true" />
-          Host Keys
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "plugins"}
-          className={`tab-button ${activeTab === "plugins" ? "active" : ""}`}
-          onClick={() => void selectTab("plugins")}
-        >
-          <Plug size={16} aria-hidden="true" />
-          Plugin Credentials ({pluginItems.length})
-        </button>
-        {showSourcesTab && (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "sources"}
-            className={`tab-button ${activeTab === "sources" ? "active" : ""}`}
-            onClick={() => void selectTab("sources")}
-          >
-            <Store size={16} aria-hidden="true" />
-            BSM Marketplace Sources ({remoteSources.length})
-          </button>
-        )}
-      </div>
+      <Tabs
+        idPrefix="credentials"
+        ariaLabel="Credential categories"
+        activeTab={activeTab}
+        onChange={(nextTab) => void selectTab(nextTab)}
+        tabs={[
+          { id: "host", label: "Host Keys", icon: <Shield size={16} /> },
+          {
+            id: "plugins",
+            label: `Plugin Credentials (${pluginItems.length})`,
+            icon: <Plug size={16} />,
+          },
+          ...(showSourcesTab
+            ? [
+                {
+                  id: "sources",
+                  label: `BSM Marketplace Sources (${remoteSources.length})`,
+                  icon: <Store size={16} />,
+                },
+              ]
+            : []),
+        ]}
+      />
 
       {activeTab === "host" && (
         <div role="tabpanel" aria-label="Host Keys">

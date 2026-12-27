@@ -3,6 +3,7 @@ import { Palette, RotateCcw, Trash2 } from "lucide-react";
 import { callOperation } from "../api/operations";
 import { queryKeys } from "../app/queryKeys";
 import { useAuth } from "../contexts/AuthContext";
+import { useDialog } from "../contexts/DialogContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { useToast } from "../contexts/ToastContext";
 import { usePreference } from "../app/usePreference";
@@ -22,6 +23,7 @@ import PaletteEditor from "../components/PaletteEditor";
 import "../styles/appearance.css";
 export default function AppearanceSettings({ section = "appearance" }) {
   const { access } = useAuth();
+  const { confirmAction } = useDialog();
   const [, setMetricUnits] = usePreference("metricUnits", DEFAULT_METRIC_UNITS);
   const [overwriteTheme, setOverwriteTheme] = useState(false);
   const [themeUploadError, setThemeUploadError] = useState(null);
@@ -108,11 +110,13 @@ export default function AppearanceSettings({ section = "appearance" }) {
     }
   };
   const handleThemeDelete = async (themeName) => {
-    if (
-      !window.confirm(
-        `Delete custom theme "${themeName}" from the server? Accounts using it will revert to the default theme.`,
-      )
-    ) {
+    const confirmed = await confirmAction({
+      title: "Delete custom theme",
+      message: `Delete custom theme "${themeName}" from the server? Accounts using it will revert to the default theme.`,
+      confirmLabel: "Delete theme",
+      variant: "danger",
+    });
+    if (!confirmed) {
       return;
     }
     try {

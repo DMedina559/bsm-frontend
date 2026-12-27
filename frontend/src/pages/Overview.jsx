@@ -19,7 +19,8 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { logger } from "../utils/logger";
 import { sortServers, SERVER_SORTS } from "../utils/serverSort";
-import { RefreshCw, LayoutGrid, List, Grid2X2 } from "lucide-react";
+import { RefreshCw, LayoutGrid, List, Grid2X2, Server } from "lucide-react";
+import { CardGridSkeleton, EmptyState } from "../components/ui";
 const LAYOUTS = [
   { id: "grid", label: "Grid", Icon: LayoutGrid },
   { id: "compact", label: "Compact", Icon: Grid2X2 },
@@ -136,9 +137,11 @@ const Overview = () => {
       reconnect();
     }
     if (
-      !(await confirmAction(
-        `Are you sure you want to update ${serverName}? The server will stop if running.`,
-      ))
+      !(await confirmAction({
+        title: `Update ${serverName}`,
+        message: `Are you sure you want to update ${serverName}? The server will stop if running.`,
+        confirmLabel: "Update server",
+      }))
     )
       return;
     logger.info("[Overview] Initiating server update", {
@@ -297,16 +300,25 @@ const Overview = () => {
         </div>
       )}
       {loading && servers.length === 0 ? (
-        <p role="status">Loading server fleet…</p>
+        <CardGridSkeleton count={4} label="Loading server fleet..." />
       ) : error && servers.length === 0 ? null : servers.length === 0 ? (
-        <div className="message-box message-info overview-empty">
-          <h3>No servers found.</h3>
-          {can("install_server") && (
-            <p>
-              Go to &quot;Install Server&quot; in the sidebar to create one.
-            </p>
-          )}
-        </div>
+        <EmptyState
+          className="overview-empty"
+          icon={<Server size={20} />}
+          title="No servers found."
+          description={
+            can("install_server")
+              ? "Install your first Bedrock server to start managing worlds, backups, and players."
+              : "No servers are currently available for your account."
+          }
+          action={
+            can("install_server") ? (
+              <Link to="/install" className="action-button primary-button">
+                Install Server
+              </Link>
+            ) : null
+          }
+        />
       ) : (
         <div
           className={`server-grid overview-server-grid overview-layout-${layout}`}

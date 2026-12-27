@@ -433,7 +433,7 @@ describe("AccessControl", () => {
       name: "Remove from permissions",
     });
     fireEvent.click(removeButtons[0]);
-    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
 
     await waitFor(() =>
       expect(api.del).toHaveBeenCalledWith(
@@ -458,7 +458,7 @@ describe("AccessControl", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /Remove Selected \(2\)/ }),
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove 2" }));
 
     await waitFor(() =>
       expect(api.del).toHaveBeenCalledWith(

@@ -100,9 +100,12 @@ const Users = () => {
       }
     }
     if (
-      !(await confirmAction(
-        `Are you sure you want to delete user ${userToDelete.username}?`,
-      ))
+      !(await confirmAction({
+        title: "Delete user",
+        message: `Are you sure you want to delete user ${userToDelete.username}?`,
+        confirmLabel: "Delete user",
+        variant: "danger",
+      }))
     )
       return;
 
@@ -515,6 +518,7 @@ const Users = () => {
                   type="text"
                   className="form-input"
                   value={generatedLink}
+                  aria-label="Generated invite link"
                   readOnly
                 />
                 <button
@@ -524,7 +528,11 @@ const Users = () => {
                   type="button"
                   aria-label="Copy to clipboard"
                 >
-                  {copied ? <Check size={16} /> : <Copy size={16} />}
+                  {copied ? (
+                    <Check size={16} aria-hidden="true" />
+                  ) : (
+                    <Copy size={16} aria-hidden="true" />
+                  )}
                 </button>
               </div>
               <div className="modal-actions">

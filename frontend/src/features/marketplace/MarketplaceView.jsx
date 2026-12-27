@@ -26,8 +26,10 @@ import {
   useResourceMutation,
   useResourceQuery,
 } from "../../app/resourceQueries";
+import { Tabs } from "../../components/ui";
 import Modal from "../../components/Modal";
 import QueryStatus from "../../components/QueryStatus";
+import Timestamp from "../../components/Timestamp";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { getScopeCategory } from "../../utils/scopeCategory";
@@ -550,52 +552,34 @@ const MarketplaceView = () => {
         </div>
       )}
 
-      <div
-        className="tabs"
-        role="tablist"
-        aria-label="BSM Marketplace sections"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "plugins"}
-          className={`tab-button ${activeTab === "plugins" ? "active" : ""}`}
-          onClick={() => selectTab("plugins")}
-        >
-          <Plug size={16} aria-hidden="true" />
-          Plugins ({counts.plugins})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "themes"}
-          className={`tab-button ${activeTab === "themes" ? "active" : ""}`}
-          onClick={() => selectTab("themes")}
-        >
-          <Palette size={16} aria-hidden="true" />
-          Themes ({counts.themes})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "installed"}
-          className={`tab-button ${activeTab === "installed" ? "active" : ""}`}
-          onClick={() => selectTab("installed")}
-        >
-          <CheckCircle2 size={16} aria-hidden="true" />
-          Installed ({counts.installed})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "updates"}
-          className={`tab-button ${activeTab === "updates" ? "active" : ""}`}
-          onClick={() => selectTab("updates")}
-        >
-          <ArrowUpCircle size={16} aria-hidden="true" />
-          Updates ({counts.updates})
-        </button>
-      </div>
+      <Tabs
+        idPrefix="marketplace"
+        ariaLabel="BSM Marketplace sections"
+        activeTab={activeTab}
+        onChange={selectTab}
+        tabs={[
+          {
+            id: "plugins",
+            label: `Plugins (${counts.plugins})`,
+            icon: <Plug size={16} />,
+          },
+          {
+            id: "themes",
+            label: `Themes (${counts.themes})`,
+            icon: <Palette size={16} />,
+          },
+          {
+            id: "installed",
+            label: `Installed (${counts.installed})`,
+            icon: <CheckCircle2 size={16} />,
+          },
+          {
+            id: "updates",
+            label: `Updates (${counts.updates})`,
+            icon: <ArrowUpCircle size={16} />,
+          },
+        ]}
+      />
 
       <div className="plugin-toolbar">
         <label className="plugin-search">
@@ -1074,8 +1058,7 @@ const MarketplaceView = () => {
                         </span>
                         {src.last_synced_at && (
                           <span>
-                            Synced{" "}
-                            {new Date(src.last_synced_at).toLocaleString()}
+                            Synced <Timestamp value={src.last_synced_at} />
                           </span>
                         )}
                       </div>

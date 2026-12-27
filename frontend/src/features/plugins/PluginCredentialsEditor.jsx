@@ -486,34 +486,40 @@ export default function PluginCredentialsEditor({ name }) {
             Copy and store this value now. It will not be displayed again after
             you close this dialog.
           </p>
-          {Object.entries(revealedSecrets).map(([fieldName, secretValue]) => (
-            <div className="setting-item" key={fieldName}>
-              <label className="form-label">{fieldName}</label>
-              <div className="plugin-credential-input-row">
-                <input
-                  className="form-input"
-                  type="text"
-                  readOnly
-                  value={secretValue}
-                  onFocus={(event) => event.target.select()}
-                />
-                <button
-                  type="button"
-                  className="action-button secondary"
-                  onClick={() =>
-                    void handleCopyRevealed(fieldName, secretValue)
-                  }
-                >
-                  {copiedField === fieldName ? (
-                    <Check size={16} aria-hidden="true" />
-                  ) : (
-                    <Copy size={16} aria-hidden="true" />
-                  )}
-                  {copiedField === fieldName ? "Copied" : "Copy"}
-                </button>
+          {Object.entries(revealedSecrets).map(([fieldName, secretValue]) => {
+            const secretInputId = `revealed-secret-${fieldName}`;
+            return (
+              <div className="setting-item" key={fieldName}>
+                <label className="form-label" htmlFor={secretInputId}>
+                  {fieldName}
+                </label>
+                <div className="plugin-credential-input-row">
+                  <input
+                    id={secretInputId}
+                    className="form-input"
+                    type="text"
+                    readOnly
+                    value={secretValue}
+                    onFocus={(event) => event.target.select()}
+                  />
+                  <button
+                    type="button"
+                    className="action-button secondary"
+                    onClick={() =>
+                      void handleCopyRevealed(fieldName, secretValue)
+                    }
+                  >
+                    {copiedField === fieldName ? (
+                      <Check size={16} aria-hidden="true" />
+                    ) : (
+                      <Copy size={16} aria-hidden="true" />
+                    )}
+                    {copiedField === fieldName ? "Copied" : "Copy"}
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
           <div className="modal-actions">
             <button
               type="button"

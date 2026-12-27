@@ -14,6 +14,12 @@ export function useMetricFormat() {
       Number.isFinite(ms)
         ? `${(ms / (units.duration === "s" ? 1000 : 1)).toFixed(units.precision)} ${units.duration}`
         : "—",
+    bytes: (value) =>
+      formatByteValue(
+        Number.isFinite(value) ? value : null,
+        units.memory,
+        units.precision,
+      ),
     memory: (mib) =>
       formatByteValue(
         Number.isFinite(mib) ? mib * 1024 ** 2 : null,

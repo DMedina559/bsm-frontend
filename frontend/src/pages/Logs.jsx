@@ -244,6 +244,7 @@ export default function Logs() {
                 type="button"
                 className={layout === "single" ? "active" : ""}
                 aria-pressed={layout === "single"}
+                aria-label="Single column layout"
                 onClick={() => handleSetLayout("single")}
                 title="Single column layout"
               >
@@ -253,6 +254,7 @@ export default function Logs() {
                 type="button"
                 className={layout === "grid" ? "active" : ""}
                 aria-pressed={layout === "grid"}
+                aria-label="Side-by-side grid layout"
                 onClick={() => handleSetLayout("grid")}
                 title="Side-by-side grid layout"
               >

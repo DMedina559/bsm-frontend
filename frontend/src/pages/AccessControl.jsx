@@ -720,7 +720,15 @@ const AccessControl = () => {
     if (!selectedServer) return;
     const resolved = resolvePlayerInfo(item);
     const name = resolved.name || resolved.xuid || "Unknown";
-    if (!(await confirmAction(`Remove ${name} from ${activeTab}?`))) return;
+    if (
+      !(await confirmAction({
+        title: `Remove from ${activeTab}`,
+        message: `Remove ${name} from ${activeTab}?`,
+        confirmLabel: "Remove",
+        variant: "danger",
+      }))
+    )
+      return;
 
     try {
       if (activeTab === "allowlist") {
@@ -768,9 +776,12 @@ const AccessControl = () => {
           ? "permissions"
           : "allowlist";
     if (
-      !(await confirmAction(
-        `Remove ${count} selected player(s) from ${label}?`,
-      ))
+      !(await confirmAction({
+        title: `Remove selected from ${label}`,
+        message: `Remove ${count} selected player(s) from ${label}?`,
+        confirmLabel: `Remove ${count}`,
+        variant: "danger",
+      }))
     ) {
       return;
     }
@@ -1813,6 +1824,7 @@ const AccessControl = () => {
                       <input
                         type="text"
                         placeholder="Optional reason..."
+                        aria-label={`Kick reason for ${player.name}`}
                         value={kickReasons[player.name] || ""}
                         onChange={(e) =>
                           setKickReasons((prev) => ({

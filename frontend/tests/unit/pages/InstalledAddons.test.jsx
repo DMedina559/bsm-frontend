@@ -377,7 +377,7 @@ describe("InstalledAddons", () => {
     fireEvent.click(screen.getByLabelText("Select Pack One"));
     fireEvent.click(screen.getByLabelText("Select Pack Two"));
     fireEvent.click(screen.getByRole("button", { name: /Uninstall Selected/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Uninstall 2" }));
 
     await waitFor(() =>
       expect(api.del).toHaveBeenCalledWith(
