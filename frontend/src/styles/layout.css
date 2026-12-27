@@ -131,9 +131,8 @@
 .workspace-shell .main-content.workspace-viewport-locked {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 52px);
+  min-height: calc(100dvh - 52px);
   padding-bottom: var(--bsm-space-3);
-  overflow: hidden;
 }
 .workspace-server {
   display: inline-flex;

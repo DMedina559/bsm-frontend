@@ -202,7 +202,7 @@ export default function Logs() {
       : effectivePanes;
 
   return (
-    <div className="container">
+    <div className="container logs-workspace">
       <div className="logs-workspace-header">
         <div>
           <h1>Logs Workspace</h1>
