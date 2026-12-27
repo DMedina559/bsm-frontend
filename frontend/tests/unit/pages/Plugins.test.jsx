@@ -147,7 +147,10 @@ describe("Plugins", () => {
     expect(screen.getByText("Built-in")).toBeInTheDocument();
     expect(screen.getByText("Overrides built-in")).toBeInTheDocument();
 
-    const fileInput = screen.getByLabelText("Upload Plugin");
+    fireEvent.click(screen.getByRole("button", { name: "Upload Plugin" }));
+    const fileInput = screen.getByLabelText("Upload Plugin", {
+      selector: "input",
+    });
     const file = new File(["# plugin"], "uploaded_plug.py", {
       type: "text/x-python",
     });

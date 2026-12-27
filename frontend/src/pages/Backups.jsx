@@ -1,6 +1,7 @@
 import { useAccess } from "../app/useAccess";
 import { keyedItems } from "../utils/keyedItems";
 import BackupContents from "../components/BackupContents";
+import BackupHealthCard from "../components/backups/BackupHealthCard";
 import { defaultBackupComponents } from "../utils/backupContents";
 import { triggerBlobDownload } from "../utils/download";
 import { useMetricFormat } from "../app/useMetricFormat";
@@ -14,6 +15,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   Download,
+  Plus,
   RefreshCw,
   RotateCcw,
   Trash2,
@@ -24,6 +26,7 @@ import {
 import { callOperation } from "../api/operations";
 import QueryStatus from "../components/QueryStatus";
 import Modal from "../components/Modal";
+import { ToggleSwitch } from "../components/ui";
 import EmptyServerState from "../components/EmptyServerState";
 import FileUploadDropzone from "../components/FileUploadDropzone";
 import { queryKeys } from "../app/queryKeys";
@@ -101,7 +104,6 @@ function ServerBackups({ prepared, onPrepared }) {
   const [copyName, setCopyName] = useState("");
   const [copyVersion, setCopyVersion] = useState("LATEST");
   const [port, setPort] = useState("19134");
-  const [portv6, setPortv6] = useState("19135");
   const [transferring, setTransferring] = useState(false);
   const [transferMessage, setTransferMessage] = useState("");
   const transferringRef = useRef(false);
@@ -112,6 +114,7 @@ function ServerBackups({ prepared, onPrepared }) {
     defaultBackupComponents,
   );
   const [stopStartServer, setStopStartServer] = useState(false);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [label, setLabel] = useState("");
@@ -499,6 +502,14 @@ function ServerBackups({ prepared, onPrepared }) {
           </button>
           <button
             type="button"
+            className="action-button primary-button"
+            disabled={busy}
+            onClick={() => setCreateModalOpen(true)}
+          >
+            <Plus size={16} aria-hidden="true" /> New backup
+          </button>
+          <button
+            type="button"
             className="action-button secondary"
             onClick={() => snapshots.refetch()}
           >
@@ -520,6 +531,11 @@ function ServerBackups({ prepared, onPrepared }) {
           >
             <Trash2 size={16} aria-hidden="true" /> Prune
           </button>
+          {can("list_schedules") && (
+            <Link className="action-button secondary" to="/scheduler">
+              Schedules
+            </Link>
+          )}
           {can("get_settings") && (
             <Link
               className="action-button secondary"
@@ -534,132 +550,12 @@ function ServerBackups({ prepared, onPrepared }) {
       <QueryStatus query={snapshots} />
       <QueryStatus query={health} />
       <div className="backup-overview-grid">
-        {health.data && (
-          <section className="card backup-health" aria-label="Backup health">
-            <div className="backup-section-heading">
-              <h2>Recovery readiness</h2>
-              <span className="backup-readiness">
-                {health.data.readiness ?? "Checking"}
-              </span>
-            </div>
-            <ul>
-              {(health.data.readiness_reasons ?? []).map((reason) => (
-                <li key={reason}>
-                  {reason}
-                  {can("get_settings") &&
-                  /destination|external|key|scheduled/.test(
-                    reason.toLowerCase(),
-                  ) ? (
-                    <Link to="/bsm-settings?tab=backups"> Review settings</Link>
-                  ) : /verification/.test(reason.toLowerCase()) ? (
-                    <button
-                      type="button"
-                      className="action-button secondary"
-                      onClick={() => setFilter("failed")}
-                    >
-                      Show affected archives
-                    </button>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-            <dl className="backup-stats">
-              <div>
-                <dt>Recovery points</dt>
-                <dd>{health.data.count}</dd>
-              </div>
-              <div>
-                <dt>Storage used</dt>
-                <dd>{bytes(health.data.total_bytes)}</dd>
-              </div>
-              <div>
-                <dt>Last backup</dt>
-                <dd>
-                  {health.data.last_success_at ? (
-                    <Timestamp value={health.data.last_success_at} />
-                  ) : (
-                    "Never"
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt>Last verified</dt>
-                <dd>
-                  {health.data.last_verified_at ? (
-                    <Timestamp value={health.data.last_verified_at} />
-                  ) : (
-                    "Never"
-                  )}
-                </dd>
-              </div>
-            </dl>
-            <details className="backup-health-details">
-              <summary>Recovery and destination details</summary>
-              {health.data.recovery_backup_id && (
-                <p>
-                  Latest usable recovery point:{" "}
-                  <code>{health.data.recovery_backup_id}</code>
-                </p>
-              )}
-              {health.data.drill && (
-                <p>
-                  Last isolated drill: {health.data.drill.status} ·{" "}
-                  {<Timestamp value={health.data.drill.checked_at} />} ·{" "}
-                  {health.data.drill.checked_files ?? 0} files checked
-                </p>
-              )}
-              {Object.entries(health.data.destinations ?? {}).map(
-                ([name, destination]) => (
-                  <p key={name}>
-                    {name}:{" "}
-                    {!destination.enabled
-                      ? "Disabled"
-                      : !destination.available
-                        ? "Unavailable"
-                        : `${bytes(destination.available_bytes)} free${destination.low_space ? " — low space" : ""}`}
-                  </p>
-                ),
-              )}
-            </details>
-            {(health.data.failed_count > 0 ||
-              health.data.destination_failures > 0) && (
-              <p className="message-warning" role="alert">
-                {health.data.failed_count} failed verification ·{" "}
-                {health.data.destination_failures} destination copies need
-                attention
-              </p>
-            )}
-            {!!health.data.missing_key_ids?.length && (
-              <p role="alert">
-                Recovery keys are missing for{" "}
-                {health.data.missing_key_ids.join(", ")}. Use their emergency
-                kits.
-              </p>
-            )}
-            {!!health.data.older_key_ids?.length && (
-              <p>
-                Older backups still require {health.data.older_key_ids.length}{" "}
-                previous encryption keys. Keep their emergency kits.
-              </p>
-            )}
-            {health.data.schedule && (
-              <p>
-                Schedule: {health.data.schedule.enabled ? "Enabled" : "Paused"}.
-                Next run:{" "}
-                {health.data.schedule.next_run_at ? (
-                  <Timestamp value={health.data.schedule.next_run_at} />
-                ) : (
-                  "None"
-                )}
-                . Last result: {health.data.schedule.last_status ?? "Not run"}.{" "}
-                {health.data.schedule.last_error ?? ""}
-              </p>
-            )}
-            {health.data.last_error && (
-              <p role="alert">{health.data.last_error}</p>
-            )}
-          </section>
-        )}
+        <BackupHealthCard
+          health={health.data}
+          canManageSettings={can("get_settings")}
+          onShowFailed={() => setFilter("failed")}
+          formatBytes={bytes}
+        />
         <QueryStatus query={recovery} />
         {recovery.data?.active && (
           <section className="message-warning">
@@ -688,91 +584,117 @@ function ServerBackups({ prepared, onPrepared }) {
             </button>
           </section>
         )}
-        <section className="card backup-create">
-          <h2>Create backup</h2>
-          <BackupContents
-            mode={backupMode}
-            components={backupComponents}
-            disabled={busy}
-            allowDefault
-            onChange={(mode, selected) => {
-              setBackupMode(mode);
-              setBackupComponents(selected);
-            }}
-          />
-          <label>
-            Encryption{" "}
-            <select
-              className="form-input"
-              value={encryption}
+      </div>
+      {createModalOpen && (
+        <Modal
+          title="Create or import backup"
+          onClose={() => setCreateModalOpen(false)}
+        >
+          <section className="backup-create-modal">
+            <BackupContents
+              mode={backupMode}
+              components={backupComponents}
               disabled={busy}
-              onChange={(e) => setEncryption(e.target.value)}
-            >
-              <option value="default">Use configured default</option>
-              <option value="encrypted">Encrypted</option>
-              <option value="plain">Unencrypted</option>
-            </select>
-          </label>
-          <label>
-            <input
-              type="checkbox"
+              allowDefault
+              onChange={(mode, selected) => {
+                setBackupMode(mode);
+                setBackupComponents(selected);
+              }}
+            />
+            <div className="form-group backup-modal-field">
+              <label className="form-label" htmlFor="backup-encryption-select">
+                Encryption
+              </label>
+              <select
+                id="backup-encryption-select"
+                className="form-input"
+                value={encryption}
+                disabled={busy}
+                onChange={(e) => setEncryption(e.target.value)}
+              >
+                <option value="default">Use configured default</option>
+                <option value="encrypted">Encrypted</option>
+                <option value="plain">Unencrypted</option>
+              </select>
+            </div>
+            <ToggleSwitch
               checked={stopStartServer}
               disabled={busy}
-              onChange={(e) => setStopStartServer(e.target.checked)}
-            />{" "}
-            Stop and restart server during backup
-          </label>{" "}
-          <button
-            type="button"
-            className="action-button"
-            disabled={
-              busy ||
-              (backupMode === "selected" && backupComponents.length === 0)
-            }
-            onClick={create}
-          >
-            Create backup
-          </button>
-          <details>
-            <summary>Import a backup</summary>
-            <form onSubmit={(event) => event.preventDefault()}>
-              <label>
-                Recovery key (if encrypted){" "}
-                <input
-                  className="form-input"
-                  ref={importSecretInputRef}
-                  type="password"
-                  name="recovery_key"
-                  autoComplete="off"
-                  onChange={(e) => {
-                    importSecretRef.current = e.target.value;
-                  }}
-                />
-              </label>
-            </form>
-            <FileUploadDropzone
-              compact
-              title="Import Backups (.bsmbackup, .tar)"
-              description="Drag and drop backup archives here, or choose one or more from your device."
-              uploadingDescription={
-                transferMessage || "Uploading and validating backup…"
-              }
-              inputLabel="Backup file"
-              accept=".bsmbackup,.tar"
-              multiple
-              uploading={transferring}
-              disabled={busy || transferring}
-              onFilesSelect={uploadFiles}
-              onInvalidFile={(file) =>
-                addToast(
-                  `Unsupported file "${file.name}". Expected .bsmbackup or .tar.`,
-                  "error",
-                )
-              }
+              label="Stop and restart server during backup"
+              onChange={(checked) => setStopStartServer(checked)}
             />
-          </details>
-        </section>
-      </div>
+            <details className="backup-import-details">
+              <summary>Import a backup</summary>
+              <div className="backup-import-body">
+                <form onSubmit={(event) => event.preventDefault()}>
+                  <div className="form-group backup-modal-field">
+                    <label
+                      className="form-label"
+                      htmlFor="backup-import-recovery-key"
+                    >
+                      Recovery key (if encrypted)
+                    </label>
+                    <input
+                      id="backup-import-recovery-key"
+                      className="form-input"
+                      ref={importSecretInputRef}
+                      type="password"
+                      name="recovery_key"
+                      autoComplete="off"
+                      onChange={(e) => {
+                        importSecretRef.current = e.target.value;
+                      }}
+                    />
+                  </div>
+                </form>
+                <FileUploadDropzone
+                  compact
+                  title="Import Backups (.bsmbackup, .tar)"
+                  description="Drag and drop backup archives here, or choose one or more from your device."
+                  uploadingDescription={
+                    transferMessage || "Uploading and validating backup…"
+                  }
+                  inputLabel="Backup file"
+                  accept=".bsmbackup,.tar"
+                  multiple
+                  uploading={transferring}
+                  disabled={busy || transferring}
+                  onFilesSelect={uploadFiles}
+                  onInvalidFile={(file) =>
+                    addToast(
+                      `Unsupported file "${file.name}". Expected .bsmbackup or .tar.`,
+                      "error",
+                    )
+                  }
+                />
+              </div>
+            </details>
+            <div className="modal-actions backup-modal-actions">
+              <button
+                type="button"
+                className="action-button secondary"
+                onClick={() => setCreateModalOpen(false)}
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                className="action-button primary-button"
+                disabled={
+                  busy ||
+                  (backupMode === "selected" && backupComponents.length === 0)
+                }
+                onClick={async () => {
+                  await create();
+                  setCreateModalOpen(false);
+                }}
+              >
+                Create backup
+              </button>
+            </div>
+          </section>
+        </Modal>
+      )}
       {progress && (
         <p role="status" className="message info">
           {progress}
@@ -801,11 +723,6 @@ function ServerBackups({ prepared, onPrepared }) {
       )}
       <div className="backup-section-heading backup-history-heading">
         <h2>Recovery points</h2>
-        {can("list_schedules") && (
-          <Link className="action-button secondary" to="/scheduler">
-            Schedules
-          </Link>
-        )}
       </div>
       <div className="button-group backup-filters">
         <label>
@@ -1230,7 +1147,7 @@ function ServerBackups({ prepared, onPrepared }) {
                         ([name, state]) => (
                           <label
                             key={name}
-                            style={{ display: "block", margin: "0.5rem 0" }}
+                            className="backup-restore-option-label"
                           >
                             <input
                               className="form-input"
@@ -1291,32 +1208,34 @@ function ServerBackups({ prepared, onPrepared }) {
                       </p>
                     )}
                     {!!plan.volumes?.length && (
-                      <table className="table">
-                        <thead>
-                          <tr>
-                            <th>Storage volume</th>
-                            <th>Required</th>
-                            <th>Available</th>
-                            <th>Result</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {keyedItems(plan.volumes).map(
-                            ({ item: volume, key }) => (
-                              <tr key={key}>
-                                <td>{volume.roles.join(" + ")}</td>
-                                <td>{bytes(volume.required_bytes)}</td>
-                                <td>{bytes(volume.available_bytes)}</td>
-                                <td>
-                                  {volume.sufficient
-                                    ? "Enough space"
-                                    : "Not enough space"}
-                                </td>
-                              </tr>
-                            ),
-                          )}
-                        </tbody>
-                      </table>
+                      <div className="table-scroll-wrapper">
+                        <table className="table restore-plan-table">
+                          <thead>
+                            <tr>
+                              <th>Storage volume</th>
+                              <th>Required</th>
+                              <th>Available</th>
+                              <th>Result</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {keyedItems(plan.volumes).map(
+                              ({ item: volume, key }) => (
+                                <tr key={key}>
+                                  <td>{volume.roles.join(" + ")}</td>
+                                  <td>{bytes(volume.required_bytes)}</td>
+                                  <td>{bytes(volume.available_bytes)}</td>
+                                  <td>
+                                    {volume.sufficient
+                                      ? "Enough space"
+                                      : "Not enough space"}
+                                  </td>
+                                </tr>
+                              ),
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
                     )}
                     {components.some((component) =>
                       [
@@ -1357,24 +1276,26 @@ function ServerBackups({ prepared, onPrepared }) {
                         </p>
                       )}
                     </details>
-                    <table className="table">
-                      <thead>
-                        <tr>
-                          <th>Setting</th>
-                          <th>Current</th>
-                          <th>Backup</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(plan.setting_changes ?? []).map((change) => (
-                          <tr key={`${change.component}:${change.key}`}>
-                            <td>{change.key}</td>
-                            <td>{change.before ?? "Absent"}</td>
-                            <td>{change.after ?? "Absent"}</td>
+                    <div className="table-scroll-wrapper">
+                      <table className="table restore-plan-table">
+                        <thead>
+                          <tr>
+                            <th>Setting</th>
+                            <th>Current</th>
+                            <th>Backup</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {(plan.setting_changes ?? []).map((change) => (
+                            <tr key={`${change.component}:${change.key}`}>
+                              <td>{change.key}</td>
+                              <td>{change.before ?? "Absent"}</td>
+                              <td>{change.after ?? "Absent"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                     <ul>
                       {Object.entries(plan.destinations ?? {}).map(
                         ([name, destination]) => (
@@ -1584,7 +1505,7 @@ function ServerBackups({ prepared, onPrepared }) {
                   />
                 </label>
                 <label>
-                  IPv4 port
+                  Port
                   <input
                     className="form-input"
                     type="number"
@@ -1594,17 +1515,6 @@ function ServerBackups({ prepared, onPrepared }) {
                     onChange={(event) => setPort(event.target.value)}
                   />
                 </label>
-                <label>
-                  IPv6 port
-                  <input
-                    className="form-input"
-                    type="number"
-                    min="1"
-                    max="65535"
-                    value={portv6}
-                    onChange={(event) => setPortv6(event.target.value)}
-                  />
-                </label>
                 <button
                   type="button"
                   className="action-button"
@@ -1612,7 +1522,6 @@ function ServerBackups({ prepared, onPrepared }) {
                   onClick={async () => {
                     const trimmedName = copyName.trim();
                     const parsedPort = Number(port);
-                    const parsedPortv6 = Number(portv6);
                     if (!trimmedName) {
                       addToast("Enter a new server name.", "error");
                       return;
@@ -1621,14 +1530,10 @@ function ServerBackups({ prepared, onPrepared }) {
                       !String(port).trim() ||
                       !Number.isInteger(parsedPort) ||
                       parsedPort < 1 ||
-                      parsedPort > 65535 ||
-                      !String(portv6).trim() ||
-                      !Number.isInteger(parsedPortv6) ||
-                      parsedPortv6 < 1 ||
-                      parsedPortv6 > 65535
+                      parsedPort > 65535
                     ) {
                       addToast(
-                        "Enter valid IPv4 and IPv6 ports between 1 and 65535.",
+                        "Enter a valid port between 1 and 65535.",
                         "error",
                       );
                       return;
@@ -1647,7 +1552,8 @@ function ServerBackups({ prepared, onPrepared }) {
                           target_server: trimmedName,
                           target_version: copyVersion.trim() || "LATEST",
                           server_port: parsedPort,
-                          server_portv6: parsedPortv6,
+                          server_portv6:
+                            parsedPort < 65535 ? parsedPort + 1 : parsedPort,
                         },
                       },
                       true,

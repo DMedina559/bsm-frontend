@@ -110,9 +110,13 @@ export default function IntegrationTokens() {
   }
   async function revoke(id) {
     if (
-      !(await confirmAction(
-        "Revoke this integration credential and close its live connections?",
-      ))
+      !(await confirmAction({
+        title: "Revoke integration credential",
+        message:
+          "Revoke this integration credential and close its live connections?",
+        confirmLabel: "Revoke credential",
+        variant: "danger",
+      }))
     )
       return;
     setBusy(true);
@@ -134,9 +138,13 @@ export default function IntegrationTokens() {
   }
   async function rotate(id) {
     if (
-      !(await confirmAction(
-        "Replace this credential immediately? Its old secret will stop working. Copy the new secret before leaving this page.",
-      ))
+      !(await confirmAction({
+        title: "Rotate integration credential",
+        message:
+          "Replace this credential immediately? Its old secret will stop working. Copy the new secret before leaving this page.",
+        confirmLabel: "Rotate credential",
+        variant: "danger",
+      }))
     )
       return;
     const abort = new AbortController();
@@ -159,9 +167,13 @@ export default function IntegrationTokens() {
   }
   async function revokeAll() {
     if (
-      !(await confirmAction(
-        "Revoke every integration credential? Home Assistant, Supervisor, and other integrations using them will stop working. Your login sessions will remain signed in.",
-      ))
+      !(await confirmAction({
+        title: "Revoke all integration credentials",
+        message:
+          "Revoke every integration credential? Home Assistant, Supervisor, and other integrations using them will stop working. Your login sessions will remain signed in.",
+        confirmLabel: "Revoke all",
+        variant: "danger",
+      }))
     )
       return;
     const abort = new AbortController();

@@ -292,6 +292,13 @@ const Monitor = () => {
             disabled={
               loadingAction || isRunning || !can("start_server", selectedServer)
             }
+            title={
+              !can("start_server", selectedServer)
+                ? "You do not have permission to start this server"
+                : isRunning
+                  ? "Server is already running"
+                  : undefined
+            }
           >
             <Play size={16} aria-hidden="true" /> Start
           </button>
@@ -302,6 +309,13 @@ const Monitor = () => {
             disabled={
               loadingAction || !isRunning || !can("stop_server", selectedServer)
             }
+            title={
+              !can("stop_server", selectedServer)
+                ? "You do not have permission to stop this server"
+                : !isRunning
+                  ? "Server is already stopped"
+                  : undefined
+            }
           >
             <Square size={16} aria-hidden="true" /> Stop
           </button>
@@ -310,6 +324,11 @@ const Monitor = () => {
             className="action-button warning-button"
             onClick={() => sendAction("restart")}
             disabled={loadingAction || !can("restart_server", selectedServer)}
+            title={
+              !can("restart_server", selectedServer)
+                ? "You do not have permission to restart this server"
+                : undefined
+            }
           >
             <RotateCcw size={16} aria-hidden="true" /> Restart
           </button>
@@ -328,7 +347,9 @@ const Monitor = () => {
         className="monitor-status"
         aria-labelledby="monitor-status-title"
       >
-        <h2 id="monitor-status-title">Process Status</h2>
+        <h2 id="monitor-status-title" className="sr-only">
+          Process Status
+        </h2>
         <dl className="monitor-metrics">
           {metrics.map(([label, value]) => (
             <div key={label}>
@@ -434,15 +455,7 @@ const Monitor = () => {
                 </LineChart>
               </ResponsiveContainer>
             ) : (
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  height: "100%",
-                  color: "var(--text-color-secondary)",
-                }}
-              >
+              <div className="monitor-chart-placeholder">
                 Waiting for resource data…
               </div>
             )}
@@ -474,29 +487,16 @@ const Monitor = () => {
               label="Server log output"
               structuredDefault
               activeOnly
+              defaultFiltersOpen={false}
               refreshKey={logRefreshKey}
               style={{
                 height: "360px",
                 fontSize: "var(--bsm-small-size)",
-                borderRadius: "8px",
+                borderRadius: "var(--bsm-radius-md)",
               }}
             />
           ) : (
-            <div
-              role="status"
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                height: "360px",
-                background: "var(--bsm-console)",
-                border: "1px solid var(--border-color)",
-                borderRadius: "8px",
-                color: "var(--text-color-secondary)",
-                padding: "16px",
-                textAlign: "center",
-              }}
-            >
+            <div role="status" className="monitor-log-placeholder">
               Server is stopped. Start the server to stream live logs, or click
               Open in Logs to browse previous sessions.
             </div>
@@ -510,11 +510,18 @@ const Monitor = () => {
                 value={command}
                 onChange={(event) => setCommand(event.target.value)}
                 placeholder={
-                  isRunning
-                    ? "Enter command..."
-                    : "Start the server to send commands"
+                  !can("send_command", selectedServer)
+                    ? "You do not have permission to send commands"
+                    : isRunning
+                      ? "Enter command..."
+                      : "Start the server to send commands"
                 }
                 aria-label="Console command"
+                title={
+                  !can("send_command", selectedServer)
+                    ? "You do not have permission to send commands"
+                    : undefined
+                }
                 disabled={
                   loadingAction ||
                   !isRunning ||

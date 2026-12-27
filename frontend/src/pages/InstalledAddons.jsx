@@ -11,6 +11,7 @@ import { Link } from "react-router-dom";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
 import ResourceIcon from "../components/ResourceIcon";
+import { EmptyState, LoadingState, ToggleSwitch } from "../components/ui";
 import {
   AlertTriangle,
   ArrowUpToLine,
@@ -217,9 +218,12 @@ const InstalledAddons = () => {
     const restartNotice = stopStartServer ? " Server will restart." : "";
     if (
       action === "uninstall" &&
-      !(await confirmAction(
-        `Are you sure you want to uninstall ${pack.name || "this addon"}?${restartNotice}`,
-      ))
+      !(await confirmAction({
+        title: "Uninstall addon",
+        message: `Are you sure you want to uninstall ${pack.name || "this addon"}?${restartNotice}`,
+        confirmLabel: "Uninstall",
+        variant: "danger",
+      }))
     )
       return;
 
@@ -258,9 +262,12 @@ const InstalledAddons = () => {
     const restartNotice = stopStartServer ? " Server will restart." : "";
     if (
       action === "uninstall" &&
-      !(await confirmAction(
-        `Are you sure you want to uninstall ${count} selected addon${count === 1 ? "" : "s"}?${restartNotice}`,
-      ))
+      !(await confirmAction({
+        title: "Uninstall selected addons",
+        message: `Are you sure you want to uninstall ${count} selected addon${count === 1 ? "" : "s"}?${restartNotice}`,
+        confirmLabel: `Uninstall ${count}`,
+        variant: "danger",
+      }))
     )
       return;
 
@@ -319,9 +326,12 @@ const InstalledAddons = () => {
   const handleCopyUuid = async (uuid) => {
     if (!uuid) return;
     try {
-      await navigator.clipboard?.writeText(uuid);
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard API unavailable");
+      }
+      await navigator.clipboard.writeText(uuid);
       setCopiedUuid(uuid);
-      addToast("Copied pack UUID.", "info");
+      addToast("Copied pack UUID.", "success");
       window.setTimeout(() => {
         setCopiedUuid((current) => (current === uuid ? null : current));
       }, 1800);
@@ -667,8 +677,11 @@ const InstalledAddons = () => {
           onKeyDown={handlePackTabKeyDown}
         >
           <button
+            id="addons-tab-behavior"
             role="tab"
             aria-selected={packTab === "behavior"}
+            aria-controls="addons-panel-behavior"
+            tabIndex={packTab === "behavior" ? 0 : -1}
             className={`addons-pack-tab ${packTab === "behavior" ? "active" : ""}`}
             onClick={() => {
               setPackTab("behavior");
@@ -690,8 +703,11 @@ const InstalledAddons = () => {
             )}
           </button>
           <button
+            id="addons-tab-resource"
             role="tab"
             aria-selected={packTab === "resource"}
+            aria-controls="addons-panel-resource"
+            tabIndex={packTab === "resource" ? 0 : -1}
             className={`addons-pack-tab ${packTab === "resource" ? "active" : ""}`}
             onClick={() => {
               setPackTab("resource");
@@ -826,49 +842,46 @@ const InstalledAddons = () => {
               </div>
             )}
           </div>
-          <label className="addons-restart-toggle">
-            <input
-              type="checkbox"
-              checked={stopStartServer}
-              onChange={(e) => setStopStartServer(e.target.checked)}
-              disabled={actionLoading}
-            />
-            <span>Stop and restart server</span>
-          </label>
+          <ToggleSwitch
+            className="addons-restart-toggle"
+            checked={stopStartServer}
+            disabled={actionLoading}
+            label="Stop and restart server"
+            onChange={(checked) => setStopStartServer(checked)}
+          />
         </div>
       </div>
 
       {addonsLoading && totalInstalledAllTabs === 0 ? (
-        <div role="status" className="addons-loading-state">
-          <div className="spinner" aria-hidden="true" />
-          Loading addons…
-        </div>
+        <LoadingState label="Loading addons…" />
       ) : currentPackGroup.total === 0 ? (
-        <div className="addons-empty-state">
-          <Layers size={28} aria-hidden="true" />
-          <p>
-            No {packTab === "behavior" ? "behavior" : "resource"} packs
-            installed.
-          </p>
-          <Link to="/content" className="action-button secondary">
-            <Package size={15} aria-hidden="true" />
-            Upload or Install from Content Library
-          </Link>
-        </div>
+        <EmptyState
+          icon={<Layers size={22} />}
+          title={`No ${packTab === "behavior" ? "behavior" : "resource"} packs installed.`}
+          action={
+            <Link to="/content" className="action-button secondary">
+              <Package size={15} aria-hidden="true" />
+              Upload or Install from Content Library
+            </Link>
+          }
+        />
       ) : !hasAnyVisiblePack ? (
-        <div className="addons-empty-state">
-          <p>No packs match your current filter.</p>
-          <button
-            type="button"
-            className="action-button secondary"
-            onClick={() => {
-              setAddonSearch("");
-              setAddonStatusFilter("all");
-            }}
-          >
-            Reset filters
-          </button>
-        </div>
+        <EmptyState
+          compact
+          title="No packs match your current filter."
+          action={
+            <button
+              type="button"
+              className="action-button secondary"
+              onClick={() => {
+                setAddonSearch("");
+                setAddonStatusFilter("all");
+              }}
+            >
+              Reset filters
+            </button>
+          }
+        />
       ) : (
         <>
           {hasAddonSearch && currentPackGroup.active.length > 1 && (
@@ -972,21 +985,12 @@ const InstalledAddons = () => {
         </>
       )}
 
-      <div
-        className={`addons-save-bar ${orderChanged ? "is-dirty" : ""}`.trim()}
-      >
-        <div className="addons-save-bar-status">
-          {orderChanged ? (
+      {orderChanged && (
+        <div className="addons-save-bar is-dirty">
+          <div className="addons-save-bar-status">
             <span className="addons-unsaved-badge">{unsavedLabel}</span>
-          ) : (
-            <span>
-              {currentPackGroup.active.length} active ·{" "}
-              {currentPackGroup.inactive.length} inactive
-            </span>
-          )}
-        </div>
-        <div className="addons-save-bar-actions">
-          {orderChanged && (
+          </div>
+          <div className="addons-save-bar-actions">
             <button
               className="action-button secondary"
               onClick={handleDiscardAddonOrder}
@@ -996,18 +1000,18 @@ const InstalledAddons = () => {
               <RotateCcw size={14} aria-hidden="true" />
               Discard
             </button>
-          )}
-          <button
-            className="action-button primary-button"
-            onClick={handleSaveAddonOrder}
-            disabled={!orderChanged || actionLoading || addonDraft.conflicted}
-            type="button"
-          >
-            <Save size={14} aria-hidden="true" />
-            Save Order
-          </button>
+            <button
+              className="action-button primary-button"
+              onClick={handleSaveAddonOrder}
+              disabled={actionLoading || addonDraft.conflicted}
+              type="button"
+            >
+              <Save size={14} aria-hidden="true" />
+              Save Order
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

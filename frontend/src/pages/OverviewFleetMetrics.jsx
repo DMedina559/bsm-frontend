@@ -28,19 +28,21 @@ export default function OverviewFleetMetrics({ servers, unavailable }) {
 
   return (
     <section
-      className="workspace-metrics overview-metrics"
+      className="overview-monitor-group overview-metrics"
       aria-label="Fleet status"
     >
-      {metrics.map(({ label, value, detail, Icon }) => (
-        <article className="workspace-metric" key={label}>
-          <div className="overview-metric-heading">
-            <span className="overview-metric-title">{label}</span>
-            <Icon size={18} aria-hidden="true" />
+      <h3>Fleet</h3>
+      <dl className="overview-monitor-grid">
+        {metrics.map(({ label, value, detail, Icon }) => (
+          <div className="overview-monitor-stat" key={label} title={detail}>
+            <dt>
+              <Icon size={13} aria-hidden="true" />
+              <span>{label}</span>
+            </dt>
+            <dd>{unavailable ? "—" : value}</dd>
           </div>
-          <strong>{unavailable ? "—" : value}</strong>
-          <small>{detail}</small>
-        </article>
-      ))}
+        ))}
+      </dl>
     </section>
   );
 }

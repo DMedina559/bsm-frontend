@@ -5,7 +5,7 @@
   gap: var(--bsm-space-2);
   text-align: center;
   padding: var(--bsm-space-6);
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 
 .users-row-inactive {
@@ -19,7 +19,7 @@
 .users-self-tag {
   margin-left: var(--bsm-space-1);
   font-size: calc(12px * var(--bsm-type-scale));
-  color: var(--primary-color);
+  color: var(--bsm-accent);
   font-weight: 500;
 }
 
@@ -40,7 +40,7 @@
 
 .users-modal-description {
   margin: 0;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   line-height: 1.5;
 }
 
@@ -55,7 +55,7 @@
 
 .users-invite-success {
   margin: 0 0 var(--bsm-space-2);
-  color: var(--success-color);
+  color: var(--bsm-success);
   font-weight: 600;
 }
 
@@ -78,5 +78,5 @@
 .users-status-help {
   display: block;
   margin-top: var(--bsm-space-1);
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }

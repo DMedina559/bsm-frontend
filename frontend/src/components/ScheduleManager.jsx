@@ -5,6 +5,7 @@ import { defaultBackupComponents } from "../utils/backupContents";
 import { browserTimezone } from "../utils/time";
 import { useTimeFormat } from "../app/useTimeFormat";
 import Timestamp from "./Timestamp";
+import { ToggleSwitch } from "./ui";
 import React, { useId, useMemo, useState } from "react";
 import { callOperation } from "../api/operations";
 import { useResourceQuery } from "../app/resourceQueries";
@@ -283,7 +284,12 @@ export default function ScheduleManager({
                 disabled={busy}
                 onClick={async () => {
                   if (
-                    await confirmAction(`Remove schedule ${entry.schedule_id}?`)
+                    await confirmAction({
+                      title: "Remove schedule",
+                      message: `Remove schedule ${entry.schedule_id}?`,
+                      confirmLabel: "Remove schedule",
+                      variant: "danger",
+                    })
                   )
                     await perform("delete_schedule", {
                       path: { schedule_id: entry.schedule_id },
@@ -621,24 +627,19 @@ export default function ScheduleManager({
                 ),
               )}
             </fieldset>
-            <label>
-              <input
-                type="checkbox"
-                checked={config.enabled}
-                onChange={(event) => change("enabled", event.target.checked)}
-              />
-              Enabled
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={config.catch_up}
-                onChange={(event) => change("catch_up", event.target.checked)}
-              />
-              Run the latest missed occurrence after downtime
-            </label>
+            <ToggleSwitch
+              checked={config.enabled}
+              label="Enabled"
+              onChange={(checked) => change("enabled", checked)}
+            />
+            <ToggleSwitch
+              checked={config.catch_up}
+              label="Run the latest missed occurrence after downtime"
+              onChange={(checked) => change("catch_up", checked)}
+            />
             <div className="button-group">
               <button
+                type="submit"
                 className="action-button"
                 disabled={!config.weekdays.length}
               >

@@ -19,7 +19,16 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { logger } from "../utils/logger";
 import { sortServers, SERVER_SORTS } from "../utils/serverSort";
-import { RefreshCw, LayoutGrid, List, Grid2X2 } from "lucide-react";
+import {
+  Activity,
+  RefreshCw,
+  LayoutGrid,
+  List,
+  Grid2X2,
+  Server,
+  Plus,
+} from "lucide-react";
+import { CardGridSkeleton, EmptyState } from "../components/ui";
 const LAYOUTS = [
   { id: "grid", label: "Grid", Icon: LayoutGrid },
   { id: "compact", label: "Compact", Icon: Grid2X2 },
@@ -136,9 +145,11 @@ const Overview = () => {
       reconnect();
     }
     if (
-      !(await confirmAction(
-        `Are you sure you want to update ${serverName}? The server will stop if running.`,
-      ))
+      !(await confirmAction({
+        title: `Update ${serverName}`,
+        message: `Are you sure you want to update ${serverName}? The server will stop if running.`,
+        confirmLabel: "Update server",
+      }))
     )
       return;
     logger.info("[Overview] Initiating server update", {
@@ -201,39 +212,63 @@ const Overview = () => {
         <div className="overview-heading-copy">
           <h1>Overview</h1>
         </div>
-        <button
-          className="action-button secondary overview-refresh"
-          onClick={handleRefresh}
-          disabled={refreshing}
-          type="button"
-        >
-          <RefreshCw size={16} aria-hidden="true" />
-          {refreshing ? "Refreshing..." : "Refresh"}
-        </button>
+        <div className="overview-heading-actions">
+          {can("install_server") && (
+            <Link
+              to="/server-install"
+              className="action-button primary-button overview-install-cta"
+            >
+              <Plus size={16} aria-hidden="true" />
+              Install Server
+            </Link>
+          )}
+          <button
+            className="action-button secondary overview-refresh"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            type="button"
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </button>
+        </div>
       </header>
 
-      <div className="overview-dashboard-top">
-        <section
-          className="workspace-hero overview-intro"
-          aria-label="Application overview"
-        >
-          <Link
-            to="/application-monitor"
-            className="overview-monitor-link"
-            aria-label="Open application monitor"
-            title="Application Monitor"
-          >
-            <img
-              src={`${getApiProxyBasePath()}/app/image/icon/web-app-manifest-512x512.png`}
-              alt=""
-            />
-          </Link>
-          <h2>Bedrock Server Manager</h2>
-          <ApplicationHealth />
+      <section
+        className="overview-monitor-card overview-intro"
+        aria-label="Application overview"
+      >
+        <div className="overview-monitor-header">
+          <div className="overview-monitor-brand">
+            <Link
+              to="/application-monitor"
+              className="overview-monitor-link"
+              aria-label="Open application monitor"
+              title="Application Monitor"
+            >
+              <img
+                src={`${getApiProxyBasePath()}/app/image/icon/web-app-manifest-512x512.png`}
+                alt=""
+              />
+            </Link>
+            <h2>Bedrock Server Manager</h2>
+          </div>
+          <div className="overview-monitor-header-right">
+            <Link
+              to="/application-monitor"
+              className="action-button secondary overview-monitor-cta"
+            >
+              <Activity size={14} aria-hidden="true" />
+              Monitor
+            </Link>
+            <ApplicationHealth />
+          </div>
+        </div>
+        <div className="overview-monitor-body">
+          <OverviewFleetMetrics servers={servers} unavailable={unavailable} />
           {can("get_application_metrics") && <ApplicationMetricsSummary />}
-        </section>
-        <OverviewFleetMetrics servers={servers} unavailable={unavailable} />
-      </div>
+        </div>
+      </section>
       <div className="fleet-heading">
         <h2>Server fleet</h2>
         <div className="fleet-sort-controls">
@@ -297,16 +332,28 @@ const Overview = () => {
         </div>
       )}
       {loading && servers.length === 0 ? (
-        <p role="status">Loading server fleet…</p>
+        <CardGridSkeleton count={4} label="Loading server fleet..." />
       ) : error && servers.length === 0 ? null : servers.length === 0 ? (
-        <div className="message-box message-info overview-empty">
-          <h3>No servers found.</h3>
-          {can("install_server") && (
-            <p>
-              Go to &quot;Install Server&quot; in the sidebar to create one.
-            </p>
-          )}
-        </div>
+        <EmptyState
+          className="overview-empty"
+          icon={<Server size={20} />}
+          title="No servers found."
+          description={
+            can("install_server")
+              ? "Install your first Bedrock server to start managing worlds, backups, and players."
+              : "No servers are currently available for your account."
+          }
+          action={
+            can("install_server") ? (
+              <Link
+                to="/server-install"
+                className="action-button primary-button"
+              >
+                Install Server
+              </Link>
+            ) : null
+          }
+        />
       ) : (
         <div
           className={`server-grid overview-server-grid overview-layout-${layout}`}

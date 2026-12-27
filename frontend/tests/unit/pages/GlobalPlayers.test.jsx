@@ -257,7 +257,9 @@ describe("GlobalPlayers", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Remove GlobalPlayer1" }),
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Remove player" }),
+    );
 
     await waitFor(() => {
       expect(api.del).toHaveBeenCalledWith("/api/players/remove", {
@@ -280,7 +282,7 @@ describe("GlobalPlayers", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /Remove Selected \(2\)/ }),
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove 2" }));
 
     await waitFor(() => {
       expect(api.del).toHaveBeenCalledWith("/api/players/remove", {

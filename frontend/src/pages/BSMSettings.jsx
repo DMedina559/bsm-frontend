@@ -11,6 +11,7 @@ import QueryStatus from "../components/QueryStatus";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import SettingsGroups from "../components/SettingsGroups";
+import { LoadingState } from "../components/ui";
 import {
   changedSettings,
   updateSetting,
@@ -272,9 +273,7 @@ const BSMSettings = () => {
           <ScopedPluginSettings scope="global" />
         </div>
       ) : loading && Object.keys(settings).length === 0 ? (
-        <div className="server-loading-state" role="status">
-          <div className="spinner" aria-hidden="true" /> Loading settings…
-        </div>
+        <LoadingState label="Loading settings…" />
       ) : (
         <form
           onSubmit={handleSave}

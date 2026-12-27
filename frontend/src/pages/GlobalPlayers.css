@@ -13,9 +13,9 @@
   flex-direction: column;
   gap: calc(18px * var(--bsm-spacing-scale));
   padding: calc(18px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
-  background: var(--input-background-color);
+  background: var(--bsm-input);
 }
 
 /* Add Form */
@@ -25,7 +25,7 @@
   align-items: flex-end;
   gap: calc(12px * var(--bsm-spacing-scale));
   padding: calc(14px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface-raised);
 }
@@ -62,8 +62,7 @@
   gap: calc(10px * var(--bsm-spacing-scale));
   padding: calc(12px * var(--bsm-spacing-scale))
     calc(14px * var(--bsm-spacing-scale));
-  border: 1px solid
-    color-mix(in srgb, var(--primary-color) 45%, var(--border-color));
+  border: 1px solid color-mix(in srgb, var(--bsm-accent) 45%, var(--bsm-border));
   border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface-raised);
 }
@@ -106,7 +105,7 @@
   gap: calc(8px * var(--bsm-spacing-scale));
   padding: calc(5px * var(--bsm-spacing-scale))
     calc(10px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-sm);
   background: var(--bsm-input);
   font-size: var(--bsm-small-size);
@@ -114,7 +113,7 @@
 }
 
 .global-players-staged-item-meta {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-family: var(--bsm-mono);
   font-size: calc(11px * var(--bsm-type-scale));
 }
@@ -129,12 +128,12 @@
   border: none;
   border-radius: var(--bsm-radius-sm);
   background: transparent;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   cursor: pointer;
 }
 
 .global-players-staged-remove:hover {
-  color: var(--text-color);
+  color: var(--bsm-text);
   background: var(--bsm-surface-raised);
 }
 
@@ -159,7 +158,7 @@
 .global-players-search-icon {
   position: absolute;
   left: calc(11px * var(--bsm-spacing-scale));
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   pointer-events: none;
 }
 
@@ -180,12 +179,12 @@
   border: none;
   border-radius: var(--bsm-radius-sm);
   background: transparent;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   cursor: pointer;
 }
 
 .global-players-search-clear:hover {
-  color: var(--text-color);
+  color: var(--bsm-text);
   background: var(--bsm-surface-raised);
 }
 
@@ -195,9 +194,9 @@
   align-items: center;
   padding: 2px calc(8px * var(--bsm-spacing-scale));
   border-radius: 999px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   background: var(--bsm-input);
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-size: calc(11px * var(--bsm-type-scale));
   font-weight: 600;
   white-space: nowrap;
@@ -224,7 +223,7 @@
 .global-players-xuid-text {
   font-family: var(--bsm-mono);
   font-size: var(--bsm-small-size);
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 
 .global-players-badge {
@@ -246,8 +245,8 @@
 
 .global-players-badge-muted {
   background: var(--bsm-surface-raised);
-  color: var(--text-color-secondary);
-  border: 1px solid var(--border-color);
+  color: var(--bsm-muted);
+  border: 1px solid var(--bsm-border);
 }
 
 .global-players-badge-online-dot {
@@ -264,7 +263,7 @@
   justify-content: center;
   gap: calc(10px * var(--bsm-spacing-scale));
   padding: calc(36px * var(--bsm-spacing-scale));
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   text-align: center;
 }
 
@@ -274,7 +273,7 @@
 
 .global-players-empty-cell {
   text-align: center;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-style: italic;
   padding: calc(28px * var(--bsm-spacing-scale))
     calc(16px * var(--bsm-spacing-scale));
@@ -310,7 +309,7 @@
   gap: calc(10px * var(--bsm-spacing-scale));
   padding: calc(10px * var(--bsm-spacing-scale))
     calc(14px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface-raised);
 }
@@ -332,7 +331,7 @@
   text-align: center;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 768px) {
   .global-players-panel {
     padding: calc(12px * var(--bsm-spacing-scale));
   }

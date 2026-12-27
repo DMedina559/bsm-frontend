@@ -185,6 +185,7 @@ describe("Backups", () => {
   it("creates one backup using the selected encryption policy", async () => {
     render(<Backups />);
     await screen.findByText("snapshot.bsmbackup");
+    fireEvent.click(screen.getByRole("button", { name: "New backup" }));
     fireEvent.change(screen.getByLabelText("Encryption"), {
       target: { value: "encrypted" },
     });
@@ -214,6 +215,7 @@ describe("Backups", () => {
     );
     render(<Backups />);
     await screen.findByText("snapshot.bsmbackup");
+    fireEvent.click(screen.getByRole("button", { name: "New backup" }));
     fireEvent.click(screen.getByRole("button", { name: "Create backup" }));
     expect(
       await screen.findByText("Retention could not remove some older backups."),
@@ -222,6 +224,7 @@ describe("Backups", () => {
   it("submits world-only coverage without root pack overrides", async () => {
     render(<Backups />);
     await screen.findByText("snapshot.bsmbackup");
+    fireEvent.click(screen.getByRole("button", { name: "New backup" }));
     fireEvent.change(screen.getByLabelText("Mode"), {
       target: { value: "world" },
     });
@@ -611,12 +614,13 @@ it("imports a backup file via drag-and-drop dropzone", async () => {
   });
   api.post.mockResolvedValue({ status: "accepted", task_id: "import" });
 
-  const { container } = render(<Backups />);
+  render(<Backups />);
   await screen.findByRole("heading", { name: "Backups: TestServer" });
   await screen.findByText("snapshot.bsmbackup");
+  fireEvent.click(screen.getByRole("button", { name: "New backup" }));
   fireEvent.click(screen.getByText("Import a backup"));
 
-  const dropzone = container.querySelector(".file-upload-dropzone");
+  const dropzone = document.querySelector(".file-upload-dropzone");
   const file = new File(["archive"], "imported.bsmbackup", {
     type: "application/octet-stream",
   });
@@ -660,6 +664,7 @@ it("confirms and sends stop_start_server when the backup restart option is check
 
   render(<Backups />);
   await screen.findByText("snapshot.bsmbackup");
+  fireEvent.click(screen.getByRole("button", { name: "New backup" }));
 
   const toggle = screen.getByLabelText("Stop and restart server during backup");
   expect(toggle).not.toBeChecked();
@@ -680,6 +685,7 @@ it("confirms and sends stop_start_server when the backup restart option is check
   );
   expect(api.post).not.toHaveBeenCalled();
 
+  fireEvent.click(screen.getByRole("button", { name: "New backup" }));
   fireEvent.click(screen.getByRole("button", { name: "Create backup" }));
   await screen.findByText(/Stop TestServer before backing up/);
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));

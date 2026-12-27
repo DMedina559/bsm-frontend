@@ -75,7 +75,7 @@ describe("Destination cleanup", () => {
       screen.getByRole("button", { name: "Delete reviewed copies" }),
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete 1 copy" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
         "/api/server/test/backup-destinations/nas/cleanup",

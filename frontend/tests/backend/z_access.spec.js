@@ -130,7 +130,9 @@ test("named credentials are shown once, usable as bearer, and revocable", async 
   await page
     .getByRole("button", { name: "Revoke Browser monitoring", exact: true })
     .click();
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Revoke credential", exact: true })
+    .click();
   await expect
     .poll(async () =>
       (

@@ -5,6 +5,7 @@ import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
 import QueryStatus from "../components/QueryStatus";
 import TaskOutcome from "../components/TaskOutcome";
+import { LoadingState, SearchInput } from "../components/ui";
 import { useDialog } from "../contexts/DialogContext";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
@@ -383,9 +384,12 @@ const GlobalPlayers = () => {
     if (!player?.xuid) return;
     const label = player.name || player.xuid;
     if (
-      !(await confirmAction(
-        `Remove ${label} (${player.xuid}) from the global player database?`,
-      ))
+      !(await confirmAction({
+        title: "Remove player",
+        message: `Remove ${label} (${player.xuid}) from the global player database?`,
+        confirmLabel: "Remove player",
+        variant: "danger",
+      }))
     ) {
       return;
     }
@@ -406,9 +410,12 @@ const GlobalPlayers = () => {
     const xuids = selectedPlayers.map((player) => player.xuid).filter(Boolean);
     if (xuids.length === 0) return;
     if (
-      !(await confirmAction(
-        `Remove ${xuids.length} selected player(s) from the global player database?`,
-      ))
+      !(await confirmAction({
+        title: "Remove selected players",
+        message: `Remove ${xuids.length} selected player(s) from the global player database?`,
+        confirmLabel: `Remove ${xuids.length}`,
+        variant: "danger",
+      }))
     ) {
       return;
     }
@@ -693,32 +700,13 @@ const GlobalPlayers = () => {
 
         {/* Search & Count Toolbar */}
         <div className="global-players-toolbar">
-          <div className="global-players-search-box">
-            <Search
-              size={14}
-              className="global-players-search-icon"
-              aria-hidden="true"
-            />
-            <input
-              type="text"
-              className="form-input global-players-search-input"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search players by gamertag or XUID…"
-              aria-label="Filter global players"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                className="global-players-search-clear"
-                onClick={() => setSearchQuery("")}
-                aria-label="Clear player search"
-                title="Clear search"
-              >
-                <X size={14} aria-hidden="true" />
-              </button>
-            )}
-          </div>
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder="Search players by gamertag or XUID…"
+            ariaLabel="Filter global players"
+            clearLabel="Clear player search"
+          />
           <span className="global-players-count-pill">
             Showing {filteredPlayers.length} of {players.length}
           </span>
@@ -758,10 +746,7 @@ const GlobalPlayers = () => {
 
         {/* Player List */}
         {initialLoading ? (
-          <div className="global-players-loading-state">
-            <div className="spinner" aria-hidden="true" />
-            <p role="status">Loading players…</p>
-          </div>
+          <LoadingState label="Loading players…" />
         ) : (
           <div className="table-responsive-wrapper">
             <table className="server-table responsive-card-table">

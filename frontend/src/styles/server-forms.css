@@ -15,13 +15,13 @@
   gap: var(--bsm-space-2);
   text-align: center;
   padding: var(--bsm-space-5);
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 
 .server-quick-actions {
   padding: var(--bsm-space-3) var(--bsm-space-4);
   background: var(--bsm-surface-raised);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   display: flex;
   align-items: center;
@@ -31,14 +31,14 @@
 }
 
 .server-quick-actions-label {
-  color: var(--text-color);
+  color: var(--bsm-text);
   font-weight: 600;
 }
 
 .custom-entry-card {
-  background: var(--container-background-color);
+  background: var(--bsm-surface);
   padding: var(--bsm-space-4);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   margin-top: var(--bsm-space-4);
 }
@@ -77,7 +77,7 @@
 }
 
 .server-form-footer.with-divider {
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--bsm-border);
   padding-top: var(--bsm-space-4);
 }
 
@@ -92,7 +92,7 @@
   left: 12px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   pointer-events: none;
 }
 
@@ -103,9 +103,9 @@
 
 .property-section-card {
   margin-bottom: var(--bsm-space-4);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
-  background: var(--container-background-color);
+  background: var(--bsm-surface);
   overflow: hidden;
 }
 
@@ -114,8 +114,8 @@
   padding: var(--bsm-space-3) var(--bsm-space-4);
   background: var(--bsm-surface-raised);
   border: 0;
-  border-bottom: 1px solid var(--border-color);
-  color: var(--text-color);
+  border-bottom: 1px solid var(--bsm-border);
+  color: var(--bsm-text);
   cursor: pointer;
   display: flex;
   justify-content: space-between;
@@ -131,7 +131,7 @@
 .property-section-header {
   padding: var(--bsm-space-3) var(--bsm-space-4);
   background: var(--bsm-surface-raised);
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--bsm-border);
   font-weight: 600;
 }
 
@@ -150,7 +150,7 @@
 .property-field .form-label {
   margin-bottom: var(--bsm-space-1);
   font-size: calc(12px * var(--bsm-type-scale));
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 
 .property-custom-body {
@@ -166,7 +166,7 @@
 .raw-modal-footer {
   padding-top: var(--bsm-space-4);
   margin-top: var(--bsm-space-4);
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--bsm-border);
   display: flex;
   justify-content: flex-end;
 }
@@ -174,9 +174,9 @@
 .server-install-card {
   max-width: 600px;
   margin: 0 auto;
-  background: var(--container-background-color);
+  background: var(--bsm-surface);
   padding: var(--bsm-space-5);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
 }
 
@@ -196,7 +196,7 @@
 .server-install-subpanel {
   padding: var(--bsm-space-4);
   background: var(--bsm-surface-raised);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   display: flex;
   flex-direction: column;
@@ -233,13 +233,13 @@
   align-items: center;
   gap: var(--bsm-space-2);
   padding: var(--bsm-space-2);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-sm, 6px);
-  background: var(--container-background-color);
+  background: var(--bsm-surface);
 }
 
 .server-install-zip-item.is-selected {
-  border-color: var(--primary-color);
+  border-color: var(--bsm-accent);
 }
 
 .server-install-zip-select {
@@ -251,7 +251,7 @@
   background: transparent;
   border: 0;
   padding: 0;
-  color: var(--text-color);
+  color: var(--bsm-text);
   text-align: left;
   cursor: pointer;
 }
@@ -263,7 +263,7 @@
 
 .server-install-zip-icon {
   flex: 0 0 auto;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 
 .server-install-zip-details {
@@ -285,7 +285,7 @@
   flex-wrap: wrap;
   gap: var(--bsm-space-2);
   font-size: calc(12px * var(--bsm-type-scale));
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 
 .server-install-zip-delete {
@@ -306,6 +306,36 @@
   margin-top: var(--bsm-space-2);
 }
 
+.properties-search-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--bsm-space-2);
+  margin-bottom: var(--bsm-space-4);
+}
+.properties-search-row .properties-search-bar {
+  flex: 1 1 260px;
+  margin-bottom: 0;
+}
+.server-danger-zone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--bsm-space-3);
+  padding: var(--bsm-space-4);
+  border: 1px solid color-mix(in srgb, var(--bsm-danger) 45%, var(--bsm-border));
+  border-radius: var(--bsm-radius-md);
+  background: color-mix(in srgb, var(--bsm-danger) 6%, var(--bsm-surface));
+}
+.server-danger-zone h3 {
+  margin: 0 0 var(--bsm-space-1);
+  color: var(--bsm-danger);
+}
+.server-danger-zone p {
+  margin: 0;
+}
+
 @media (max-width: 768px) {
   .server-install-card {
     padding: var(--bsm-space-4);
@@ -314,4 +344,8 @@
   .custom-entry-row .action-button {
     width: 100%;
   }
+}
+
+.switch-wrapper-spaced {
+  margin-top: calc(5px * var(--bsm-spacing-scale));
 }

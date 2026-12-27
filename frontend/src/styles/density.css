@@ -8,8 +8,8 @@
   --bsm-label-size: 14px;
   --bsm-small-size: 12px;
   --bsm-nav-size: 14px;
-  --bsm-page-padding: 36px;
-  --bsm-grid-gap: 24px;
+  --bsm-page-padding: 20px;
+  --bsm-grid-gap: 20px;
   --bsm-card-min-width: 340px;
   --bsm-card-padding: 20px;
   --bsm-theme-card-width: 184px;
@@ -24,13 +24,20 @@
 :root[data-density="compact"] {
   --bsm-spacing-scale: 0.75;
   --bsm-type-scale: 0.9;
+  --bsm-control-height: 32px;
+  --bsm-control-padding: 5px;
+  --bsm-button-padding: 4px;
+  --bsm-nav-padding: 5px;
+  --bsm-panel-padding: 14px;
+  --bsm-form-gap: 14px;
+  --bsm-row-padding: 10px;
   --bsm-toolbar-height: 32px;
   --bsm-quick-action-height: 30px;
   --bsm-body-size: 13px;
   --bsm-label-size: 12px;
   --bsm-small-size: 11px;
   --bsm-nav-size: 12px;
-  --bsm-page-padding: 20px;
+  --bsm-page-padding: 12px;
   --bsm-grid-gap: 12px;
   --bsm-card-min-width: 270px;
   --bsm-card-padding: 12px;
@@ -71,7 +78,7 @@ body {
   padding-bottom: var(--bsm-grid-gap);
 }
 .sidebar-nav .sidebar-server-picker {
-  padding: var(--bsm-panel-padding) 16px;
+  padding: calc(10px * var(--bsm-spacing-scale)) 14px;
 }
 .sidebar-nav .nav-section-label {
   margin-block: 8px;
@@ -160,12 +167,12 @@ html {
 }
 @media (max-width: 768px) {
   :root {
-    --bsm-page-padding: 20px;
+    --bsm-page-padding: 14px;
     --bsm-card-min-width: 300px;
     --bsm-heading-size: 30px;
   }
   :root[data-density="compact"] {
-    --bsm-page-padding: 12px;
+    --bsm-page-padding: 10px;
     --bsm-card-min-width: 260px;
     --bsm-heading-size: 24px;
   }

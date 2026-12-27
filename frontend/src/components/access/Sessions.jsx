@@ -147,7 +147,18 @@ export default function Sessions({ userId }) {
             : action === "reset-mfa"
               ? "Reset this account’s two-factor authentication and passkeys? The user will need to re-enroll."
               : "Sign out this login and close its live connections?";
-    if (action !== "rename" && !(await confirmAction(confirmMessage)))
+    if (
+      action !== "rename" &&
+      !(await confirmAction({
+        title:
+          action === "reset-mfa"
+            ? "Reset two-factor authentication"
+            : "Sign out session",
+        message: confirmMessage,
+        confirmLabel: action === "reset-mfa" ? "Reset MFA" : "Sign out",
+        variant: "danger",
+      }))
+    )
       return false;
     const abort = new AbortController();
     controllerRef.current = abort;

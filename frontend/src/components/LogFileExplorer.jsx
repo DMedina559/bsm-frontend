@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { callOperation } from "../api/operations";
 import { useAccess } from "../app/useAccess";
+import { useMetricFormat } from "../app/useMetricFormat";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import { useWebSocket } from "../contexts/WebSocketContext";
@@ -25,13 +26,6 @@ import Timestamp from "./Timestamp";
 const LEVELS = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"];
 const PAGE_SIZE = 200;
 
-function formatBytes(bytes) {
-  if (typeof bytes !== "number" || Number.isNaN(bytes)) return "";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KiB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
-}
-
 export default function LogFileExplorer({
   scope = "app",
   serverName = null,
@@ -41,11 +35,13 @@ export default function LogFileExplorer({
   structuredDefault = false,
   showSettings = false,
   activeOnly = false,
+  defaultFiltersOpen = true,
   refreshKey = 0,
   style,
 }) {
   const { user, sessionGeneration } = useAuth();
   const { can } = useAccess();
+  const { bytes: formatBytes } = useMetricFormat();
   const { addToast } = useToast();
   const { subscribe, unsubscribe, addMessageListener } = useWebSocket();
   const identity = user?.id ?? user?.username ?? null;
@@ -63,7 +59,7 @@ export default function LogFileExplorer({
     structuredDefault ? "structured" : "raw",
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(defaultFiltersOpen);
   const filterBarId = useId();
 
   // Structured app log filter state
@@ -829,13 +825,13 @@ export default function LogFileExplorer({
             aria-label={label}
             tabIndex={0}
             style={{
-              height: "calc(100vh - 340px)",
-              minHeight: "380px",
+              height: "calc(100dvh - 280px)",
+              minHeight: "320px",
               ...style,
             }}
           >
             {entries.length === 0 && !entriesLoading ? (
-              <div style={{ padding: "16px", color: "var(--bsm-muted)" }}>
+              <div className="log-explorer-empty">
                 {hasFilters
                   ? "No log entries match the current filters."
                   : emptyMessage}
@@ -974,7 +970,7 @@ export default function LogFileExplorer({
                 tabIndex={0}
               >
                 {rawSearchResult.matches.length === 0 ? (
-                  <div style={{ padding: "14px", color: "var(--bsm-muted)" }}>
+                  <div className="log-explorer-empty">
                     No matching lines found.
                   </div>
                 ) : (

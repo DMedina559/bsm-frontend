@@ -3,6 +3,7 @@ import { getScopeCategory } from "../utils/scopeCategory";
 import QueryStatus from "../components/QueryStatus";
 import FileUploadDropzone from "../components/FileUploadDropzone";
 import Modal from "../components/Modal";
+import { EmptyState, LoadingState, ToggleSwitch } from "../components/ui";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import React, { useState } from "react";
@@ -10,6 +11,7 @@ import { Link } from "react-router-dom";
 import {
   KeyRound,
   Plug,
+  Plus,
   RefreshCw,
   RotateCcw,
   Store,
@@ -29,6 +31,7 @@ const Plugins = () => {
   const [filter, setFilter] = useState("all");
   const [overwriteUpload, setOverwriteUpload] = useState(false);
   const [uploadError, setUploadError] = useState(null);
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [purgeCredentialsOnDelete, setPurgeCredentialsOnDelete] =
     useState(false);
@@ -194,6 +197,28 @@ const Plugins = () => {
       <div className="header">
         <h1>Plugin Management</h1>
         <div className="header-actions">
+          {canUploadPlugin && (
+            <button
+              className="action-button primary-button"
+              onClick={() => {
+                setUploadError(null);
+                setUploadModalOpen(true);
+              }}
+              disabled={loading}
+              type="button"
+            >
+              <Plus size={16} aria-hidden="true" />
+              Upload Plugin
+            </button>
+          )}
+          {canViewMarketplace && (
+            <Link className="action-button secondary" to="/marketplace">
+              <Store size={16} aria-hidden="true" /> BSM Marketplace
+            </Link>
+          )}
+          <Link className="action-button secondary" to="/plugin-settings">
+            <Settings size={16} aria-hidden="true" /> Plugin Settings
+          </Link>
           <button
             className="action-button secondary"
             onClick={handleReload}
@@ -236,50 +261,49 @@ const Plugins = () => {
           <option value="unloaded">Unloaded</option>
           <option value="error">Errors</option>
         </select>
-        {canViewMarketplace && (
-          <Link className="action-button secondary" to="/marketplace">
-            <Store size={16} aria-hidden="true" /> BSM Marketplace
-          </Link>
-        )}
-        <Link className="action-button secondary" to="/plugin-settings">
-          <Settings size={16} aria-hidden="true" /> Plugin Settings
-        </Link>
       </div>
-      {canUploadPlugin && (
-        <section className="plugin-upload-panel" aria-label="Upload plugin">
-          <FileUploadDropzone
-            compact
-            accept=".py,.zip"
-            title="Upload Plugin"
-            description="Drop a standalone .py plugin or a .zip plugin package to validate and install."
-            buttonLabel="Choose Plugin File"
-            uploadingButtonLabel="Validating & Uploading…"
-            uploading={uploadPlugin.isPending}
-            disabled={loading}
-            onFileSelect={handleUpload}
-            onInvalidFile={(file) => {
-              const msg = `Unsupported plugin file "${file.name}". Upload a .py or .zip file.`;
-              setUploadError(msg);
-              addToast(msg, "error");
-            }}
-          />
-          <label className="plugin-upload-overwrite">
-            <input
-              type="checkbox"
-              checked={overwriteUpload}
-              onChange={(event) => setOverwriteUpload(event.target.checked)}
-              disabled={uploadPlugin.isPending}
+      {canUploadPlugin && uploadModalOpen && (
+        <Modal
+          title="Upload Plugin"
+          onClose={() => setUploadModalOpen(false)}
+          closeDisabled={uploadPlugin.isPending}
+        >
+          <section className="plugin-upload-panel">
+            <FileUploadDropzone
+              compact
+              accept=".py,.zip"
+              title="Upload Plugin"
+              description="Drop a standalone .py plugin or a .zip plugin package to validate and install."
+              buttonLabel="Choose Plugin File"
+              uploadingButtonLabel="Validating & Uploading…"
+              uploading={uploadPlugin.isPending}
+              disabled={loading}
+              onFileSelect={async (file) => {
+                await handleUpload(file);
+                setUploadModalOpen(false);
+              }}
+              onInvalidFile={(file) => {
+                const msg = `Unsupported plugin file "${file.name}". Upload a .py or .zip file.`;
+                setUploadError(msg);
+                addToast(msg, "error");
+              }}
             />
-            <span>Overwrite existing user plugin with the same name</span>
-          </label>
-          {uploadError && (
-            <div className="message message-error" role="alert">
-              {uploadError}
-            </div>
-          )}
-        </section>
+            <ToggleSwitch
+              className="plugin-upload-overwrite"
+              checked={overwriteUpload}
+              disabled={uploadPlugin.isPending}
+              label="Overwrite existing user plugin with the same name"
+              onChange={(checked) => setOverwriteUpload(checked)}
+            />
+            {uploadError && (
+              <div className="message message-error" role="alert">
+                {uploadError}
+              </div>
+            )}
+          </section>
+        </Modal>
       )}
-      {resourceQuery.isPending && <p role="status">Loading plugins…</p>}
+      {resourceQuery.isPending && <LoadingState label="Loading plugins…" />}
       <div className="plugin-grid">
         {filteredPlugins.map((plugin) => (
           <article className="plugin-card" key={plugin.name}>
@@ -381,56 +405,60 @@ const Plugins = () => {
               <span>{plugin.author || "Unknown Author"}</span>
             </div>
             <div className="plugin-card-actions">
-              {plugin.has_settings && (
-                <Link
-                  className="action-button secondary"
-                  to={`/plugin-settings?plugin=${encodeURIComponent(plugin.name)}`}
-                >
-                  <Settings size={16} aria-hidden="true" /> Settings
-                </Link>
-              )}
-              {plugin.has_credentials && (
-                <Link
-                  className="action-button secondary"
-                  to={`/credentials?tab=plugins&plugin=${encodeURIComponent(plugin.name)}`}
-                >
-                  <KeyRound size={16} aria-hidden="true" /> Credentials
-                </Link>
-              )}
-              {canDeletePlugin && plugin.source !== "builtin" && (
+              <div className="plugin-card-actions-links">
+                {plugin.has_settings && (
+                  <Link
+                    className="action-button secondary"
+                    to={`/plugin-settings?plugin=${encodeURIComponent(plugin.name)}`}
+                  >
+                    <Settings size={16} aria-hidden="true" /> Settings
+                  </Link>
+                )}
+                {plugin.has_credentials && (
+                  <Link
+                    className="action-button secondary"
+                    to={`/credentials?tab=plugins&plugin=${encodeURIComponent(plugin.name)}`}
+                  >
+                    <KeyRound size={16} aria-hidden="true" /> Credentials
+                  </Link>
+                )}
+              </div>
+              <div className="plugin-card-actions-controls">
+                {canDeletePlugin && plugin.source !== "builtin" && (
+                  <button
+                    className="action-button secondary danger-button"
+                    disabled={loading}
+                    onClick={() => openDeleteDialog(plugin)}
+                    title={
+                      plugin.overrides_builtin
+                        ? "Remove override and revert to built-in plugin"
+                        : "Delete custom plugin"
+                    }
+                    type="button"
+                  >
+                    {plugin.overrides_builtin ? (
+                      <RotateCcw size={16} aria-hidden="true" />
+                    ) : (
+                      <Trash2 size={16} aria-hidden="true" />
+                    )}{" "}
+                    {plugin.overrides_builtin ? "Revert to Built-in" : "Delete"}
+                  </button>
+                )}
                 <button
-                  className="action-button secondary danger-button"
+                  className="action-button secondary"
                   disabled={loading}
-                  onClick={() => openDeleteDialog(plugin)}
-                  title={
-                    plugin.overrides_builtin
-                      ? "Remove override and revert to built-in plugin"
-                      : "Delete custom plugin"
-                  }
+                  onClick={() => handleToggle(plugin.name, plugin.enabled)}
+                  title={plugin.enabled ? "Disable" : "Enable"}
                   type="button"
                 >
-                  {plugin.overrides_builtin ? (
-                    <RotateCcw size={16} aria-hidden="true" />
+                  {plugin.enabled ? (
+                    <ToggleRight size={18} />
                   ) : (
-                    <Trash2 size={16} aria-hidden="true" />
+                    <ToggleLeft size={18} />
                   )}{" "}
-                  {plugin.overrides_builtin ? "Revert to Built-in" : "Delete"}
+                  {plugin.enabled ? "Disable" : "Enable"}
                 </button>
-              )}
-              <button
-                className="action-button secondary"
-                disabled={loading}
-                onClick={() => handleToggle(plugin.name, plugin.enabled)}
-                title={plugin.enabled ? "Disable" : "Enable"}
-                type="button"
-              >
-                {plugin.enabled ? (
-                  <ToggleRight size={18} />
-                ) : (
-                  <ToggleLeft size={18} />
-                )}{" "}
-                {plugin.enabled ? "Disable" : "Enable"}
-              </button>
+              </div>
             </div>
           </article>
         ))}
@@ -438,26 +466,28 @@ const Plugins = () => {
       {!resourceQuery.isPending &&
         !resourceQuery.error &&
         filteredPlugins.length === 0 && (
-          <div className="plugin-empty-state">
-            <Plug size={28} aria-hidden="true" />
-            <p>
-              {plugins.length
+          <EmptyState
+            icon={<Plug size={22} />}
+            title={
+              plugins.length
                 ? "No plugins match your search or filter."
-                : "No plugins installed."}
-            </p>
-            {plugins.length > 0 && (
-              <button
-                type="button"
-                className="action-button secondary"
-                onClick={() => {
-                  setSearch("");
-                  setFilter("all");
-                }}
-              >
-                Clear Filters
-              </button>
-            )}
-          </div>
+                : "No plugins installed."
+            }
+            action={
+              plugins.length > 0 ? (
+                <button
+                  type="button"
+                  className="action-button secondary"
+                  onClick={() => {
+                    setSearch("");
+                    setFilter("all");
+                  }}
+                >
+                  Clear Filters
+                </button>
+              ) : null
+            }
+          />
         )}
       {deleteTarget && (
         <Modal
@@ -476,19 +506,13 @@ const Plugins = () => {
                 : `Delete custom plugin "${deleteTarget.name}"? This removes the plugin files from the server. Stored credentials are kept by default so reinstalling preserves them.`}
             </p>
             {!deleteTarget.overrides_builtin && canPurgeCredentials && (
-              <label className="plugin-delete-purge-option">
-                <input
-                  type="checkbox"
-                  checked={purgeCredentialsOnDelete}
-                  onChange={(event) =>
-                    setPurgeCredentialsOnDelete(event.target.checked)
-                  }
-                  disabled={deletePlugin.isPending}
-                />
-                <span>
-                  Also permanently delete stored credentials for this plugin
-                </span>
-              </label>
+              <ToggleSwitch
+                className="plugin-delete-purge-option"
+                checked={purgeCredentialsOnDelete}
+                disabled={deletePlugin.isPending}
+                label="Also permanently delete stored credentials for this plugin"
+                onChange={(checked) => setPurgeCredentialsOnDelete(checked)}
+              />
             )}
             <div className="form-actions">
               <button

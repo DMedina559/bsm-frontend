@@ -60,21 +60,14 @@ export default function ResourceIcon({
   return (
     <img
       key={url || fallback}
-      className={className}
+      className={
+        world
+          ? className
+          : `${className ? `${className} ` : ""}resource-icon-img`
+      }
       src={url || fallback}
       hidden={!url && !fallback}
       alt={name ? `${name} icon` : ""}
-      style={
-        world
-          ? undefined
-          : {
-              width: "48px",
-              height: "48px",
-              objectFit: "cover",
-              borderRadius: "4px",
-              flexShrink: 0,
-            }
-      }
       onError={(event) => {
         if (fallback && event.currentTarget.getAttribute("src") !== fallback)
           event.currentTarget.src = fallback;

@@ -92,7 +92,12 @@ describe("AccessControl", () => {
     await waitFor(() =>
       expect(screen.getByText("Player1")).toBeInTheDocument(),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Scan" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "More access control actions" }),
+    );
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "Scan logs for players" }),
+    );
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/api/players/scan"),
     );
@@ -433,7 +438,7 @@ describe("AccessControl", () => {
       name: "Remove from permissions",
     });
     fireEvent.click(removeButtons[0]);
-    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
 
     await waitFor(() =>
       expect(api.del).toHaveBeenCalledWith(
@@ -458,7 +463,7 @@ describe("AccessControl", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /Remove Selected \(2\)/ }),
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove 2" }));
 
     await waitFor(() =>
       expect(api.del).toHaveBeenCalledWith(

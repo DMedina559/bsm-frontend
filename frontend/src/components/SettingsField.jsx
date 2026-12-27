@@ -1,5 +1,6 @@
 import { browserTimezone } from "../utils/time";
 import React from "react";
+import { ToggleSwitch } from "./ui";
 import { settingField } from "../utils/settingsFields";
 const parseArray = (text) =>
   text
@@ -71,17 +72,14 @@ export default function SettingsField({
           ))}
         </select>
       ) : metadata.type === "boolean" || typeof value === "boolean" ? (
-        <select
+        <ToggleSwitch
           id={id}
-          className="form-input"
-          value={String(value)}
-          onChange={(event) => onChange(path, event.target.value === "true")}
+          checked={Boolean(value)}
+          onChange={(checked) => onChange(path, checked)}
           disabled={readOnly}
-          aria-describedby={metadata.description ? helpId : undefined}
-        >
-          <option value="true">Enabled</option>
-          <option value="false">Disabled</option>
-        </select>
+          stateLabel={value ? "Enabled" : "Disabled"}
+          ariaDescribedBy={metadata.description ? helpId : undefined}
+        />
       ) : (
         <input
           id={id}

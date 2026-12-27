@@ -14,7 +14,6 @@ const propertyKeys = new Set([
   "view-distance",
   "tick-distance",
   "server-port",
-  "server-portv6",
   "enable-lan-visibility",
   "compression-threshold",
   "compression-algorithm",

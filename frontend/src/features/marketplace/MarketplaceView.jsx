@@ -26,8 +26,15 @@ import {
   useResourceMutation,
   useResourceQuery,
 } from "../../app/resourceQueries";
+import {
+  EmptyState,
+  LoadingState,
+  Tabs,
+  ToggleSwitch,
+} from "../../components/ui";
 import Modal from "../../components/Modal";
 import QueryStatus from "../../components/QueryStatus";
+import Timestamp from "../../components/Timestamp";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { getScopeCategory } from "../../utils/scopeCategory";
@@ -550,52 +557,34 @@ const MarketplaceView = () => {
         </div>
       )}
 
-      <div
-        className="tabs"
-        role="tablist"
-        aria-label="BSM Marketplace sections"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "plugins"}
-          className={`tab-button ${activeTab === "plugins" ? "active" : ""}`}
-          onClick={() => selectTab("plugins")}
-        >
-          <Plug size={16} aria-hidden="true" />
-          Plugins ({counts.plugins})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "themes"}
-          className={`tab-button ${activeTab === "themes" ? "active" : ""}`}
-          onClick={() => selectTab("themes")}
-        >
-          <Palette size={16} aria-hidden="true" />
-          Themes ({counts.themes})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "installed"}
-          className={`tab-button ${activeTab === "installed" ? "active" : ""}`}
-          onClick={() => selectTab("installed")}
-        >
-          <CheckCircle2 size={16} aria-hidden="true" />
-          Installed ({counts.installed})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "updates"}
-          className={`tab-button ${activeTab === "updates" ? "active" : ""}`}
-          onClick={() => selectTab("updates")}
-        >
-          <ArrowUpCircle size={16} aria-hidden="true" />
-          Updates ({counts.updates})
-        </button>
-      </div>
+      <Tabs
+        idPrefix="marketplace"
+        ariaLabel="BSM Marketplace sections"
+        activeTab={activeTab}
+        onChange={selectTab}
+        tabs={[
+          {
+            id: "plugins",
+            label: `Plugins (${counts.plugins})`,
+            icon: <Plug size={16} />,
+          },
+          {
+            id: "themes",
+            label: `Themes (${counts.themes})`,
+            icon: <Palette size={16} />,
+          },
+          {
+            id: "installed",
+            label: `Installed (${counts.installed})`,
+            icon: <CheckCircle2 size={16} />,
+          },
+          {
+            id: "updates",
+            label: `Updates (${counts.updates})`,
+            icon: <ArrowUpCircle size={16} />,
+          },
+        ]}
+      />
 
       <div className="plugin-toolbar">
         <label className="plugin-search">
@@ -646,19 +635,17 @@ const MarketplaceView = () => {
           </select>
         )}
         {canInstallPlugins && activeTab === "plugins" && (
-          <label className="plugin-upload-overwrite">
-            <input
-              type="checkbox"
-              checked={enableOnInstall}
-              onChange={(event) => setEnableOnInstall(event.target.checked)}
-            />
-            <span>Enable after install</span>
-          </label>
+          <ToggleSwitch
+            className="plugin-upload-overwrite"
+            checked={enableOnInstall}
+            label="Enable after install"
+            onChange={(checked) => setEnableOnInstall(checked)}
+          />
         )}
       </div>
 
       {marketplaceQuery.isPending && (
-        <p role="status">Loading BSM Marketplace catalog…</p>
+        <LoadingState label="Loading BSM Marketplace catalog…" />
       )}
 
       <div className="marketplace-grid" role="tabpanel">
@@ -771,14 +758,21 @@ const MarketplaceView = () => {
                   {previewModes.map(([mode, colors]) => (
                     <div className="marketplace-palette-mode" key={mode}>
                       <div className="marketplace-palette-bar">
-                        {colors.map((hex, idx) => (
-                          <span
-                            key={`${mode}-${idx}-${hex}`}
-                            className="marketplace-palette-swatch"
-                            style={{ backgroundColor: hex }}
-                            title={`${mode}: ${hex}`}
-                          />
-                        ))}
+                        {colors
+                          .reduce((acc, hex) => {
+                            const count =
+                              acc.filter((item) => item.hex === hex).length + 1;
+                            acc.push({ hex, key: `${mode}-${hex}-${count}` });
+                            return acc;
+                          }, [])
+                          .map((swatch) => (
+                            <span
+                              key={swatch.key}
+                              className="marketplace-palette-swatch"
+                              style={{ backgroundColor: swatch.hex }}
+                              title={`${mode}: ${swatch.hex}`}
+                            />
+                          ))}
                       </div>
                       {previewModes.length > 1 && (
                         <span className="marketplace-palette-label">
@@ -927,14 +921,16 @@ const MarketplaceView = () => {
       {!marketplaceQuery.isPending &&
         !marketplaceQuery.error &&
         filteredItems.length === 0 && (
-          <div className="plugin-empty-state">
-            {activeTab === "themes" ? (
-              <Palette size={28} aria-hidden="true" />
-            ) : (
-              <Plug size={28} aria-hidden="true" />
-            )}
-            <p>
-              {sources.length === 0
+          <EmptyState
+            icon={
+              activeTab === "themes" ? (
+                <Palette size={22} />
+              ) : (
+                <Plug size={22} />
+              )
+            }
+            description={
+              sources.length === 0
                 ? "No BSM Marketplace sources configured yet. Add a local folder, GitHub repository, or HTTPS catalog to browse plugins and themes."
                 : tabItems.length > 0
                   ? "No items match your search or filters."
@@ -942,19 +938,21 @@ const MarketplaceView = () => {
                     ? "All installed plugins and themes are up to date."
                     : activeTab === "installed"
                       ? "No BSM Marketplace items are installed yet."
-                      : `No ${activeTab} available from enabled sources yet.`}
-            </p>
-            {sources.length === 0 && canManageSources && (
-              <button
-                type="button"
-                className="action-button"
-                onClick={openAddModal}
-                disabled={busy}
-              >
-                <Plus size={16} aria-hidden="true" /> Add Source
-              </button>
-            )}
-          </div>
+                      : `No ${activeTab} available from enabled sources yet.`
+            }
+            action={
+              sources.length === 0 && canManageSources ? (
+                <button
+                  type="button"
+                  className="action-button primary-button"
+                  onClick={openAddModal}
+                  disabled={busy}
+                >
+                  <Plus size={16} aria-hidden="true" /> Add Source
+                </button>
+              ) : null
+            }
+          />
         )}
 
       {manageSourcesOpen && (
@@ -1067,8 +1065,7 @@ const MarketplaceView = () => {
                         </span>
                         {src.last_synced_at && (
                           <span>
-                            Synced{" "}
-                            {new Date(src.last_synced_at).toLocaleString()}
+                            Synced <Timestamp value={src.last_synced_at} />
                           </span>
                         )}
                       </div>
@@ -1233,19 +1230,14 @@ const MarketplaceView = () => {
             </div>
 
             {form.source_type === "http_catalog" && (
-              <label className="plugin-upload-overwrite">
-                <input
-                  type="checkbox"
-                  checked={form.allow_insecure}
-                  onChange={(e) =>
-                    setForm({ ...form, allow_insecure: e.target.checked })
-                  }
-                />
-                <span>
-                  Allow HTTP and local network (LAN) URLs for self-hosted
-                  catalogs
-                </span>
-              </label>
+              <ToggleSwitch
+                className="plugin-upload-overwrite"
+                checked={form.allow_insecure}
+                label="Allow HTTP and local network (LAN) URLs for self-hosted catalogs"
+                onChange={(checked) =>
+                  setForm({ ...form, allow_insecure: checked })
+                }
+              />
             )}
 
             {form.source_type === "github" && (
@@ -1302,34 +1294,28 @@ const MarketplaceView = () => {
                     </div>
                   )}
                 {editingSource?.has_credentials && (
-                  <label className="plugin-upload-overwrite">
-                    <input
-                      type="checkbox"
-                      checked={form.clear_token}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          clear_token: e.target.checked,
-                          token: e.target.checked ? "" : form.token,
-                        })
-                      }
-                    />
-                    <span>Remove stored authentication token</span>
-                  </label>
+                  <ToggleSwitch
+                    className="plugin-upload-overwrite"
+                    checked={form.clear_token}
+                    label="Remove stored authentication token"
+                    onChange={(checked) =>
+                      setForm({
+                        ...form,
+                        clear_token: checked,
+                        token: checked ? "" : form.token,
+                      })
+                    }
+                  />
                 )}
               </div>
             )}
 
-            <label className="plugin-upload-overwrite">
-              <input
-                type="checkbox"
-                checked={form.enabled}
-                onChange={(e) =>
-                  setForm({ ...form, enabled: e.target.checked })
-                }
-              />
-              <span>Enable this source</span>
-            </label>
+            <ToggleSwitch
+              className="plugin-upload-overwrite"
+              checked={form.enabled}
+              label="Enable this source"
+              onChange={(checked) => setForm({ ...form, enabled: checked })}
+            />
 
             {formError && (
               <div className="message message-error" role="alert">

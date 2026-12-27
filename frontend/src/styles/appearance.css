@@ -3,7 +3,7 @@
 }
 .appearance-description {
   margin: var(--bsm-space-2) 0 0;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-size: 0.85rem;
 }
 .appearance-sections {
@@ -25,7 +25,7 @@
 .appearance-page .section-heading p {
   font-size: 0.8rem;
   margin: var(--bsm-space-1) 0 0;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 .appearance-preference-grid,
 .appearance-background-grid {
@@ -66,7 +66,7 @@
 }
 .appearance-page .theme-install-help summary {
   cursor: pointer;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 .appearance-page .theme-install-help p {
   max-width: 80ch;
@@ -87,13 +87,13 @@
 }
 .appearance-reset p {
   font-size: 0.75rem;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   margin: 0;
 }
 .appearance-page .palette-editor {
   margin-top: var(--bsm-grid-gap);
 }
-@media (max-width: 800px) {
+@media (max-width: 768px) {
   .appearance-preference-grid,
   .appearance-background-grid {
     grid-template-columns: 1fr;
@@ -114,7 +114,7 @@
   gap: var(--bsm-space-3);
 }
 .panorama-controls {
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   padding: var(--bsm-space-3);
   min-width: 0;
@@ -141,9 +141,9 @@
   width: 26px;
   height: 26px;
   border-radius: var(--bsm-radius-sm, 6px);
-  border: 1px solid var(--border-color);
-  background: var(--surface-color, var(--bsm-surface));
-  color: var(--text-color-secondary);
+  border: 1px solid var(--bsm-border);
+  background: var(--bsm-surface);
+  color: var(--bsm-muted);
   cursor: pointer;
 }
 .theme-card-delete:hover:not(:disabled) {
@@ -160,6 +160,6 @@
   align-items: center;
   gap: 8px;
   font-size: 0.85rem;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   cursor: pointer;
 }

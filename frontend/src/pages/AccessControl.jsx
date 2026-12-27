@@ -4,6 +4,8 @@ import QueryStatus from "../components/QueryStatus";
 import { useAccess } from "../app/useAccess";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
+import ActionMenu from "../components/ActionMenu";
+import { LoadingState, SearchInput, ToggleSwitch } from "../components/ui";
 import EmptyServerState from "../components/EmptyServerState";
 import { useDialog } from "../contexts/DialogContext";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -81,6 +83,7 @@ const AccessControl = () => {
   const [highlightedSuggestion, setHighlightedSuggestion] = useState(0);
   const [showKnownPlayers, setShowKnownPlayers] = useState(false);
   const [knownPlayersSearch, setKnownPlayersSearch] = useState("");
+  const [tableSearch, setTableSearch] = useState("");
   const nameFieldRef = useRef(null);
 
   // Online Players Modal State
@@ -720,7 +723,15 @@ const AccessControl = () => {
     if (!selectedServer) return;
     const resolved = resolvePlayerInfo(item);
     const name = resolved.name || resolved.xuid || "Unknown";
-    if (!(await confirmAction(`Remove ${name} from ${activeTab}?`))) return;
+    if (
+      !(await confirmAction({
+        title: `Remove from ${activeTab}`,
+        message: `Remove ${name} from ${activeTab}?`,
+        confirmLabel: "Remove",
+        variant: "danger",
+      }))
+    )
+      return;
 
     try {
       if (activeTab === "allowlist") {
@@ -768,9 +779,12 @@ const AccessControl = () => {
           ? "permissions"
           : "allowlist";
     if (
-      !(await confirmAction(
-        `Remove ${count} selected player(s) from ${label}?`,
-      ))
+      !(await confirmAction({
+        title: `Remove selected from ${label}`,
+        message: `Remove ${count} selected player(s) from ${label}?`,
+        confirmLabel: `Remove ${count}`,
+        variant: "danger",
+      }))
     ) {
       return;
     }
@@ -1002,24 +1016,6 @@ const AccessControl = () => {
               />
               <button
                 className="action-button secondary compact"
-                onClick={() => importInputRef.current?.click()}
-                disabled={actionLoading}
-                title={`Import ${activeTab} from BSM JSON into staging`}
-                type="button"
-              >
-                <Upload size={14} aria-hidden="true" /> Import
-              </button>
-              <button
-                className="action-button secondary compact"
-                onClick={handleExportJson}
-                disabled={loading || items.length === 0}
-                title={`Export ${activeTab} as BSM JSON`}
-                type="button"
-              >
-                <Download size={14} aria-hidden="true" /> Export
-              </button>
-              <button
-                className="action-button secondary compact"
                 onClick={() => setShowPlayersModal(true)}
                 disabled={actionLoading}
                 title="View and kick online players"
@@ -1027,15 +1023,6 @@ const AccessControl = () => {
               >
                 <Users size={14} aria-hidden="true" /> Online
                 {onlinePlayers.length > 0 && ` (${onlinePlayers.length})`}
-              </button>
-              <button
-                className="action-button secondary compact"
-                onClick={handleScanPlayers}
-                disabled={actionLoading}
-                title="Scan server logs for player history"
-                type="button"
-              >
-                <Scan size={14} aria-hidden="true" /> Scan
               </button>
               <button
                 className="action-button secondary compact"
@@ -1051,6 +1038,29 @@ const AccessControl = () => {
                 />{" "}
                 Refresh
               </button>
+              <ActionMenu
+                label="More access control actions"
+                items={[
+                  {
+                    label: "Import JSON",
+                    icon: Upload,
+                    disabled: actionLoading,
+                    onClick: () => importInputRef.current?.click(),
+                  },
+                  {
+                    label: "Export JSON",
+                    icon: Download,
+                    disabled: loading || items.length === 0,
+                    onClick: handleExportJson,
+                  },
+                  {
+                    label: "Scan logs for players",
+                    icon: Scan,
+                    disabled: actionLoading,
+                    onClick: handleScanPlayers,
+                  },
+                ]}
+              />
             </>
           )}
           {setupFlow && (
@@ -1259,14 +1269,12 @@ const AccessControl = () => {
 
           {activeTab === "allowlist" && (
             <div className="access-checkbox-field">
-              <label className="access-checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={ignoresPlayerLimit}
-                  onChange={(e) => setIgnoresPlayerLimit(e.target.checked)}
-                />
-                <span>Ignore Player Limit</span>
-              </label>
+              <ToggleSwitch
+                className="access-checkbox-label"
+                checked={ignoresPlayerLimit}
+                label="Ignore Player Limit"
+                onChange={(checked) => setIgnoresPlayerLimit(checked)}
+              />
             </div>
           )}
 
@@ -1609,10 +1617,19 @@ const AccessControl = () => {
           </div>
         )}
 
-        {loading ? (
-          <div className="access-loading-state" role="status">
-            <div className="spinner" aria-hidden="true" /> Loading {activeTab}…
+        {!loading && items.length > 0 && (
+          <div className="access-table-filter">
+            <SearchInput
+              value={tableSearch}
+              onChange={setTableSearch}
+              placeholder={`Filter ${activeTab} by name or XUID…`}
+              ariaLabel={`Filter ${activeTab}`}
+            />
           </div>
+        )}
+
+        {loading ? (
+          <LoadingState label={`Loading ${activeTab}…`} />
         ) : (
           <div className="table-responsive-wrapper">
             <table className="server-table responsive-card-table">
@@ -1637,118 +1654,126 @@ const AccessControl = () => {
               </thead>
               <tbody>
                 {items.length > 0 ? (
-                  items.map((item) => {
-                    const resolved = resolvePlayerInfo(item);
-                    const rowKey = getItemKey(item);
-                    const isSelected = selectedKeySet.has(rowKey);
-                    return (
-                      <tr key={rowKey}>
-                        <td className="access-select-col" data-label="Select">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => toggleSelectRow(rowKey)}
-                            disabled={actionLoading}
-                            aria-label={`Select ${resolved.name}`}
-                          />
-                        </td>
-                        <td data-label="Name">
-                          <div className="access-player-cell">
-                            <div className="access-player-name-row">
-                              <span className="access-player-name">
-                                {resolved.name}
-                              </span>
-                              {resolved.isOnline && (
-                                <span className="access-badge access-badge-success">
-                                  <span
-                                    className="access-badge-online-dot"
-                                    aria-hidden="true"
-                                  />
-                                  Online
+                  items
+                    .filter((item) => {
+                      const needle = tableSearch.trim().toLowerCase();
+                      if (!needle) return true;
+                      const resolved = resolvePlayerInfo(item);
+                      return (
+                        (resolved.name || "").toLowerCase().includes(needle) ||
+                        (resolved.xuid || "").toLowerCase().includes(needle) ||
+                        (item.reason || "").toLowerCase().includes(needle)
+                      );
+                    })
+                    .map((item) => {
+                      const resolved = resolvePlayerInfo(item);
+                      const rowKey = getItemKey(item);
+                      const isSelected = selectedKeySet.has(rowKey);
+                      return (
+                        <tr key={rowKey}>
+                          <td className="access-select-col" data-label="Select">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleSelectRow(rowKey)}
+                              disabled={actionLoading}
+                              aria-label={`Select ${resolved.name}`}
+                            />
+                          </td>
+                          <td data-label="Name">
+                            <div className="access-player-cell">
+                              <div className="access-player-name-row">
+                                <span className="access-player-name">
+                                  {resolved.name}
                                 </span>
-                              )}
+                                {resolved.isOnline && (
+                                  <span className="access-badge access-badge-success">
+                                    <span
+                                      className="access-badge-online-dot"
+                                      aria-hidden="true"
+                                    />
+                                    Online
+                                  </span>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        </td>
-                        <td data-label="XUID">
-                          <span className="access-xuid-text">
-                            {resolved.xuid || "N/A"}
-                          </span>
-                        </td>
+                          </td>
+                          <td data-label="XUID">
+                            <span className="access-xuid-text">
+                              {resolved.xuid || "N/A"}
+                            </span>
+                          </td>
 
-                        {activeTab === "allowlist" && (
-                          <td data-label="Ignore Player Limit">
-                            <label className="access-table-checkbox-label">
-                              <input
-                                type="checkbox"
+                          {activeTab === "allowlist" && (
+                            <td data-label="Ignore Player Limit">
+                              <ToggleSwitch
+                                className="access-table-checkbox-label"
                                 checked={Boolean(item.ignoresPlayerLimit)}
                                 disabled={actionLoading}
-                                aria-label={`Ignore player limit for ${resolved.name}`}
-                                onChange={(e) =>
-                                  handleToggleIgnoreLimit(
-                                    item,
-                                    e.target.checked,
-                                  )
+                                ariaLabel={`Ignore player limit for ${resolved.name}`}
+                                stateLabel={
+                                  <span
+                                    className={
+                                      item.ignoresPlayerLimit
+                                        ? "access-badge access-badge-success"
+                                        : "access-xuid-text"
+                                    }
+                                  >
+                                    {item.ignoresPlayerLimit
+                                      ? "Bypasses Limit"
+                                      : "Standard"}
+                                  </span>
+                                }
+                                onChange={(checked) =>
+                                  handleToggleIgnoreLimit(item, checked)
                                 }
                               />
-                              <span
-                                className={
-                                  item.ignoresPlayerLimit
-                                    ? "access-badge access-badge-success"
-                                    : "access-xuid-text"
+                            </td>
+                          )}
+
+                          {activeTab === "permissions" && (
+                            <td data-label="Permission Level">
+                              <select
+                                className="form-input access-permission-select"
+                                aria-label={`Permission level for ${resolved.name}`}
+                                value={
+                                  item.permission ||
+                                  item.permission_level ||
+                                  "member"
                                 }
+                                onChange={(e) =>
+                                  handlePermissionChange(item, e.target.value)
+                                }
+                                disabled={actionLoading}
                               >
-                                {item.ignoresPlayerLimit
-                                  ? "Bypasses Limit"
-                                  : "Standard"}
-                              </span>
-                            </label>
+                                <option value="visitor">Visitor</option>
+                                <option value="member">Member</option>
+                                <option value="operator">Operator</option>
+                              </select>
+                            </td>
+                          )}
+
+                          {activeTab === "bans" && (
+                            <td data-label="Reason">{item.reason || "-"}</td>
+                          )}
+
+                          <td className="actions-column" data-label="Actions">
+                            <div className="table-actions table-actions-right">
+                              <button
+                                className="action-button danger-button compact"
+                                onClick={() => handleRemove(item)}
+                                title={`Remove from ${activeTab}`}
+                                disabled={actionLoading}
+                                type="button"
+                                aria-label={`Remove from ${activeTab}`}
+                              >
+                                <Trash2 size={14} aria-hidden="true" /> Remove
+                              </button>
+                            </div>
                           </td>
-                        )}
-
-                        {activeTab === "permissions" && (
-                          <td data-label="Permission Level">
-                            <select
-                              className="form-input access-permission-select"
-                              aria-label={`Permission level for ${resolved.name}`}
-                              value={
-                                item.permission ||
-                                item.permission_level ||
-                                "member"
-                              }
-                              onChange={(e) =>
-                                handlePermissionChange(item, e.target.value)
-                              }
-                              disabled={actionLoading}
-                            >
-                              <option value="visitor">Visitor</option>
-                              <option value="member">Member</option>
-                              <option value="operator">Operator</option>
-                            </select>
-                          </td>
-                        )}
-
-                        {activeTab === "bans" && (
-                          <td data-label="Reason">{item.reason || "-"}</td>
-                        )}
-
-                        <td className="actions-column" data-label="Actions">
-                          <div className="table-actions table-actions-right">
-                            <button
-                              className="action-button danger-button compact"
-                              onClick={() => handleRemove(item)}
-                              title={`Remove from ${activeTab}`}
-                              disabled={actionLoading}
-                              type="button"
-                              aria-label={`Remove from ${activeTab}`}
-                            >
-                              <Trash2 size={14} aria-hidden="true" /> Remove
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
+                        </tr>
+                      );
+                    })
                 ) : (
                   <tr className="no-servers-row">
                     <td
@@ -1813,6 +1838,7 @@ const AccessControl = () => {
                       <input
                         type="text"
                         placeholder="Optional reason..."
+                        aria-label={`Kick reason for ${player.name}`}
                         value={kickReasons[player.name] || ""}
                         onChange={(e) =>
                           setKickReasons((prev) => ({

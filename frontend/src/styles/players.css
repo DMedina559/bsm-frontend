@@ -2,16 +2,10 @@
   background: var(--bsm-input);
   padding: var(--bsm-space-4);
   border-radius: var(--bsm-radius-md);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   display: flex;
   flex-direction: column;
   gap: var(--bsm-space-4);
-}
-
-.players-panel-intro {
-  margin: 0;
-  color: var(--text-color-secondary);
-  font-size: calc(13px * var(--bsm-type-scale));
 }
 
 .players-add-form {
@@ -22,7 +16,7 @@
   margin: 0;
   padding: var(--bsm-space-4);
   background: var(--bsm-surface-raised);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
 }
 
@@ -48,7 +42,7 @@
   gap: var(--bsm-space-3);
   padding: var(--bsm-space-6);
   text-align: center;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 
 .players-loading-state p {
@@ -74,7 +68,7 @@
   background: var(--bsm-surface-raised);
   padding: var(--bsm-space-3) var(--bsm-space-4);
   border-radius: var(--bsm-radius-md);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
 }
 
 .online-player-identity {

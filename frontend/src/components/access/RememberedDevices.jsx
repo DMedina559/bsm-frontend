@@ -50,11 +50,14 @@ export default function RememberedDevices() {
     const username = user.username;
     const backend = getConnectionIdentity();
     if (
-      !(await confirmAction(
-        device
+      !(await confirmAction({
+        title: device ? `Forget ${device.name}` : "Forget remembered devices",
+        message: device
           ? `Forget ${device.name}? It will need an authenticator or recovery code next time.`
           : "Forget remembered devices? Existing login sessions can be ended separately under Sessions.",
-      ))
+        confirmLabel: device ? "Forget device" : "Forget devices",
+        variant: "danger",
+      }))
     )
       return;
     if (abort.signal.aborted) return;

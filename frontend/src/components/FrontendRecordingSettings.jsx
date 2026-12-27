@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { ToggleSwitch } from "./ui";
 import { runtimeHistory } from "../app/runtimeHistoryStore";
 import { usePreference } from "../app/usePreference";
 const defaults = { recording: false, persist: false };
@@ -14,26 +15,16 @@ export default function FrontendRecordingSettings() {
       aria-labelledby="recording-settings-title"
     >
       <h2 id="recording-settings-title">Frontend recording</h2>
-      <label>
-        <input
-          type="checkbox"
-          checked={options.recording}
-          onChange={(event) =>
-            setOptions({ ...options, recording: event.target.checked })
-          }
-        />
-        Record frontend observations
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          checked={options.persist}
-          onChange={(event) =>
-            setOptions({ ...options, persist: event.target.checked })
-          }
-        />
-        Keep history across reloads
-      </label>
+      <ToggleSwitch
+        checked={options.recording}
+        label="Record frontend observations"
+        onChange={(checked) => setOptions({ ...options, recording: checked })}
+      />
+      <ToggleSwitch
+        checked={options.persist}
+        label="Keep history across reloads"
+        onChange={(checked) => setOptions({ ...options, persist: checked })}
+      />
       <p className="form-help-text">
         Up to 1,000 observations for seven days, isolated by account and
         backend. Pausing keeps history. Disabling persistence removes the saved

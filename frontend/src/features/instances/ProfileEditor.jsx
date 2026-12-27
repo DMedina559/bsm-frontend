@@ -3,6 +3,7 @@ import { updateInstance, readInstances } from "../../app/instanceProfiles";
 import { validateBackendUrl } from "../../app/backendUrl";
 import { useDialog } from "../../contexts/DialogContext";
 import ConnectionProbe from "./ConnectionProbe";
+import { ToggleSwitch } from "../../components/ui";
 
 function normalizeUrlForComparison(value) {
   const trimmed = String(value ?? "").trim();
@@ -108,17 +109,15 @@ export default function ProfileEditor({ profile, disabled }) {
           Instance color
           <input type="color" {...field("color")} />
         </label>
-        <label className="instance-checkbox">
-          <input
-            type="checkbox"
-            checked={draft.titleInTab}
-            onChange={(event) => {
-              setSaved(false);
-              setDraft({ ...draft, titleInTab: event.target.checked });
-            }}
-          />
-          Show instance name in workspace tab title
-        </label>
+        <ToggleSwitch
+          className="instance-checkbox"
+          checked={draft.titleInTab}
+          label="Show instance name in workspace tab title"
+          onChange={(checked) => {
+            setSaved(false);
+            setDraft({ ...draft, titleInTab: checked });
+          }}
+        />
         {error && (
           <p className="instance-error" role="alert">
             {error}

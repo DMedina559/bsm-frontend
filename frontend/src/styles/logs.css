@@ -37,7 +37,7 @@
 
 .log-mode-toggle {
   display: inline-flex;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-sm);
   overflow: hidden;
 }
@@ -79,7 +79,7 @@
   gap: var(--bsm-space-2);
   padding: var(--bsm-space-3);
   background: var(--bsm-surface-raised);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
 }
 
@@ -96,7 +96,7 @@
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   background: var(--bsm-input);
   color: var(--bsm-muted);
   font-size: 0.78rem;
@@ -147,12 +147,15 @@
 
 .log-filter-inputs {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--bsm-space-2);
 }
 
 .log-filter-selects {
   display: grid;
+  flex: 1 1 220px;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: var(--bsm-space-2);
 }
@@ -160,8 +163,8 @@
 .log-search-input {
   position: relative;
   display: flex;
+  flex: 2 1 220px;
   align-items: center;
-  width: 100%;
   min-width: 0;
 }
 
@@ -201,7 +204,7 @@
 
 .log-entries-viewport {
   background: var(--bsm-console);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   overflow-y: auto;
   font-family: var(--bsm-mono);
@@ -211,7 +214,7 @@
 .log-entry-row {
   padding: 8px 12px;
   border-bottom: 1px solid
-    color-mix(in srgb, var(--border-color) 45%, transparent);
+    color-mix(in srgb, var(--bsm-border) 45%, transparent);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -328,7 +331,7 @@
 
 .log-search-matches {
   background: var(--bsm-console);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   max-height: 360px;
   overflow-y: auto;
@@ -341,7 +344,7 @@
   gap: 12px;
   padding: 6px 12px;
   border-bottom: 1px solid
-    color-mix(in srgb, var(--border-color) 40%, transparent);
+    color-mix(in srgb, var(--bsm-border) 40%, transparent);
 }
 
 .log-search-match-line-no {
@@ -360,7 +363,7 @@
 .log-settings-panel {
   padding: var(--bsm-space-4);
   background: var(--bsm-surface-raised);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   display: flex;
   flex-direction: column;
@@ -433,20 +436,37 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1024px) {
   .logs-pane-grid.layout-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.workspace-viewport-locked .logs-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.workspace-viewport-locked .logs-pane-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.workspace-viewport-locked .logs-pane-card {
+  height: calc(100dvh - 180px);
+  min-height: 420px;
 }
 
 .logs-pane-card {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  height: calc(100vh - 165px);
-  min-height: 600px;
+  height: calc(100dvh - 180px);
+  min-height: 420px;
   background: var(--bsm-surface);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   overflow: hidden;
 }
@@ -462,7 +482,7 @@
   gap: var(--bsm-space-2);
   padding: 6px var(--bsm-space-3);
   background: var(--bsm-surface-raised);
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--bsm-border);
   flex-shrink: 0;
 }
 
@@ -572,6 +592,8 @@
 .logs-pane-body .log-search-matches {
   flex: 1 1 auto;
   min-height: 0;
+  /* Override inline LogFileExplorer viewport height inside flexible multi-pane workspace. */
+  /* stylelint-disable-next-line declaration-no-important */
   height: auto !important;
   max-height: none;
 }
@@ -597,4 +619,37 @@
 
 .diagnostics-filter-row .log-search-input {
   flex: 1 1 240px;
+}
+
+.logs-settings-panel-wrap {
+  margin-bottom: var(--bsm-space-3);
+}
+
+.log-viewer-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(8px * var(--bsm-spacing-scale));
+  margin-bottom: calc(8px * var(--bsm-spacing-scale));
+}
+
+.log-viewer-viewport {
+  background: var(--bsm-console);
+  color: var(--bsm-text);
+  padding: calc(15px * var(--bsm-spacing-scale));
+  font-family: var(--bsm-mono);
+  overflow-y: auto;
+  height: 400px;
+}
+
+.log-viewer-pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+
+.log-explorer-empty {
+  padding: var(--bsm-space-4);
+  color: var(--bsm-muted);
 }

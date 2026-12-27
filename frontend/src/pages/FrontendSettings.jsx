@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ToggleSwitch } from "../components/ui";
 import { Link, useSearchParams } from "react-router-dom";
 import { Palette, Monitor, HardDrive, Plug, Activity } from "lucide-react";
 import AppearanceSettings from "./AppearanceSettings";
@@ -87,14 +88,12 @@ function WorkspaceDisplay() {
           </select>
         </div>
       </div>
-      <label className="checkbox-wrapper">
-        <input
-          type="checkbox"
-          checked={collapsed}
-          onChange={(event) => setCollapsed(event.target.checked)}
-        />
-        Collapse sidebar
-      </label>
+      <ToggleSwitch
+        className="checkbox-wrapper"
+        checked={collapsed}
+        label="Collapse sidebar"
+        onChange={(checked) => setCollapsed(checked)}
+      />
       <p className="form-help-text">
         The fleet view and sidebar also provide quick controls for these
         preferences.

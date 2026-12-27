@@ -10,7 +10,9 @@ it("displays zero and false without turning them into empty fields", () => {
     </>,
   );
   expect(screen.getByLabelText("port")).toHaveValue(0);
-  expect(screen.getByLabelText("enabled")).toHaveValue("false");
+  const toggle = screen.getByLabelText("enabled");
+  expect(toggle).toHaveAttribute("role", "switch");
+  expect(toggle).not.toBeChecked();
 });
 it("retains numeric validation after clearing a number", () => {
   function Harness() {

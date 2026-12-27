@@ -35,9 +35,9 @@
   padding: calc(2px * var(--bsm-spacing-scale))
     calc(8px * var(--bsm-spacing-scale));
   border-radius: 999px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   background: var(--bsm-surface-raised);
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-size: calc(12px * var(--bsm-type-scale));
   font-weight: 600;
   white-space: nowrap;
@@ -55,7 +55,7 @@
 .content-search-icon {
   position: absolute;
   left: calc(11px * var(--bsm-spacing-scale));
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   pointer-events: none;
 }
 
@@ -76,12 +76,12 @@
   border: none;
   border-radius: var(--bsm-radius-sm);
   background: transparent;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   cursor: pointer;
 }
 
 .content-search-clear:hover {
-  color: var(--text-color);
+  color: var(--bsm-text);
   background: var(--bsm-surface-raised);
 }
 
@@ -93,7 +93,7 @@
   gap: calc(10px * var(--bsm-spacing-scale));
   padding: calc(10px * var(--bsm-spacing-scale))
     calc(12px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface-raised);
 }
@@ -103,7 +103,7 @@
   align-items: center;
   gap: calc(8px * var(--bsm-spacing-scale));
   font-size: var(--bsm-small-size);
-  color: var(--text-color);
+  color: var(--bsm-text);
   cursor: pointer;
 }
 
@@ -126,7 +126,7 @@
   justify-content: center;
   gap: calc(10px * var(--bsm-spacing-scale));
   padding: calc(40px * var(--bsm-spacing-scale));
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   text-align: center;
 }
 
@@ -138,12 +138,12 @@
 }
 
 .content-file-icon {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   flex-shrink: 0;
 }
 
 .content-file-name {
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .content-row-action {
@@ -155,7 +155,7 @@
 
 .content-empty-cell {
   text-align: center;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   padding: calc(28px * var(--bsm-spacing-scale))
     calc(16px * var(--bsm-spacing-scale));
 }
@@ -167,7 +167,7 @@
   gap: calc(10px * var(--bsm-spacing-scale));
 }
 
-@media (max-width: 680px) {
+@media (max-width: 768px) {
   .content-page .tabs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -10,7 +10,7 @@ export default function PluginSettings() {
   const query = useResourceQuery("plugins");
   const plugins = (query.data ?? []).filter((plugin) => plugin.has_settings);
   const [params, setParams] = useSearchParams();
-  const tabRefs = useRef([]);
+  const tabsRef = useRef([]);
   const selectedPlugin =
     plugins.find((plugin) => plugin.name === params.get("plugin")) ??
     plugins[0];
@@ -22,7 +22,7 @@ export default function PluginSettings() {
         return false;
     }
     setParams({ plugin: name });
-    if (focusIndex !== null) tabRefs.current[focusIndex]?.focus();
+    if (focusIndex !== null) tabsRef.current[focusIndex]?.focus();
     return true;
   }
   return (
@@ -37,7 +37,7 @@ export default function PluginSettings() {
             {plugins.map((plugin, index) => (
               <button
                 ref={(node) => {
-                  tabRefs.current[index] = node;
+                  tabsRef.current[index] = node;
                 }}
                 id={`plugin-tab-${index}`}
                 key={plugin.name}

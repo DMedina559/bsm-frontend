@@ -1,20 +1,16 @@
-/* Global CSS for V2 */
+/* Global application styles */
+@import "./tokens.css";
 @import "./base.css";
 @import "./buttons.css";
 @import "./forms.css";
 @import "./tables.css";
 @import "./messages.css";
 @import "./tabs.css";
+@import "./ui-primitives.css";
 @import "./plugins.css";
 @import "./layout.css";
 @import "./animations.css";
-@import "./tokens.css";
 @import "./workspace.css";
 @import "./density.css";
 @import "./scopes.css";
 @import "./logs.css";
-
-body {
-  margin: 0;
-  padding: 0;
-}

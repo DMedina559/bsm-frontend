@@ -4,6 +4,7 @@ import { useResourceMutation, useResourceQuery } from "../app/resourceQueries";
 import { useAccess } from "../app/useAccess";
 import FileUploadDropzone from "../components/FileUploadDropzone";
 import Timestamp from "../components/Timestamp";
+import { ToggleSwitch } from "../components/ui";
 import { useDialog } from "../contexts/DialogContext";
 import { useServerInstallation } from "../features/servers/useServerInstallation";
 import { formatByteValue } from "../utils/metricUnits";
@@ -437,16 +438,15 @@ const ServerInstall = () => {
           )}
 
           <div className="server-install-field">
-            <label className="form-label server-install-checkbox">
-              <input
-                type="checkbox"
-                name="overwrite"
-                checked={formData.overwrite}
-                onChange={handleChange}
-                disabled={loading}
-              />
-              Overwrite existing server if name conflicts?
-            </label>
+            <ToggleSwitch
+              className="form-label server-install-checkbox"
+              checked={formData.overwrite}
+              disabled={loading}
+              label="Overwrite existing server if name conflicts?"
+              onChange={(checked) =>
+                setFormData((prev) => ({ ...prev, overwrite: checked }))
+              }
+            />
           </div>
 
           <button

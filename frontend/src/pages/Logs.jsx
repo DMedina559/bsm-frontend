@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useAccess } from "../app/useAccess";
 import { usePreference } from "../app/usePreference";
+import { EmptyState } from "../components/ui";
 import LogFileExplorer from "../components/LogFileExplorer";
 import LoggingSettingsPanel from "../components/LoggingSettingsPanel";
 import { useServer } from "../contexts/ServerContext";
@@ -202,7 +203,7 @@ export default function Logs() {
       : effectivePanes;
 
   return (
-    <div className="container">
+    <div className="container logs-workspace">
       <div className="logs-workspace-header">
         <div>
           <h1>Logs Workspace</h1>
@@ -244,6 +245,7 @@ export default function Logs() {
                 type="button"
                 className={layout === "single" ? "active" : ""}
                 aria-pressed={layout === "single"}
+                aria-label="Single column layout"
                 onClick={() => handleSetLayout("single")}
                 title="Single column layout"
               >
@@ -253,6 +255,7 @@ export default function Logs() {
                 type="button"
                 className={layout === "grid" ? "active" : ""}
                 aria-pressed={layout === "grid"}
+                aria-label="Side-by-side grid layout"
                 onClick={() => handleSetLayout("grid")}
                 title="Side-by-side grid layout"
               >
@@ -275,17 +278,25 @@ export default function Logs() {
       </div>
 
       {settingsOpen && canManageSettings && (
-        <div style={{ marginBottom: "var(--bsm-space-3)" }}>
+        <div className="logs-settings-panel-wrap">
           <LoggingSettingsPanel />
         </div>
       )}
 
       {visiblePanes.length === 0 ? (
-        <div className="empty-state-box" role="status">
-          {availableSources.length === 0
-            ? "No accessible application or server log sources are available."
-            : "No log panes open. Choose a source above and click Add pane."}
-        </div>
+        <EmptyState
+          icon={<FileText size={22} />}
+          title={
+            availableSources.length === 0
+              ? "No accessible application or server log sources are available."
+              : "No log panes open."
+          }
+          description={
+            availableSources.length === 0
+              ? undefined
+              : "Choose a source above and click Add pane."
+          }
+        />
       ) : (
         <div
           className={`logs-pane-grid ${

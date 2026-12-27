@@ -503,13 +503,33 @@ function Explorer() {
             {[
               ["operations", "Operations"],
               ["models", "Models"],
-            ].map(([id, label]) => (
+            ].map(([id, label], index, list) => (
               <button
                 type="button"
                 key={id}
                 role="tab"
                 aria-selected={view === id}
+                tabIndex={view === id ? 0 : -1}
                 onClick={() => setView(id)}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+                    event.preventDefault();
+                    const next =
+                      list[
+                        (index +
+                          (event.key === "ArrowRight" ? 1 : -1) +
+                          list.length) %
+                          list.length
+                      ][0];
+                    setView(next);
+                  } else if (event.key === "Home") {
+                    event.preventDefault();
+                    setView(list[0][0]);
+                  } else if (event.key === "End") {
+                    event.preventDefault();
+                    setView(list[list.length - 1][0]);
+                  }
+                }}
               >
                 {label}
                 <span>
@@ -621,13 +641,36 @@ function Explorer() {
                         ["request", "Request"],
                         ["response", "Response"],
                         ["schema", "Schema"],
-                      ].map(([id, label]) => (
+                      ].map(([id, label], index, list) => (
                         <button
                           type="button"
                           key={id}
                           role="tab"
                           aria-selected={tab === id}
+                          tabIndex={tab === id ? 0 : -1}
                           onClick={() => setTab(id)}
+                          onKeyDown={(event) => {
+                            if (
+                              event.key === "ArrowRight" ||
+                              event.key === "ArrowLeft"
+                            ) {
+                              event.preventDefault();
+                              const next =
+                                list[
+                                  (index +
+                                    (event.key === "ArrowRight" ? 1 : -1) +
+                                    list.length) %
+                                    list.length
+                                ][0];
+                              setTab(next);
+                            } else if (event.key === "Home") {
+                              event.preventDefault();
+                              setTab(list[0][0]);
+                            } else if (event.key === "End") {
+                              event.preventDefault();
+                              setTab(list[list.length - 1][0]);
+                            }
+                          }}
                         >
                           {label}
                           {id === "response" && result?.status && (

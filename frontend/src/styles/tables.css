@@ -2,7 +2,7 @@
 .table-container {
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--table-border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   scrollbar-width: thin;
 }
@@ -16,8 +16,8 @@
 .server-table th,
 .data-table th {
   padding: var(--bsm-row-padding) calc(16px * var(--bsm-spacing-scale));
-  color: var(--table-header-text-color);
-  background: var(--table-header-background-color);
+  color: var(--bsm-muted);
+  background: var(--bsm-surface-raised);
   font-size: calc(11px * var(--bsm-type-scale));
   font-weight: 650;
   letter-spacing: 0.05em;
@@ -27,14 +27,14 @@
 .server-table td,
 .data-table td {
   padding: var(--bsm-row-padding) calc(16px * var(--bsm-spacing-scale));
-  border-top: 1px solid var(--table-border-color);
-  color: var(--text-color);
+  border-top: 1px solid var(--bsm-border);
+  color: var(--bsm-text);
   vertical-align: middle;
   overflow-wrap: anywhere;
 }
 .server-table tbody tr:hover,
 .data-table tbody tr:hover {
-  background: var(--table-row-hover-background-color);
+  background: var(--bsm-accent-soft);
 }
 .server-table .form-input {
   min-width: 140px;
@@ -65,7 +65,7 @@
 }
 .no-servers-message,
 .no-servers {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   padding: calc(32px * var(--bsm-spacing-scale));
   text-align: center;
 }
@@ -90,7 +90,7 @@
   }
   .responsive-card-table tr {
     padding: calc(12px * var(--bsm-spacing-scale));
-    border-top: 1px solid var(--table-border-color);
+    border-top: 1px solid var(--bsm-border);
   }
   .responsive-card-table tbody tr:first-child {
     border-top: 0;
@@ -106,7 +106,7 @@
   }
   .responsive-card-table td::before {
     content: attr(data-label);
-    color: var(--table-header-text-color);
+    color: var(--bsm-muted);
     font-size: calc(11px * var(--bsm-type-scale));
     font-weight: 650;
     letter-spacing: 0.04em;
@@ -124,7 +124,7 @@
   .responsive-card-table tr.table-group-row {
     padding: calc(8px * var(--bsm-spacing-scale))
       calc(12px * var(--bsm-spacing-scale));
-    background: var(--table-header-background-color);
+    background: var(--bsm-surface-raised);
   }
   .responsive-card-table tr.table-group-row th {
     display: block;

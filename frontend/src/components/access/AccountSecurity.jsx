@@ -83,16 +83,24 @@ function SecondFactor({ status, identity, sessionGeneration }) {
   async function run(action) {
     if (
       action === "disable" &&
-      !(await confirmAction(
-        "Disable two-factor authentication and sign out other sessions?",
-      ))
+      !(await confirmAction({
+        title: "Disable two-factor authentication",
+        message:
+          "Disable two-factor authentication and sign out other sessions?",
+        confirmLabel: "Disable 2FA",
+        variant: "danger",
+      }))
     )
       return;
     if (
       action === "rotate" &&
-      !(await confirmAction(
-        "Replace every existing recovery code? Save the new codes before leaving this page.",
-      ))
+      !(await confirmAction({
+        title: "Replace recovery codes",
+        message:
+          "Replace every existing recovery code? Save the new codes before leaving this page.",
+        confirmLabel: "Replace codes",
+        variant: "danger",
+      }))
     )
       return;
     const abort = new AbortController();
@@ -481,7 +489,7 @@ export default function AccountSecurity({ children }) {
     ["activity", "Activity"],
     ["sign-in", "Password & MFA"],
   ];
-  const tabRefs = useRef({});
+  const tabsRef = useRef({});
   const [tab, setTab] = useState(
     user?.mfa_enrollment_required ? "sign-in" : "sessions",
   );
@@ -559,7 +567,7 @@ export default function AccountSecurity({ children }) {
           <button
             key={id}
             ref={(element) => {
-              tabRefs.current[id] = element;
+              tabsRef.current[id] = element;
             }}
             id={`security-tab-${id}`}
             type="button"
@@ -580,7 +588,7 @@ export default function AccountSecurity({ children }) {
               event.preventDefault();
               const [nextId] = securityTabs[nextIndex];
               setTab(nextId);
-              tabRefs.current[nextId]?.focus();
+              tabsRef.current[nextId]?.focus();
             }}
           >
             {label}

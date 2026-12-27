@@ -3,34 +3,46 @@ import React, { useState } from "react";
 import { Bell } from "lucide-react";
 import { useToast } from "../contexts/ToastContext";
 import Modal from "./Modal";
-export default function NotificationHistory() {
+export default function NotificationHistory({
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
+} = {}) {
   const {
     history = [],
     unreadCount = 0,
     clearHistory,
     markHistoryRead,
   } = useToast();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+  const setOpen = (next) => {
+    if (!isControlled) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
   return (
     <>
-      <button
-        type="button"
-        className="icon-button notification-history-toggle"
-        aria-label={`Notification history${unreadCount ? `, ${unreadCount} unread` : ""}`}
-        title="Notification history"
-        aria-haspopup="dialog"
-        onClick={() => {
-          setOpen(true);
-          markHistoryRead?.();
-        }}
-      >
-        <Bell size={18} aria-hidden="true" />
-        {unreadCount > 0 && (
-          <span className="notification-count" aria-hidden="true">
-            {unreadCount > 99 ? "99+" : unreadCount}
-          </span>
-        )}
-      </button>
+      {!hideTrigger && (
+        <button
+          type="button"
+          className="icon-button notification-history-toggle"
+          aria-label={`Notification history${unreadCount ? `, ${unreadCount} unread` : ""}`}
+          title="Notification history"
+          aria-haspopup="dialog"
+          onClick={() => {
+            setOpen(true);
+            markHistoryRead?.();
+          }}
+        >
+          <Bell size={18} aria-hidden="true" />
+          {unreadCount > 0 && (
+            <span className="notification-count" aria-hidden="true">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          )}
+        </button>
+      )}
       <Modal
         isOpen={open}
         onClose={() => setOpen(false)}

@@ -10,6 +10,7 @@ import QueryStatus from "../components/QueryStatus";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
+import { LoadingState } from "../components/ui";
 import { useDialog } from "../contexts/DialogContext";
 import React, { useState } from "react";
 import { useToast } from "../contexts/ToastContext";
@@ -100,9 +101,12 @@ const Users = () => {
       }
     }
     if (
-      !(await confirmAction(
-        `Are you sure you want to delete user ${userToDelete.username}?`,
-      ))
+      !(await confirmAction({
+        title: "Delete user",
+        message: `Are you sure you want to delete user ${userToDelete.username}?`,
+        confirmLabel: "Delete user",
+        variant: "danger",
+      }))
     )
       return;
 
@@ -302,9 +306,7 @@ const Users = () => {
       </div>
 
       {loading && users.length === 0 ? (
-        <div className="users-loading-state" role="status">
-          <div className="spinner" aria-hidden="true" /> Loading users…
-        </div>
+        <LoadingState label="Loading users…" />
       ) : (
         <div className="table-responsive-wrapper">
           <table className="server-table responsive-card-table">
@@ -515,6 +517,7 @@ const Users = () => {
                   type="text"
                   className="form-input"
                   value={generatedLink}
+                  aria-label="Generated invite link"
                   readOnly
                 />
                 <button
@@ -524,7 +527,11 @@ const Users = () => {
                   type="button"
                   aria-label="Copy to clipboard"
                 >
-                  {copied ? <Check size={16} /> : <Copy size={16} />}
+                  {copied ? (
+                    <Check size={16} aria-hidden="true" />
+                  ) : (
+                    <Copy size={16} aria-hidden="true" />
+                  )}
                 </button>
               </div>
               <div className="modal-actions">

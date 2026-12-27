@@ -1,21 +1,21 @@
 .footer {
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--bsm-border);
   margin-top: calc(32px * var(--bsm-spacing-scale));
   padding: calc(20px * var(--bsm-spacing-scale)) 0;
   display: flex;
   justify-content: flex-end;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-size: calc(11px * var(--bsm-type-scale));
 }
 .footer p {
   margin: 0;
 }
 .footer a {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   text-decoration: none;
   margin: 0 calc(6px * var(--bsm-spacing-scale));
 }
 .footer a:hover {
-  color: var(--text-color);
+  color: var(--bsm-text);
   text-decoration: underline;
 }

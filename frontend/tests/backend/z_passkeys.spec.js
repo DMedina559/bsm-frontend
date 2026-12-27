@@ -102,9 +102,13 @@ test("browser passkey registration, passwordless login, verification and removal
       .getByRole("tab", { name: "Password & MFA", exact: true })
       .click();
     await page
+      .getByRole("region", { name: "Passkeys", exact: true })
       .getByRole("button", { name: "Remove passkey", exact: true })
       .click();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Remove passkey", exact: true })
+      .getByRole("button", { name: "Remove passkey", exact: true })
+      .click();
     await expect(
       page.getByText("No passkeys registered", { exact: true }),
     ).toBeVisible();
