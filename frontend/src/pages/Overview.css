@@ -52,96 +52,138 @@
   width: 15px;
   height: 15px;
 }
-.workspace-overview .overview-dashboard-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+.workspace-overview .overview-monitor-card {
+  display: flex;
+  flex-direction: column;
   gap: var(--bsm-space-3);
-  align-items: stretch;
+  padding: var(--bsm-space-3) var(--bsm-space-4);
+  border: 1px solid var(--bsm-border);
+  border-radius: var(--bsm-radius-lg);
+  background:
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--bsm-accent) 5%, transparent),
+      transparent 45%
+    ),
+    var(--bsm-surface);
+  box-shadow: var(--bsm-shadow);
 }
-.workspace-overview .overview-dashboard-top .overview-intro {
-  min-height: 0;
-  min-width: 0;
-  margin-bottom: 0;
-  padding: var(--bsm-space-2) var(--bsm-space-3);
+.workspace-overview .overview-monitor-header {
   display: flex;
   align-items: center;
-  align-content: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--bsm-space-2) var(--bsm-space-3);
+  padding-bottom: var(--bsm-space-2);
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--bsm-border) 65%, transparent);
+}
+.workspace-overview .overview-monitor-brand {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--bsm-space-2) var(--bsm-space-3);
+  min-width: 0;
+}
+.workspace-overview .overview-monitor-brand h2 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.2;
 }
 .workspace-overview .overview-monitor-link {
   display: inline-flex;
   flex: 0 0 auto;
-  border-radius: var(--bsm-radius-md);
+  border-radius: var(--bsm-radius-sm);
 }
 .workspace-overview .overview-monitor-link:focus-visible {
   outline: 2px solid var(--bsm-accent);
   outline-offset: 3px;
 }
 .workspace-overview .overview-monitor-link img {
-  width: 40px;
-  height: 40px;
+  width: 30px;
+  height: 30px;
   object-fit: contain;
 }
-.workspace-overview .overview-dashboard-top .overview-intro h2 {
-  flex: 1;
+.workspace-overview .overview-monitor-brand .connection-pill {
   margin: 0;
-  font-size: 1rem;
-  line-height: 1.2;
+  padding: 4px 10px;
+  font-size: 0.74rem;
 }
-.workspace-overview .overview-intro .connection-pill {
-  margin: 0;
-  padding: calc(5px * var(--bsm-spacing-scale))
-    calc(9px * var(--bsm-spacing-scale));
-  font-size: 0.75rem;
+.workspace-overview .overview-monitor-cta {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
 }
-.workspace-overview .overview-intro > .connection-pill {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-.workspace-overview .overview-intro .application-summary {
-  flex: 1 0 100%;
-  min-width: 0;
-}
-.workspace-overview .overview-intro .application-metric-grid > div {
-  padding: var(--bsm-space-2);
-}
-.workspace-overview .overview-metrics {
+.workspace-overview .overview-monitor-body {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 1fr);
-  gap: clamp(
-    calc(8px * var(--bsm-spacing-scale)),
-    0.8vw,
-    calc(12px * var(--bsm-spacing-scale))
-  );
-  margin: 0;
-  align-self: stretch;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 2fr);
+  gap: var(--bsm-space-3);
+  align-items: stretch;
 }
-.workspace-overview .overview-metrics .workspace-metric {
+.workspace-overview .overview-monitor-body > .application-summary {
+  display: contents;
+}
+.workspace-overview .overview-monitor-body .application-summary-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bsm-space-3);
+}
+.workspace-overview .overview-monitor-group {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: calc(3px * var(--bsm-spacing-scale));
+  gap: var(--bsm-space-2);
   min-width: 0;
-  min-height: 0;
-  padding: calc(8px * var(--bsm-spacing-scale))
-    calc(10px * var(--bsm-spacing-scale));
+  padding: var(--bsm-space-2) var(--bsm-space-3);
+  border: 1px solid color-mix(in srgb, var(--bsm-border) 70%, transparent);
+  border-radius: var(--bsm-radius-md);
+  background: var(--bsm-surface-raised);
 }
-.workspace-overview .overview-metric-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: calc(8px * var(--bsm-spacing-scale));
+.workspace-overview .overview-monitor-group h3 {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
   color: var(--bsm-muted);
-  font-size: 0.82rem;
-  line-height: 1.25;
 }
-.workspace-overview .overview-metric-heading svg {
-  width: 15px;
-  height: 15px;
+.workspace-overview .overview-monitor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--bsm-space-2);
+  margin: 0;
+}
+.workspace-overview .overview-monitor-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.workspace-overview .overview-monitor-stat dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: var(--bsm-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.workspace-overview .overview-monitor-stat dt svg {
+  flex-shrink: 0;
   opacity: 0.75;
-  flex: none;
+}
+.workspace-overview .overview-monitor-stat dd {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  color: var(--bsm-text);
+  white-space: nowrap;
 }
 .workspace-overview .overview-metrics strong {
   font-size: clamp(1.15rem, 1.4vw, 1.4rem);
@@ -383,7 +425,7 @@
   outline-offset: 2px;
 }
 @media (max-width: 1024px) {
-  .workspace-overview .overview-dashboard-top {
+  .workspace-overview .overview-monitor-body {
     grid-template-columns: minmax(0, 1fr);
   }
   .workspace-overview .overview-layout-list .overview-server-card {
@@ -410,8 +452,8 @@
   }
 }
 @media (max-width: 768px) {
-  .workspace-overview .overview-metrics .workspace-metric {
-    padding: calc(10px * var(--bsm-spacing-scale));
+  .workspace-overview .overview-monitor-body .application-summary-groups {
+    grid-template-columns: minmax(0, 1fr);
   }
   .workspace-overview .overview-layout-list .overview-server-card {
     grid-template-columns: 1fr;

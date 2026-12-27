@@ -20,6 +20,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { logger } from "../utils/logger";
 import { sortServers, SERVER_SORTS } from "../utils/serverSort";
 import {
+  Activity,
   RefreshCw,
   LayoutGrid,
   List,
@@ -233,28 +234,39 @@ const Overview = () => {
         </div>
       </header>
 
-      <div className="overview-dashboard-top">
-        <section
-          className="workspace-hero overview-intro"
-          aria-label="Application overview"
-        >
+      <section
+        className="overview-monitor-card overview-intro"
+        aria-label="Application overview"
+      >
+        <div className="overview-monitor-header">
+          <div className="overview-monitor-brand">
+            <Link
+              to="/application-monitor"
+              className="overview-monitor-link"
+              aria-label="Open application monitor"
+              title="Application Monitor"
+            >
+              <img
+                src={`${getApiProxyBasePath()}/app/image/icon/web-app-manifest-512x512.png`}
+                alt=""
+              />
+            </Link>
+            <h2>Bedrock Server Manager</h2>
+            <ApplicationHealth />
+          </div>
           <Link
             to="/application-monitor"
-            className="overview-monitor-link"
-            aria-label="Open application monitor"
-            title="Application Monitor"
+            className="action-button secondary overview-monitor-cta"
           >
-            <img
-              src={`${getApiProxyBasePath()}/app/image/icon/web-app-manifest-512x512.png`}
-              alt=""
-            />
+            <Activity size={14} aria-hidden="true" />
+            Monitor
           </Link>
-          <h2>Bedrock Server Manager</h2>
-          <ApplicationHealth />
+        </div>
+        <div className="overview-monitor-body">
+          <OverviewFleetMetrics servers={servers} unavailable={unavailable} />
           {can("get_application_metrics") && <ApplicationMetricsSummary />}
-        </section>
-        <OverviewFleetMetrics servers={servers} unavailable={unavailable} />
-      </div>
+        </div>
+      </section>
       <div className="fleet-heading">
         <h2>Server fleet</h2>
         <div className="fleet-sort-controls">

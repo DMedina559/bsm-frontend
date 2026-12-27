@@ -17,10 +17,7 @@ export default function ApplicationMetricsSummary() {
             [
               ["CPU", metric(sample?.app_cpu_percent, "%")],
               ["Memory", memory(sample?.app_ram_mb)],
-              [
-                "Background tasks",
-                metric(sample?.background_task_count, "", 0),
-              ],
+              ["Tasks", metric(sample?.background_task_count, "", 0)],
             ],
           ],
           [
@@ -28,20 +25,27 @@ export default function ApplicationMetricsSummary() {
             [
               ["CPU", metric(sample?.sys_cpu_percent, "%")],
               ["Memory", metric(sample?.sys_ram_percent, "%")],
-              ["Used memory", memory(sample?.sys_ram_mb)],
+              ["Used", memory(sample?.sys_ram_mb)],
             ],
           ],
         ].map(([title, metrics]) => (
-          <section key={title} aria-label={`${title} metrics`}>
+          <section
+            key={title}
+            className="overview-monitor-group"
+            aria-label={`${title} metrics`}
+          >
             <h3>{title}</h3>
-            <dl className="application-metric-grid">
+            <dl className="overview-monitor-grid application-metric-grid">
               {metrics.map(([label, value]) => (
                 <div
                   key={label}
+                  className="overview-monitor-stat"
                   title={
-                    label === "Background tasks"
+                    label === "Tasks"
                       ? "Unfinished managed operations, including plugin tasks. Infrastructure async tasks are excluded."
-                      : undefined
+                      : label === "Used"
+                        ? "Host system memory currently in use."
+                        : undefined
                   }
                 >
                   <dt>{label}</dt>
