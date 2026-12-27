@@ -251,7 +251,7 @@
 }
 @media (max-width: 768px) {
   .workspace-topbar {
-    min-height: 60px;
+    min-height: 54px;
     padding: calc(8px * var(--bsm-spacing-scale))
       calc(12px * var(--bsm-spacing-scale));
     gap: calc(8px * var(--bsm-spacing-scale));
@@ -262,14 +262,16 @@
   .workspace-topbar .mobile-menu-toggle[hidden] {
     display: none;
   }
+  .workspace-indicators {
+    gap: calc(6px * var(--bsm-spacing-scale));
+    min-width: 0;
+  }
   .main-content {
     padding: calc(20px * var(--bsm-spacing-scale))
       calc(16px * var(--bsm-spacing-scale));
   }
-  .account-chip > span:last-child,
-  .breadcrumbs > a,
-  .breadcrumbs > .breadcrumb-group,
-  .breadcrumbs > svg {
+  .breadcrumbs,
+  .account-chip > span:last-child {
     display: none;
   }
   .icon-button {
@@ -279,11 +281,17 @@
   .workspace-topbar .icon-button,
   .workspace-topbar .operations-trigger,
   .workspace-topbar .account-chip {
-    height: 44px;
-    min-height: 44px;
-    min-width: 44px;
+    height: 38px;
+    min-height: 38px;
+    min-width: 38px;
   }
-  .workspace-topbar .icon-button,
+  .workspace-topbar .icon-button {
+    width: 38px;
+  }
+  .workspace-topbar .account-chip {
+    min-width: 34px;
+    padding-inline: 2px;
+  }
   .sidebar-nav .icon-button,
   .sidebar-nav .icon-button.sidebar-collapse,
   .palette-card-actions .icon-button {
@@ -329,12 +337,17 @@
     padding-bottom: calc(60px * var(--bsm-spacing-scale));
   }
 }
+@media (max-width: 640px) {
+  .connection-indicator-label {
+    display: none;
+  }
+}
 @media (max-width: 480px) {
   .workspace-topbar {
     padding-inline: calc(10px * var(--bsm-spacing-scale));
   }
   .workspace-indicators {
-    gap: calc(8px * var(--bsm-spacing-scale));
+    gap: calc(5px * var(--bsm-spacing-scale));
   }
   .connection-indicator {
     font-size: calc(10px * var(--bsm-type-scale));

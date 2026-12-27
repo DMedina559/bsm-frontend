@@ -592,14 +592,15 @@ pre.monitor-output {
 }
 .notification-count {
   position: absolute;
-  top: 1px;
-  right: 1px;
-  padding: 0 calc(3px * var(--bsm-spacing-scale));
+  top: 2px;
+  right: 2px;
+  padding: 0 calc(4px * var(--bsm-spacing-scale));
   min-width: 14px;
   border-radius: var(--bsm-radius-lg);
   background: var(--bsm-accent-strong);
   color: var(--bsm-on-accent);
   font-size: calc(10px * var(--bsm-type-scale));
+  font-weight: 600;
   line-height: 14px;
   text-align: center;
   pointer-events: none;

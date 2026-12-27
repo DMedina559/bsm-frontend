@@ -188,7 +188,13 @@ const Layout = () => {
             <span
               className={`connection-indicator ${isConnected ? "connected" : "degraded"}`}
               role="status"
-              aria-label="WebSocket health"
+              aria-label={
+                isConnected
+                  ? "WebSocket connected"
+                  : isFallback
+                    ? "WebSocket disconnected; HTTP polling active"
+                    : "WebSocket disconnected"
+              }
               title={
                 isConnected
                   ? "WebSocket connected"
@@ -198,7 +204,9 @@ const Layout = () => {
               }
             >
               <Radio size={14} aria-hidden="true" />
-              {isConnected ? "Live" : "Offline"}
+              <span className="connection-indicator-label">
+                {isConnected ? "Live" : "Offline"}
+              </span>
             </span>
             <OperationsStatus />
             <RuntimeRecordingIndicator />
