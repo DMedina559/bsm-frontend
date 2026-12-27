@@ -37,7 +37,7 @@ test("embedded cookie sessions can revoke another login without exposing a beare
   await page
     .getByRole("button", { name: "Sign out Secondary CLI", exact: true })
     .click();
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect
     .poll(async () =>
       (

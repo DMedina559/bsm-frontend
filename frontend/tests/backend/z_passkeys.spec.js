@@ -104,7 +104,9 @@ test("browser passkey registration, passwordless login, verification and removal
     await page
       .getByRole("button", { name: "Remove passkey", exact: true })
       .click();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Remove passkey", exact: true })
+      .click();
     await expect(
       page.getByText("No passkeys registered", { exact: true }),
     ).toBeVisible();
