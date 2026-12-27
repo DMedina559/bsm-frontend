@@ -998,6 +998,39 @@ export default function PaletteEditor({ view = "full", onOpenStudio }) {
                   }
                 />
               </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="palette-author">
+                  Author (optional)
+                </label>
+                <input
+                  id="palette-author"
+                  className="form-input"
+                  maxLength={60}
+                  value={draft.author || ""}
+                  placeholder="e.g. Your name or handle"
+                  onChange={(event) =>
+                    setDraft({ ...draft, author: event.target.value })
+                  }
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="palette-version">
+                  Version (optional)
+                </label>
+                <input
+                  id="palette-version"
+                  className="form-input"
+                  maxLength={32}
+                  value={draft.version || ""}
+                  placeholder="e.g. 1.0.0"
+                  onChange={(event) =>
+                    setDraft({ ...draft, version: event.target.value })
+                  }
+                />
+                <small className="form-help-text">
+                  Saved in the CSS header comment on export and upload.
+                </small>
+              </div>
             </div>
 
             <div

@@ -35,6 +35,8 @@ export const DEFAULT_LIGHT_PALETTE = {
 export const DEFAULT_PALETTE = {
   name: "My palette",
   description: "",
+  author: "",
+  version: "",
   accent: "#159568",
   page: "#101a16",
   surface: "#192820",
@@ -122,11 +124,25 @@ export function validatePalette(value) {
     (typeof value.description !== "string" || value.description.length > 160)
   )
     throw new Error("Palette descriptions must be text, up to 160 characters.");
+  if (
+    value.author !== undefined &&
+    (typeof value.author !== "string" || value.author.length > 60)
+  )
+    throw new Error("Author name must be text, up to 60 characters.");
+  if (
+    value.version !== undefined &&
+    (typeof value.version !== "string" || value.version.length > 32)
+  )
+    throw new Error("Version must be text, up to 32 characters.");
 
   const core = validateCoreColors(value, "Palette");
+  const author = (value.author || "").trim();
+  const version = (value.version || "").trim();
   const result = {
     name: value.name.trim(),
     description: (value.description || "").trim(),
+    ...(author ? { author } : {}),
+    ...(version ? { version } : {}),
     ...core,
   };
 
@@ -306,11 +322,36 @@ function buildStyleDeclarations(palette) {
   return lines.join("\n");
 }
 
-export function paletteCss(value, { themeName } = {}) {
+function sanitizeCommentValue(text) {
+  return String(text || "")
+    .replace(/\*\//g, "* /")
+    .replace(/[\r\n]+/g, " ")
+    .trim();
+}
+
+function buildMetadataHeader(palette) {
+  const rows = [` * Theme: ${sanitizeCommentValue(palette.name)}`];
+  if (palette.description) {
+    rows.push(` * Description: ${sanitizeCommentValue(palette.description)}`);
+  }
+  if (palette.author) {
+    rows.push(` * Author: ${sanitizeCommentValue(palette.author)}`);
+  }
+  if (palette.version) {
+    rows.push(` * Version: ${sanitizeCommentValue(palette.version)}`);
+  }
+  return `/*\n${rows.join("\n")}\n */\n`;
+}
+
+export function paletteCss(value, { themeName, includeHeader } = {}) {
   const p = validatePalette(value);
   const themeAttr = themeName
     ? `[data-theme="${paletteThemeName(themeName)}"]`
     : "[data-theme]";
+  const header =
+    includeHeader === true || (includeHeader !== false && Boolean(themeName))
+      ? buildMetadataHeader(p)
+      : "";
   const styleDecl = buildStyleDeclarations(p);
 
   const scopedCustom = p.customCss
@@ -325,11 +366,11 @@ export function paletteCss(value, { themeName } = {}) {
     const sharedBlock = styleDecl
       ? `:root${themeAttr}[data-mode][data-density] {\n${styleDecl}\n}\n`
       : "";
-    return `${sharedBlock}${darkSelector} {\n${darkBody}\n}\n${lightSelector} {\n${lightBody}\n}\n${scopedCustom}`;
+    return `${header}${sharedBlock}${darkSelector} {\n${darkBody}\n}\n${lightSelector} {\n${lightBody}\n}\n${scopedCustom}`;
   }
 
   const selector = `:root${themeAttr}[data-mode][data-density]`;
   const colorDecl = buildColorDeclarations(p, p.overrides);
   const extra = styleDecl ? `\n${styleDecl}` : "";
-  return `${selector} {\n${colorDecl}${extra}\n}\n${scopedCustom}`;
+  return `${header}${selector} {\n${colorDecl}${extra}\n}\n${scopedCustom}`;
 }

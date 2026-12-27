@@ -5,12 +5,8 @@ import { useTheme } from "../contexts/ThemeContext";
 import { useToast } from "../contexts/ToastContext";
 
 export default function ThemePreviewBanner() {
-  const {
-    studioState,
-    savePalette,
-    setStudioPreviewActive,
-    setStudioPreviewMode,
-  } = useTheme() || {};
+  const { studioState, setStudioPreviewActive, setStudioPreviewMode } =
+    useTheme() || {};
   const { addToast } = useToast() || {};
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -22,23 +18,26 @@ export default function ThemePreviewBanner() {
     new URLSearchParams(search).get("tab") === "studio";
   const draftName = studioState.draft?.name?.trim() || "Untitled theme";
 
-  const handleSave = () => {
-    try {
-      savePalette?.({
-        ...studioState.draft,
-        name: draftName,
-      });
-      setStudioPreviewActive?.(false);
-      addToast?.(`Saved and applied "${draftName}".`, "success");
-    } catch (error) {
-      addToast?.(
-        error.message || "Enter a valid palette name in Theme Studio to save.",
-        "error",
-      );
-      if (!isOnStudio) {
-        navigate("/frontend-settings?tab=studio");
+  const handleSaveInStudio = () => {
+    const focusNameField = () => {
+      const input = document.getElementById("palette-name");
+      if (input) {
+        input.scrollIntoView({ behavior: "smooth", block: "center" });
+        input.focus();
       }
+    };
+
+    if (!isOnStudio) {
+      navigate("/frontend-settings?tab=studio");
+      window.setTimeout(focusNameField, 120);
+    } else {
+      focusNameField();
     }
+
+    addToast?.(
+      "Review the palette name, description, and metadata in Theme Studio, then click Save and apply palette.",
+      "info",
+    );
   };
 
   return (
@@ -90,10 +89,10 @@ export default function ThemePreviewBanner() {
         <button
           type="button"
           className="action-button primary-button"
-          onClick={handleSave}
+          onClick={handleSaveInStudio}
         >
           <Check size={14} aria-hidden="true" />
-          Save &amp; apply
+          Save in Studio
         </button>
 
         <button

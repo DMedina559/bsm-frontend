@@ -239,6 +239,24 @@ function classifySelector(selectorText, mediaMode) {
   return { kind: "root", mode: "shared" };
 }
 
+function parseMetadataComments(cssText) {
+  const headerMatch = cssText.match(/^\s*\/\*([\s\S]*?)\*\//);
+  if (!headerMatch) return {};
+  const block = headerMatch[1];
+  const extract = (label) => {
+    const match = block.match(
+      new RegExp(`^[ \\t*]*${label}:[ \\t]*(.+?)[ \\t]*$`, "im"),
+    );
+    return match ? match[1].trim() : "";
+  };
+  return {
+    theme: extract("Theme"),
+    description: extract("Description"),
+    author: extract("Author"),
+    version: extract("Version"),
+  };
+}
+
 /**
  * Safely parse a BSM CSS theme file into a Theme Studio palette object without executing CSS.
  * Returns { palette, warnings }.
@@ -250,6 +268,8 @@ export function importThemeCss(cssText, { name = "Imported theme" } = {}) {
   if (cssText.length > 512 * 1024) {
     throw new Error("CSS theme file exceeds the 512 KB size limit.");
   }
+
+  const meta = parseMetadataComments(cssText);
 
   let ast;
   try {
@@ -385,9 +405,12 @@ export function importThemeCss(cssText, { name = "Imported theme" } = {}) {
   const font = detectFontPreset(mergedDark);
 
   const cleanName =
-    String(name || "Imported theme")
-      .replace(/\.css$/i, "")
-      .replace(/[_-]+/g, " ")
+    (
+      meta.theme ||
+      String(name || "Imported theme")
+        .replace(/\.css$/i, "")
+        .replace(/[_-]+/g, " ")
+    )
       .trim()
       .slice(0, 60) || "Imported theme";
 
@@ -406,7 +429,9 @@ export function importThemeCss(cssText, { name = "Imported theme" } = {}) {
 
   const candidate = {
     name: cleanName,
-    description: "",
+    description: (meta.description || "").slice(0, 160),
+    ...(meta.author ? { author: meta.author.slice(0, 60) } : {}),
+    ...(meta.version ? { version: meta.version.slice(0, 32) } : {}),
     ...primaryResult.core,
     ...(primaryResult.overrides ? { overrides: primaryResult.overrides } : {}),
     ...(radius !== "balanced" ? { radius } : {}),

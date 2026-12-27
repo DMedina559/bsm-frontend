@@ -7,6 +7,9 @@ describe("themeCssImport", () => {
     const original = {
       ...DEFAULT_PALETTE,
       name: "Aurora Studio",
+      description: "Dual-mode test theme",
+      author: "DMedina559",
+      version: "1.2.0",
       overrides: {
         success: "#34d399",
         console: "#050907",
@@ -26,12 +29,20 @@ describe("themeCssImport", () => {
       },
     };
     const css = paletteCss(original, { themeName: "aurora-studio" });
+    expect(css).toContain("* Theme: Aurora Studio");
+    expect(css).toContain("* Description: Dual-mode test theme");
+    expect(css).toContain("* Author: DMedina559");
+    expect(css).toContain("* Version: 1.2.0");
+
     const { palette, warnings } = importThemeCss(css, {
       name: "aurora-studio.css",
     });
 
     expect(warnings).toEqual([]);
-    expect(palette.name).toBe("aurora studio");
+    expect(palette.name).toBe("Aurora Studio");
+    expect(palette.description).toBe("Dual-mode test theme");
+    expect(palette.author).toBe("DMedina559");
+    expect(palette.version).toBe("1.2.0");
     expect(palette.dualMode).toBe(true);
     expect(palette.accent).toBe(original.accent);
     expect(palette.overrides?.success).toBe("#34d399");
