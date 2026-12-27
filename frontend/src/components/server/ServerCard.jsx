@@ -70,13 +70,11 @@ function ServerCard({
     isError: portsError,
   } = useResourceQuery("properties", server.name, { enabled: isAdmin });
   const properties = propertyData?.properties;
-  const ports = [
-    ["IPv4", properties?.["server-port"]],
-    ["IPv6", properties?.["server-portv6"]],
-  ]
-    .filter(([, port]) => port != null && String(port).trim() !== "")
-    .map(([family, port]) => `${family} ${port}`)
-    .join(" · ");
+  const rawPort = properties?.["server-port"];
+  const port =
+    rawPort != null && String(rawPort).trim() !== ""
+      ? String(rawPort).trim()
+      : "";
   const status = String(server.status || "unknown").toLowerCase();
   const running = status === "running";
   const stable = ["running", "stopped", "installed", "updated"].includes(
@@ -136,17 +134,17 @@ function ServerCard({
         {isAdmin && (
           <div
             className="overview-detail-row"
-            aria-label={`${server.name} ports`}
+            aria-label={`${server.name} port`}
           >
-            <span>Ports</span>
+            <span>Port</span>
             <strong
               title={
                 portsError
-                  ? "Could not refresh server ports"
-                  : "Configured UDP ports"
+                  ? "Could not refresh server port"
+                  : "Configured UDP port"
               }
             >
-              {ports || (portsPending ? "Loading…" : "Unavailable")}
+              {port || (portsPending ? "Loading…" : "Unavailable")}
             </strong>
           </div>
         )}

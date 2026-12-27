@@ -51,7 +51,6 @@ const PROPERTY_GROUPS = {
   ],
   Network: [
     "server-port",
-    "server-portv6",
     "transport",
     "enable-lan-visibility",
     "compression-threshold",

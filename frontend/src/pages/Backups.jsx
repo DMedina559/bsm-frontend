@@ -104,7 +104,6 @@ function ServerBackups({ prepared, onPrepared }) {
   const [copyName, setCopyName] = useState("");
   const [copyVersion, setCopyVersion] = useState("LATEST");
   const [port, setPort] = useState("19134");
-  const [portv6, setPortv6] = useState("19135");
   const [transferring, setTransferring] = useState(false);
   const [transferMessage, setTransferMessage] = useState("");
   const transferringRef = useRef(false);
@@ -1506,7 +1505,7 @@ function ServerBackups({ prepared, onPrepared }) {
                   />
                 </label>
                 <label>
-                  IPv4 port
+                  Port
                   <input
                     className="form-input"
                     type="number"
@@ -1516,17 +1515,6 @@ function ServerBackups({ prepared, onPrepared }) {
                     onChange={(event) => setPort(event.target.value)}
                   />
                 </label>
-                <label>
-                  IPv6 port
-                  <input
-                    className="form-input"
-                    type="number"
-                    min="1"
-                    max="65535"
-                    value={portv6}
-                    onChange={(event) => setPortv6(event.target.value)}
-                  />
-                </label>
                 <button
                   type="button"
                   className="action-button"
@@ -1534,7 +1522,6 @@ function ServerBackups({ prepared, onPrepared }) {
                   onClick={async () => {
                     const trimmedName = copyName.trim();
                     const parsedPort = Number(port);
-                    const parsedPortv6 = Number(portv6);
                     if (!trimmedName) {
                       addToast("Enter a new server name.", "error");
                       return;
@@ -1543,14 +1530,10 @@ function ServerBackups({ prepared, onPrepared }) {
                       !String(port).trim() ||
                       !Number.isInteger(parsedPort) ||
                       parsedPort < 1 ||
-                      parsedPort > 65535 ||
-                      !String(portv6).trim() ||
-                      !Number.isInteger(parsedPortv6) ||
-                      parsedPortv6 < 1 ||
-                      parsedPortv6 > 65535
+                      parsedPort > 65535
                     ) {
                       addToast(
-                        "Enter valid IPv4 and IPv6 ports between 1 and 65535.",
+                        "Enter a valid port between 1 and 65535.",
                         "error",
                       );
                       return;
@@ -1569,7 +1552,8 @@ function ServerBackups({ prepared, onPrepared }) {
                           target_server: trimmedName,
                           target_version: copyVersion.trim() || "LATEST",
                           server_port: parsedPort,
-                          server_portv6: parsedPortv6,
+                          server_portv6:
+                            parsedPort < 65535 ? parsedPort + 1 : parsedPort,
                         },
                       },
                       true,
