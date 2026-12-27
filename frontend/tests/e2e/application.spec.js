@@ -505,11 +505,29 @@ test("administrators inspect diagnostics, compare snapshots and download a repor
       },
     });
   });
-  let calls = 0;
+  await context.route("**/api/health", async (route) => {
+    await route.fulfill({
+      json: {
+        status: "success",
+        pid: 1234,
+        version: "4.0",
+        ready: true,
+        lifecycle: "ready",
+        health: "healthy",
+        checked_at: Date.now() / 1000,
+        checks: { database: { healthy: true, message: "Database reachable" } },
+      },
+    });
+  });
+  const diagnosticPaths = [];
   await context.route("**/api/diagnostics**", async (route) => {
     const path = new URL(route.request().url()).pathname;
-    calls++;
+    diagnosticPaths.push(path);
     const snapshot = diagnosticsSnapshot();
+    snapshot.summary.status = "degraded";
+    snapshot.summary.counts_by_status = { ok: 8, degraded: 1 };
+    snapshot.sections.find((section) => section.name === "storage").status =
+      "degraded";
     let data = snapshot;
     if (path.endsWith("/history"))
       data = {
@@ -550,9 +568,12 @@ test("administrators inspect diagnostics, compare snapshots and download a repor
     await route.fulfill({ json: data });
   });
   await login(page, "alice");
-  calls = 0;
+  await expect(
+    page.getByLabel("Connection and application health: Degraded"),
+  ).toHaveText("Connected · Degraded");
+  await expect(page).toHaveTitle(/\[Degraded\]/);
+  expect(diagnosticPaths).toContain("/api/diagnostics");
   await page.goto("application-monitor");
-  expect(calls).toBe(0);
   await expect(page.getByText("12.4%", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Pause updates" }).click();
   await expect(page.getByText("View paused", { exact: true })).toBeVisible();
@@ -574,6 +595,10 @@ test("administrators inspect diagnostics, compare snapshots and download a repor
     fullPage: true,
   });
   await page.setViewportSize({ width: 1280, height: 720 });
+  // The overview badge needs the snapshot; detailed endpoints remain on demand.
+  expect(diagnosticPaths.filter((path) => path !== "/api/diagnostics")).toEqual(
+    [],
+  );
   await page.getByRole("tab", { name: "Diagnostics" }).click();
   await expect(
     page.getByRole("definition").filter({ hasText: /^Ready$/ }),
