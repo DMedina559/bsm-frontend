@@ -3,6 +3,7 @@ import { useResourceMutation } from "../app/resourceQueries";
 import { queryKeys } from "../app/queryKeys";
 import Modal from "../components/Modal";
 import EmptyServerState from "../components/EmptyServerState";
+import { EmptyState } from "../components/ui";
 import React, { useState } from "react";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
@@ -212,11 +213,14 @@ const OnlinePlayersWorkspace = () => {
 
       <div className="players-panel">
         {players.length === 0 ? (
-          <div className="empty-state-box">
-            {currentServerObj?.players_available === false
-              ? "Player data is currently unavailable."
-              : "No players currently online."}
-          </div>
+          <EmptyState
+            icon={<Users size={22} />}
+            title={
+              currentServerObj?.players_available === false
+                ? "Player data is currently unavailable."
+                : "No players currently online."
+            }
+          />
         ) : (
           <div className="online-players-list">
             {players.map((player) => (

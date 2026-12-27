@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useAccess } from "../app/useAccess";
 import { usePreference } from "../app/usePreference";
+import { EmptyState } from "../components/ui";
 import LogFileExplorer from "../components/LogFileExplorer";
 import LoggingSettingsPanel from "../components/LoggingSettingsPanel";
 import { useServer } from "../contexts/ServerContext";
@@ -283,11 +284,19 @@ export default function Logs() {
       )}
 
       {visiblePanes.length === 0 ? (
-        <div className="empty-state-box" role="status">
-          {availableSources.length === 0
-            ? "No accessible application or server log sources are available."
-            : "No log panes open. Choose a source above and click Add pane."}
-        </div>
+        <EmptyState
+          icon={<FileText size={22} />}
+          title={
+            availableSources.length === 0
+              ? "No accessible application or server log sources are available."
+              : "No log panes open."
+          }
+          description={
+            availableSources.length === 0
+              ? undefined
+              : "Choose a source above and click Add pane."
+          }
+        />
       ) : (
         <div
           className={`logs-pane-grid ${

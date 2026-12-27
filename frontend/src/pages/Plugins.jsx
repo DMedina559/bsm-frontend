@@ -3,7 +3,7 @@ import { getScopeCategory } from "../utils/scopeCategory";
 import QueryStatus from "../components/QueryStatus";
 import FileUploadDropzone from "../components/FileUploadDropzone";
 import Modal from "../components/Modal";
-import { LoadingState, ToggleSwitch } from "../components/ui";
+import { EmptyState, LoadingState, ToggleSwitch } from "../components/ui";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import React, { useState } from "react";
@@ -466,26 +466,28 @@ const Plugins = () => {
       {!resourceQuery.isPending &&
         !resourceQuery.error &&
         filteredPlugins.length === 0 && (
-          <div className="plugin-empty-state">
-            <Plug size={28} aria-hidden="true" />
-            <p>
-              {plugins.length
+          <EmptyState
+            icon={<Plug size={22} />}
+            title={
+              plugins.length
                 ? "No plugins match your search or filter."
-                : "No plugins installed."}
-            </p>
-            {plugins.length > 0 && (
-              <button
-                type="button"
-                className="action-button secondary"
-                onClick={() => {
-                  setSearch("");
-                  setFilter("all");
-                }}
-              >
-                Clear Filters
-              </button>
-            )}
-          </div>
+                : "No plugins installed."
+            }
+            action={
+              plugins.length > 0 ? (
+                <button
+                  type="button"
+                  className="action-button secondary"
+                  onClick={() => {
+                    setSearch("");
+                    setFilter("all");
+                  }}
+                >
+                  Clear Filters
+                </button>
+              ) : null
+            }
+          />
         )}
       {deleteTarget && (
         <Modal

@@ -26,7 +26,7 @@ import {
   useResourceMutation,
   useResourceQuery,
 } from "../../app/resourceQueries";
-import { Tabs } from "../../components/ui";
+import { EmptyState, Tabs } from "../../components/ui";
 import Modal from "../../components/Modal";
 import QueryStatus from "../../components/QueryStatus";
 import Timestamp from "../../components/Timestamp";
@@ -918,14 +918,16 @@ const MarketplaceView = () => {
       {!marketplaceQuery.isPending &&
         !marketplaceQuery.error &&
         filteredItems.length === 0 && (
-          <div className="plugin-empty-state">
-            {activeTab === "themes" ? (
-              <Palette size={28} aria-hidden="true" />
-            ) : (
-              <Plug size={28} aria-hidden="true" />
-            )}
-            <p>
-              {sources.length === 0
+          <EmptyState
+            icon={
+              activeTab === "themes" ? (
+                <Palette size={22} />
+              ) : (
+                <Plug size={22} />
+              )
+            }
+            description={
+              sources.length === 0
                 ? "No BSM Marketplace sources configured yet. Add a local folder, GitHub repository, or HTTPS catalog to browse plugins and themes."
                 : tabItems.length > 0
                   ? "No items match your search or filters."
@@ -933,19 +935,21 @@ const MarketplaceView = () => {
                     ? "All installed plugins and themes are up to date."
                     : activeTab === "installed"
                       ? "No BSM Marketplace items are installed yet."
-                      : `No ${activeTab} available from enabled sources yet.`}
-            </p>
-            {sources.length === 0 && canManageSources && (
-              <button
-                type="button"
-                className="action-button"
-                onClick={openAddModal}
-                disabled={busy}
-              >
-                <Plus size={16} aria-hidden="true" /> Add Source
-              </button>
-            )}
-          </div>
+                      : `No ${activeTab} available from enabled sources yet.`
+            }
+            action={
+              sources.length === 0 && canManageSources ? (
+                <button
+                  type="button"
+                  className="action-button primary-button"
+                  onClick={openAddModal}
+                  disabled={busy}
+                >
+                  <Plus size={16} aria-hidden="true" /> Add Source
+                </button>
+              ) : null
+            }
+          />
         )}
 
       {manageSourcesOpen && (

@@ -11,7 +11,7 @@ import { Link } from "react-router-dom";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
 import ResourceIcon from "../components/ResourceIcon";
-import { LoadingState, ToggleSwitch } from "../components/ui";
+import { EmptyState, LoadingState, ToggleSwitch } from "../components/ui";
 import {
   AlertTriangle,
   ArrowUpToLine,
@@ -855,31 +855,33 @@ const InstalledAddons = () => {
       {addonsLoading && totalInstalledAllTabs === 0 ? (
         <LoadingState label="Loading addons…" />
       ) : currentPackGroup.total === 0 ? (
-        <div className="addons-empty-state">
-          <Layers size={28} aria-hidden="true" />
-          <p>
-            No {packTab === "behavior" ? "behavior" : "resource"} packs
-            installed.
-          </p>
-          <Link to="/content" className="action-button secondary">
-            <Package size={15} aria-hidden="true" />
-            Upload or Install from Content Library
-          </Link>
-        </div>
+        <EmptyState
+          icon={<Layers size={22} />}
+          title={`No ${packTab === "behavior" ? "behavior" : "resource"} packs installed.`}
+          action={
+            <Link to="/content" className="action-button secondary">
+              <Package size={15} aria-hidden="true" />
+              Upload or Install from Content Library
+            </Link>
+          }
+        />
       ) : !hasAnyVisiblePack ? (
-        <div className="addons-empty-state">
-          <p>No packs match your current filter.</p>
-          <button
-            type="button"
-            className="action-button secondary"
-            onClick={() => {
-              setAddonSearch("");
-              setAddonStatusFilter("all");
-            }}
-          >
-            Reset filters
-          </button>
-        </div>
+        <EmptyState
+          compact
+          title="No packs match your current filter."
+          action={
+            <button
+              type="button"
+              className="action-button secondary"
+              onClick={() => {
+                setAddonSearch("");
+                setAddonStatusFilter("all");
+              }}
+            >
+              Reset filters
+            </button>
+          }
+        />
       ) : (
         <>
           {hasAddonSearch && currentPackGroup.active.length > 1 && (
