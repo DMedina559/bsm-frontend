@@ -52,7 +52,7 @@ export default function ServerSwitcher() {
   });
 
   return (
-    <div className="workspace-server server-switcher">
+    <div className="workspace-server instance-switcher server-switcher">
       <ActionMenu
         label={`Active server: ${selectedServer || "No server selected"}`}
         triggerClassName="instance-switcher-trigger server-switcher-trigger"

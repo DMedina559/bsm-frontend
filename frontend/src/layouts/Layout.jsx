@@ -182,8 +182,8 @@ const Layout = () => {
             <ChevronRight size={12} aria-hidden="true" />
             <span aria-current="page">{title}</span>
           </nav>
-          {group === SELECTED_SERVER_GROUP && <ServerSwitcher />}
           <div className="workspace-indicators">
+            {group === SELECTED_SERVER_GROUP && <ServerSwitcher />}
             <InstanceSwitcher />
             <span
               className={`connection-indicator ${isConnected ? "connected" : "degraded"}`}
