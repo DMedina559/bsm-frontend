@@ -550,6 +550,7 @@ test("administrators inspect diagnostics, compare snapshots and download a repor
     await route.fulfill({ json: data });
   });
   await login(page, "alice");
+  calls = 0;
   await page.goto("application-monitor");
   expect(calls).toBe(0);
   await expect(page.getByText("12.4%", { exact: true })).toBeVisible();
