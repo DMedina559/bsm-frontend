@@ -231,7 +231,10 @@ test("installation survives navigation and reconnect then resumes setup", async 
   await expect(
     page.getByRole("button", { name: "0 active operations. View operations" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: /Install Server/ }).click();
+  await page
+    .getByRole("navigation", { name: "Application pages" })
+    .getByRole("link", { name: /Install Server/ })
+    .click();
   await expect(page).toHaveURL(/server-properties/);
 });
 test("layout preferences synchronize between tabs for the same account", async ({
