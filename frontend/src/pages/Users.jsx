@@ -10,6 +10,7 @@ import QueryStatus from "../components/QueryStatus";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
+import { LoadingState } from "../components/ui";
 import { useDialog } from "../contexts/DialogContext";
 import React, { useState } from "react";
 import { useToast } from "../contexts/ToastContext";
@@ -305,9 +306,7 @@ const Users = () => {
       </div>
 
       {loading && users.length === 0 ? (
-        <div className="users-loading-state" role="status">
-          <div className="spinner" aria-hidden="true" /> Loading users…
-        </div>
+        <LoadingState label="Loading users…" />
       ) : (
         <div className="table-responsive-wrapper">
           <table className="server-table responsive-card-table">

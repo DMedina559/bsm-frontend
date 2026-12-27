@@ -5,7 +5,7 @@ import { useAccess } from "../app/useAccess";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
 import ActionMenu from "../components/ActionMenu";
-import { SearchInput, ToggleSwitch } from "../components/ui";
+import { LoadingState, SearchInput, ToggleSwitch } from "../components/ui";
 import EmptyServerState from "../components/EmptyServerState";
 import { useDialog } from "../contexts/DialogContext";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -1629,9 +1629,7 @@ const AccessControl = () => {
         )}
 
         {loading ? (
-          <div className="access-loading-state" role="status">
-            <div className="spinner" aria-hidden="true" /> Loading {activeTab}…
-          </div>
+          <LoadingState label={`Loading ${activeTab}…`} />
         ) : (
           <div className="table-responsive-wrapper">
             <table className="server-table responsive-card-table">

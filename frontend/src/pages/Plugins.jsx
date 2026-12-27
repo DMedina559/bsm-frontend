@@ -3,7 +3,7 @@ import { getScopeCategory } from "../utils/scopeCategory";
 import QueryStatus from "../components/QueryStatus";
 import FileUploadDropzone from "../components/FileUploadDropzone";
 import Modal from "../components/Modal";
-import { ToggleSwitch } from "../components/ui";
+import { LoadingState, ToggleSwitch } from "../components/ui";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import React, { useState } from "react";
@@ -303,7 +303,7 @@ const Plugins = () => {
           </section>
         </Modal>
       )}
-      {resourceQuery.isPending && <p role="status">Loading plugins…</p>}
+      {resourceQuery.isPending && <LoadingState label="Loading plugins…" />}
       <div className="plugin-grid">
         {filteredPlugins.map((plugin) => (
           <article className="plugin-card" key={plugin.name}>

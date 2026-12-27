@@ -6,6 +6,7 @@ export default function SearchInput({
   onChange,
   placeholder = "Search...",
   ariaLabel = "Search",
+  clearLabel = "Clear search",
   id,
   className = "",
   disabled = false,
@@ -30,8 +31,8 @@ export default function SearchInput({
           type="button"
           className="ui-search-clear"
           onClick={() => onChange("")}
-          aria-label="Clear search"
-          title="Clear search"
+          aria-label={clearLabel}
+          title={clearLabel}
         >
           <X size={14} aria-hidden="true" />
         </button>

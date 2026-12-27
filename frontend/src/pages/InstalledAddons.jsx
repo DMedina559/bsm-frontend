@@ -11,7 +11,7 @@ import { Link } from "react-router-dom";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
 import ResourceIcon from "../components/ResourceIcon";
-import { ToggleSwitch } from "../components/ui";
+import { LoadingState, ToggleSwitch } from "../components/ui";
 import {
   AlertTriangle,
   ArrowUpToLine,
@@ -853,10 +853,7 @@ const InstalledAddons = () => {
       </div>
 
       {addonsLoading && totalInstalledAllTabs === 0 ? (
-        <div role="status" className="addons-loading-state">
-          <div className="spinner" aria-hidden="true" />
-          Loading addons…
-        </div>
+        <LoadingState label="Loading addons…" />
       ) : currentPackGroup.total === 0 ? (
         <div className="addons-empty-state">
           <Layers size={28} aria-hidden="true" />

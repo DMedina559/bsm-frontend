@@ -6,6 +6,7 @@ import QueryStatus from "../components/QueryStatus";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import EmptyServerState from "../components/EmptyServerState";
 import FileUploadDropzone from "../components/FileUploadDropzone";
+import { LoadingState, SearchInput, ToggleSwitch } from "../components/ui";
 import { useDialog } from "../contexts/DialogContext";
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -433,45 +434,24 @@ const Content = () => {
                   : `${items.length} ${items.length === 1 ? "file" : "files"}`}
               </span>
             </div>
-            <div className="content-search-box">
-              <Search
-                size={15}
-                className="content-search-icon"
-                aria-hidden="true"
-              />
-              <input
-                type="text"
-                className="form-input content-search-input"
-                value={fileSearch}
-                onChange={(e) => setFileSearch(e.target.value)}
-                placeholder={`Filter ${activeTab}…`}
-                aria-label={`Filter ${activeTab} files`}
-              />
-              {fileSearch && (
-                <button
-                  type="button"
-                  className="content-search-clear"
-                  onClick={() => setFileSearch("")}
-                  aria-label="Clear file filter"
-                  title="Clear filter"
-                >
-                  <X size={14} aria-hidden="true" />
-                </button>
-              )}
-            </div>
+            <SearchInput
+              value={fileSearch}
+              onChange={setFileSearch}
+              placeholder={`Filter ${activeTab}…`}
+              ariaLabel={`Filter ${activeTab} files`}
+              clearLabel="Clear file filter"
+            />
           </div>
 
           {activeTab === "addons" && (
             <div className="content-batch-bar">
-              <label className="content-restart-toggle">
-                <input
-                  type="checkbox"
-                  checked={stopStartServer}
-                  onChange={(e) => setStopStartServer(e.target.checked)}
-                  disabled={actionLoading}
-                />
-                <span>Stop and restart server</span>
-              </label>
+              <ToggleSwitch
+                className="content-restart-toggle"
+                checked={stopStartServer}
+                disabled={actionLoading}
+                label="Stop and restart server"
+                onChange={(checked) => setStopStartServer(checked)}
+              />
               {validSelectedAddons.length > 0 && (
                 <div className="content-batch-actions">
                   <span className="content-count-pill">
@@ -500,10 +480,7 @@ const Content = () => {
           )}
 
           {loading && items.length === 0 ? (
-            <div className="content-loading-state" role="status">
-              <div className="spinner" aria-hidden="true" />
-              Loading available content…
-            </div>
+            <LoadingState label="Loading available content…" />
           ) : (
             <div className="table-responsive-wrapper content-library-table-wrapper">
               <table className="server-table responsive-card-table content-library-table">
