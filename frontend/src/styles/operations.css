@@ -5,10 +5,10 @@
   min-height: var(--bsm-toolbar-height);
   padding: calc(5px * var(--bsm-spacing-scale))
     calc(8px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   background: transparent;
-  color: var(--text-color);
+  color: var(--bsm-text);
   font: inherit;
   font-size: 0.8rem;
   cursor: pointer;
@@ -31,7 +31,7 @@
 }
 .operations-summary {
   margin-top: 0;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-size: 0.85rem;
 }
 .operations-list {
@@ -43,7 +43,7 @@
 }
 .operations-item {
   padding: calc(12px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   overflow-wrap: anywhere;
 }
@@ -67,6 +67,6 @@
 }
 
 .operation-message {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   margin: calc(8px * var(--bsm-spacing-scale)) 0;
 }

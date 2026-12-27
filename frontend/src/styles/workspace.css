@@ -3,7 +3,7 @@
   box-shadow: var(--bsm-shadow);
 }
 .sidebar-nav {
-  border-right: 1px solid var(--border-color);
+  border-right: 1px solid var(--bsm-border);
 }
 .workspace-brand-version {
   display: block;
@@ -47,7 +47,7 @@
   gap: calc(18px * var(--bsm-spacing-scale));
   padding: calc(16px * var(--bsm-spacing-scale))
     calc(20px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-lg);
   background:
     linear-gradient(
@@ -55,7 +55,7 @@
       color-mix(in srgb, var(--bsm-accent) 6%, transparent),
       transparent
     ),
-    var(--container-background-color);
+    var(--bsm-surface);
   margin-bottom: calc(24px * var(--bsm-spacing-scale));
 }
 .workspace-hero img {
@@ -109,9 +109,9 @@
 .workspace-metric {
   padding: calc(14px * var(--bsm-spacing-scale))
     calc(16px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-lg);
-  background: var(--container-background-color);
+  background: var(--bsm-surface);
   display: flex;
   flex-direction: column;
   gap: calc(6px * var(--bsm-spacing-scale));
@@ -221,7 +221,7 @@ pre.monitor-output {
 }
 .profile-details dt {
   font-size: calc(12px * var(--bsm-type-scale));
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 .profile-details dd {
   margin: calc(8px * var(--bsm-spacing-scale)) 0 0;
@@ -239,9 +239,9 @@ pre.monitor-output {
   gap: calc(8px * var(--bsm-spacing-scale));
   padding: calc(14px * var(--bsm-spacing-scale));
   background: var(--bsm-input);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
-  color: var(--text-color);
+  color: var(--bsm-text);
   text-align: left;
   cursor: pointer;
 }
@@ -254,7 +254,7 @@ pre.monitor-output {
 }
 .theme-card small {
   font-size: calc(11px * var(--bsm-type-scale));
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   overflow-wrap: anywhere;
 }
 .theme-swatch {
@@ -350,7 +350,7 @@ pre.monitor-output {
 .auth-brand span {
   font-size: calc(10px * var(--bsm-type-scale));
   letter-spacing: 0.14em;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 .auth-page {
   max-width: 420px;
@@ -405,7 +405,7 @@ pre.monitor-output {
 .accordion-header {
   width: 100%;
   text-align: left;
-  color: var(--text-color);
+  color: var(--bsm-text);
   font: inherit;
 }
 
@@ -417,7 +417,7 @@ pre.monitor-output {
 }
 .save-state {
   display: inline-flex;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-xl);
   padding: calc(5px * var(--bsm-spacing-scale))
     calc(12px * var(--bsm-spacing-scale));
@@ -428,17 +428,17 @@ pre.monitor-output {
 .property-section-toggle {
   width: 100%;
   border: 0;
-  color: var(--text-color);
+  color: var(--bsm-text);
   font: inherit;
   text-align: left;
 }
 .form-text.text-muted {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-size: calc(12px * var(--bsm-type-scale));
 }
 .app-loading {
   padding: calc(48px * var(--bsm-spacing-scale));
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 .error-page {
   max-width: 680px;

@@ -119,9 +119,9 @@ button:disabled,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   background: var(--button-background-color);
-  color: var(--text-color);
+  color: var(--bsm-text);
   border-radius: var(--bsm-radius-md);
   width: var(--bsm-control-height);
   min-height: var(--bsm-control-height);

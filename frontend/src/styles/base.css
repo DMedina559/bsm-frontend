@@ -8,7 +8,7 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100vh;
-  color: var(--text-color);
+  color: var(--bsm-text);
   background: var(--bsm-page);
   font-family: var(--bsm-font);
   font-size: calc(14px * var(--bsm-type-scale));
@@ -35,7 +35,7 @@ h2,
 h3,
 h4 {
   line-height: 1.25;
-  color: var(--header-text-color);
+  color: var(--bsm-text);
   font-weight: 650;
 }
 h2 {
@@ -53,9 +53,9 @@ pre {
   max-width: 1440px;
   margin: 0 auto;
   padding: var(--bsm-panel-padding);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-lg);
-  background: var(--container-background-color);
+  background: var(--bsm-surface);
   min-width: 0;
 }
 .workspace-fluid .container,
@@ -85,7 +85,7 @@ pre {
   flex-wrap: wrap;
   margin-bottom: var(--bsm-space-4);
   padding-bottom: var(--bsm-space-3);
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--bsm-border);
 }
 .header h1 {
   font-size: clamp(24px, 2.5vw, 34px);
@@ -104,21 +104,21 @@ pre {
 .surface-panel {
   min-width: 0;
   padding: var(--bsm-space-4);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface-raised);
 }
 .mono-text {
   font-family: var(--bsm-mono);
   font-size: calc(12px * var(--bsm-type-scale));
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   word-break: break-all;
 }
 .muted-text {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 .empty-state-box {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-style: italic;
   text-align: center;
   padding: var(--bsm-space-5);
@@ -134,9 +134,9 @@ pre {
   font-weight: 600;
   line-height: 1.4;
   white-space: nowrap;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   background: var(--bsm-surface-raised);
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 .status-badge-success {
   color: var(--bsm-success);
@@ -164,14 +164,14 @@ pre {
   background: var(--bsm-accent-soft);
 }
 .status-badge-muted {
-  color: var(--text-color-secondary);
-  border-color: var(--border-color);
+  color: var(--bsm-muted);
+  border-color: var(--bsm-border);
   background: var(--bsm-surface);
 }
 .card {
   min-width: 0;
   padding: var(--bsm-card-padding);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface);
 }
@@ -193,9 +193,9 @@ pre {
 }
 pre.monitor-output {
   padding: calc(20px * var(--bsm-spacing-scale));
-  background: var(--monitor-output-background-color);
-  color: var(--monitor-output-text-color);
-  border: 1px solid var(--monitor-output-border-color);
+  background: var(--bsm-console);
+  color: var(--bsm-console-text);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   min-height: 220px;
   max-height: 520px;
@@ -212,7 +212,7 @@ pre.monitor-output {
   margin-top: calc(16px * var(--bsm-spacing-scale));
 }
 .setup-banner {
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-left: 3px solid var(--bsm-accent);
   border-radius: var(--bsm-radius-md);
   background: var(--bsm-accent-soft);
@@ -265,7 +265,7 @@ pre.monitor-output {
   display: inline-flex;
   align-items: center;
   gap: var(--bsm-space-2);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: 999px;
   padding: var(--bsm-space-1) var(--bsm-space-3);
   font-size: var(--bsm-small-size);

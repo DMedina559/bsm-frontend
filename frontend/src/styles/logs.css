@@ -37,7 +37,7 @@
 
 .log-mode-toggle {
   display: inline-flex;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-sm);
   overflow: hidden;
 }
@@ -79,7 +79,7 @@
   gap: var(--bsm-space-2);
   padding: var(--bsm-space-3);
   background: var(--bsm-surface-raised);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
 }
 
@@ -96,7 +96,7 @@
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   background: var(--bsm-input);
   color: var(--bsm-muted);
   font-size: 0.78rem;
@@ -201,7 +201,7 @@
 
 .log-entries-viewport {
   background: var(--bsm-console);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   overflow-y: auto;
   font-family: var(--bsm-mono);
@@ -211,7 +211,7 @@
 .log-entry-row {
   padding: 8px 12px;
   border-bottom: 1px solid
-    color-mix(in srgb, var(--border-color) 45%, transparent);
+    color-mix(in srgb, var(--bsm-border) 45%, transparent);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -328,7 +328,7 @@
 
 .log-search-matches {
   background: var(--bsm-console);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   max-height: 360px;
   overflow-y: auto;
@@ -341,7 +341,7 @@
   gap: 12px;
   padding: 6px 12px;
   border-bottom: 1px solid
-    color-mix(in srgb, var(--border-color) 40%, transparent);
+    color-mix(in srgb, var(--bsm-border) 40%, transparent);
 }
 
 .log-search-match-line-no {
@@ -360,7 +360,7 @@
 .log-settings-panel {
   padding: var(--bsm-space-4);
   background: var(--bsm-surface-raised);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   display: flex;
   flex-direction: column;
@@ -446,7 +446,7 @@
   height: calc(100vh - 165px);
   min-height: 600px;
   background: var(--bsm-surface);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   overflow: hidden;
 }
@@ -462,7 +462,7 @@
   gap: var(--bsm-space-2);
   padding: 6px var(--bsm-space-3);
   background: var(--bsm-surface-raised);
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--bsm-border);
   flex-shrink: 0;
 }
 
@@ -613,7 +613,7 @@
 
 .log-viewer-viewport {
   background: var(--bsm-console);
-  color: var(--text-color);
+  color: var(--bsm-text);
   padding: calc(15px * var(--bsm-spacing-scale));
   font-family: var(--bsm-mono);
   overflow-y: auto;

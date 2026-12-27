@@ -15,14 +15,14 @@
 .application-metric-grid > div,
 .application-chart {
   background: var(--bsm-surface-raised);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   padding: var(--bsm-space-3);
   min-width: 0;
 }
 .application-metric-grid dt {
   font-size: 0.75rem;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 .application-metric-grid dd {
   font-size: 1rem;
@@ -39,7 +39,7 @@
 }
 .application-monitor-heading p,
 .application-metrics-hint {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-size: 0.8rem;
   margin: var(--bsm-space-2) 0;
 }
@@ -83,7 +83,7 @@
 .application-summary-groups h3 {
   margin: 0 0 var(--bsm-space-2);
   font-size: 0.8rem;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 .application-summary-groups .application-metric-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -106,14 +106,14 @@
   cursor: pointer;
   list-style: none;
   padding: var(--bsm-space-2);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
 }
 .application-health summary::-webkit-details-marker {
   display: none;
 }
 .application-health summary:focus-visible {
-  outline: 2px solid var(--primary-color);
+  outline: 2px solid var(--bsm-accent);
   outline-offset: 2px;
 }
 .health-healthy summary,
@@ -129,7 +129,7 @@
   color: var(--bsm-danger);
 }
 .check-unassessed {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 .application-health-popover {
   position: absolute;
@@ -140,8 +140,8 @@
   max-height: min(70vh, 480px);
   overflow-y: auto;
   padding: var(--bsm-space-3);
-  background: var(--container-background-color);
-  border: 1px solid var(--border-color);
+  background: var(--bsm-surface);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 }
@@ -162,7 +162,7 @@
 }
 .application-health-popover small {
   grid-column: 1 / -1;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 @media (max-width: 768px) {
   .application-summary-groups {
@@ -190,7 +190,7 @@
   display: block;
   font-size: 0.7rem;
   line-height: 1.3;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   margin: var(--bsm-space-1) 0 var(--bsm-space-2);
 }
 
@@ -207,13 +207,13 @@
   line-height: 1.25;
 }
 .monitor-page-heading p {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   margin: 0.4rem 0 0;
   font-size: 1rem;
 }
 .monitor-live-strip,
 .monitor-panel {
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   background: var(--bsm-surface-raised);
   border-radius: var(--bsm-radius-md);
   padding: 0.85rem;
@@ -255,7 +255,7 @@
 .application-monitor .monitor-muted,
 .application-monitor .application-metrics-hint,
 .application-monitor-heading p {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-size: 0.95rem;
   line-height: 1.55;
 }
@@ -266,7 +266,7 @@
   margin: 1.25rem 0;
 }
 .monitor-navigation button {
-  color: var(--text-color);
+  color: var(--bsm-text);
   border: 1px solid transparent;
   background: transparent;
   padding: 0.65rem 1rem;
@@ -276,7 +276,7 @@
   cursor: pointer;
 }
 .monitor-navigation button[aria-current="page"] {
-  border-color: var(--border-color);
+  border-color: var(--bsm-border);
   background: var(--bsm-surface-raised);
   font-weight: 700;
 }
@@ -298,7 +298,7 @@
   flex-shrink: 0;
   width: 24px;
   height: 24px;
-  color: var(--primary-color);
+  color: var(--bsm-accent);
 }
 .application-monitor .monitor-resource-summary dt {
   font-size: 1rem;
@@ -318,11 +318,11 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.6rem;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--bsm-border);
   min-width: 0;
 }
 .monitor-detail-grid dt {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 .monitor-detail-grid dd {
   margin: 0;
@@ -342,7 +342,7 @@
   place-content: center;
   text-align: center;
   height: 100%;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 .application-monitor .monitor-tabs button {
   min-height: 44px;

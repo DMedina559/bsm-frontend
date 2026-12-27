@@ -3,7 +3,7 @@
   gap: calc(4px * var(--bsm-spacing-scale));
   padding: calc(4px * var(--bsm-spacing-scale));
   margin-bottom: calc(20px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   background: var(--bsm-input);
   max-width: 100%;
@@ -19,20 +19,20 @@
     calc(16px * var(--bsm-spacing-scale));
   border: 1px solid transparent;
   border-radius: var(--bsm-radius-sm);
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   background: transparent;
   cursor: pointer;
   font-size: calc(13px * var(--bsm-type-scale));
   white-space: nowrap;
 }
 .tab-button:hover {
-  color: var(--text-color);
+  color: var(--bsm-text);
   background: var(--bsm-surface-raised);
 }
 .tab-button.active {
   background: var(--bsm-surface-raised);
-  color: var(--text-color);
-  border-color: var(--border-color);
+  color: var(--bsm-text);
+  border-color: var(--bsm-border);
   font-weight: 600;
 }
 .tab-content {

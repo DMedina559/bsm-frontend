@@ -25,7 +25,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding-block: 0.75rem;
-  border-top: 1px solid var(--border-color, #8885);
+  border-top: 1px solid var(--bsm-border);
 }
 .access-credential-row p {
   margin-block: 0.25rem;
@@ -37,9 +37,9 @@
   padding: 0.75rem;
   font-family: monospace;
   overflow-wrap: anywhere;
-  color: var(--text-primary, inherit);
-  background: var(--input-bg, transparent);
-  border: 1px solid var(--border-color, #8885);
+  color: var(--bsm-text);
+  background: var(--bsm-input, transparent);
+  border: 1px solid var(--bsm-border);
   border-radius: 0.5rem;
 }
 @media (max-width: 768px) {
@@ -410,7 +410,7 @@
 }
 
 .access-preview {
-  border: 1px solid var(--border-color, #8885);
+  border: 1px solid var(--bsm-border);
   border-radius: 12px;
   padding: 1rem;
   margin-block: 1rem;

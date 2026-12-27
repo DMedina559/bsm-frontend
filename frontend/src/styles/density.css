@@ -24,6 +24,13 @@
 :root[data-density="compact"] {
   --bsm-spacing-scale: 0.75;
   --bsm-type-scale: 0.9;
+  --bsm-control-height: 32px;
+  --bsm-control-padding: 5px;
+  --bsm-button-padding: 4px;
+  --bsm-nav-padding: 5px;
+  --bsm-panel-padding: 14px;
+  --bsm-form-gap: 14px;
+  --bsm-row-padding: 10px;
   --bsm-toolbar-height: 32px;
   --bsm-quick-action-height: 30px;
   --bsm-body-size: 13px;

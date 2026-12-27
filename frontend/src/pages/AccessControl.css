@@ -13,9 +13,9 @@
   flex-direction: column;
   gap: calc(18px * var(--bsm-spacing-scale));
   padding: calc(18px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
-  background: var(--input-background-color);
+  background: var(--bsm-input);
 }
 
 /* Add Form */
@@ -25,7 +25,7 @@
   align-items: flex-end;
   gap: calc(12px * var(--bsm-spacing-scale));
   padding: calc(14px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface-raised);
 }
@@ -82,9 +82,9 @@
   max-height: 240px;
   overflow-y: auto;
   padding: calc(4px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
-  background: var(--container-background-color);
+  background: var(--bsm-surface);
   box-shadow: var(--bsm-shadow);
   list-style: none;
   margin: 0;
@@ -101,7 +101,7 @@
   border: none;
   border-radius: var(--bsm-radius-sm);
   background: transparent;
-  color: var(--text-color);
+  color: var(--bsm-text);
   text-align: left;
   cursor: pointer;
 }
@@ -127,7 +127,7 @@
 .access-suggestion-xuid {
   font-family: var(--bsm-mono);
   font-size: calc(11px * var(--bsm-type-scale));
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 
 .access-suggestion-badges {
@@ -141,9 +141,9 @@
 .access-known-players {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
-  background: var(--container-background-color);
+  background: var(--bsm-surface);
   overflow: hidden;
 }
 
@@ -165,14 +165,14 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--text-color);
+  color: var(--bsm-text);
   font-size: calc(13px * var(--bsm-type-scale));
   font-weight: 600;
   cursor: pointer;
 }
 
 .access-known-players-toggle:hover {
-  color: var(--primary-color);
+  color: var(--bsm-accent);
 }
 
 .access-known-players-meta {
@@ -187,9 +187,9 @@
   align-items: center;
   padding: 2px calc(8px * var(--bsm-spacing-scale));
   border-radius: 999px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   background: var(--bsm-input);
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-size: calc(11px * var(--bsm-type-scale));
   font-weight: 600;
   white-space: nowrap;
@@ -200,7 +200,7 @@
   align-items: center;
   gap: calc(4px * var(--bsm-spacing-scale));
   font-size: calc(12px * var(--bsm-type-scale));
-  color: var(--primary-color);
+  color: var(--bsm-accent);
   text-decoration: none;
   font-weight: 500;
 }
@@ -215,7 +215,7 @@
   gap: calc(12px * var(--bsm-spacing-scale));
   padding: calc(12px * var(--bsm-spacing-scale))
     calc(14px * var(--bsm-spacing-scale));
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--bsm-border);
 }
 
 .access-known-search-row {
@@ -235,7 +235,7 @@
 
 .access-known-hint {
   margin: 0;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-size: calc(12px * var(--bsm-type-scale));
 }
 
@@ -258,7 +258,7 @@
 .access-search-icon {
   position: absolute;
   left: calc(11px * var(--bsm-spacing-scale));
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   pointer-events: none;
 }
 
@@ -279,12 +279,12 @@
   border: none;
   border-radius: var(--bsm-radius-sm);
   background: transparent;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   cursor: pointer;
 }
 
 .access-search-clear:hover {
-  color: var(--text-color);
+  color: var(--bsm-text);
   background: var(--bsm-surface-raised);
 }
 
@@ -305,7 +305,7 @@
   gap: calc(8px * var(--bsm-spacing-scale));
   padding: calc(8px * var(--bsm-spacing-scale))
     calc(10px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-sm);
   background: var(--bsm-input);
   min-width: 0;
@@ -339,12 +339,12 @@
 .access-known-card-xuid {
   font-family: var(--bsm-mono);
   font-size: calc(11px * var(--bsm-type-scale));
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   overflow-wrap: anywhere;
 }
 
 .access-known-empty {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-size: var(--bsm-small-size);
   margin: 0;
   padding: calc(6px * var(--bsm-spacing-scale)) 0;
@@ -372,7 +372,7 @@
 .access-xuid-text {
   font-family: var(--bsm-mono);
   font-size: var(--bsm-small-size);
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 
 .access-badge {
@@ -394,8 +394,8 @@
 
 .access-badge-muted {
   background: var(--bsm-surface-raised);
-  color: var(--text-color-secondary);
-  border: 1px solid var(--border-color);
+  color: var(--bsm-muted);
+  border: 1px solid var(--bsm-border);
 }
 
 .access-badge-online-dot {
@@ -419,13 +419,13 @@
   justify-content: center;
   gap: calc(10px * var(--bsm-spacing-scale));
   padding: calc(36px * var(--bsm-spacing-scale));
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   text-align: center;
 }
 
 .access-empty-cell {
   text-align: center;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-style: italic;
   padding: calc(28px * var(--bsm-spacing-scale))
     calc(16px * var(--bsm-spacing-scale));
@@ -446,7 +446,7 @@
   gap: calc(10px * var(--bsm-spacing-scale));
   padding: calc(10px * var(--bsm-spacing-scale))
     calc(12px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface-raised);
 }
@@ -539,7 +539,7 @@
   gap: calc(10px * var(--bsm-spacing-scale));
   padding: calc(10px * var(--bsm-spacing-scale))
     calc(14px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface-raised);
 }
@@ -568,8 +568,7 @@
   gap: calc(10px * var(--bsm-spacing-scale));
   padding: calc(12px * var(--bsm-spacing-scale))
     calc(14px * var(--bsm-spacing-scale));
-  border: 1px solid
-    color-mix(in srgb, var(--primary-color) 45%, var(--border-color));
+  border: 1px solid color-mix(in srgb, var(--bsm-accent) 45%, var(--bsm-border));
   border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface-raised);
 }
@@ -612,7 +611,7 @@
   gap: calc(8px * var(--bsm-spacing-scale));
   padding: calc(5px * var(--bsm-spacing-scale))
     calc(10px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-sm);
   background: var(--bsm-input);
   font-size: var(--bsm-small-size);
@@ -620,7 +619,7 @@
 }
 
 .access-staged-item-meta {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-size: calc(11px * var(--bsm-type-scale));
 }
 
@@ -634,11 +633,11 @@
   border: none;
   border-radius: var(--bsm-radius-sm);
   background: transparent;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   cursor: pointer;
 }
 
 .access-staged-remove:hover {
-  color: var(--text-color);
+  color: var(--bsm-text);
   background: var(--bsm-surface-raised);
 }

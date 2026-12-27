@@ -23,7 +23,7 @@
       2vw,
       calc(28px * var(--bsm-spacing-scale))
     );
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--bsm-border);
   background: var(--bsm-page);
 }
 /* Scope display rules above generic icon buttons, regardless of stylesheet order. */
@@ -36,7 +36,7 @@
   align-items: center;
   gap: calc(9px * var(--bsm-spacing-scale));
   font-size: calc(12px * var(--bsm-type-scale));
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   min-width: 0;
 }
 .breadcrumbs a,
@@ -46,10 +46,10 @@
   flex-shrink: 0;
 }
 .breadcrumbs a:hover {
-  color: var(--text-color);
+  color: var(--bsm-text);
 }
 .breadcrumbs > span[aria-current="page"] {
-  color: var(--text-color);
+  color: var(--bsm-text);
   font-weight: 500;
   min-width: 0;
   overflow: hidden;
@@ -76,7 +76,7 @@
   align-items: center;
   gap: calc(10px * var(--bsm-spacing-scale));
   text-decoration: none;
-  color: var(--text-color);
+  color: var(--bsm-text);
   font-size: calc(12px * var(--bsm-type-scale));
 }
 .avatar {
@@ -133,7 +133,7 @@
   margin-bottom: var(--bsm-space-3);
   font-size: calc(12px * var(--bsm-type-scale));
   line-height: 1.35;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 .workspace-server {
   display: inline-flex;
@@ -141,9 +141,9 @@
   padding: calc(2px * var(--bsm-spacing-scale))
     calc(10px * var(--bsm-spacing-scale));
   border-radius: 999px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   background: var(--bsm-surface);
-  color: var(--text-color);
+  color: var(--bsm-text);
   font-family: var(--bsm-mono);
   font-size: calc(11px * var(--bsm-type-scale));
   white-space: nowrap;
@@ -185,10 +185,10 @@
   width: min(100%, 560px);
   max-height: 90dvh;
   overflow: auto;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-xl);
-  background: var(--container-background-color);
-  color: var(--text-color);
+  background: var(--bsm-surface);
+  color: var(--bsm-text);
   box-shadow: var(--bsm-shadow);
   outline: none;
 }
@@ -199,7 +199,7 @@
   gap: calc(16px * var(--bsm-spacing-scale));
   padding: calc(20px * var(--bsm-spacing-scale))
     calc(24px * var(--bsm-spacing-scale));
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--bsm-border);
 }
 .dialog-header h2 {
   font-size: calc(18px * var(--bsm-type-scale));
@@ -215,8 +215,8 @@
 .modal-content {
   max-height: 90dvh;
   overflow: auto;
-  background: var(--container-background-color);
-  border: 1px solid var(--border-color);
+  background: var(--bsm-surface);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-lg);
   padding: calc(24px * var(--bsm-spacing-scale));
   width: min(100%, 600px);

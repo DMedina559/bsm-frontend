@@ -13,10 +13,10 @@
   grid-template-columns: minmax(90px, 1fr) minmax(0, 3fr);
   gap: calc(12px * var(--bsm-spacing-scale));
   padding: calc(6px * var(--bsm-spacing-scale)) 0;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--bsm-border);
 }
 .task-value-fields dt {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   text-transform: capitalize;
 }
 .task-value-fields dd {
@@ -28,7 +28,7 @@
   margin: 0;
 }
 .task-value-empty {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 .task-outcome-error {
   border-left: 3px solid var(--bsm-danger, #d9534f);
@@ -44,7 +44,7 @@
 }
 .task-outcome-raw summary {
   cursor: pointer;
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
 }
 .task-outcome-raw pre {
   white-space: pre-wrap;
@@ -61,7 +61,7 @@
 }
 .task-history-card {
   padding: calc(16px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface-raised);
   min-width: 0;
@@ -78,7 +78,7 @@
   font-size: 0.85rem;
 }
 .task-history-card > p {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   margin: calc(10px * var(--bsm-spacing-scale)) 0;
 }
 @media (max-width: 768px) {

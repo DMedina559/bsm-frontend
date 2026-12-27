@@ -6,7 +6,7 @@
   gap: calc(14px * var(--bsm-spacing-scale));
   padding: calc(16px * var(--bsm-spacing-scale))
     calc(18px * var(--bsm-spacing-scale));
-  border: 1px dashed var(--border-color);
+  border: 1px dashed var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   background: var(--bsm-input);
   transition:
@@ -75,7 +75,7 @@
 .file-upload-description {
   margin: 0;
   font-size: var(--bsm-small-size);
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   line-height: 1.4;
 }
 

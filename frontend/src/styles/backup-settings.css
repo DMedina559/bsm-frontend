@@ -2,13 +2,13 @@
   display: flex;
   gap: 0.25rem;
   overflow-x: auto;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--bsm-border);
   margin: 0 0 1.25rem;
 }
 .settings-tabs [role="tab"] {
   appearance: none;
   background: transparent;
-  color: var(--text-color);
+  color: var(--bsm-text);
   border: 0;
   border-bottom: 3px solid transparent;
   padding: 0.85rem 1rem;
@@ -17,12 +17,12 @@
   font: inherit;
 }
 .settings-tabs [aria-selected="true"] {
-  border-bottom-color: var(--primary-color, #28b99a);
+  border-bottom-color: var(--bsm-accent, #28b99a);
   background: var(--bsm-surface);
   font-weight: 600;
 }
 .settings-tabs button:focus-visible {
-  outline: 2px solid var(--primary-color, #28b99a);
+  outline: 2px solid var(--bsm-accent, #28b99a);
   outline-offset: -3px;
 }
 .backup-settings .settings-grid {
@@ -43,7 +43,7 @@
   grid-column: 1 / -1;
 }
 .backup-settings fieldset {
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: 12px;
   padding: 1rem;
   display: grid;
@@ -103,7 +103,7 @@
 .backups-page .table td {
   vertical-align: top;
   padding: 1rem 0.75rem;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--bsm-border);
 }
 .backups-page .table td:first-child {
   max-width: 300px;
@@ -202,7 +202,7 @@
 .backup-settings .backup-destination-policy {
   grid-column: 1 / -1;
   padding: 1rem;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: 10px;
   overflow-wrap: anywhere;
 }
@@ -221,8 +221,8 @@
   text-align: left;
   padding: 1rem 0.75rem 0.5rem;
   font-size: 0.85rem;
-  color: var(--text-color-secondary);
-  border-bottom: 1px solid var(--border-color);
+  color: var(--bsm-muted);
+  border-bottom: 1px solid var(--bsm-border);
 }
 
 /* Viewport-bounded inspection: one scroll area, wrapping paths and values. */
@@ -283,7 +283,7 @@
   gap: 1rem;
 }
 .schedule-manager article {
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--bsm-border);
   padding: 0.75rem 0;
   overflow-wrap: anywhere;
 }
@@ -373,7 +373,7 @@
   margin: 0;
 }
 .schedule-muted {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-size: 0.9rem;
 }
 .schedule-list {
@@ -382,19 +382,19 @@
   gap: var(--bsm-space-4);
 }
 .schedule-manager .schedule-list article {
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   padding: var(--bsm-space-4);
   background: var(--bsm-surface);
 }
 .schedule-status {
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: 999px;
   padding: 0.2rem 0.65rem;
   font-size: 0.8rem;
 }
 .schedule-status.is-enabled {
-  color: var(--primary-color, #28b99a);
+  color: var(--bsm-accent, #28b99a);
 }
 .schedule-facts {
   display: grid;
@@ -435,15 +435,15 @@
   gap: 0.3rem;
   padding: 0.85rem var(--bsm-space-4);
   margin-bottom: var(--bsm-space-4);
-  border: 1px solid var(--border-color);
-  border-left: 3px solid var(--warning-color, #d5a43b);
+  border: 1px solid var(--bsm-border);
+  border-left: 3px solid var(--bsm-warning, #d5a43b);
   border-radius: var(--bsm-radius-sm);
   font-size: 0.9rem;
 }
 .schedule-empty {
   padding: 2rem var(--bsm-space-4);
   text-align: center;
-  border: 1px dashed var(--border-color);
+  border: 1px dashed var(--bsm-border);
   border-radius: var(--bsm-radius-md);
 }
 .schedule-manager form {
@@ -451,7 +451,7 @@
 }
 .schedule-manager form > fieldset {
   padding: var(--bsm-space-4);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
 }
 .schedule-manager label {
@@ -514,7 +514,7 @@
 .backup-readiness {
   font-size: var(--bsm-small-size);
   padding: var(--bsm-space-1) var(--bsm-space-3);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: 999px;
 }
 .backup-health .backup-stats {
@@ -540,7 +540,7 @@
 }
 .backup-history-table {
   overflow-x: auto;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
 }
 .backup-history-table .table {
@@ -566,7 +566,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: var(--bsm-space-4);
   margin: 0 0 var(--bsm-space-4);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface-raised);
 }
@@ -587,7 +587,7 @@
 .backup-inspector-tabs {
   display: flex;
   gap: var(--bsm-space-2);
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--bsm-border);
   margin-bottom: var(--bsm-space-4);
 }
 .backup-inspector-tabs button {
@@ -611,7 +611,7 @@
 .backup-inspector [role="tabpanel"] > details {
   padding: var(--bsm-space-4);
   margin-bottom: var(--bsm-space-3);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
 }
 .backup-inspector details summary {
@@ -660,7 +660,7 @@
   width: 24px;
   height: 24px;
   margin-right: var(--bsm-space-2);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: 50%;
 }
 .backup-restore-steps li[aria-current="step"] {
@@ -718,7 +718,7 @@
   min-height: 2.75rem;
   margin: 0;
   padding: var(--bsm-space-2) var(--bsm-space-3);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface);
   font-size: 0.875rem;
