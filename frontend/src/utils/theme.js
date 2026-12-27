@@ -35,6 +35,8 @@ export const DEFAULT_APPEARANCE = {
   panoramaDuration: 60,
   reducedMotion: "system",
   sidebarTransparency: 0,
+  radius: "balanced",
+  font: "system",
 };
 export function normalizeAppearance(value) {
   return {
@@ -88,6 +90,12 @@ export function normalizeAppearance(value) {
     density: ["comfortable", "compact"].includes(value?.density)
       ? value.density
       : "comfortable",
+    radius: ["sharp", "balanced", "rounded", "pill"].includes(value?.radius)
+      ? value.radius
+      : "balanced",
+    font: ["system", "geometric", "humanist", "mono"].includes(value?.font)
+      ? value.font
+      : "system",
   };
 }
 export function resolveMode(theme, mode, systemDark) {

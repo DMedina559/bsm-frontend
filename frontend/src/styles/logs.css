@@ -214,7 +214,7 @@
 .log-entry-row {
   padding: 8px 12px;
   border-bottom: 1px solid
-    color-mix(in srgb, var(--bsm-border) 45%, transparent);
+    color-mix(in srgb, var(--bsm-console-text) 16%, transparent);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -276,23 +276,23 @@
 }
 
 .log-entry-logger {
-  color: var(--bsm-muted);
+  color: color-mix(in srgb, var(--bsm-console-text) 72%, var(--bsm-console));
 }
 
 .log-entry-server {
   padding: 1px 6px;
   border-radius: 4px;
-  background: var(--bsm-accent-soft);
-  color: var(--bsm-accent);
+  background: color-mix(in srgb, var(--bsm-accent) 18%, var(--bsm-console));
+  color: var(--bsm-console-text);
   font-size: 0.72rem;
 }
 
 .log-entry-time {
-  color: var(--bsm-muted);
+  color: color-mix(in srgb, var(--bsm-console-text) 72%, var(--bsm-console));
 }
 
 .log-entry-message {
-  color: var(--bsm-text);
+  color: var(--bsm-console-text);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.45;
@@ -344,18 +344,18 @@
   gap: 12px;
   padding: 6px 12px;
   border-bottom: 1px solid
-    color-mix(in srgb, var(--bsm-border) 40%, transparent);
+    color-mix(in srgb, var(--bsm-console-text) 16%, transparent);
 }
 
 .log-search-match-line-no {
-  color: var(--bsm-muted);
+  color: color-mix(in srgb, var(--bsm-console-text) 70%, var(--bsm-console));
   min-width: 48px;
   text-align: right;
   user-select: none;
 }
 
 .log-search-match-text {
-  color: var(--bsm-text);
+  color: var(--bsm-console-text);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -635,7 +635,7 @@
 
 .log-viewer-viewport {
   background: var(--bsm-console);
-  color: var(--bsm-text);
+  color: var(--bsm-console-text);
   padding: calc(15px * var(--bsm-spacing-scale));
   font-family: var(--bsm-mono);
   overflow-y: auto;
@@ -651,5 +651,25 @@
 
 .log-explorer-empty {
   padding: var(--bsm-space-4);
-  color: var(--bsm-muted);
+  color: color-mix(in srgb, var(--bsm-console-text) 75%, var(--bsm-console));
+}
+
+:root[data-mode="light"] .log-entries-viewport .log-level-badge.level-debug {
+  background: #ffffff1f;
+  color: #cbd5e1;
+}
+
+:root[data-mode="light"] .log-entries-viewport .log-level-badge.level-info {
+  background: #91c3ff2e;
+  color: #91c3ff;
+}
+
+:root[data-mode="light"] .log-entries-viewport .log-level-badge.level-warning {
+  background: #efcb722e;
+  color: #efcb72;
+}
+
+:root[data-mode="light"] .log-entries-viewport .log-level-badge.level-error {
+  background: #ff9a9f33;
+  color: #ff9a9f;
 }

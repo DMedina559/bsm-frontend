@@ -24,7 +24,12 @@ import {
   themeStylesheetUrl,
 } from "../utils/theme";
 
-import { validatePalette, paletteCss } from "../utils/palettes";
+import {
+  DEFAULT_PALETTE,
+  validatePalette,
+  paletteCss,
+} from "../utils/palettes";
+import { FONT_PRESETS, RADIUS_PRESETS } from "../utils/themeColors";
 
 const ThemeContext = createContext();
 export const useTheme = () => use(ThemeContext);
@@ -83,6 +88,13 @@ export const ThemeProvider = ({ children }) => {
   );
   const [themeError, setThemeError] = useState(null);
   const [themeSaving, setThemeSaving] = useState(false);
+  const [studioState, setStudioState] = useState(() => ({
+    draft: { ...DEFAULT_PALETTE, name: "" },
+    previewActive: false,
+    previewMode: "dark",
+    sourceServerTheme: null,
+    importWarnings: [],
+  }));
   const savingRef = useRef(false);
   const mode = resolveMode(theme, appearance.mode, systemDark);
 
@@ -238,6 +250,35 @@ export const ThemeProvider = ({ children }) => {
   }, [appearance.sidebarTransparency]);
 
   useEffect(() => {
+    const root = document.documentElement;
+    const radiusPreset = RADIUS_PRESETS[appearance.radius];
+    if (radiusPreset && appearance.radius !== "balanced") {
+      root.style.setProperty("--bsm-radius-sm", radiusPreset.tokens.sm);
+      root.style.setProperty("--bsm-radius-md", radiusPreset.tokens.md);
+      root.style.setProperty("--bsm-radius-lg", radiusPreset.tokens.lg);
+      root.style.setProperty("--bsm-radius-xl", radiusPreset.tokens.xl);
+    } else {
+      root.style.removeProperty("--bsm-radius-sm");
+      root.style.removeProperty("--bsm-radius-md");
+      root.style.removeProperty("--bsm-radius-lg");
+      root.style.removeProperty("--bsm-radius-xl");
+    }
+    const fontPreset = FONT_PRESETS[appearance.font];
+    if (fontPreset && appearance.font !== "system") {
+      root.style.setProperty("--bsm-font", fontPreset.value);
+    } else {
+      root.style.removeProperty("--bsm-font");
+    }
+    return () => {
+      root.style.removeProperty("--bsm-radius-sm");
+      root.style.removeProperty("--bsm-radius-md");
+      root.style.removeProperty("--bsm-radius-lg");
+      root.style.removeProperty("--bsm-radius-xl");
+      root.style.removeProperty("--bsm-font");
+    };
+  }, [appearance.radius, appearance.font]);
+
+  useEffect(() => {
     let link = document.getElementById("theme-stylesheet");
     if (!link) {
       link = document.createElement("link");
@@ -276,6 +317,87 @@ export const ThemeProvider = ({ children }) => {
     document.head.appendChild(style);
     return () => style.remove();
   }, [paletteState, theme]);
+
+  useEffect(() => {
+    if (!studioState.previewActive || !studioState.draft) return undefined;
+    const style = document.createElement("style");
+    style.id = "theme-studio-preview";
+    try {
+      const previewPalette = {
+        ...studioState.draft,
+        name: studioState.draft.name?.trim() || "Live preview",
+      };
+      style.textContent = paletteCss(previewPalette);
+    } catch {
+      style.textContent = "";
+    }
+    document.head.appendChild(style);
+
+    const root = document.documentElement;
+    if (studioState.draft.dualMode) {
+      root.dataset.mode = studioState.previewMode;
+      root.style.colorScheme = studioState.previewMode;
+    }
+
+    return () => {
+      style.remove();
+      if (studioState.draft.dualMode) {
+        root.dataset.mode = mode;
+        root.style.colorScheme = mode;
+      }
+    };
+  }, [
+    studioState.previewActive,
+    studioState.draft,
+    studioState.previewMode,
+    mode,
+    paletteState,
+    theme,
+  ]);
+
+  const setStudioDraft = useCallback((updater) => {
+    setStudioState((prev) => ({
+      ...prev,
+      draft: typeof updater === "function" ? updater(prev.draft) : updater,
+    }));
+  }, []);
+
+  const openInStudio = useCallback(
+    (palette, { sourceServerTheme = null, warnings = [] } = {}) => {
+      setStudioState((prev) => ({
+        ...prev,
+        draft: palette,
+        sourceServerTheme,
+        importWarnings: warnings,
+        previewMode: "dark",
+      }));
+    },
+    [],
+  );
+
+  const setStudioPreviewActive = useCallback((active) => {
+    setStudioState((prev) => ({
+      ...prev,
+      previewActive:
+        typeof active === "function"
+          ? active(prev.previewActive)
+          : Boolean(active),
+    }));
+  }, []);
+
+  const setStudioPreviewMode = useCallback((nextMode) => {
+    setStudioState((prev) => ({
+      ...prev,
+      previewMode: nextMode === "light" ? "light" : "dark",
+    }));
+  }, []);
+
+  const setStudioImportWarnings = useCallback((warnings) => {
+    setStudioState((prev) => ({
+      ...prev,
+      importWarnings: Array.isArray(warnings) ? warnings : [],
+    }));
+  }, []);
   const storePalettes = useCallback(
     (next) => {
       if (!setPaletteState(next))
@@ -368,6 +490,12 @@ export const ThemeProvider = ({ children }) => {
       mode,
       updateAppearance,
       resetAppearance,
+      studioState,
+      setStudioDraft,
+      openInStudio,
+      setStudioPreviewActive,
+      setStudioPreviewMode,
+      setStudioImportWarnings,
     }),
     [
       paletteState.palettes,
@@ -384,6 +512,12 @@ export const ThemeProvider = ({ children }) => {
       mode,
       updateAppearance,
       resetAppearance,
+      studioState,
+      setStudioDraft,
+      openInStudio,
+      setStudioPreviewActive,
+      setStudioPreviewMode,
+      setStudioImportWarnings,
     ],
   );
 

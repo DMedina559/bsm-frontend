@@ -1,6 +1,6 @@
 .container.account-page,
 .container.frontend-settings-page {
-  max-width: 1180px;
+  max-width: 1320px;
   background: transparent;
   border: 0;
   padding: 0;
@@ -80,7 +80,8 @@
 }
 .frontend-settings-nav button[aria-selected="true"] {
   background: var(--bsm-surface);
-  border-color: var(--bsm-border);
+  border-color: var(--bsm-accent);
+  box-shadow: inset 3px 0 0 var(--bsm-accent);
 }
 .frontend-settings-nav button:hover {
   background: var(--bsm-surface);

@@ -14,12 +14,12 @@ import {
   THEME_LABELS,
   availableThemeNames,
 } from "../utils/theme";
+import { FONT_PRESETS, RADIUS_PRESETS } from "../utils/themeColors";
 import { useThemePreviews } from "../app/useThemePreviews";
 import FileUploadDropzone from "../components/FileUploadDropzone";
 import TimeDisplaySettings from "../components/appearance/TimeDisplaySettings";
 import MetricUnitSettings from "../components/metrics/MetricUnitSettings";
 import PanoramaSettings from "../components/appearance/PanoramaSettings";
-import PaletteEditor from "../components/PaletteEditor";
 import { ToggleSwitch } from "../components/ui";
 import "../styles/appearance.css";
 export default function AppearanceSettings({ section = "appearance" }) {
@@ -170,8 +170,12 @@ export default function AppearanceSettings({ section = "appearance" }) {
               >
                 {availableThemes.map((item) => {
                   const isBuiltIn = BUILT_IN_THEMES.includes(item);
+                  const showDelete = !isBuiltIn && canDeleteTheme;
                   return (
-                    <div className="theme-card-wrapper" key={item}>
+                    <div
+                      className={`theme-card-wrapper${showDelete ? " has-delete" : ""}`}
+                      key={item}
+                    >
                       <button
                         className={`theme-card ${theme === item && !activePalette ? "selected" : ""}`}
                         aria-pressed={theme === item && !activePalette}
@@ -210,7 +214,7 @@ export default function AppearanceSettings({ section = "appearance" }) {
                             : "Server CSS theme"}
                         </small>
                       </button>
-                      {!isBuiltIn && canDeleteTheme && (
+                      {showDelete && (
                         <button
                           className="theme-card-delete"
                           type="button"
@@ -225,6 +229,64 @@ export default function AppearanceSettings({ section = "appearance" }) {
                     </div>
                   );
                 })}
+              </div>
+              <div className="appearance-style-section">
+                <div className="form-group">
+                  <span className="form-label">Corner roundness</span>
+                  <div
+                    className="appearance-choice-grid"
+                    role="group"
+                    aria-label="Corner roundness"
+                  >
+                    {Object.entries(RADIUS_PRESETS).map(([key, preset]) => {
+                      const selected =
+                        (appearance.radius || "balanced") === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          className={`appearance-choice-card ${selected ? "selected" : ""}`}
+                          aria-pressed={selected}
+                          onClick={() => updateAppearance({ radius: key })}
+                        >
+                          <span
+                            className="appearance-radius-demo"
+                            style={{ borderRadius: preset.tokens.md }}
+                            aria-hidden="true"
+                          />
+                          <strong>{preset.label}</strong>
+                          <small>{preset.description}</small>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="form-group">
+                  <span className="form-label">Interface font</span>
+                  <div
+                    className="appearance-choice-grid"
+                    role="group"
+                    aria-label="Interface font"
+                  >
+                    {Object.entries(FONT_PRESETS).map(([key, preset]) => {
+                      const selected = (appearance.font || "system") === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          className={`appearance-choice-card ${selected ? "selected" : ""}`}
+                          aria-pressed={selected}
+                          onClick={() => updateAppearance({ font: key })}
+                        >
+                          <strong style={{ fontFamily: preset.value }}>
+                            {preset.label}
+                          </strong>
+                          <small>{preset.description}</small>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
               {canUploadTheme && (
                 <div className="theme-upload-panel">
@@ -269,10 +331,10 @@ export default function AppearanceSettings({ section = "appearance" }) {
                   <code>/themes/NAME.css</code>.
                 </p>
                 <p>
-                  Use the palette creator below to make a theme without writing
-                  CSS, then export its CSS for installation. Personal palettes
-                  are saved in this browser; server CSS themes are shared
-                  through the backend and selected on your account.
+                  Use the Theme Studio tab to design a custom theme without
+                  writing CSS, then export or upload its CSS for installation.
+                  Personal palettes are saved in this browser; server CSS themes
+                  are shared through the backend and selected on your account.
                 </p>
               </details>
             </section>
@@ -466,7 +528,6 @@ export default function AppearanceSettings({ section = "appearance" }) {
           </button>
         </div>
       </div>
-      {section === "appearance" && <PaletteEditor />}
     </div>
   );
 }
