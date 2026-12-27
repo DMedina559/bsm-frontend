@@ -78,7 +78,7 @@ body {
   padding-bottom: var(--bsm-grid-gap);
 }
 .sidebar-nav .sidebar-server-picker {
-  padding: var(--bsm-panel-padding) 16px;
+  padding: calc(10px * var(--bsm-spacing-scale)) 14px;
 }
 .sidebar-nav .nav-section-label {
   margin-block: 8px;

@@ -1,11 +1,7 @@
 .action-button,
 .action-link,
 .main-button,
-.button,
-.nav-action-button,
-.remove-button,
-.remove-trigger-btn,
-.add-trigger-btn {
+.button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -40,8 +36,7 @@
 .button-primary,
 .action-button.primary,
 .action-button.primary-button,
-.start-button,
-.nav-action-button:not(.danger-button) {
+.start-button {
   background: var(--primary-button-background-color);
   border-color: var(--primary-button-border-color);
   color: var(--primary-button-text-color);
@@ -55,16 +50,12 @@
   border-color: var(--primary-button-hover-border-color);
   color: var(--primary-button-text-color);
 }
-.danger-button,
-.remove-button,
-.remove-trigger-btn {
+.danger-button {
   background: var(--danger-button-background-color);
   border-color: var(--danger-button-border-color);
   color: var(--danger-button-text-color);
 }
-.danger-button:hover,
-.remove-button:hover,
-.remove-trigger-btn:hover {
+.danger-button:hover {
   background: var(--danger-button-hover-background-color);
   border-color: var(--danger-button-hover-border-color);
   color: var(--danger-button-text-color);

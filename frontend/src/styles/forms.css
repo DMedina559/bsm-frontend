@@ -70,8 +70,7 @@ input[type="radio"] {
   margin-bottom: var(--bsm-form-gap);
   min-width: 0;
 }
-.form-grid,
-.trigger-fields-container {
+.form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: calc(24px * var(--bsm-spacing-scale));
@@ -110,8 +109,8 @@ input[type="radio"] {
   border-color: var(--bsm-danger);
   background-color: var(--form-input-invalid-background-color);
 }
-.server-selection-section,
 .trigger-group {
+  position: relative;
   padding: calc(20px * var(--bsm-spacing-scale));
   border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
@@ -165,17 +164,6 @@ input[type="radio"] {
 }
 .login-actions .main-button {
   width: 100%;
-}
-.trigger-group {
-  position: relative;
-}
-.remove-trigger-btn {
-  position: absolute;
-  right: 12px;
-  top: 12px;
-  min-height: 28px;
-  padding: calc(4px * var(--bsm-spacing-scale))
-    calc(8px * var(--bsm-spacing-scale));
 }
 .settings-container {
   display: flex;

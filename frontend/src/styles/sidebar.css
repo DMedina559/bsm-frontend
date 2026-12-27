@@ -25,8 +25,8 @@
   display: flex;
   align-items: center;
   gap: calc(10px * var(--bsm-spacing-scale));
-  padding: calc(24px * var(--bsm-spacing-scale))
-    calc(16px * var(--bsm-spacing-scale)) calc(16px * var(--bsm-spacing-scale));
+  padding: calc(14px * var(--bsm-spacing-scale))
+    calc(14px * var(--bsm-spacing-scale)) calc(10px * var(--bsm-spacing-scale));
   position: relative;
 }
 .sidebar-status {
@@ -50,8 +50,8 @@
   display: none;
 }
 .sidebar-brand-icon {
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
   object-fit: contain;
   flex-shrink: 0;
 }
@@ -82,16 +82,16 @@
     calc(8px * var(--bsm-spacing-scale));
 }
 .sidebar-splash {
-  margin: 0 calc(16px * var(--bsm-spacing-scale))
-    calc(16px * var(--bsm-spacing-scale));
+  margin: 0 calc(14px * var(--bsm-spacing-scale))
+    calc(8px * var(--bsm-spacing-scale));
   font-size: calc(11px * var(--bsm-type-scale));
   color: var(--bsm-warning);
-  line-height: 1.5;
+  line-height: 1.4;
 }
 .sidebar-search {
   position: relative;
-  margin: 0 calc(16px * var(--bsm-spacing-scale))
-    calc(16px * var(--bsm-spacing-scale));
+  margin: 0 calc(14px * var(--bsm-spacing-scale))
+    calc(10px * var(--bsm-spacing-scale));
 }
 .sidebar-search > svg {
   position: absolute;
@@ -106,9 +106,10 @@
   width: 100%;
 }
 .sidebar-server-picker {
-  padding: calc(16px * var(--bsm-spacing-scale));
+  padding: calc(10px * var(--bsm-spacing-scale))
+    calc(14px * var(--bsm-spacing-scale));
   border-block: 1px solid var(--bsm-border);
-  margin-bottom: calc(12px * var(--bsm-spacing-scale));
+  margin-bottom: calc(8px * var(--bsm-spacing-scale));
 }
 .sidebar-server-picker label {
   font-size: calc(11px * var(--bsm-type-scale));

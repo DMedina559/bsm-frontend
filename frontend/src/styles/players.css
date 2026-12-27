@@ -8,12 +8,6 @@
   gap: var(--bsm-space-4);
 }
 
-.players-panel-intro {
-  margin: 0;
-  color: var(--bsm-muted);
-  font-size: calc(13px * var(--bsm-type-scale));
-}
-
 .players-add-form {
   display: flex;
   flex-wrap: wrap;
