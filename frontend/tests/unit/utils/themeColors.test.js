@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  CUSTOM_CSS_SNIPPETS,
   THEME_PRESETS,
   autoFixAllContrast,
   autoFixContrastPair,
@@ -9,7 +10,10 @@ import {
   generatePaletteFromAccent,
   normalizeHex,
 } from "../../../src/utils/themeColors";
-import { validatePalette } from "../../../src/utils/palettes";
+import {
+  validateCustomCss,
+  validatePalette,
+} from "../../../src/utils/palettes";
 
 describe("themeColors", () => {
   it("normalizes 3-digit and 6-digit hex inputs and rejects invalid strings", () => {
@@ -80,11 +84,17 @@ describe("themeColors", () => {
     }
   });
 
-  it("ships valid starter presets", () => {
-    expect(THEME_PRESETS.length).toBeGreaterThanOrEqual(8);
+  it("ships valid built-in and accessibility starter presets and CSS snippets", () => {
+    expect(THEME_PRESETS.length).toBeGreaterThanOrEqual(7);
+    expect(THEME_PRESETS.some((p) => p.group === "Community Classics")).toBe(
+      false,
+    );
     for (const preset of THEME_PRESETS) {
       const validated = validatePalette(preset);
       expect(validated.name).toBe(preset.name);
+    }
+    for (const snippet of CUSTOM_CSS_SNIPPETS) {
+      expect(validateCustomCss(snippet.css)).toBeTruthy();
     }
   });
 });

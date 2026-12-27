@@ -695,80 +695,6 @@ export const THEME_PRESETS = [
     muted: "#d4a4ad",
   },
   {
-    id: "nord",
-    group: "Community Classics",
-    name: "Nord",
-    description: "Arctic bluish-gray palette inspired by Polar Night",
-    accent: "#88c0d0",
-    page: "#242933",
-    surface: "#2e3440",
-    text: "#eceff4",
-    muted: "#b8c2d4",
-    dualMode: true,
-    light: {
-      accent: "#4c7ea8",
-      page: "#e5e9f0",
-      surface: "#eceff4",
-      text: "#2e3440",
-      muted: "#4c566a",
-    },
-  },
-  {
-    id: "dracula",
-    group: "Community Classics",
-    name: "Dracula",
-    description: "Rich dark purple-gray with vivid violet accents",
-    accent: "#bd93f9",
-    page: "#1e1f29",
-    surface: "#282a36",
-    text: "#f8f8f2",
-    muted: "#b6bcd9",
-    overrides: {
-      success: "#50fa7b",
-      warning: "#f1fa8c",
-      danger: "#ff6e6e",
-      info: "#8be9fd",
-    },
-  },
-  {
-    id: "catppuccin-mocha",
-    group: "Community Classics",
-    name: "Catppuccin Mocha",
-    description: "Soothing pastel dark theme with lavender accent",
-    accent: "#b4befe",
-    page: "#181825",
-    surface: "#1e1e2e",
-    text: "#cdd6f4",
-    muted: "#a6adc8",
-    dualMode: true,
-    light: {
-      accent: "#7287fd",
-      page: "#e6e9ef",
-      surface: "#eff1f5",
-      text: "#4c4f69",
-      muted: "#5c5f77",
-    },
-  },
-  {
-    id: "solarized",
-    group: "Community Classics",
-    name: "Solarized",
-    description: "Precision-engineered teal-slate dual-mode palette",
-    accent: "#2aa198",
-    page: "#00212b",
-    surface: "#073642",
-    text: "#eee8d5",
-    muted: "#93a1a1",
-    dualMode: true,
-    light: {
-      accent: "#1f7a73",
-      page: "#eee8d5",
-      surface: "#fdf6e3",
-      text: "#073642",
-      muted: "#586e75",
-    },
-  },
-  {
     id: "high-contrast-dark",
     group: "Accessibility",
     name: "High Contrast Dark",
@@ -797,5 +723,72 @@ export const THEME_PRESETS = [
       border: "#595959",
       accentStrong: "#004b87",
     },
+  },
+];
+
+export const CUSTOM_CSS_SNIPPETS = [
+  {
+    id: "pride-trim",
+    label: "Rainbow trim & animated border",
+    description:
+      "6-stripe spectrum top accent on cards and animated rainbow borders (respects reduced motion)",
+    css: `/* Rainbow top trim & animated card border */
+:root[data-theme] {
+  --bsm-spectrum: linear-gradient(90deg,
+    #e40303 0% 16.66%, #ff8c00 16.66% 33.33%,
+    #ffed00 33.33% 50%, #008026 50% 66.66%,
+    #004dff 66.66% 83.33%, #750787 83.33% 100%);
+}
+:root[data-theme] :is(.sidebar-nav, .server-card, .settings-panel, .workspace-hero, .summary-card, .content-section, .monitor-output) {
+  background-image: var(--bsm-spectrum);
+  background-size: 100% 4px;
+  background-position: top left;
+  background-repeat: no-repeat;
+}
+:root[data-theme] :is(.server-card, .settings-panel, .workspace-hero) {
+  animation: bsm-studio-rainbow-border 18s linear infinite;
+}
+@keyframes bsm-studio-rainbow-border {
+  0%, 100% { border-color: #e40303; }
+  16.66% { border-color: #ff8c00; }
+  33.33% { border-color: #ffed00; }
+  50% { border-color: #008026; }
+  66.66% { border-color: #004dff; }
+  83.33% { border-color: #750787; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme] :is(.server-card, .settings-panel, .workspace-hero) {
+    animation: none;
+  }
+}`,
+  },
+  {
+    id: "gradient-backdrop",
+    label: "Subtle accent gradient backdrop",
+    description: "Soft radial glow behind the page when panorama is disabled",
+    css: `:root[data-theme]:not([data-panorama="true"]) body {
+  background-image:
+    radial-gradient(circle at 12% 10%, color-mix(in srgb, var(--bsm-accent) 18%, transparent), transparent 45%),
+    radial-gradient(circle at 88% 85%, color-mix(in srgb, var(--bsm-chart-1) 14%, transparent), transparent 48%);
+  background-attachment: fixed;
+}`,
+  },
+  {
+    id: "glass-panels",
+    label: "Frosted glass panels",
+    description: "Translucent blurred cards and settings panels",
+    css: `:root[data-theme] :is(.server-card, .settings-panel, .summary-card) {
+  background: color-mix(in srgb, var(--bsm-surface) 84%, transparent);
+  backdrop-filter: blur(10px);
+}`,
+  },
+  {
+    id: "neon-glow",
+    label: "Accent hover glow",
+    description: "Soft accent halo on interactive cards and primary buttons",
+    css: `:root[data-theme] .server-card:hover,
+:root[data-theme] .primary-button:hover {
+  box-shadow: 0 0 0 1px var(--bsm-accent), 0 8px 24px color-mix(in srgb, var(--bsm-accent) 26%, transparent);
+}`,
   },
 ];

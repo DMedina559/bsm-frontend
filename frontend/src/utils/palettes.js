@@ -51,6 +51,11 @@ function validateCoreColors(value, label = "Palette") {
     }
     result[key] = raw.toLowerCase();
   }
+  const customCss = validateCustomCss(value.customCss);
+  if (customCss) {
+    result.customCss = customCss;
+  }
+
   return result;
 }
 
@@ -72,6 +77,36 @@ function validateOverrides(overrides) {
     clean[key] = normalized;
   }
   return Object.keys(clean).length > 0 ? clean : undefined;
+}
+
+export const MAX_CUSTOM_CSS_LENGTH = 32768;
+
+export function validateCustomCss(raw) {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== "string") {
+    throw new Error("Custom CSS must be text.");
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.length > MAX_CUSTOM_CSS_LENGTH) {
+    throw new Error("Custom CSS exceeds the 32 KB limit.");
+  }
+  if (/@import\b/i.test(trimmed)) {
+    throw new Error("External @import rules are not allowed in custom CSS.");
+  }
+  if (/url\(\s*["']?\s*(?:https?:|\/\/)/i.test(trimmed)) {
+    throw new Error(
+      "External http/https url() references are not allowed in custom CSS.",
+    );
+  }
+  return trimmed;
+}
+
+function scopeCustomCss(css, themeAttr) {
+  return css.replace(
+    /:root\[data-theme(?:=(?:"[^"]*"|'[^']*'|[^\]]+))?\]/g,
+    `:root${themeAttr}`,
+  );
 }
 
 export function validatePalette(value) {
@@ -128,6 +163,11 @@ export function validatePalette(value) {
     };
   }
 
+  const customCss = validateCustomCss(value.customCss);
+  if (customCss) {
+    result.customCss = customCss;
+  }
+
   return result;
 }
 
@@ -141,7 +181,7 @@ export function exportPaletteJson(value) {
 
 export function importPaletteJson(rawText) {
   const envelope = parseJsonEnvelope(rawText, PALETTE_JSON_KIND, {
-    maxBytes: 40000,
+    maxBytes: 80000,
   });
   return validatePalette(envelope.palette);
 }
@@ -273,6 +313,10 @@ export function paletteCss(value, { themeName } = {}) {
     : "[data-theme]";
   const styleDecl = buildStyleDeclarations(p);
 
+  const scopedCustom = p.customCss
+    ? `\n/* Custom CSS effects */\n${scopeCustomCss(p.customCss, themeAttr)}\n`
+    : "";
+
   if (p.dualMode && p.light) {
     const darkSelector = `:root${themeAttr}[data-mode="dark"][data-density]`;
     const lightSelector = `:root${themeAttr}[data-mode="light"][data-density]`;
@@ -281,11 +325,11 @@ export function paletteCss(value, { themeName } = {}) {
     const sharedBlock = styleDecl
       ? `:root${themeAttr}[data-mode][data-density] {\n${styleDecl}\n}\n`
       : "";
-    return `${sharedBlock}${darkSelector} {\n${darkBody}\n}\n${lightSelector} {\n${lightBody}\n}\n`;
+    return `${sharedBlock}${darkSelector} {\n${darkBody}\n}\n${lightSelector} {\n${lightBody}\n}\n${scopedCustom}`;
   }
 
   const selector = `:root${themeAttr}[data-mode][data-density]`;
   const colorDecl = buildColorDeclarations(p, p.overrides);
   const extra = styleDecl ? `\n${styleDecl}` : "";
-  return `${selector} {\n${colorDecl}${extra}\n}\n`;
+  return `${selector} {\n${colorDecl}${extra}\n}\n${scopedCustom}`;
 }

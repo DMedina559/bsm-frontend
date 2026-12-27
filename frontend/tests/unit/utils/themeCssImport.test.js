@@ -41,7 +41,7 @@ describe("themeCssImport", () => {
     expect(palette.font).toBe("mono");
   });
 
-  it("extracts legacy CSS variables and warns about non-token rules", () => {
+  it("extracts legacy CSS variables and preserves custom rules and keyframes", () => {
     const legacyCss = `
       :root {
         --primary-color: #2266bb;
@@ -50,8 +50,12 @@ describe("themeCssImport", () => {
         --text-color: #eef4ff;
         --text-color-secondary: #9fb2d4;
       }
-      .custom-banner {
-        background: linear-gradient(90deg, #111, #222);
+      :root[data-theme="pride"] .server-card {
+        animation: bsm-pride 10s linear infinite;
+      }
+      @keyframes bsm-pride {
+        0%, 100% { border-color: #e40303; }
+        50% { border-color: #004dff; }
       }
     `;
     const { palette, warnings } = importThemeCss(legacyCss, {
@@ -61,7 +65,12 @@ describe("themeCssImport", () => {
     expect(palette.accent).toBe("#2266bb");
     expect(palette.page).toBe("#0b1020");
     expect(palette.surface).toBe("#141d33");
-    expect(warnings.length).toBeGreaterThan(0);
+    expect(palette.customCss).toContain("@keyframes bsm-pride");
+    expect(palette.customCss).toContain(":root[data-theme] .server-card");
+    expect(warnings.some((w) => /Advanced CSS/i.test(w))).toBe(true);
+
+    const exported = paletteCss(palette, { themeName: "my-pride" });
+    expect(exported).toContain(':root[data-theme="my-pride"] .server-card');
   });
 
   it("rejects empty stylesheets or stylesheets without BSM tokens", () => {

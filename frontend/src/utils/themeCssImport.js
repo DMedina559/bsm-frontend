@@ -2,6 +2,7 @@ import { parse, generate } from "css-tree";
 import {
   DEFAULT_LIGHT_PALETTE,
   DEFAULT_PALETTE,
+  validateCustomCss,
   validatePalette,
 } from "./palettes";
 import {
@@ -262,8 +263,15 @@ export function importThemeCss(cssText, { name = "Imported theme" } = {}) {
   const sharedTokens = new Map();
   const darkTokens = new Map();
   const lightTokens = new Map();
+  const extraCssBlocks = [];
   let nonTokenRules = 0;
   let customAtRules = 0;
+
+  const normalizeThemeAttr = (cssBlock) =>
+    cssBlock.replace(
+      /:root\[data-theme(?:=(?:"[^"]*"|'[^']*'|[^\]]+))?\]/g,
+      ":root[data-theme]",
+    );
 
   const visit = (nodes, mediaMode = null) => {
     nodes.forEach((node) => {
@@ -272,6 +280,11 @@ export function importThemeCss(cssText, { name = "Imported theme" } = {}) {
           const prelude = node.prelude ? generate(node.prelude) : "";
           const darkMatch = /\(prefers-color-scheme:\s*dark\)/i.test(prelude);
           const lightMatch = /\(prefers-color-scheme:\s*light\)/i.test(prelude);
+          if (!darkMatch && !lightMatch) {
+            customAtRules += 1;
+            extraCssBlocks.push(normalizeThemeAttr(generate(node)));
+            return;
+          }
           const nextMode =
             darkMatch && !lightMatch
               ? "dark"
@@ -281,6 +294,9 @@ export function importThemeCss(cssText, { name = "Imported theme" } = {}) {
           visit(node.block.children, nextMode);
         } else if (node.name === "layer" && node.block) {
           visit(node.block.children, mediaMode);
+        } else if (node.name === "keyframes") {
+          customAtRules += 1;
+          extraCssBlocks.push(generate(node));
         } else {
           customAtRules += 1;
         }
@@ -306,10 +322,12 @@ export function importThemeCss(cssText, { name = "Imported theme" } = {}) {
         nonTokenRules += 1;
       }
 
+      let hasNonRootSelector = false;
       node.prelude.children.forEach((sel) => {
         const text = generate(sel);
         const info = classifySelector(text, mediaMode);
         if (info.kind !== "root") {
+          hasNonRootSelector = true;
           if (ruleHasCustomProps || ruleHasNonCustomProps) nonTokenRules += 1;
           return;
         }
@@ -323,6 +341,10 @@ export function importThemeCss(cssText, { name = "Imported theme" } = {}) {
           target.set(prop, val);
         }
       });
+
+      if (hasNonRootSelector || ruleHasNonCustomProps) {
+        extraCssBlocks.push(normalizeThemeAttr(generate(node)));
+      }
     });
   };
 
@@ -369,6 +391,19 @@ export function importThemeCss(cssText, { name = "Imported theme" } = {}) {
       .trim()
       .slice(0, 60) || "Imported theme";
 
+  let preservedCustomCss;
+  const warnings = [];
+  if (extraCssBlocks.length > 0) {
+    const combined = extraCssBlocks.join("\n\n");
+    try {
+      preservedCustomCss = validateCustomCss(combined);
+    } catch (e) {
+      warnings.push(
+        `Some custom CSS rules could not be preserved (${e.message}).`,
+      );
+    }
+  }
+
   const candidate = {
     name: cleanName,
     description: "",
@@ -376,6 +411,7 @@ export function importThemeCss(cssText, { name = "Imported theme" } = {}) {
     ...(primaryResult.overrides ? { overrides: primaryResult.overrides } : {}),
     ...(radius !== "balanced" ? { radius } : {}),
     ...(font !== "system" ? { font } : {}),
+    ...(preservedCustomCss ? { customCss: preservedCustomCss } : {}),
     ...(isDualMode
       ? {
           dualMode: true,
@@ -390,8 +426,11 @@ export function importThemeCss(cssText, { name = "Imported theme" } = {}) {
   };
 
   const palette = validatePalette(candidate);
-  const warnings = [];
-  if (nonTokenRules > 0 || customAtRules > 0) {
+  if (preservedCustomCss) {
+    warnings.push(
+      "Preserved custom CSS rules and animations in the Advanced CSS tab.",
+    );
+  } else if (nonTokenRules > 0 || customAtRules > 0) {
     warnings.push(
       "This stylesheet contains custom CSS rules or at-rules outside BSM color tokens. Editing and re-exporting from Theme Studio will only preserve token values.",
     );
