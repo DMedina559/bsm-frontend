@@ -16,7 +16,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import NotificationHistory from "../components/NotificationHistory";
 import Sidebar from "../components/Sidebar";
 import Footer from "../components/Footer";
-import { Menu, ChevronRight, Radio } from "lucide-react";
+import { Menu, ChevronRight, Radio, Server } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useServer } from "../contexts/ServerContext";
 import { useWebSocket } from "../contexts/WebSocketContext";
@@ -33,16 +33,19 @@ const FLUID_ROUTES = new Set([
   "/api-explorer",
   "/playground",
   "/backups",
-  "/addons",
+  "/installed-addons",
   "/access-control",
-  "/players",
-  "/properties",
+  "/online-players",
+  "/global-players",
+  "/server-properties",
   "/application-monitor",
   "/plugins",
   "/content",
   "/users",
   "/credentials",
 ]);
+
+const VIEWPORT_LOCKED_ROUTES = new Set(["/logs"]);
 
 const Layout = () => {
   const instanceTitle = React.useSyncExternalStore(
@@ -105,14 +108,20 @@ const Layout = () => {
     },
     () => "",
   );
-  const { selectedServer, offlineSnapshot } = useServer();
+  const {
+    servers = [],
+    selectedServer,
+    setSelectedServer,
+    offlineSnapshot,
+  } = useServer();
   const online = useOnline();
   const { isConnected, isFallback } = useWebSocket();
-  const [group, baseTitle, description] = PAGE_INFO[pathname] || [
+  const [group, baseTitle] = PAGE_INFO[pathname] || [
     "Workspace",
     "Workspace",
     "",
   ];
+  const isViewportLocked = VIEWPORT_LOCKED_ROUTES.has(pathname);
   const title = activePluginPageTitle || baseTitle;
   const mainRef = useRef(null);
   const navigationRef = useRef(null);
@@ -177,6 +186,32 @@ const Layout = () => {
             <ChevronRight size={12} aria-hidden="true" />
             <span aria-current="page">{title}</span>
           </nav>
+          {group === SELECTED_SERVER_GROUP && (
+            <div className="workspace-server topbar-server-switcher">
+              <Server size={13} aria-hidden="true" />
+              {servers.length > 0 && setSelectedServer ? (
+                <select
+                  className="topbar-server-select"
+                  aria-label="Active server"
+                  value={selectedServer || ""}
+                  onChange={(event) => setSelectedServer(event.target.value)}
+                >
+                  {!selectedServer && (
+                    <option value="" disabled>
+                      No server selected
+                    </option>
+                  )}
+                  {servers.map((server) => (
+                    <option key={server.name} value={server.name}>
+                      {server.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span>{selectedServer || "No server selected"}</span>
+              )}
+            </div>
+          )}
           <div className="workspace-indicators">
             <InstanceSwitcher />
             <span
@@ -207,21 +242,11 @@ const Layout = () => {
         </header>
         <main
           id="main-content"
-          className={`main-content${pathname === "/" ? " overview-main" : ""}${FLUID_ROUTES.has(pathname) ? " workspace-fluid" : ""}`}
+          className={`main-content${pathname === "/" ? " overview-main" : ""}${FLUID_ROUTES.has(pathname) ? " workspace-fluid" : ""}${isViewportLocked ? " workspace-viewport-locked" : ""}`}
           ref={mainRef}
           tabIndex={-1}
         >
           <TokenAccessNotice account={user} />
-          {!["/", "/account", "/frontend-settings"].includes(pathname) && (
-            <div className="page-context">
-              <span>{description}</span>
-              {group === SELECTED_SERVER_GROUP && (
-                <span className="workspace-server">
-                  {selectedServer || "No server selected"}
-                </span>
-              )}
-            </div>
-          )}
           {(!online || offlineSnapshot) && (
             <div className="message-box message-info" role="status">
               {offlineSnapshot
@@ -232,7 +257,7 @@ const Layout = () => {
           )}
           <BackendCompatibility />
           <Outlet />
-          <Footer />
+          {!isViewportLocked && <Footer />}
         </main>
       </div>
     </div>
