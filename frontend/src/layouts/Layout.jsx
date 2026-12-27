@@ -13,13 +13,15 @@ import { useOnline } from "../app/useOnline";
 import BackendCompatibility from "../components/BackendCompatibility";
 import OperationsStatus from "../components/OperationsStatus";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import ActionMenu from "../components/ActionMenu";
 import NotificationHistory from "../components/NotificationHistory";
 import Sidebar from "../components/Sidebar";
 import Footer from "../components/Footer";
-import { Menu, ChevronRight, Radio } from "lucide-react";
+import { Activity, Bell, ChevronRight, Menu, Radio, User } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useServer } from "../contexts/ServerContext";
+import { useToast } from "../contexts/ToastContext";
 import { useWebSocket } from "../contexts/WebSocketContext";
 import {
   FLEET_GROUP,
@@ -73,7 +75,11 @@ const Layout = () => {
     return () => media.removeEventListener("change", change);
   }, []);
   const { pathname, search } = useLocation();
+  const navigate = useNavigate();
   const { user, sessionGeneration } = useAuth();
+  const { unreadCount = 0, markHistoryRead } = useToast() || {};
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [operationsOpen, setOperationsOpen] = useState(false);
   const identity = getPreferenceIdentity(user);
   const pluginUrl =
     pathname === "/plugin-native-view"
@@ -185,38 +191,126 @@ const Layout = () => {
           <div className="workspace-indicators">
             {group === SELECTED_SERVER_GROUP && <ServerSwitcher />}
             <InstanceSwitcher />
-            <span
-              className={`connection-indicator ${isConnected ? "connected" : "degraded"}`}
-              role="status"
-              aria-label={
-                isConnected
-                  ? "WebSocket connected"
-                  : isFallback
-                    ? "WebSocket disconnected; HTTP polling active"
-                    : "WebSocket disconnected"
-              }
-              title={
-                isConnected
-                  ? "WebSocket connected"
-                  : isFallback
-                    ? "WebSocket disconnected; HTTP polling active"
-                    : "WebSocket disconnected"
-              }
-            >
-              <Radio size={14} aria-hidden="true" />
-              <span className="connection-indicator-label">
-                {isConnected ? "Live" : "Offline"}
+            {!isMobile && (
+              <span
+                className={`connection-indicator ${isConnected ? "connected" : "degraded"}`}
+                role="status"
+                aria-label={
+                  isConnected
+                    ? "WebSocket connected"
+                    : isFallback
+                      ? "WebSocket disconnected; HTTP polling active"
+                      : "WebSocket disconnected"
+                }
+                title={
+                  isConnected
+                    ? "WebSocket connected"
+                    : isFallback
+                      ? "WebSocket disconnected; HTTP polling active"
+                      : "WebSocket disconnected"
+                }
+              >
+                <Radio size={14} aria-hidden="true" />
+                <span className="connection-indicator-label">
+                  {isConnected ? "Live" : "Offline"}
+                </span>
               </span>
-            </span>
-            <OperationsStatus />
+            )}
+            <OperationsStatus
+              open={isMobile ? operationsOpen : undefined}
+              onOpenChange={isMobile ? setOperationsOpen : undefined}
+              hideTrigger={isMobile}
+            />
             <RuntimeRecordingIndicator />
-            <NotificationHistory />
-            <Link className="account-chip" to="/account">
-              <span className="avatar">
-                {user?.username?.slice(0, 1).toUpperCase() || "U"}
-              </span>
-              <span>{user?.username}</span>
-            </Link>
+            <NotificationHistory
+              open={isMobile ? notificationsOpen : undefined}
+              onOpenChange={isMobile ? setNotificationsOpen : undefined}
+              hideTrigger={isMobile}
+            />
+            {isMobile ? (
+              <ActionMenu
+                label={`Account and status menu${unreadCount ? `, ${unreadCount} unread notifications` : ""}`}
+                triggerClassName="account-chip account-overflow-trigger"
+                menuClassName="account-overflow-menu"
+                items={[
+                  {
+                    id: "status",
+                    label: isConnected
+                      ? "Live connection"
+                      : isFallback
+                        ? "Polling fallback"
+                        : "Offline",
+                    disabled: true,
+                    content: (
+                      <>
+                        <Radio
+                          size={15}
+                          aria-hidden="true"
+                          className={`connection-indicator ${isConnected ? "connected" : "degraded"}`}
+                        />
+                        <span className="account-overflow-label">
+                          {isConnected
+                            ? "Live connection"
+                            : isFallback
+                              ? "Polling fallback"
+                              : "Offline"}
+                        </span>
+                      </>
+                    ),
+                  },
+                  {
+                    id: "notifications",
+                    label: `Notifications${unreadCount ? ` (${unreadCount > 99 ? "99+" : unreadCount})` : ""}`,
+                    onClick: () => {
+                      setNotificationsOpen(true);
+                      markHistoryRead?.();
+                    },
+                    content: (
+                      <>
+                        <Bell size={15} aria-hidden="true" />
+                        <span className="account-overflow-label">
+                          Notifications
+                        </span>
+                        {unreadCount > 0 && (
+                          <span className="account-overflow-badge">
+                            {unreadCount > 99 ? "99+" : unreadCount}
+                          </span>
+                        )}
+                      </>
+                    ),
+                  },
+                  {
+                    id: "operations",
+                    label: "Operations",
+                    Icon: Activity,
+                    onClick: () => setOperationsOpen(true),
+                  },
+                  {
+                    id: "account",
+                    label: user?.username
+                      ? `Account (${user.username})`
+                      : "Account",
+                    Icon: User,
+                    separatorBefore: true,
+                    onClick: () => navigate("/account"),
+                  },
+                ]}
+              >
+                <span className="avatar">
+                  {user?.username?.slice(0, 1).toUpperCase() || "U"}
+                </span>
+                {unreadCount > 0 && (
+                  <span className="account-overflow-dot" aria-hidden="true" />
+                )}
+              </ActionMenu>
+            ) : (
+              <Link className="account-chip" to="/account">
+                <span className="avatar">
+                  {user?.username?.slice(0, 1).toUpperCase() || "U"}
+                </span>
+                <span className="account-chip-name">{user?.username}</span>
+              </Link>
+            )}
           </div>
         </header>
         <main

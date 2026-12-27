@@ -120,6 +120,37 @@
   width: 28px;
   height: 28px;
 }
+.account-overflow-trigger {
+  position: relative;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.account-overflow-dot {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bsm-accent);
+  border: 2px solid var(--bsm-page);
+}
+.account-overflow-menu {
+  width: min(240px, calc(100vw - 16px));
+}
+.account-overflow-label {
+  flex: 1;
+}
+.account-overflow-badge {
+  padding: 1px 6px;
+  border-radius: var(--bsm-radius-lg);
+  background: var(--bsm-accent-strong);
+  color: var(--bsm-on-accent);
+  font-size: calc(10px * var(--bsm-type-scale));
+  font-weight: 600;
+  line-height: 1.4;
+}
 .main-content {
   padding: var(--bsm-page-padding, 20px);
   min-width: 0;
@@ -271,7 +302,7 @@
       calc(16px * var(--bsm-spacing-scale));
   }
   .breadcrumbs,
-  .account-chip > span:last-child {
+  .account-chip-name {
     display: none;
   }
   .icon-button {

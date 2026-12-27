@@ -94,3 +94,26 @@ it("shows the selected server pill on server-scoped pages and renders non-fleet 
     "Survival",
   );
 });
+it("consolidates mobile status, notifications, operations, and account into the profile overflow menu", () => {
+  render(
+    <MemoryRouter>
+      <Layout />
+    </MemoryRouter>,
+  );
+  const trigger = screen.getByRole("button", {
+    name: /Account and status menu/i,
+  });
+  fireEvent.click(trigger);
+  expect(
+    screen.getByRole("menuitem", { name: /Live connection/i }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("menuitem", { name: /Notifications/i }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("menuitem", { name: /Operations/i }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("menuitem", { name: /Account \(admin\)/i }),
+  ).toBeInTheDocument();
+});

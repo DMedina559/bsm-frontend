@@ -7,7 +7,11 @@ import { useResourceQuery } from "../app/resourceQueries";
 import { terminalTaskStatus } from "../app/stateReconciler";
 import { useOperations } from "../app/useOperations";
 import { operationCoordinator } from "../app/operationCoordinator";
-export default function OperationsStatus() {
+export default function OperationsStatus({
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
+} = {}) {
   const tracked = useOperations();
   const { data: tasks = [] } = useResourceQuery("tasks", null, {
     refetchInterval: 15000,
@@ -30,24 +34,32 @@ export default function OperationsStatus() {
       };
     }),
   ];
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+  const setOpen = (next) => {
+    if (!isControlled) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
   if (!operations.length && !open) return null;
   const active = operations.filter(
     (operation) => !operation.terminal && operation.status !== "unknown",
   );
   return (
     <>
-      <button
-        type="button"
-        className="operations-trigger"
-        onClick={() => setOpen(true)}
-        aria-label={`${active.length} active ${active.length === 1 ? "operation" : "operations"}. View operations`}
-        aria-haspopup="dialog"
-      >
-        <Activity size={16} aria-hidden="true" />
-        <span className="operations-trigger-label">Operations</span>
-        <span className="operations-count">{active.length}</span>
-      </button>
+      {!hideTrigger && (
+        <button
+          type="button"
+          className="operations-trigger"
+          onClick={() => setOpen(true)}
+          aria-label={`${active.length} active ${active.length === 1 ? "operation" : "operations"}. View operations`}
+          aria-haspopup="dialog"
+        >
+          <Activity size={16} aria-hidden="true" />
+          <span className="operations-trigger-label">Operations</span>
+          <span className="operations-count">{active.length}</span>
+        </button>
+      )}
       <Modal
         isOpen={open}
         onClose={() => setOpen(false)}
