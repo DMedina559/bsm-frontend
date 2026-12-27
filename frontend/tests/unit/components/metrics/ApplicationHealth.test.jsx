@@ -119,21 +119,15 @@ it("dynamically renders all diagnostic subsystem statuses and reflects degraded 
   expect(useResourceQueryMock).toHaveBeenCalledWith(
     "diagnostics",
     undefined,
-    expect.objectContaining({ enabled: false }),
+    expect.objectContaining({ enabled: true }),
   );
-  expect(diagnosticsQuery.refetch).not.toHaveBeenCalled();
+  expect(diagnosticsQuery.refetch).toHaveBeenCalled();
 
   const summary = screen.getByLabelText(
     "Connection and application health: Degraded",
   );
   expect(summary).toHaveTextContent("Connected · Degraded");
   fireEvent.click(summary);
-  fireEvent(summary.closest("details"), new Event("toggle"));
-  expect(useResourceQueryMock).toHaveBeenCalledWith(
-    "diagnostics",
-    undefined,
-    expect.objectContaining({ enabled: true }),
-  );
   expect(screen.getByText("Runtime")).toBeVisible();
   expect(screen.getByText("Events")).toBeVisible();
   expect(screen.getAllByText("Healthy")).toHaveLength(2);
@@ -145,4 +139,15 @@ it("dynamically renders all diagnostic subsystem statuses and reflects degraded 
 
   fireEvent.click(screen.getByRole("button", { name: "Check again" }));
   expect(diagnosticsQuery.refetch).toHaveBeenCalled();
+});
+
+it("keeps diagnostics query disabled when user lacks diagnostics permission", () => {
+  accessState.can.mockReturnValue(false);
+  render(<ApplicationHealth />);
+  expect(useResourceQueryMock).toHaveBeenCalledWith(
+    "diagnostics",
+    undefined,
+    expect.objectContaining({ enabled: false }),
+  );
+  expect(diagnosticsQuery.refetch).not.toHaveBeenCalled();
 });
