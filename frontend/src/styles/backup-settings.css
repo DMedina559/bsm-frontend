@@ -32,7 +32,7 @@
 }
 .backup-settings label,
 .backups-page label {
-  display: flex !important;
+  display: flex;
   flex-direction: column;
   gap: 0.5rem;
   font-weight: 500;
@@ -155,7 +155,7 @@
   align-items: center;
 }
 .backup-settings fieldset > div > label:has(input[type="checkbox"]) {
-  display: inline-flex !important;
+  display: inline-flex;
   flex-direction: row;
   align-items: center;
   margin-right: 0.75rem;
@@ -710,7 +710,7 @@
 .backup-policy-section.backup-contents
   .backup-component-options
   > label.backup-component-choice {
-  display: flex !important;
+  display: flex;
   flex-direction: row;
   align-items: center;
   gap: var(--bsm-space-3);

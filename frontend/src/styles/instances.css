@@ -202,10 +202,6 @@
   font: 550 11px/1.5 var(--bsm-font);
   white-space: nowrap;
 }
-.instance-button:hover:not(:disabled) {
-  border-color: var(--bsm-accent);
-  background: var(--bsm-accent-soft);
-}
 .instance-button.primary {
   background: var(--bsm-accent-strong);
   border-color: var(--bsm-accent-strong);
@@ -214,6 +210,10 @@
 .instance-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+.instance-button:hover:not(:disabled) {
+  border-color: var(--bsm-accent);
+  background: var(--bsm-accent-soft);
 }
 .instances-page :is(input, button, a, summary):focus-visible,
 .instance-switcher-trigger:focus-visible {
@@ -466,8 +466,8 @@
   opacity: 0.7;
 }
 
-.instance-card[hidden] {
-  display: none !important;
+.instances-page .instance-card[hidden] {
+  display: none;
 }
 .instance-editor fieldset {
   border: 0;
@@ -537,14 +537,14 @@
   width: 100%;
   min-width: 0;
 }
-.instance-checkbox {
-  display: flex !important;
-  flex-direction: row !important;
+.instances-page label.instance-checkbox {
+  display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 0.6rem;
 }
-.instance-checkbox input {
-  width: auto !important;
+.instances-page .instance-checkbox input[type="checkbox"] {
+  width: auto;
 }
 .instance-state-paused {
   color: var(--bsm-muted);

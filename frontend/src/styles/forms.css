@@ -17,12 +17,6 @@
   color: var(--bsm-muted);
   opacity: 0.8;
 }
-.form-input:focus,
-.server-dropdown:focus {
-  outline: 0;
-  border-color: var(--bsm-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bsm-accent) 18%, transparent);
-}
 textarea.form-input {
   min-height: 110px;
   resize: vertical;
@@ -31,6 +25,12 @@ select.form-input,
 .server-dropdown {
   appearance: auto;
   cursor: pointer;
+}
+.form-input:focus,
+.server-dropdown:focus {
+  outline: 0;
+  border-color: var(--bsm-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bsm-accent) 18%, transparent);
 }
 input[type="checkbox"],
 input[type="radio"] {

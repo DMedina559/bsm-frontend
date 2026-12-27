@@ -42,8 +42,8 @@
 .ae-access-chips > li code,
 .security-permissions li code,
 .plugin-permission-list li code,
-.token-permission-list .scope-badge code,
-.token-permission-list span code {
+.token-permission-list span code,
+.token-permission-list .scope-badge code {
   color: inherit;
   font-family: inherit;
   font-size: inherit;

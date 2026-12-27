@@ -22,6 +22,8 @@ export default {
     "comment-empty-line-before": null,
     "custom-property-empty-line-before": null,
     "declaration-empty-line-before": null,
+    // Multi-component stylesheets intentionally contain unrelated element selectors across sections.
     "no-descending-specificity": null,
+    "declaration-no-important": true,
   },
 };

@@ -10,7 +10,7 @@
     "build": "npm run build:packages && npm run build:web",
     "test": "npm run test:tooling && npm run test --workspaces --if-present",
     "lint": "eslint scripts eslint.config.js prettier.config.js stylelint.config.js && npm run lint:css && npm run lint --workspaces --if-present",
-    "lint:css": "stylelint \"frontend/src/**/*.css\"",
+    "lint:css": "stylelint \"frontend/src/**/*.css\" \"frontend/public/assets/css/**/*.css\" && prettier --check \"frontend/src/**/*.css\" \"frontend/public/assets/css/**/*.css\"",
     "typecheck": "npm run typecheck --workspaces --if-present && npm run check:implementations",
     "api:check": "npm run api:check --workspace=@bedrock-server-manager/api-client",
     "api:generate": "npm run api:generate --workspace=@bedrock-server-manager/api-client",

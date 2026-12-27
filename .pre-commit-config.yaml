@@ -29,7 +29,7 @@ repos:
         language: node
         additional_dependencies: [prettier@3.10.3]
         require_serial: true
-        files: ^((frontend/|packages/|scripts/|python/).*\.(js|jsx|mjs|ts|tsx|mts|json|css|scss|html|md|yaml|yml)|package(-lock)?\.json|(?:eslint|prettier)\.config\.js)$
+        files: ^((frontend/|packages/|scripts/|python/).*\.(js|jsx|mjs|ts|tsx|mts|json|css|scss|html|md|yaml|yml)|package(-lock)?\.json|(?:eslint|prettier|stylelint)\.config\.js)$
         exclude: |
           (?x)^(packages/[^/]+/dist/|frontend/(
             node_modules/|
@@ -42,6 +42,6 @@ repos:
         name: frontend-eslint
         entry: npm run lint
         language: system
-        files: ^((frontend/|packages/).*\.(js|jsx|mjs)|scripts/.*\.mjs|(?:eslint|prettier)\.config\.js)$
+        files: ^((frontend/|packages/).*\.(js|jsx|mjs|css)|scripts/.*\.mjs|(?:eslint|prettier|stylelint)\.config\.js)$
         exclude: ^frontend/(node_modules|dist|build|coverage)/
         pass_filenames: false

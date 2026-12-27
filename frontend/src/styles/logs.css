@@ -572,6 +572,8 @@
 .logs-pane-body .log-search-matches {
   flex: 1 1 auto;
   min-height: 0;
+  /* Override inline LogFileExplorer viewport height inside flexible multi-pane workspace. */
+  /* stylelint-disable-next-line declaration-no-important */
   height: auto !important;
   max-height: none;
 }

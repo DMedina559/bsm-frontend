@@ -52,11 +52,9 @@
     border-color 0.12s;
 }
 
-.sortable-move-button:hover:not(:disabled),
-.drag-handle:hover:not(:disabled) {
-  background: var(--button-hover-background-color);
-  border-color: var(--bsm-border);
-  color: var(--bsm-text);
+.drag-handle {
+  cursor: grab;
+  touch-action: none;
 }
 
 .sortable-move-button:focus-visible,
@@ -66,19 +64,21 @@
   color: var(--bsm-text);
 }
 
-.drag-handle {
-  cursor: grab;
-  touch-action: none;
-}
-
-.drag-handle:active:not(:disabled) {
-  cursor: grabbing;
-}
-
 .sortable-move-button:disabled,
 .drag-handle:disabled {
   opacity: 0.35;
   cursor: not-allowed;
+}
+
+.sortable-move-button:hover:not(:disabled),
+.drag-handle:hover:not(:disabled) {
+  background: var(--button-hover-background-color);
+  border-color: var(--bsm-border);
+  color: var(--bsm-text);
+}
+
+.drag-handle:active:not(:disabled) {
+  cursor: grabbing;
 }
 
 .sortable-item-content {

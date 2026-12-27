@@ -874,6 +874,8 @@
   }
 
   :where(.dynamic-page-wrapper, .plugin-native-modal) .plugin-grid {
+    /* Override inline gridTemplateColumns on narrow viewports. */
+    /* stylelint-disable-next-line declaration-no-important */
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
