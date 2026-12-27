@@ -596,7 +596,7 @@ pre.monitor-output {
   right: 1px;
   padding: 0 calc(3px * var(--bsm-spacing-scale));
   min-width: 14px;
-  border-radius: 12px;
+  border-radius: var(--bsm-radius-lg);
   background: var(--bsm-accent-strong);
   color: var(--bsm-on-accent);
   font-size: calc(10px * var(--bsm-type-scale));

@@ -49,7 +49,7 @@
 .playground-reference {
   background: var(--bsm-surface);
   border: 1px solid var(--bsm-border);
-  border-radius: 12px;
+  border-radius: var(--bsm-radius-lg);
   padding: calc(16px * var(--bsm-spacing-scale, 1))
     calc(20px * var(--bsm-spacing-scale, 1));
   display: grid;
@@ -65,7 +65,7 @@
   padding: 10px 14px;
   background: var(--bsm-surface);
   border: 1px solid var(--bsm-border);
-  border-radius: 10px;
+  border-radius: var(--bsm-radius-md);
 }
 .playground-downloads-group {
   display: flex;
@@ -116,7 +116,7 @@
   gap: 6px;
   padding: 4px 10px;
   border: 1px solid var(--bsm-border);
-  border-radius: 6px;
+  border-radius: var(--bsm-radius-sm);
   background: var(--bsm-input);
   color: var(--bsm-muted);
 }
@@ -160,7 +160,7 @@
   gap: 12px;
   flex-wrap: wrap;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--bsm-radius-md);
   border: 1px solid color-mix(in srgb, var(--bsm-accent) 45%, var(--bsm-border));
   background: color-mix(in srgb, var(--bsm-accent) 10%, var(--bsm-surface));
 }
@@ -178,7 +178,7 @@
   display: grid;
   gap: 12px;
   padding: 14px;
-  border-radius: 10px;
+  border-radius: var(--bsm-radius-md);
   border: 1px solid var(--bsm-border);
   background: var(--bsm-surface-raised);
 }
@@ -298,7 +298,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px;
-  border-radius: 8px;
+  border-radius: var(--bsm-radius-md);
   border: 1px solid var(--bsm-border);
   background: var(--bsm-surface-raised);
 }
@@ -351,7 +351,7 @@
 }
 .playground-component-inspector {
   border: 1px solid var(--bsm-border);
-  border-radius: 8px;
+  border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface-raised);
   padding: 12px;
   display: grid;
@@ -415,7 +415,7 @@
 .playground-inspector-snippet pre {
   margin: 0;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--bsm-radius-sm);
   background: var(--bsm-console);
   color: var(--bsm-console-text);
   font: 11px/1.45 var(--bsm-mono);
@@ -473,7 +473,7 @@
   gap: 10px;
   padding: 12px;
   border: 1px solid var(--bsm-border);
-  border-radius: 8px;
+  border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface-raised);
   min-width: 0;
 }
@@ -539,7 +539,7 @@
   min-width: 0;
   background: var(--bsm-surface);
   border: 1px solid var(--bsm-border);
-  border-radius: 12px;
+  border-radius: var(--bsm-radius-lg);
   overflow: clip;
 }
 .playground-toolbar {
@@ -636,7 +636,7 @@
   background: var(--bsm-input);
   color: var(--bsm-text);
   border: 1px solid var(--bsm-border);
-  border-radius: 8px;
+  border-radius: var(--bsm-radius-md);
 }
 .playground-panel > textarea:focus-visible {
   outline: 2px solid var(--bsm-focus);
@@ -655,7 +655,7 @@
   align-items: flex-start;
   gap: 8px;
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--bsm-radius-sm);
   font-size: 12px;
   border: 1px solid var(--bsm-border);
 }
@@ -710,7 +710,7 @@
 }
 .playground-action-entry {
   border: 1px solid var(--bsm-border);
-  border-radius: 8px;
+  border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface-raised);
   padding: 10px 12px;
   display: flex;
@@ -726,7 +726,7 @@
 .playground-action-payload {
   margin: 0;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--bsm-radius-sm);
   background: var(--bsm-console);
   color: var(--bsm-console-text);
   font: 11px/1.5 var(--bsm-mono);

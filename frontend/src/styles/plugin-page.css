@@ -315,7 +315,7 @@
   align-items: center;
   padding: calc(4px * var(--bsm-spacing-scale))
     calc(10px * var(--bsm-spacing-scale));
-  border-radius: 12px;
+  border-radius: var(--bsm-radius-lg);
   border-color: transparent;
   font-size: 0.85rem;
   font-weight: 600;
@@ -702,7 +702,7 @@
   gap: calc(12px * var(--bsm-spacing-scale));
   padding: calc(12px * var(--bsm-spacing-scale))
     calc(16px * var(--bsm-spacing-scale));
-  border-radius: 6px;
+  border-radius: var(--bsm-radius-sm);
   margin-bottom: calc(12px * var(--bsm-spacing-scale));
   border: 1px solid transparent;
 }

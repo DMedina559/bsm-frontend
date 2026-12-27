@@ -48,7 +48,7 @@
   padding: 18px 20px;
   background: var(--bsm-surface);
   border: 1px solid var(--bsm-border);
-  border-radius: 10px;
+  border-radius: var(--bsm-radius-md);
 }
 .instances-summary > div {
   display: flex;
@@ -72,7 +72,7 @@
   min-width: 0;
   background: var(--bsm-surface);
   border: 1px solid var(--bsm-border);
-  border-radius: 12px;
+  border-radius: var(--bsm-radius-lg);
   overflow: hidden;
 }
 .instance-card-header {
@@ -86,7 +86,7 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: var(--bsm-radius-md);
   background: var(--bsm-accent-soft);
   color: var(--bsm-accent);
   flex-shrink: 0;
@@ -170,7 +170,7 @@
   background: var(--bsm-input);
   color: var(--bsm-text);
   border: 1px solid var(--bsm-border);
-  border-radius: 6px;
+  border-radius: var(--bsm-radius-sm);
 }
 .instance-login-actions {
   display: flex;
@@ -196,7 +196,7 @@
   color: var(--bsm-text);
   background: var(--bsm-surface-raised);
   border: 1px solid var(--bsm-border);
-  border-radius: 6px;
+  border-radius: var(--bsm-radius-sm);
   cursor: pointer;
   text-decoration: none;
   font: 550 11px/1.5 var(--bsm-font);
@@ -332,7 +332,7 @@
   gap: 12px;
   background: var(--bsm-surface);
   border: 1px dashed var(--bsm-border);
-  border-radius: 12px;
+  border-radius: var(--bsm-radius-lg);
   color: var(--bsm-muted);
 }
 .instances-empty h2 {
@@ -367,7 +367,7 @@
   min-width: 0;
   padding: 5px 7px;
   border: 1px solid var(--bsm-border);
-  border-radius: 6px;
+  border-radius: var(--bsm-radius-sm);
   background: var(--bsm-input);
   color: var(--bsm-text);
   font-size: 11px;
@@ -443,7 +443,7 @@
   width: 100%;
   padding: 0.7rem;
   border: 1px solid var(--bsm-border);
-  border-radius: 0.5rem;
+  border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface);
   color: var(--bsm-text);
 }

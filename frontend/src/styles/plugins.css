@@ -75,7 +75,7 @@
   gap: calc(10px * var(--bsm-spacing-scale));
   padding: calc(8px * var(--bsm-spacing-scale));
   border: 1px solid var(--bsm-border);
-  border-radius: 6px;
+  border-radius: var(--bsm-radius-sm);
   cursor: pointer;
 }
 .plugin-server-option input {
@@ -106,7 +106,7 @@
   max-width: 100%;
   padding: 3px 7px;
   border: 1px solid var(--scope-border, var(--bsm-border));
-  border-radius: 6px;
+  border-radius: var(--bsm-radius-sm);
   background: var(
     --scope-bg,
     color-mix(in srgb, var(--bsm-accent) 6%, transparent)
@@ -282,7 +282,7 @@
   display: inline-flex;
   border: 1px solid var(--bsm-border);
   background: color-mix(in srgb, var(--bsm-accent) 8%, transparent);
-  border-radius: 6px;
+  border-radius: var(--bsm-radius-sm);
   padding: 2px 7px;
   font-size: calc(11px * var(--bsm-type-scale));
 }

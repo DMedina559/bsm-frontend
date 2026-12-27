@@ -40,7 +40,7 @@
   color: var(--bsm-text);
   background: var(--bsm-input, transparent);
   border: 1px solid var(--bsm-border);
-  border-radius: 0.5rem;
+  border-radius: var(--bsm-radius-md);
 }
 @media (max-width: 768px) {
   .access-credential-row {
@@ -199,7 +199,7 @@
 }
 .security-enrollment > img {
   padding: 0.6rem;
-  border-radius: 0.5rem;
+  border-radius: var(--bsm-radius-md);
   background: white;
   max-width: 100%;
 }
@@ -211,7 +211,7 @@
   margin-block: 1rem;
   padding: 1rem;
   border: 1px solid var(--bsm-warning);
-  border-radius: 0.5rem;
+  border-radius: var(--bsm-radius-md);
 }
 .security-recovery ul {
   display: grid;
@@ -411,7 +411,7 @@
 
 .access-preview {
   border: 1px solid var(--bsm-border);
-  border-radius: 12px;
+  border-radius: var(--bsm-radius-lg);
   padding: 1rem;
   margin-block: 1rem;
   overflow-wrap: anywhere;
@@ -433,7 +433,7 @@
   align-items: center;
   padding: calc(2px * var(--bsm-spacing-scale))
     calc(8px * var(--bsm-spacing-scale));
-  border-radius: 12px;
+  border-radius: var(--bsm-radius-lg);
   font-size: 0.85em;
   font-weight: 500;
 }

@@ -144,7 +144,7 @@
 .ae-panel {
   min-width: 0;
   border: 1px solid var(--bsm-border);
-  border-radius: 12px;
+  border-radius: var(--bsm-radius-lg);
   background: var(--bsm-surface);
   overflow: hidden;
   box-shadow: 0 4px 20px #00000008;
@@ -455,7 +455,7 @@
 }
 .ae-object-field {
   border: 1px solid var(--ae-line);
-  border-radius: 8px;
+  border-radius: var(--bsm-radius-md);
   padding: 14px;
   margin: 12px 0 18px;
 }
@@ -847,7 +847,7 @@
   color: var(--bsm-accent);
   background: var(--bsm-accent-soft);
   border: 1px solid var(--bsm-border);
-  border-radius: 16px;
+  border-radius: var(--bsm-radius-lg);
   margin-bottom: 5px;
 }
 .ae-welcome-steps {
@@ -879,7 +879,7 @@
   gap: 15px;
   padding: 10px 14px;
   border: 1px solid var(--bsm-border);
-  border-radius: 8px;
+  border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface);
   font-size: 12px;
 }
@@ -999,7 +999,7 @@
 .ae-access {
   margin-top: 18px;
   border: 1px solid var(--ae-line);
-  border-radius: 8px;
+  border-radius: var(--bsm-radius-md);
   overflow: hidden;
   font-size: 12px;
 }

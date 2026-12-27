@@ -44,7 +44,7 @@
 }
 .backup-settings fieldset {
   border: 1px solid var(--bsm-border);
-  border-radius: 12px;
+  border-radius: var(--bsm-radius-lg);
   padding: 1rem;
   display: grid;
   gap: 1rem;
@@ -203,7 +203,7 @@
   grid-column: 1 / -1;
   padding: 1rem;
   border: 1px solid var(--bsm-border);
-  border-radius: 10px;
+  border-radius: var(--bsm-radius-md);
   overflow-wrap: anywhere;
 }
 .backup-destination-policy .settings-grid {

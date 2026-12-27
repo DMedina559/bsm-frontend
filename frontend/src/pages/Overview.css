@@ -233,7 +233,7 @@
   padding: calc(3px * var(--bsm-spacing-scale));
   gap: calc(2px * var(--bsm-spacing-scale));
   border: 1px solid var(--bsm-border);
-  border-radius: 10px;
+  border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface);
 }
 .workspace-overview .overview-layout-button {
@@ -296,7 +296,7 @@
   width: var(--bsm-card-icon-size, 60px);
   height: var(--bsm-card-icon-size, 60px);
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: var(--bsm-radius-md);
   background: var(--bsm-surface-raised);
   flex: none;
 }

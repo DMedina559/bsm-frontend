@@ -181,7 +181,7 @@
   background: var(--bsm-surface);
   padding: calc(12px * var(--bsm-spacing-scale));
   border: 2px solid var(--bsm-accent);
-  border-radius: 8px;
+  border-radius: var(--bsm-radius-md);
 }
 .skip-link:focus {
   transform: translateY(0);

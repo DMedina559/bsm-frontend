@@ -75,7 +75,7 @@
   color: var(--bsm-text);
   padding: calc(3px * var(--bsm-spacing-scale))
     calc(8px * var(--bsm-spacing-scale));
-  border-radius: 6px;
+  border-radius: var(--bsm-radius-sm);
   font-size: calc(11px * var(--bsm-type-scale));
   font-weight: 600;
 }
