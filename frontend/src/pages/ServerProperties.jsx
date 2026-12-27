@@ -5,7 +5,7 @@ import QueryStatus from "../components/QueryStatus";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
-import { StickySaveBar } from "../components/ui";
+import { StickySaveBar, ToggleSwitch } from "../components/ui";
 import EmptyServerState from "../components/EmptyServerState";
 import React, { useMemo, useState } from "react";
 import { useServer } from "../contexts/ServerContext";
@@ -293,20 +293,13 @@ const ServerProperties = () => {
     if (isBoolean) {
       const isChecked = value === "true";
       return (
-        <div className="switch-wrapper switch-wrapper-spaced">
-          <span className="switch">
-            <input
-              type="checkbox"
-              id={key}
-              checked={isChecked}
-              onChange={(e) =>
-                handleChange(key, e.target.checked ? "true" : "false")
-              }
-            />
-            <span className="slider round" aria-hidden="true"></span>
-          </span>
-          <span className="switch-label-text">{value}</span>
-        </div>
+        <ToggleSwitch
+          id={key}
+          checked={isChecked}
+          stateLabel={isChecked ? "Enabled" : "Disabled"}
+          className="switch-wrapper-spaced"
+          onChange={(checked) => handleChange(key, checked ? "true" : "false")}
+        />
       );
     }
     if (Object.hasOwn(ENUM_OPTIONS, key)) {

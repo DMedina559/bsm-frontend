@@ -4,6 +4,7 @@ import DestinationCleanup from "./DestinationCleanup";
 import React, { useEffect, useState } from "react";
 import { useServer } from "../contexts/ServerContext";
 import BackupKeys from "./BackupKeys";
+import { ToggleSwitch } from "./ui";
 
 function NumericInput({ value, onValueChange, ...props }) {
   const [draft, setDraft] = useState(() => String(value));
@@ -100,24 +101,23 @@ export default function BackupSettings({
               </small>
             </label>
           )}
-          <label>
-            <input
-              type="checkbox"
+          <div className="backup-policy-toggle">
+            <ToggleSwitch
               checked={policy.verify_after_create ?? false}
-              onChange={(event) =>
+              label="Verify after creation"
+              onChange={(checked) =>
                 setPolicy({
                   ...policy,
-                  verify_after_create: event.target.checked,
+                  verify_after_create: checked,
                 })
               }
             />
-            Verify after creation
             <small className="form-help-text">
               Off by default. Full verification reads and extracts the archive
               again and delays pre-start backups. Restore always validates
               integrity.
             </small>
-          </label>
+          </div>
           {retention !== undefined && (
             <label>
               Recent recovery points

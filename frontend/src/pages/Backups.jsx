@@ -26,6 +26,7 @@ import {
 import { callOperation } from "../api/operations";
 import QueryStatus from "../components/QueryStatus";
 import Modal from "../components/Modal";
+import { ToggleSwitch } from "../components/ui";
 import EmptyServerState from "../components/EmptyServerState";
 import FileUploadDropzone from "../components/FileUploadDropzone";
 import { queryKeys } from "../app/queryKeys";
@@ -614,15 +615,12 @@ function ServerBackups({ prepared, onPrepared }) {
                 <option value="plain">Unencrypted</option>
               </select>
             </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={stopStartServer}
-                disabled={busy}
-                onChange={(e) => setStopStartServer(e.target.checked)}
-              />{" "}
-              Stop and restart server during backup
-            </label>
+            <ToggleSwitch
+              checked={stopStartServer}
+              disabled={busy}
+              label="Stop and restart server during backup"
+              onChange={(checked) => setStopStartServer(checked)}
+            />
             <div className="modal-actions">
               <button
                 type="button"

@@ -20,6 +20,7 @@ import TimeDisplaySettings from "../components/appearance/TimeDisplaySettings";
 import MetricUnitSettings from "../components/metrics/MetricUnitSettings";
 import PanoramaSettings from "../components/appearance/PanoramaSettings";
 import PaletteEditor from "../components/PaletteEditor";
+import { ToggleSwitch } from "../components/ui";
 import "../styles/appearance.css";
 export default function AppearanceSettings({ section = "appearance" }) {
   const { access } = useAuth();
@@ -243,19 +244,13 @@ export default function AppearanceSettings({ section = "appearance" }) {
                       addToast(msg, "error");
                     }}
                   />
-                  <label className="theme-upload-overwrite">
-                    <input
-                      type="checkbox"
-                      checked={overwriteTheme}
-                      onChange={(event) =>
-                        setOverwriteTheme(event.target.checked)
-                      }
-                      disabled={uploadTheme.isPending}
-                    />
-                    <span>
-                      Overwrite existing custom theme with the same name
-                    </span>
-                  </label>
+                  <ToggleSwitch
+                    className="theme-upload-overwrite"
+                    checked={overwriteTheme}
+                    disabled={uploadTheme.isPending}
+                    label="Overwrite existing custom theme with the same name"
+                    onChange={(checked) => setOverwriteTheme(checked)}
+                  />
                   {themeUploadError && (
                     <div className="message message-error" role="alert">
                       {themeUploadError}
@@ -362,22 +357,16 @@ export default function AppearanceSettings({ section = "appearance" }) {
             </div>
             <div className="appearance-background-grid">
               <div className="form-group panorama-preference">
-                <label
+                <ToggleSwitch
+                  id="panorama-background"
                   className="checkbox-wrapper"
-                  htmlFor="panorama-background"
-                >
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    id="panorama-background"
-                    checked={appearance.panorama === true}
-                    onChange={(event) =>
-                      updateAppearance({ panorama: event.target.checked })
-                    }
-                    aria-describedby="panorama-help"
-                  />
-                  <span className="form-label-inline">Panorama background</span>
-                </label>
+                  checked={appearance.panorama === true}
+                  label="Panorama background"
+                  ariaDescribedBy="panorama-help"
+                  onChange={(checked) =>
+                    updateAppearance({ panorama: checked })
+                  }
+                />
                 <p className="form-help-text" id="panorama-help">
                   Use the server’s panorama behind the interface. Disabled by
                   default and saved for this account in this browser. Theme

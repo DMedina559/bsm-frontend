@@ -3,6 +3,7 @@ import { getScopeCategory } from "../utils/scopeCategory";
 import QueryStatus from "../components/QueryStatus";
 import FileUploadDropzone from "../components/FileUploadDropzone";
 import Modal from "../components/Modal";
+import { ToggleSwitch } from "../components/ui";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import React, { useState } from "react";
@@ -287,15 +288,13 @@ const Plugins = () => {
                 addToast(msg, "error");
               }}
             />
-            <label className="plugin-upload-overwrite">
-              <input
-                type="checkbox"
-                checked={overwriteUpload}
-                onChange={(event) => setOverwriteUpload(event.target.checked)}
-                disabled={uploadPlugin.isPending}
-              />
-              <span>Overwrite existing user plugin with the same name</span>
-            </label>
+            <ToggleSwitch
+              className="plugin-upload-overwrite"
+              checked={overwriteUpload}
+              disabled={uploadPlugin.isPending}
+              label="Overwrite existing user plugin with the same name"
+              onChange={(checked) => setOverwriteUpload(checked)}
+            />
             {uploadError && (
               <div className="message message-error" role="alert">
                 {uploadError}
@@ -505,19 +504,13 @@ const Plugins = () => {
                 : `Delete custom plugin "${deleteTarget.name}"? This removes the plugin files from the server. Stored credentials are kept by default so reinstalling preserves them.`}
             </p>
             {!deleteTarget.overrides_builtin && canPurgeCredentials && (
-              <label className="plugin-delete-purge-option">
-                <input
-                  type="checkbox"
-                  checked={purgeCredentialsOnDelete}
-                  onChange={(event) =>
-                    setPurgeCredentialsOnDelete(event.target.checked)
-                  }
-                  disabled={deletePlugin.isPending}
-                />
-                <span>
-                  Also permanently delete stored credentials for this plugin
-                </span>
-              </label>
+              <ToggleSwitch
+                className="plugin-delete-purge-option"
+                checked={purgeCredentialsOnDelete}
+                disabled={deletePlugin.isPending}
+                label="Also permanently delete stored credentials for this plugin"
+                onChange={(checked) => setPurgeCredentialsOnDelete(checked)}
+              />
             )}
             <div className="form-actions">
               <button

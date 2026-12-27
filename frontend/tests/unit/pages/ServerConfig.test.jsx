@@ -65,11 +65,9 @@ describe("ServerConfig", () => {
       expect(screen.getByDisplayValue("1.0")).toBeInTheDocument();
     });
 
-    // Toggle boolean
-    // Find the select for enabled.
-    // Label is "enabled".
-    const select = screen.getByLabelText("Auto-start");
-    fireEvent.change(select, { target: { value: "false" } });
+    // Toggle boolean switch
+    const toggle = screen.getByLabelText("Auto-start");
+    fireEvent.click(toggle);
 
     const saveBtn = screen.getByText(/Save Settings/i).closest("button");
     fireEvent.click(saveBtn);

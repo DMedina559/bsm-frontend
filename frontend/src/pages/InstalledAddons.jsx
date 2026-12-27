@@ -11,6 +11,7 @@ import { Link } from "react-router-dom";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
 import ResourceIcon from "../components/ResourceIcon";
+import { ToggleSwitch } from "../components/ui";
 import {
   AlertTriangle,
   ArrowUpToLine,
@@ -841,15 +842,13 @@ const InstalledAddons = () => {
               </div>
             )}
           </div>
-          <label className="addons-restart-toggle">
-            <input
-              type="checkbox"
-              checked={stopStartServer}
-              onChange={(e) => setStopStartServer(e.target.checked)}
-              disabled={actionLoading}
-            />
-            <span>Stop and restart server</span>
-          </label>
+          <ToggleSwitch
+            className="addons-restart-toggle"
+            checked={stopStartServer}
+            disabled={actionLoading}
+            label="Stop and restart server"
+            onChange={(checked) => setStopStartServer(checked)}
+          />
         </div>
       </div>
 

@@ -5,7 +5,7 @@ import { useAccess } from "../app/useAccess";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
 import ActionMenu from "../components/ActionMenu";
-import { SearchInput } from "../components/ui";
+import { SearchInput, ToggleSwitch } from "../components/ui";
 import EmptyServerState from "../components/EmptyServerState";
 import { useDialog } from "../contexts/DialogContext";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -1269,14 +1269,12 @@ const AccessControl = () => {
 
           {activeTab === "allowlist" && (
             <div className="access-checkbox-field">
-              <label className="access-checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={ignoresPlayerLimit}
-                  onChange={(e) => setIgnoresPlayerLimit(e.target.checked)}
-                />
-                <span>Ignore Player Limit</span>
-              </label>
+              <ToggleSwitch
+                className="access-checkbox-label"
+                checked={ignoresPlayerLimit}
+                label="Ignore Player Limit"
+                onChange={(checked) => setIgnoresPlayerLimit(checked)}
+              />
             </div>
           )}
 

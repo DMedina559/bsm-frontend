@@ -350,6 +350,36 @@
   gap: var(--bsm-space-2);
 }
 
+/* ToggleSwitch */
+.ui-toggle-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bsm-space-2);
+  cursor: pointer;
+  user-select: none;
+  font-size: var(--bsm-label-size, 14px);
+  color: var(--bsm-text);
+}
+
+.ui-toggle-switch.is-disabled,
+.ui-toggle-switch-row.is-disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ui-toggle-switch .switch {
+  margin-right: 0;
+}
+
+.ui-toggle-switch-label {
+  line-height: 1.4;
+}
+
+.ui-toggle-switch-state {
+  font-size: calc(12px * var(--bsm-type-scale, 1));
+  color: var(--bsm-muted);
+}
+
 @media (max-width: 768px) {
   .ui-search-input {
     max-width: none;
