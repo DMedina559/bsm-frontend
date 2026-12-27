@@ -110,7 +110,7 @@ function Cleanup({ serverName, destination }) {
                   await confirmAction({
                     title: "Delete external backup copies",
                     message: `Permanently remove these ${plan.delete.length} external copies? Local archives are unaffected.`,
-                    confirmLabel: `Delete ${plan.delete.length} copies`,
+                    confirmLabel: `Delete ${plan.delete.length} ${plan.delete.length === 1 ? "copy" : "copies"}`,
                     variant: "danger",
                   })
                 )
