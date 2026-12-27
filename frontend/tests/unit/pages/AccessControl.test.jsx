@@ -92,7 +92,12 @@ describe("AccessControl", () => {
     await waitFor(() =>
       expect(screen.getByText("Player1")).toBeInTheDocument(),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Scan" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "More access control actions" }),
+    );
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "Scan logs for players" }),
+    );
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/api/players/scan"),
     );

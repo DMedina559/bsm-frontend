@@ -987,21 +987,12 @@ const InstalledAddons = () => {
         </>
       )}
 
-      <div
-        className={`addons-save-bar ${orderChanged ? "is-dirty" : ""}`.trim()}
-      >
-        <div className="addons-save-bar-status">
-          {orderChanged ? (
+      {orderChanged && (
+        <div className="addons-save-bar is-dirty">
+          <div className="addons-save-bar-status">
             <span className="addons-unsaved-badge">{unsavedLabel}</span>
-          ) : (
-            <span>
-              {currentPackGroup.active.length} active ·{" "}
-              {currentPackGroup.inactive.length} inactive
-            </span>
-          )}
-        </div>
-        <div className="addons-save-bar-actions">
-          {orderChanged && (
+          </div>
+          <div className="addons-save-bar-actions">
             <button
               className="action-button secondary"
               onClick={handleDiscardAddonOrder}
@@ -1011,18 +1002,18 @@ const InstalledAddons = () => {
               <RotateCcw size={14} aria-hidden="true" />
               Discard
             </button>
-          )}
-          <button
-            className="action-button primary-button"
-            onClick={handleSaveAddonOrder}
-            disabled={!orderChanged || actionLoading || addonDraft.conflicted}
-            type="button"
-          >
-            <Save size={14} aria-hidden="true" />
-            Save Order
-          </button>
+            <button
+              className="action-button primary-button"
+              onClick={handleSaveAddonOrder}
+              disabled={actionLoading || addonDraft.conflicted}
+              type="button"
+            >
+              <Save size={14} aria-hidden="true" />
+              Save Order
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

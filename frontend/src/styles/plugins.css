@@ -239,10 +239,18 @@
 .plugin-card-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: space-between;
   gap: 8px;
   align-items: center;
 }
-.plugin-card-actions > button {
+.plugin-card-actions-links,
+.plugin-card-actions-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.plugin-card-actions-controls {
   margin-left: auto;
 }
 .plugin-empty-state {

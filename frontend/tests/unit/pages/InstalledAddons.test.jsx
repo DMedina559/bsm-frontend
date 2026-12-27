@@ -99,8 +99,8 @@ describe("InstalledAddons", () => {
       await waitFor(() => expect(api.post).toHaveBeenCalled());
       await waitFor(() =>
         expect(
-          screen.getByRole("button", { name: "Save Order" }),
-        ).toBeDisabled(),
+          screen.queryByRole("button", { name: "Save Order" }),
+        ).not.toBeInTheDocument(),
       );
 
       const previous = api.get.getMockImplementation();
@@ -140,7 +140,9 @@ describe("InstalledAddons", () => {
       await waitFor(() =>
         expect(screen.getByTitle("Active Subpack")).toHaveValue("high"),
       );
-      expect(screen.getByRole("button", { name: "Save Order" })).toBeDisabled();
+      expect(
+        screen.queryByRole("button", { name: "Save Order" }),
+      ).not.toBeInTheDocument();
     },
   );
 
@@ -197,8 +199,9 @@ describe("InstalledAddons", () => {
       screen.queryByRole("button", { name: "Move Dormant Pack up" }),
     ).not.toBeInTheDocument();
 
-    const saveButton = screen.getByRole("button", { name: "Save Order" });
-    expect(saveButton).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "Save Order" }),
+    ).not.toBeInTheDocument();
 
     // Boundary arrow buttons are disabled
     expect(
@@ -212,16 +215,19 @@ describe("InstalledAddons", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Move Alpha Pack down" }),
     );
-    expect(saveButton).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save Order" })).toBeEnabled();
 
     // Discard reverts unsaved order
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
-    expect(saveButton).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "Save Order" }),
+    ).not.toBeInTheDocument();
 
     // Move Gamma Pack straight to top -> order becomes [pack-c, pack-a, pack-b]
     fireEvent.click(
       screen.getByRole("button", { name: "Move Gamma Pack to top" }),
     );
+    const saveButton = screen.getByRole("button", { name: "Save Order" });
     expect(saveButton).toBeEnabled();
 
     fireEvent.click(saveButton);
@@ -234,7 +240,11 @@ describe("InstalledAddons", () => {
         },
       ),
     );
-    await waitFor(() => expect(saveButton).toBeDisabled());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Save Order" }),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it("filters installed addons by search and status and pauses reordering while searching", async () => {

@@ -412,6 +412,9 @@
   font-size: var(--bsm-small-size);
 }
 
+.access-table-filter {
+  margin-bottom: var(--bsm-space-3);
+}
 .access-loading-state {
   display: flex;
   flex-direction: column;
