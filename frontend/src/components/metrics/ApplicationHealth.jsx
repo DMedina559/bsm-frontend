@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import Timestamp from "../Timestamp";
 import { useAccess } from "../../app/useAccess";
 import { useResourceQuery } from "../../app/resourceQueries";
@@ -29,8 +29,7 @@ const SUBSYSTEM_STATUS_META = {
 export default function ApplicationHealth() {
   const { can } = useAccess();
   const canDiagnostics = can("get_application_diagnostics");
-  const [open, setOpen] = useState(false);
-  const diagnosticsEnabled = canDiagnostics && open;
+  const diagnosticsEnabled = canDiagnostics;
   const { isConnected, subscribe, unsubscribe } = useWebSocket({
     optional: true,
   });
@@ -82,12 +81,16 @@ export default function ApplicationHealth() {
   ]);
 
   const sections = diagnosticsQuery.data?.sections ?? [];
-  const hasUnhealthySection = sections.some(
-    (item) => item.status === "unhealthy",
-  );
-  const hasDegradedSection = sections.some(
-    (item) => item.status === "degraded" || item.status === "unavailable",
-  );
+  const summaryStatus = diagnosticsQuery.data?.summary?.status;
+  const hasUnhealthySection =
+    summaryStatus === "unhealthy" ||
+    sections.some((item) => item.status === "unhealthy");
+  const hasDegradedSection =
+    summaryStatus === "degraded" ||
+    summaryStatus === "unavailable" ||
+    sections.some(
+      (item) => item.status === "degraded" || item.status === "unavailable",
+    );
 
   const label = query.error
     ? "Unavailable"
@@ -121,13 +124,9 @@ export default function ApplicationHealth() {
   return (
     <details
       className={`application-health health-${label.toLowerCase()}`}
-      onToggle={(event) => {
-        setOpen(event.currentTarget.open);
-      }}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.currentTarget.open = false;
-          setOpen(false);
           event.currentTarget.querySelector("summary")?.focus();
         }
       }}
