@@ -1,4 +1,5 @@
 import ScopedPluginSettings from "../features/plugins/ScopedPluginSettings";
+import { StickySaveBar } from "../components/ui";
 import DraftConflictNotice from "../components/DraftConflictNotice";
 import { callOperation } from "../api/operations";
 import { queryKeys } from "../app/queryKeys";
@@ -225,19 +226,30 @@ const ServerConfig = () => {
         <h1>Server Settings: {selectedServer}</h1>
         <div className="header-actions">
           {!setupFlow && (
-            <button
-              className="action-button secondary"
-              onClick={handleRefresh}
-              disabled={loading || saving}
-              type="button"
-            >
-              <RefreshCw
-                size={16}
-                aria-hidden="true"
-                className={loading ? "spin" : ""}
-              />
-              Refresh
-            </button>
+            <>
+              <button
+                className="action-button secondary"
+                onClick={handleUpdateServer}
+                disabled={saving}
+                type="button"
+              >
+                <Download size={16} aria-hidden="true" />
+                Update Server
+              </button>
+              <button
+                className="action-button secondary"
+                onClick={handleRefresh}
+                disabled={loading || saving}
+                type="button"
+              >
+                <RefreshCw
+                  size={16}
+                  aria-hidden="true"
+                  className={loading ? "spin" : ""}
+                />
+                Refresh
+              </button>
+            </>
           )}
           {setupFlow && (
             <button
@@ -276,33 +288,12 @@ const ServerConfig = () => {
         </div>
       ) : (
         <div className="server-page-stack">
-          {!setupFlow && (
-            <div className="server-quick-actions">
-              <div className="server-quick-actions-label">Quick Actions:</div>
-              <div className="header-actions">
-                <button
-                  className="action-button"
-                  onClick={handleUpdateServer}
-                  disabled={saving}
-                  type="button"
-                >
-                  <Download size={16} aria-hidden="true" />
-                  Update Server
-                </button>
-                <button
-                  className="action-button danger-button"
-                  onClick={handleDeleteServer}
-                  disabled={saving}
-                  type="button"
-                >
-                  <Trash2 size={16} aria-hidden="true" />
-                  Delete Server
-                </button>
-              </div>
-            </div>
-          )}
-
-          <form onSubmit={handleSave} className="form-group" aria-busy={saving}>
+          <form
+            id="server-config-form"
+            onSubmit={handleSave}
+            className="form-group"
+            aria-busy={saving}
+          >
             <fieldset
               disabled={initialLoading || saving || !!loadError}
               className="form-fields"
@@ -360,21 +351,60 @@ const ServerConfig = () => {
                 </div>
               </div>
 
-              <div className="server-form-footer">
-                <button
-                  type="submit"
-                  className="action-button"
-                  disabled={
-                    initialLoading || saving || !!loadError || draft.conflicted
-                  }
-                >
-                  <Save size={16} aria-hidden="true" />
-                  Save Settings
-                </button>
-              </div>
+              {!(
+                savedSnapshot !== null &&
+                JSON.stringify(settings) !== savedSnapshot
+              ) && (
+                <div className="server-form-footer">
+                  <button
+                    type="submit"
+                    className="action-button"
+                    disabled={
+                      initialLoading ||
+                      saving ||
+                      !!loadError ||
+                      draft.conflicted
+                    }
+                  >
+                    <Save size={16} aria-hidden="true" />
+                    Save Settings
+                  </button>
+                </div>
+              )}
             </fieldset>
           </form>
           <ScopedPluginSettings scope="server" serverName={selectedServer} />
+          {!setupFlow && (
+            <section className="server-danger-zone" aria-label="Danger zone">
+              <div>
+                <h3>Danger Zone</h3>
+                <p className="form-help-text">
+                  Permanently remove this server and its configuration. Make
+                  sure you have a recent backup before deleting.
+                </p>
+              </div>
+              <button
+                className="action-button danger-button"
+                onClick={handleDeleteServer}
+                disabled={saving}
+                type="button"
+              >
+                <Trash2 size={16} aria-hidden="true" />
+                Delete Server
+              </button>
+            </section>
+          )}
+          <StickySaveBar
+            dirty={
+              savedSnapshot !== null &&
+              JSON.stringify(settings) !== savedSnapshot
+            }
+            saving={saving}
+            disabled={initialLoading || !!loadError || draft.conflicted}
+            formId="server-config-form"
+            saveLabel="Save Settings"
+            onDiscard={handleRefresh}
+          />
         </div>
       )}
     </div>

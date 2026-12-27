@@ -5,6 +5,7 @@ import QueryStatus from "../components/QueryStatus";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
+import { StickySaveBar } from "../components/ui";
 import EmptyServerState from "../components/EmptyServerState";
 import React, { useMemo, useState } from "react";
 import { useServer } from "../contexts/ServerContext";
@@ -412,21 +413,44 @@ const ServerProperties = () => {
             Unsaved changes
           </p>
         )}
-      {/* Search Bar */}
-      <div className="properties-search-bar">
-        <Search
-          size={18}
-          className="properties-search-icon"
-          aria-hidden="true"
-        />
-        <input
-          type="text"
-          placeholder="Filter properties..."
-          aria-label="Filter server properties"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="form-input properties-search-input"
-        />
+      {/* Search Bar & Section Collapse Controls */}
+      <div className="properties-search-row">
+        <div className="properties-search-bar">
+          <Search
+            size={18}
+            className="properties-search-icon"
+            aria-hidden="true"
+          />
+          <input
+            type="text"
+            placeholder="Filter properties..."
+            aria-label="Filter server properties"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="form-input properties-search-input"
+          />
+        </div>
+        <button
+          type="button"
+          className="action-button secondary"
+          onClick={() => {
+            const groupNames = Object.keys(groupedProperties).filter(
+              (name) => groupedProperties[name].length > 0,
+            );
+            const allCollapsed = groupNames.every(
+              (name) => collapsedSections[name],
+            );
+            const next = {};
+            for (const name of groupNames) next[name] = !allCollapsed;
+            setCollapsedSections(next);
+          }}
+        >
+          {Object.keys(groupedProperties)
+            .filter((name) => groupedProperties[name].length > 0)
+            .every((name) => collapsedSections[name])
+            ? "Expand all"
+            : "Collapse all"}
+        </button>
       </div>
 
       {loading && properties.length === 0 ? (
@@ -567,6 +591,16 @@ const ServerProperties = () => {
           </fieldset>
         </form>
       )}
+      <StickySaveBar
+        dirty={
+          savedSnapshot !== null && savedSnapshot !== JSON.stringify(properties)
+        }
+        saving={saving}
+        disabled={loading || loadError || draft.conflicted}
+        formId="server-properties-form"
+        saveLabel={setupFlow ? "Save & Continue" : "Save Changes"}
+        onDiscard={handleRefresh}
+      />
 
       {/* Raw Content Modal */}
       {showRawModal && (
