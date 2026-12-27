@@ -1,8 +1,16 @@
 import { useState } from "react";
 import { ToggleSwitch } from "../components/ui";
 import { Link, useSearchParams } from "react-router-dom";
-import { Palette, Monitor, HardDrive, Plug, Activity } from "lucide-react";
+import {
+  Palette,
+  Wand2,
+  Monitor,
+  HardDrive,
+  Plug,
+  Activity,
+} from "lucide-react";
 import AppearanceSettings from "./AppearanceSettings";
+import PaletteEditor from "../components/PaletteEditor";
 import RecoverySettings from "../components/RecoverySettings";
 import FrontendRecordingSettings from "../components/FrontendRecordingSettings";
 import RemoteConfigModal from "../components/RemoteConfigModal";
@@ -15,6 +23,12 @@ import "../styles/frontend-settings.css";
 
 const categories = [
   ["appearance", "Appearance", "Themes, palettes, and backgrounds", Palette],
+  [
+    "studio",
+    "Theme Studio",
+    "Design custom themes, CSS effects, and live preview",
+    Wand2,
+  ],
   ["display", "Display", "Layout, units, and timestamps", Monitor],
   ["recovery", "Browser recovery", "Cached views and unsaved edits", HardDrive],
   ["connections", "Connections", "Default backend and saved instances", Plug],
@@ -185,8 +199,12 @@ export default function FrontendSettings() {
           aria-labelledby={`frontend-tab-${active}`}
         >
           {(active === "appearance" || active === "display") && (
-            <AppearanceSettings section={active} />
+            <AppearanceSettings
+              section={active}
+              onOpenStudio={() => select("studio")}
+            />
           )}
+          {active === "studio" && <PaletteEditor view="studio" />}
           {active === "display" && <WorkspaceDisplay />}
           {active === "recovery" && <RecoverySettings />}
           {active === "connections" && (

@@ -133,7 +133,7 @@ describe("palette editor", () => {
     });
   });
 
-  it("docks to a live preview drawer, injects temporary preview CSS, and cleans up on close", () => {
+  it("toggles persistent live preview in ThemeContext and cleans up on exit", () => {
     render(
       <ThemeProvider>
         <PaletteEditor />
@@ -143,13 +143,47 @@ describe("palette editor", () => {
     expect(document.getElementById("theme-studio-preview")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /^Live preview$/i }));
-    expect(
-      screen.getByRole("dialog", { name: "Theme Studio live preview" }),
-    ).toBeInTheDocument();
     expect(document.getElementById("theme-studio-preview")).not.toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /Exit live preview/i }));
     expect(document.getElementById("theme-studio-preview")).toBeNull();
+  });
+
+  it("supports interactive preview screens and Advanced CSS snippets", async () => {
+    render(
+      <ThemeProvider>
+        <PaletteEditor view="studio" />
+      </ThemeProvider>,
+    );
+    fireEvent.change(screen.getByLabelText("Palette name"), {
+      target: { value: "Pride Remix" },
+    });
+
+    // Switch interactive preview views
+    fireEvent.click(screen.getByRole("tab", { name: "Console & Logs" }));
+    expect(
+      screen.getByText(/Server Telemetry is currently not enabled/i),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Forms & Toasts" }));
+    expect(
+      screen.getByText(/Backup completed for Survival-01/i),
+    ).toBeInTheDocument();
+
+    // Insert Advanced CSS snippet
+    fireEvent.click(screen.getByRole("tab", { name: /Advanced CSS/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Rainbow trim & animated border/i }),
+    );
+    expect(
+      screen.getByLabelText("Custom CSS rules (optional)").value,
+    ).toContain("bsm-studio-rainbow-border");
+
+    fireEvent.click(screen.getByText("Save and apply palette"));
+    await waitFor(() => {
+      expect(document.getElementById("personal-palette").textContent).toContain(
+        "bsm-studio-rainbow-border",
+      );
+    });
   });
 
   it("duplicates palettes and prompts for confirmation before deleting when DialogProvider is mounted", async () => {
@@ -214,7 +248,7 @@ describe("palette editor", () => {
     fireEvent.click(screen.getByRole("button", { name: /Apply CSS tokens/i }));
     expect(screen.getByLabelText("Accent")).toHaveValue("#7c3aed");
     expect(
-      screen.getByText(/custom CSS rules or at-rules/i),
+      screen.getByText(/Preserved custom CSS rules and animations/i),
     ).toBeInTheDocument();
   });
 });

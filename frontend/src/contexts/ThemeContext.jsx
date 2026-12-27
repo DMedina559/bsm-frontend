@@ -24,7 +24,11 @@ import {
   themeStylesheetUrl,
 } from "../utils/theme";
 
-import { validatePalette, paletteCss } from "../utils/palettes";
+import {
+  DEFAULT_PALETTE,
+  validatePalette,
+  paletteCss,
+} from "../utils/palettes";
 
 const ThemeContext = createContext();
 export const useTheme = () => use(ThemeContext);
@@ -83,6 +87,13 @@ export const ThemeProvider = ({ children }) => {
   );
   const [themeError, setThemeError] = useState(null);
   const [themeSaving, setThemeSaving] = useState(false);
+  const [studioState, setStudioState] = useState(() => ({
+    draft: { ...DEFAULT_PALETTE, name: "" },
+    previewActive: false,
+    previewMode: "dark",
+    sourceServerTheme: null,
+    importWarnings: [],
+  }));
   const savingRef = useRef(false);
   const mode = resolveMode(theme, appearance.mode, systemDark);
 
@@ -276,6 +287,87 @@ export const ThemeProvider = ({ children }) => {
     document.head.appendChild(style);
     return () => style.remove();
   }, [paletteState, theme]);
+
+  useEffect(() => {
+    if (!studioState.previewActive || !studioState.draft) return undefined;
+    const style = document.createElement("style");
+    style.id = "theme-studio-preview";
+    try {
+      const previewPalette = {
+        ...studioState.draft,
+        name: studioState.draft.name?.trim() || "Live preview",
+      };
+      style.textContent = paletteCss(previewPalette);
+    } catch {
+      style.textContent = "";
+    }
+    document.head.appendChild(style);
+
+    const root = document.documentElement;
+    if (studioState.draft.dualMode) {
+      root.dataset.mode = studioState.previewMode;
+      root.style.colorScheme = studioState.previewMode;
+    }
+
+    return () => {
+      style.remove();
+      if (studioState.draft.dualMode) {
+        root.dataset.mode = mode;
+        root.style.colorScheme = mode;
+      }
+    };
+  }, [
+    studioState.previewActive,
+    studioState.draft,
+    studioState.previewMode,
+    mode,
+    paletteState,
+    theme,
+  ]);
+
+  const setStudioDraft = useCallback((updater) => {
+    setStudioState((prev) => ({
+      ...prev,
+      draft: typeof updater === "function" ? updater(prev.draft) : updater,
+    }));
+  }, []);
+
+  const openInStudio = useCallback(
+    (palette, { sourceServerTheme = null, warnings = [] } = {}) => {
+      setStudioState((prev) => ({
+        ...prev,
+        draft: palette,
+        sourceServerTheme,
+        importWarnings: warnings,
+        previewMode: "dark",
+      }));
+    },
+    [],
+  );
+
+  const setStudioPreviewActive = useCallback((active) => {
+    setStudioState((prev) => ({
+      ...prev,
+      previewActive:
+        typeof active === "function"
+          ? active(prev.previewActive)
+          : Boolean(active),
+    }));
+  }, []);
+
+  const setStudioPreviewMode = useCallback((nextMode) => {
+    setStudioState((prev) => ({
+      ...prev,
+      previewMode: nextMode === "light" ? "light" : "dark",
+    }));
+  }, []);
+
+  const setStudioImportWarnings = useCallback((warnings) => {
+    setStudioState((prev) => ({
+      ...prev,
+      importWarnings: Array.isArray(warnings) ? warnings : [],
+    }));
+  }, []);
   const storePalettes = useCallback(
     (next) => {
       if (!setPaletteState(next))
@@ -368,6 +460,12 @@ export const ThemeProvider = ({ children }) => {
       mode,
       updateAppearance,
       resetAppearance,
+      studioState,
+      setStudioDraft,
+      openInStudio,
+      setStudioPreviewActive,
+      setStudioPreviewMode,
+      setStudioImportWarnings,
     }),
     [
       paletteState.palettes,
@@ -384,6 +482,12 @@ export const ThemeProvider = ({ children }) => {
       mode,
       updateAppearance,
       resetAppearance,
+      studioState,
+      setStudioDraft,
+      openInStudio,
+      setStudioPreviewActive,
+      setStudioPreviewMode,
+      setStudioImportWarnings,
     ],
   );
 

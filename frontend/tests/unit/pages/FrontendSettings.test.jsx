@@ -90,3 +90,12 @@ it("places frontend recording controls in the central settings page", () => {
     persist: false,
   });
 });
+
+it("opens the dedicated Theme Studio tab directly", () => {
+  show("studio");
+  expect(screen.getByRole("heading", { name: "Theme Studio" })).toBeVisible();
+  expect(screen.getByRole("tab", { name: /Theme Studio/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+});

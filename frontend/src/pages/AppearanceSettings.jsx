@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useState } from "react";
 import { Palette, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { callOperation } from "../api/operations";
 import { resolveApiUrl } from "../api/transport";
@@ -25,15 +25,16 @@ import PanoramaSettings from "../components/appearance/PanoramaSettings";
 import PaletteEditor from "../components/PaletteEditor";
 import { ToggleSwitch } from "../components/ui";
 import "../styles/appearance.css";
-export default function AppearanceSettings({ section = "appearance" }) {
+export default function AppearanceSettings({
+  section = "appearance",
+  onOpenStudio,
+}) {
   const { access } = useAuth();
   const { confirmAction } = useDialog();
   const [, setMetricUnits] = usePreference("metricUnits", DEFAULT_METRIC_UNITS);
   const [overwriteTheme, setOverwriteTheme] = useState(false);
   const [themeUploadError, setThemeUploadError] = useState(null);
   const [editingServerTheme, setEditingServerTheme] = useState(false);
-  const [studioDraft, setStudioDraft] = useState(null);
-  const clearStudioDraft = useCallback(() => setStudioDraft(null), []);
   const {
     theme,
     activePalette,
@@ -44,6 +45,7 @@ export default function AppearanceSettings({ section = "appearance" }) {
     mode,
     updateAppearance,
     resetAppearance,
+    openInStudio,
   } = useTheme();
   const { addToast } = useToast();
   const uploadThemeAccess = access?.("upload_theme")?.state;
@@ -130,7 +132,8 @@ export default function AppearanceSettings({ section = "appearance" }) {
       const { palette, warnings } = importThemeCss(cssText, {
         name: themeName,
       });
-      setStudioDraft({ palette, warnings, sourceThemeName: themeName });
+      openInStudio?.(palette, { sourceServerTheme: themeName, warnings });
+      onOpenStudio?.();
     } catch (error) {
       addToast(
         error.message || `Failed to open "${themeName}" in Theme Studio.`,
@@ -516,8 +519,8 @@ export default function AppearanceSettings({ section = "appearance" }) {
       </div>
       {section === "appearance" && (
         <PaletteEditor
-          externalDraft={studioDraft}
-          onExternalDraftConsumed={clearStudioDraft}
+          view={onOpenStudio ? "cards" : "full"}
+          onOpenStudio={onOpenStudio}
         />
       )}
     </div>

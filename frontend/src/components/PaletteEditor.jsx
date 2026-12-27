@@ -1,11 +1,10 @@
 import { keyedItems } from "../utils/keyedItems";
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import React, { useMemo, useRef, useState } from "react";
 import themePreviews from "../utils/themePreviews.json";
-import Modal from "./Modal";
 import ThemeStudioPreview from "./ThemeStudioPreview";
 import { ToggleSwitch } from "./ui";
 import {
+  Code2,
   Copy,
   Eye,
   EyeOff,
@@ -19,7 +18,6 @@ import {
   Trash2,
   Upload,
   Wand2,
-  X,
 } from "lucide-react";
 import { callOperation } from "../api/operations";
 import { queryKeys } from "../app/queryKeys";
@@ -38,6 +36,7 @@ import {
   paletteThemeName,
 } from "../utils/palettes";
 import {
+  CUSTOM_CSS_SNIPPETS,
   FONT_PRESETS,
   OVERRIDE_TOKEN_META,
   RADIUS_PRESETS,
@@ -63,6 +62,7 @@ const STUDIO_TABS = [
   { id: "status", label: "Status & Semantics" },
   { id: "console", label: "Console & Charts" },
   { id: "style", label: "Shape & Type" },
+  { id: "advanced", label: "Advanced CSS" },
 ];
 
 const PRESET_GROUPS = [...new Set(THEME_PRESETS.map((p) => p.group))];
@@ -151,10 +151,13 @@ function ColorHexField({
   );
 }
 
-export default function PaletteEditor({
-  externalDraft = null,
-  onExternalDraftConsumed,
-}) {
+/**
+ * view:
+ * - "cards": Saved personal palettes section (used on Appearance tab). Clicking Create/Edit invokes onOpenStudio().
+ * - "studio": Full-width inline Theme Studio workspace (used on dedicated Theme Studio tab).
+ * - "full": Combined cards + toggleable inline studio (default for standalone usage/tests).
+ */
+export default function PaletteEditor({ view = "full", onOpenStudio }) {
   const { access } = useAuth();
   const dialog = useDialog();
   const {
@@ -164,36 +167,44 @@ export default function PaletteEditor({
     savePalette,
     selectPalette,
     removePalette,
+    studioState,
+    setStudioDraft,
+    openInStudio,
+    setStudioPreviewActive,
+    setStudioPreviewMode,
+    setStudioImportWarnings,
   } = useTheme();
-  const [editorOpen, setEditorOpen] = useState(false);
-  const [draft, setDraft] = useState(DEFAULT_PALETTE);
+
+  // Fallback local state if ThemeContext is mocked without studioState in isolated tests
+  const [localDraft, setLocalDraft] = useState({
+    ...DEFAULT_PALETTE,
+    name: "",
+  });
+  const [localPreview, setLocalPreview] = useState(false);
+  const [localPreviewMode, setLocalPreviewMode] = useState("dark");
+  const [localWarnings, setLocalWarnings] = useState([]);
+  const [inlineOpen, setInlineOpen] = useState(view === "studio");
+
+  const draft = studioState?.draft ?? localDraft;
+  const setDraft = setStudioDraft ?? setLocalDraft;
+  const livePreview = studioState?.previewActive ?? localPreview;
+  const setLivePreview = setStudioPreviewActive ?? setLocalPreview;
+  const editMode = studioState?.previewMode ?? localPreviewMode;
+  const setEditMode = setStudioPreviewMode ?? setLocalPreviewMode;
+  const sourceServerTheme = studioState?.sourceServerTheme ?? null;
+  const importWarnings = studioState?.importWarnings ?? localWarnings;
+  const setImportWarnings = setStudioImportWarnings ?? setLocalWarnings;
+
   const [activeTab, setActiveTab] = useState("core");
-  const [editMode, setEditMode] = useState("dark");
-  const [livePreview, setLivePreview] = useState(false);
   const [accentGenColor, setAccentGenColor] = useState("#00ed95");
   const [accentGenMode, setAccentGenMode] = useState("dark");
   const [accentGenTint, setAccentGenTint] = useState("tinted");
   const [cssImportOpen, setCssImportOpen] = useState(false);
   const [cssImportText, setCssImportText] = useState("");
-  const [importWarnings, setImportWarnings] = useState([]);
-  const [sourceServerTheme, setSourceServerTheme] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const inputRef = useRef(null);
   const cssFileRef = useRef(null);
-
-  useEffect(() => {
-    if (!externalDraft?.palette) return;
-    setDraft(externalDraft.palette);
-    setImportWarnings(externalDraft.warnings || []);
-    setSourceServerTheme(externalDraft.sourceThemeName || null);
-    setActiveTab("core");
-    setEditMode("dark");
-    setCssImportOpen(false);
-    setError(null);
-    setEditorOpen(true);
-    onExternalDraftConsumed?.();
-  }, [externalDraft, onExternalDraftConsumed]);
 
   const uploadAccessState = access?.("upload_theme")?.state;
   const canUploadTheme =
@@ -216,7 +227,6 @@ export default function PaletteEditor({
     [queryKeys.themes()],
   );
 
-  // Determine the active mode slice being edited (primary/dark vs light in dualMode)
   const isEditingLight = Boolean(draft.dualMode) && editMode === "light";
   const activeCore = useMemo(() => {
     const src = isEditingLight ? draft.light || DEFAULT_LIGHT_PALETTE : draft;
@@ -247,43 +257,22 @@ export default function PaletteEditor({
   const failingChecks = contrastChecks.filter((c) => !c.passes);
   const lowContrast = failingChecks.length > 0;
 
-  // Live page preview injection (cleaned up on close/unmount/toggle-off)
-  useEffect(() => {
-    if (!editorOpen || !livePreview) return undefined;
-    const style = document.createElement("style");
-    style.id = "theme-studio-preview";
-    try {
-      const previewPalette = {
-        ...draft,
-        name: draft.name?.trim() || "Live preview",
-      };
-      style.textContent = paletteCss(previewPalette);
-    } catch {
-      style.textContent = "";
+  const launchStudio = (palette, opts = {}) => {
+    if (openInStudio) {
+      openInStudio(palette, opts);
+    } else {
+      setLocalDraft(palette);
+      setLocalWarnings(opts.warnings || []);
+      setLocalPreviewMode("dark");
     }
-    document.head.appendChild(style);
-
-    const root = document.documentElement;
-    const prevMode = root.dataset.mode;
-    const prevColorScheme = root.style.colorScheme;
-    if (draft.dualMode) {
-      root.dataset.mode = editMode;
-      root.style.colorScheme = editMode;
-    }
-
-    return () => {
-      style.remove();
-      if (draft.dualMode) {
-        if (prevMode !== undefined) root.dataset.mode = prevMode;
-        root.style.colorScheme = prevColorScheme;
-      }
-    };
-  }, [editorOpen, livePreview, draft, editMode]);
-
-  const closeStudio = () => {
-    setEditorOpen(false);
-    setLivePreview(false);
+    setActiveTab("core");
     setCssImportOpen(false);
+    setError(null);
+    if (onOpenStudio) {
+      onOpenStudio();
+    } else {
+      setInlineOpen(true);
+    }
   };
 
   const updateActiveCore = (patch) => {
@@ -362,6 +351,7 @@ export default function PaletteEditor({
         : { dualMode: false }),
       ...(prev.radius ? { radius: prev.radius } : {}),
       ...(prev.font ? { font: prev.font } : {}),
+      ...(prev.customCss ? { customCss: prev.customCss } : {}),
     }));
     setAccentGenColor(preset.accent);
     setEditMode("dark");
@@ -440,6 +430,16 @@ export default function PaletteEditor({
     });
   };
 
+  const handleAppendSnippet = (snippetCss) => {
+    setDraft((prev) => {
+      const existing = (prev.customCss || "").trim();
+      return {
+        ...prev,
+        customCss: existing ? `${existing}\n\n${snippetCss}` : snippetCss,
+      };
+    });
+  };
+
   const handleApplyCssImport = (rawCss, fileName) => {
     try {
       const { palette, warnings } = importThemeCss(rawCss, {
@@ -478,10 +478,10 @@ export default function PaletteEditor({
       const css = paletteCss(draft, { themeName });
       const file = new File([css], `${themeName}.css`, { type: "text/css" });
       await uploadTheme.mutateAsync({ file, overwrite: true });
+      setLivePreview(false);
       setNotice(
-        `Uploaded server theme "${themeName}". You can select it in the Theme grid above.`,
+        `Uploaded server theme "${themeName}". You can select it in Appearance.`,
       );
-      closeStudio();
     } catch (e) {
       setError(e.message || "Could not upload palette as a server theme.");
     }
@@ -527,16 +527,10 @@ export default function PaletteEditor({
     const file = event.target.files?.[0];
     if (!file) return;
     try {
-      if (file.size > 40000)
-        throw new Error("Choose a palette JSON file smaller than 40 KB.");
+      if (file.size > 80000)
+        throw new Error("Choose a palette JSON file smaller than 80 KB.");
       const palette = importPaletteJson(await file.text());
-      setDraft(palette);
-      setImportWarnings([]);
-      setSourceServerTheme(null);
-      setEditMode("dark");
-      setActiveTab("core");
-      setEditorOpen(true);
-      setError(null);
+      launchStudio(palette);
       setNotice("Palette imported. Review the colors, then save to apply.");
     } catch (e) {
       setError(e.message || "This palette file could not be imported.");
@@ -576,639 +570,769 @@ export default function PaletteEditor({
     );
   };
 
-  const studioContent = (
-    <>
-      {error && (
-        <p className="message message-error" role="alert">
-          {error}
-        </p>
-      )}
-      {sourceServerTheme && (
-        <p className="form-help-text" role="status">
-          Editing server theme <strong>{sourceServerTheme}</strong>.{" "}
-          {canUploadTheme
-            ? "Upload to server to overwrite it, or save as a personal palette."
-            : "Save to keep your customized copy as a personal palette in this browser."}
-        </p>
-      )}
-      {importWarnings.length > 0 && (
-        <div className="ts-warnings">
-          {importWarnings.map((warning) => (
-            <p className="message message-warning" key={warning}>
-              {warning}
-            </p>
-          ))}
-        </div>
-      )}
+  const showCards = view === "cards" || view === "full";
+  const showStudio = view === "studio" || (view === "full" && inlineOpen);
 
-      <div className="ts-header-bar">
-        <div className="ts-header-controls">
-          <button
-            type="button"
-            className={`action-button ${livePreview ? "primary-button" : "secondary"}`}
-            aria-pressed={livePreview}
-            onClick={() => setLivePreview((v) => !v)}
-          >
-            {livePreview ? (
-              <EyeOff size={15} aria-hidden="true" />
-            ) : (
-              <Eye size={15} aria-hidden="true" />
-            )}
-            {livePreview ? "Exit live preview" : "Live preview"}
-          </button>
-          <button
-            type="button"
-            className="action-button secondary"
-            aria-expanded={cssImportOpen}
-            onClick={() => setCssImportOpen((v) => !v)}
-          >
-            <FileCode2 size={15} aria-hidden="true" />
-            Import CSS
-          </button>
-        </div>
-        {draft.dualMode && (
-          <div className="ts-segmented" role="group" aria-label="Editing mode">
-            <button
-              type="button"
-              className={editMode === "dark" ? "active" : ""}
-              aria-pressed={editMode === "dark"}
-              onClick={() => setEditMode("dark")}
-            >
-              <Moon size={13} aria-hidden="true" /> Dark
-            </button>
-            <button
-              type="button"
-              className={editMode === "light" ? "active" : ""}
-              aria-pressed={editMode === "light"}
-              onClick={() => setEditMode("light")}
-            >
-              <Sun size={13} aria-hidden="true" /> Light
-            </button>
-          </div>
-        )}
-      </div>
-
-      {cssImportOpen && (
-        <div className="ts-css-import-panel">
-          <div className="inline-controls">
-            <button
-              type="button"
-              className="action-button secondary"
-              onClick={() => cssFileRef.current?.click()}
-            >
-              Choose .css file
-            </button>
-            <span className="form-help-text">
-              Or paste BSM theme CSS below to extract its tokens safely.
-            </span>
-          </div>
-          <textarea
-            className="form-input"
-            aria-label="Paste CSS theme"
-            placeholder=":root { --bsm-accent: #00ed95; --bsm-page: #030b0d; ... }"
-            value={cssImportText}
-            onChange={(e) => setCssImportText(e.target.value)}
-          />
-          <div className="inline-controls">
-            <button
-              type="button"
-              className="action-button primary-button"
-              disabled={!cssImportText.trim()}
-              onClick={() => handleApplyCssImport(cssImportText)}
-            >
-              Apply CSS tokens
-            </button>
-            <button
-              type="button"
-              className="action-button secondary"
-              onClick={() => setCssImportOpen(false)}
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="ts-toolbar">
-        <div className="ts-toolbar-row">
-          <div className="ts-toolbar-group">
-            <label htmlFor="ts-preset-select">Starter preset</label>
-            <select
-              id="ts-preset-select"
-              className="form-input ts-preset-select"
-              defaultValue=""
-              onChange={(e) => {
-                if (e.target.value) {
-                  handleApplyPreset(e.target.value);
-                  e.target.value = "";
-                }
-              }}
-            >
-              <option value="">Choose a preset…</option>
-              {PRESET_GROUPS.map((group) => (
-                <optgroup label={group} key={group}>
-                  {THEME_PRESETS.filter((p) => p.group === group).map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                      {p.dualMode ? " (Dark + Light)" : ""}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </div>
-
-          <div className="ts-toolbar-group">
-            <label htmlFor="ts-accent-gen-color">Generate from accent</label>
-            <div className="ts-accent-gen">
-              <input
-                id="ts-accent-gen-color"
-                type="color"
-                aria-label="Generator accent color"
-                value={accentGenColor}
-                onChange={(e) => setAccentGenColor(e.target.value)}
-              />
-              {!draft.dualMode && (
-                <select
-                  className="form-input"
-                  aria-label="Generator base mode"
-                  value={accentGenMode}
-                  onChange={(e) => setAccentGenMode(e.target.value)}
-                >
-                  <option value="dark">Dark</option>
-                  <option value="light">Light</option>
-                </select>
-              )}
-              <select
-                className="form-input"
-                aria-label="Generator tint strength"
-                value={accentGenTint}
-                onChange={(e) => setAccentGenTint(e.target.value)}
-              >
-                <option value="neutral">Neutral</option>
-                <option value="tinted">Tinted</option>
-                <option value="vibrant">Vibrant</option>
-              </select>
+  return (
+    <div className="ts-root">
+      {showCards && (
+        <section className="settings-panel palette-editor">
+          <div className="palette-section-header">
+            <div className="section-heading">
+              <Palette size={20} />
+              <div>
+                <h2>Personal palettes</h2>
+                <p>
+                  Saved in this browser. Select a palette to override your
+                  account theme colors, or customize one in Theme Studio.
+                </p>
+              </div>
+            </div>
+            <div className="inline-controls">
               <button
                 type="button"
                 className="action-button secondary"
-                onClick={handleGenerateFromAccent}
+                onClick={() => inputRef.current.click()}
               >
-                <Sparkles size={14} aria-hidden="true" />
-                Generate
+                Import palette
+              </button>
+              <button
+                type="button"
+                className="action-button primary-button"
+                onClick={() => launchStudio({ ...DEFAULT_PALETTE, name: "" })}
+              >
+                <Plus size={16} />
+                Create palette
               </button>
             </div>
           </div>
-        </div>
-
-        <div className="ts-mode-bar">
-          <ToggleSwitch
-            id="ts-dual-mode"
-            checked={Boolean(draft.dualMode)}
-            label="Dual-mode theme (separate Dark and Light palettes)"
-            onChange={handleToggleDualMode}
-          />
-        </div>
-      </div>
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(() => {
-            savePalette(draft);
-            setNotice("Palette saved and applied in this browser.");
-            closeStudio();
-          });
-        }}
-      >
-        <div className="ts-meta-grid">
-          <div className="form-group">
-            <label className="form-label" htmlFor="palette-name">
-              Palette name
-            </label>
-            <input
-              id="palette-name"
-              className="form-input"
-              required
-              maxLength={60}
-              value={draft.name}
-              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-            />
-            <small className="form-help-text">
-              Saving an existing name updates that palette.
-            </small>
-          </div>
-          <div className="form-group">
-            <label className="form-label" htmlFor="palette-description">
-              Description (optional)
-            </label>
-            <input
-              id="palette-description"
-              className="form-input"
-              maxLength={160}
-              value={draft.description || ""}
-              placeholder="e.g. Soft purple with warm highlights"
-              onChange={(event) =>
-                setDraft({ ...draft, description: event.target.value })
-              }
-            />
-          </div>
-        </div>
-
-        <div
-          className="ts-tabs"
-          role="tablist"
-          aria-label="Theme Studio sections"
-        >
-          {STUDIO_TABS.map((tab) => {
-            const customCount =
-              tab.id === "surfaces" ||
-              tab.id === "status" ||
-              tab.id === "console"
-                ? countSectionOverrides(tab.id)
-                : 0;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === tab.id}
-                className={`ts-tab ${activeTab === tab.id ? "active" : ""}`}
-                onClick={() => setActiveTab(tab.id)}
-              >
-                {tab.label}
-                {customCount > 0 && (
-                  <span className="ts-tab-badge">{customCount}</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className={`ts-studio-grid ${livePreview ? "docked" : ""}`}>
-          <div>
-            {activeTab === "core" && (
-              <>
-                <div className="ts-color-grid">
-                  {Object.entries(PALETTE_FIELDS).map(([key, label]) => (
-                    <ColorHexField
-                      key={key}
-                      id={`palette-${key}`}
-                      label={label}
-                      value={activeCore[key]}
-                      onChange={(hex) => updateActiveCore({ [key]: hex })}
-                    />
-                  ))}
-                </div>
-
-                <div className="ts-contrast-panel">
-                  <div className="ts-contrast-head">
-                    <h3>WCAG Contrast</h3>
-                    {lowContrast && (
-                      <button
-                        type="button"
-                        className="action-button secondary"
-                        onClick={handleAutoFixAll}
-                      >
-                        <Wand2 size={13} aria-hidden="true" />
-                        Fix all
-                      </button>
-                    )}
-                  </div>
-                  <div className="ts-contrast-list">
-                    {contrastChecks.map((check) => (
-                      <div className="ts-contrast-row" key={check.id}>
-                        <span className="ts-contrast-pair">
-                          <span
-                            className="ts-contrast-swatch"
-                            style={{ background: check.bg, color: check.fg }}
-                            aria-hidden="true"
-                          >
-                            Aa
-                          </span>
-                          <span>{check.label}</span>
-                        </span>
-                        <span className="ts-contrast-meta">
-                          <span>{check.ratio.toFixed(1)}:1</span>
-                          <span
-                            className={`ts-contrast-badge ${check.rating.toLowerCase()}`}
-                          >
-                            {check.rating}
-                          </span>
-                          {!check.passes && (
-                            <button
-                              type="button"
-                              className="ts-reset-link"
-                              onClick={() => handleAutoFixPair(check.id)}
-                            >
-                              Auto-fix
-                            </button>
-                          )}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </>
-            )}
-
-            {activeTab === "surfaces" && renderOverrideSection("surfaces")}
-            {activeTab === "status" && renderOverrideSection("status")}
-            {activeTab === "console" && renderOverrideSection("console")}
-
-            {activeTab === "style" && (
-              <>
-                <div className="form-group">
-                  <span className="form-label">Corner roundness</span>
-                  <div
-                    className="ts-preset-cards"
-                    role="group"
-                    aria-label="Corner roundness"
-                  >
-                    {Object.entries(RADIUS_PRESETS).map(([key, preset]) => {
-                      const selected = (draft.radius || "balanced") === key;
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          className={`ts-choice-card ${selected ? "selected" : ""}`}
-                          aria-pressed={selected}
-                          onClick={() =>
-                            setDraft({
-                              ...draft,
-                              radius: key === "balanced" ? undefined : key,
-                            })
-                          }
-                        >
-                          <span
-                            className="ts-radius-demo"
-                            style={{ borderRadius: preset.tokens.md }}
-                            aria-hidden="true"
-                          />
-                          <strong>{preset.label}</strong>
-                          <small>{preset.description}</small>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="form-group">
-                  <span className="form-label">Interface font</span>
-                  <div
-                    className="ts-preset-cards"
-                    role="group"
-                    aria-label="Interface font"
-                  >
-                    {Object.entries(FONT_PRESETS).map(([key, preset]) => {
-                      const selected = (draft.font || "system") === key;
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          className={`ts-choice-card ${selected ? "selected" : ""}`}
-                          aria-pressed={selected}
-                          onClick={() =>
-                            setDraft({
-                              ...draft,
-                              font: key === "system" ? undefined : key,
-                            })
-                          }
-                        >
-                          <strong style={{ fontFamily: preset.value }}>
-                            {preset.label}
-                          </strong>
-                          <small>{preset.description}</small>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </>
-            )}
-
-            {lowContrast && (
-              <p className="message message-warning">
-                Some text colors are below the recommended 4.5:1 contrast ratio.
-                Adjust them or use Auto-fix before sharing this palette.
-              </p>
-            )}
-          </div>
-
-          {!livePreview && (
-            <ThemeStudioPreview
-              core={activeCore}
-              overrides={activeOverrides}
-              radius={draft.radius || "balanced"}
-              font={draft.font || "system"}
-              modeLabel={
-                draft.dualMode
-                  ? editMode === "light"
-                    ? "Light mode"
-                    : "Dark mode"
-                  : undefined
-              }
-            />
-          )}
-        </div>
-
-        <div className="form-actions">
-          <button className="action-button primary-button" type="submit">
-            Save and apply palette
-          </button>
-          <button
-            className="action-button secondary"
-            type="button"
-            onClick={() =>
-              run(() =>
-                download(
-                  "bedrock-palette.json",
-                  exportPaletteJson(draft),
-                  "application/json",
-                ),
-              )
-            }
-          >
-            Export palette
-          </button>
-          <button
-            className="action-button secondary"
-            type="button"
-            onClick={() =>
-              run(() => {
-                const themeName = paletteThemeName(draft.name);
-                download(
-                  `${themeName}.css`,
-                  paletteCss(draft, { themeName }),
-                  "text/css",
-                );
-              })
-            }
-          >
-            Export CSS theme
-          </button>
-          {canUploadTheme && (
-            <button
-              className="action-button secondary"
-              type="button"
-              disabled={uploadTheme.isPending}
-              onClick={handleUploadToServer}
-            >
-              <Upload size={15} aria-hidden="true" />{" "}
-              {uploadTheme.isPending ? "Uploading…" : "Upload to server"}
-            </button>
-          )}
-          <button
-            className="action-button secondary"
-            type="button"
-            onClick={closeStudio}
-          >
-            Cancel
-          </button>
-        </div>
-      </form>
-    </>
-  );
-
-  return (
-    <section className="settings-panel palette-editor">
-      <div className="palette-section-header">
-        <div className="section-heading">
-          <Palette size={20} />
-          <div>
-            <h2>Theme Studio & personal palettes</h2>
-            <p>
-              Saved in this browser. Design custom themes with derived tokens,
-              live preview, dual-mode support, and CSS export.
+          {notice && (
+            <p className="form-help-text" role="status">
+              {notice}
             </p>
-          </div>
-        </div>
-        <div className="inline-controls">
-          <button
-            type="button"
-            className="action-button secondary"
-            onClick={() => inputRef.current.click()}
-          >
-            Import palette
-          </button>
-          <button
-            type="button"
-            className="action-button primary-button"
-            onClick={() => {
-              setDraft({ ...DEFAULT_PALETTE, name: "" });
-              setImportWarnings([]);
-              setSourceServerTheme(null);
-              setActiveTab("core");
-              setEditMode("dark");
-              setLivePreview(false);
-              setCssImportOpen(false);
-              setError(null);
-              setEditorOpen(true);
-            }}
-          >
-            <Plus size={16} />
-            Create palette
-          </button>
-        </div>
-      </div>
-      {notice && (
-        <p className="form-help-text" role="status">
-          {notice}
-        </p>
-      )}
-      {!editorOpen && error && (
-        <p className="message message-error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="theme-grid" role="group" aria-label="Saved palettes">
-        <button
-          className={`theme-card ${!activePalette ? "selected" : ""}`}
-          aria-pressed={!activePalette}
-          onClick={() => run(() => selectPalette(null))}
-          type="button"
-        >
-          <span
-            className="theme-swatch theme-swatch-default"
-            aria-hidden="true"
-          >
-            {keyedItems(
-              (themePreviews[theme] || themePreviews.default).colors,
-            ).map(({ item: color, key }) => (
-              <i key={key} style={{ background: color }} />
-            ))}
-          </span>
-          <strong>Use account theme</strong>
-          <small>
-            {!activePalette ? "Selected" : "Restore account colors"}
-          </small>
-        </button>
-        {palettes.map((p) => (
-          <div className="personal-palette-card" key={p.name}>
+          )}
+          {!showStudio && error && (
+            <p className="message message-error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="theme-grid" role="group" aria-label="Saved palettes">
             <button
+              className={`theme-card ${!activePalette ? "selected" : ""}`}
+              aria-pressed={!activePalette}
+              onClick={() => run(() => selectPalette(null))}
               type="button"
-              className={`theme-card ${activePalette === p.name ? "selected" : ""}`}
-              aria-pressed={activePalette === p.name}
-              onClick={() => run(() => selectPalette(p.name))}
             >
-              <span className="theme-swatch" aria-hidden="true">
-                <i style={{ background: p.page }} />
-                <i style={{ background: p.surface }} />
-                <i style={{ background: p.accent }} />
+              <span
+                className="theme-swatch theme-swatch-default"
+                aria-hidden="true"
+              >
+                {keyedItems(
+                  (themePreviews[theme] || themePreviews.default).colors,
+                ).map(({ item: color, key }) => (
+                  <i key={key} style={{ background: color }} />
+                ))}
               </span>
-              <strong>
-                {p.name}
-                {p.dualMode && (
-                  <span className="ts-dual-pill">Dark + Light</span>
-                )}
-              </strong>
+              <strong>Use account theme</strong>
               <small>
-                {activePalette === p.name ? "Selected · " : ""}
-                {p.description || "Personal palette"}
+                {!activePalette ? "Selected" : "Restore account colors"}
               </small>
             </button>
-            <div className="palette-card-actions">
+            {palettes.map((p) => (
+              <div className="personal-palette-card" key={p.name}>
+                <button
+                  type="button"
+                  className={`theme-card ${activePalette === p.name ? "selected" : ""}`}
+                  aria-pressed={activePalette === p.name}
+                  onClick={() => run(() => selectPalette(p.name))}
+                >
+                  <span className="theme-swatch" aria-hidden="true">
+                    <i style={{ background: p.page }} />
+                    <i style={{ background: p.surface }} />
+                    <i style={{ background: p.accent }} />
+                  </span>
+                  <strong>
+                    {p.name}
+                    {p.dualMode && (
+                      <span className="ts-dual-pill">Dark + Light</span>
+                    )}
+                  </strong>
+                  <small>
+                    {activePalette === p.name ? "Selected · " : ""}
+                    {p.description || "Personal palette"}
+                  </small>
+                </button>
+                <div className="palette-card-actions">
+                  <button
+                    className="icon-button"
+                    type="button"
+                    aria-label={`Edit ${p.name}`}
+                    title="Edit in Theme Studio"
+                    onClick={() => launchStudio(p)}
+                  >
+                    <Pencil size={14} />
+                  </button>
+                  <button
+                    className="icon-button"
+                    type="button"
+                    aria-label={`Duplicate ${p.name}`}
+                    title="Duplicate palette"
+                    onClick={() => handleDuplicate(p)}
+                  >
+                    <Copy size={14} />
+                  </button>
+                  <button
+                    className="icon-button"
+                    type="button"
+                    aria-label={`Remove ${p.name}`}
+                    title="Remove palette"
+                    onClick={() => handleRemove(p.name)}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {showStudio && (
+        <section
+          className="settings-panel ts-studio-panel"
+          aria-labelledby="theme-studio-heading"
+        >
+          <div className="palette-section-header">
+            <div className="section-heading">
+              <Wand2 size={20} />
+              <div>
+                <h2 id="theme-studio-heading">Theme Studio</h2>
+                <p>
+                  Build personal palettes or shareable server CSS themes. Turn
+                  on Live preview to browse any page in BSM while editing.
+                </p>
+              </div>
+            </div>
+            <div className="ts-header-controls">
               <button
-                className="icon-button"
                 type="button"
-                aria-label={`Edit ${p.name}`}
-                title="Edit palette"
-                onClick={() => {
-                  setDraft(p);
-                  setImportWarnings([]);
-                  setSourceServerTheme(null);
-                  setActiveTab("core");
-                  setEditMode("dark");
-                  setLivePreview(false);
-                  setCssImportOpen(false);
-                  setError(null);
-                  setEditorOpen(true);
-                }}
+                className={`action-button ${livePreview ? "primary-button" : "secondary"}`}
+                aria-pressed={livePreview}
+                onClick={() => setLivePreview((v) => !v)}
               >
-                <Pencil size={14} />
+                {livePreview ? (
+                  <EyeOff size={15} aria-hidden="true" />
+                ) : (
+                  <Eye size={15} aria-hidden="true" />
+                )}
+                {livePreview ? "Exit live preview" : "Live preview"}
               </button>
               <button
-                className="icon-button"
                 type="button"
-                aria-label={`Duplicate ${p.name}`}
-                title="Duplicate palette"
-                onClick={() => handleDuplicate(p)}
+                className="action-button secondary"
+                aria-expanded={cssImportOpen}
+                onClick={() => setCssImportOpen((v) => !v)}
               >
-                <Copy size={14} />
+                <FileCode2 size={15} aria-hidden="true" />
+                Import CSS
               </button>
-              <button
-                className="icon-button"
-                type="button"
-                aria-label={`Remove ${p.name}`}
-                title="Remove palette"
-                onClick={() => handleRemove(p.name)}
-              >
-                <Trash2 size={14} />
-              </button>
+              {view === "studio" && (
+                <button
+                  type="button"
+                  className="action-button secondary"
+                  onClick={() => inputRef.current.click()}
+                >
+                  Import JSON
+                </button>
+              )}
             </div>
           </div>
-        ))}
-      </div>
+
+          {notice && view === "studio" && (
+            <p className="form-help-text" role="status">
+              {notice}
+            </p>
+          )}
+          {error && (
+            <p className="message message-error" role="alert">
+              {error}
+            </p>
+          )}
+          {sourceServerTheme && (
+            <p className="form-help-text" role="status">
+              Editing server theme <strong>{sourceServerTheme}</strong>.{" "}
+              {canUploadTheme
+                ? "Upload to server to overwrite it, or save as a personal palette."
+                : "Save to keep your customized copy as a personal palette in this browser."}
+            </p>
+          )}
+          {importWarnings.length > 0 && (
+            <div className="ts-warnings">
+              {importWarnings.map((warning) => (
+                <p className="message message-warning" key={warning}>
+                  {warning}
+                </p>
+              ))}
+            </div>
+          )}
+
+          {cssImportOpen && (
+            <div className="ts-css-import-panel">
+              <div className="inline-controls">
+                <button
+                  type="button"
+                  className="action-button secondary"
+                  onClick={() => cssFileRef.current?.click()}
+                >
+                  Choose .css file
+                </button>
+                <span className="form-help-text">
+                  Or paste BSM theme CSS below. Tokens and custom CSS effects
+                  (such as gradients and animations) are preserved safely.
+                </span>
+              </div>
+              <textarea
+                className="form-input"
+                aria-label="Paste CSS theme"
+                placeholder=":root { --bsm-accent: #00ed95; --bsm-page: #030b0d; ... }"
+                value={cssImportText}
+                onChange={(e) => setCssImportText(e.target.value)}
+              />
+              <div className="inline-controls">
+                <button
+                  type="button"
+                  className="action-button primary-button"
+                  disabled={!cssImportText.trim()}
+                  onClick={() => handleApplyCssImport(cssImportText)}
+                >
+                  Apply CSS tokens
+                </button>
+                <button
+                  type="button"
+                  className="action-button secondary"
+                  onClick={() => setCssImportOpen(false)}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="ts-toolbar">
+            <div className="ts-toolbar-row">
+              {view === "studio" && palettes.length > 0 && (
+                <div className="ts-toolbar-group">
+                  <label htmlFor="ts-load-saved">Load saved palette</label>
+                  <select
+                    id="ts-load-saved"
+                    className="form-input ts-preset-select"
+                    defaultValue=""
+                    onChange={(e) => {
+                      const found = palettes.find(
+                        (p) => p.name === e.target.value,
+                      );
+                      if (found) {
+                        launchStudio(found);
+                        e.target.value = "";
+                      }
+                    }}
+                  >
+                    <option value="">Choose saved…</option>
+                    {palettes.map((p) => (
+                      <option key={p.name} value={p.name}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div className="ts-toolbar-group">
+                <label htmlFor="ts-preset-select">Starter preset</label>
+                <select
+                  id="ts-preset-select"
+                  className="form-input ts-preset-select"
+                  defaultValue=""
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      handleApplyPreset(e.target.value);
+                      e.target.value = "";
+                    }
+                  }}
+                >
+                  <option value="">Choose a preset…</option>
+                  {PRESET_GROUPS.map((group) => (
+                    <optgroup label={group} key={group}>
+                      {THEME_PRESETS.filter((p) => p.group === group).map(
+                        (p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                            {p.dualMode ? " (Dark + Light)" : ""}
+                          </option>
+                        ),
+                      )}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+
+              <div className="ts-toolbar-group">
+                <label htmlFor="ts-accent-gen-color">
+                  Generate from accent
+                </label>
+                <div className="ts-accent-gen">
+                  <input
+                    id="ts-accent-gen-color"
+                    type="color"
+                    aria-label="Generator accent color"
+                    value={accentGenColor}
+                    onChange={(e) => setAccentGenColor(e.target.value)}
+                  />
+                  {!draft.dualMode && (
+                    <select
+                      className="form-input"
+                      aria-label="Generator base mode"
+                      value={accentGenMode}
+                      onChange={(e) => setAccentGenMode(e.target.value)}
+                    >
+                      <option value="dark">Dark</option>
+                      <option value="light">Light</option>
+                    </select>
+                  )}
+                  <select
+                    className="form-input"
+                    aria-label="Generator tint strength"
+                    value={accentGenTint}
+                    onChange={(e) => setAccentGenTint(e.target.value)}
+                  >
+                    <option value="neutral">Neutral</option>
+                    <option value="tinted">Tinted</option>
+                    <option value="vibrant">Vibrant</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="action-button secondary"
+                    onClick={handleGenerateFromAccent}
+                  >
+                    <Sparkles size={14} aria-hidden="true" />
+                    Generate
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="ts-mode-bar">
+              <ToggleSwitch
+                id="ts-dual-mode"
+                checked={Boolean(draft.dualMode)}
+                label="Dual-mode theme (separate Dark and Light palettes)"
+                onChange={handleToggleDualMode}
+              />
+              {draft.dualMode && (
+                <div
+                  className="ts-segmented"
+                  role="group"
+                  aria-label="Editing mode"
+                >
+                  <button
+                    type="button"
+                    className={editMode === "dark" ? "active" : ""}
+                    aria-pressed={editMode === "dark"}
+                    onClick={() => setEditMode("dark")}
+                  >
+                    <Moon size={13} aria-hidden="true" /> Dark
+                  </button>
+                  <button
+                    type="button"
+                    className={editMode === "light" ? "active" : ""}
+                    aria-pressed={editMode === "light"}
+                    onClick={() => setEditMode("light")}
+                  >
+                    <Sun size={13} aria-hidden="true" /> Light
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              run(() => {
+                savePalette(draft);
+                setLivePreview(false);
+                setNotice("Palette saved and applied in this browser.");
+                if (view === "full") setInlineOpen(false);
+              });
+            }}
+          >
+            <div className="ts-meta-grid">
+              <div className="form-group">
+                <label className="form-label" htmlFor="palette-name">
+                  Palette name
+                </label>
+                <input
+                  id="palette-name"
+                  className="form-input"
+                  required
+                  maxLength={60}
+                  value={draft.name}
+                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                />
+                <small className="form-help-text">
+                  Saving an existing name updates that palette.
+                </small>
+              </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="palette-description">
+                  Description (optional)
+                </label>
+                <input
+                  id="palette-description"
+                  className="form-input"
+                  maxLength={160}
+                  value={draft.description || ""}
+                  placeholder="e.g. Soft purple with warm highlights"
+                  onChange={(event) =>
+                    setDraft({ ...draft, description: event.target.value })
+                  }
+                />
+              </div>
+            </div>
+
+            <div
+              className="ts-tabs"
+              role="tablist"
+              aria-label="Theme Studio sections"
+            >
+              {STUDIO_TABS.map((tab) => {
+                const customCount =
+                  tab.id === "surfaces" ||
+                  tab.id === "status" ||
+                  tab.id === "console"
+                    ? countSectionOverrides(tab.id)
+                    : tab.id === "advanced" && draft.customCss?.trim()
+                      ? 1
+                      : 0;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab.id}
+                    className={`ts-tab ${activeTab === tab.id ? "active" : ""}`}
+                    onClick={() => setActiveTab(tab.id)}
+                  >
+                    {tab.id === "advanced" && (
+                      <Code2 size={13} aria-hidden="true" />
+                    )}
+                    {tab.label}
+                    {customCount > 0 && (
+                      <span className="ts-tab-badge">{customCount}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="ts-studio-grid">
+              <div>
+                {activeTab === "core" && (
+                  <>
+                    <div className="ts-color-grid">
+                      {Object.entries(PALETTE_FIELDS).map(([key, label]) => (
+                        <ColorHexField
+                          key={key}
+                          id={`palette-${key}`}
+                          label={label}
+                          value={activeCore[key]}
+                          onChange={(hex) => updateActiveCore({ [key]: hex })}
+                        />
+                      ))}
+                    </div>
+
+                    <div className="ts-contrast-panel">
+                      <div className="ts-contrast-head">
+                        <h3>WCAG Contrast</h3>
+                        {lowContrast && (
+                          <button
+                            type="button"
+                            className="action-button secondary"
+                            onClick={handleAutoFixAll}
+                          >
+                            <Wand2 size={13} aria-hidden="true" />
+                            Fix all
+                          </button>
+                        )}
+                      </div>
+                      <div className="ts-contrast-list">
+                        {contrastChecks.map((check) => (
+                          <div className="ts-contrast-row" key={check.id}>
+                            <span className="ts-contrast-pair">
+                              <span
+                                className="ts-contrast-swatch"
+                                style={{
+                                  background: check.bg,
+                                  color: check.fg,
+                                }}
+                                aria-hidden="true"
+                              >
+                                Aa
+                              </span>
+                              <span>{check.label}</span>
+                            </span>
+                            <span className="ts-contrast-meta">
+                              <span>{check.ratio.toFixed(1)}:1</span>
+                              <span
+                                className={`ts-contrast-badge ${check.rating.toLowerCase()}`}
+                              >
+                                {check.rating}
+                              </span>
+                              {!check.passes && (
+                                <button
+                                  type="button"
+                                  className="ts-reset-link"
+                                  onClick={() => handleAutoFixPair(check.id)}
+                                >
+                                  Auto-fix
+                                </button>
+                              )}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {activeTab === "surfaces" && renderOverrideSection("surfaces")}
+                {activeTab === "status" && renderOverrideSection("status")}
+                {activeTab === "console" && renderOverrideSection("console")}
+
+                {activeTab === "style" && (
+                  <>
+                    <div className="form-group">
+                      <span className="form-label">Corner roundness</span>
+                      <div
+                        className="ts-preset-cards"
+                        role="group"
+                        aria-label="Corner roundness"
+                      >
+                        {Object.entries(RADIUS_PRESETS).map(([key, preset]) => {
+                          const selected = (draft.radius || "balanced") === key;
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              className={`ts-choice-card ${selected ? "selected" : ""}`}
+                              aria-pressed={selected}
+                              onClick={() =>
+                                setDraft({
+                                  ...draft,
+                                  radius: key === "balanced" ? undefined : key,
+                                })
+                              }
+                            >
+                              <span
+                                className="ts-radius-demo"
+                                style={{ borderRadius: preset.tokens.md }}
+                                aria-hidden="true"
+                              />
+                              <strong>{preset.label}</strong>
+                              <small>{preset.description}</small>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="form-group">
+                      <span className="form-label">Interface font</span>
+                      <div
+                        className="ts-preset-cards"
+                        role="group"
+                        aria-label="Interface font"
+                      >
+                        {Object.entries(FONT_PRESETS).map(([key, preset]) => {
+                          const selected = (draft.font || "system") === key;
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              className={`ts-choice-card ${selected ? "selected" : ""}`}
+                              aria-pressed={selected}
+                              onClick={() =>
+                                setDraft({
+                                  ...draft,
+                                  font: key === "system" ? undefined : key,
+                                })
+                              }
+                            >
+                              <strong style={{ fontFamily: preset.value }}>
+                                {preset.label}
+                              </strong>
+                              <small>{preset.description}</small>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {activeTab === "advanced" && (
+                  <div className="ts-advanced-panel">
+                    <p className="form-help-text">
+                      Add custom CSS rules, gradients, or{" "}
+                      <code>@keyframes</code> animations (like animated borders
+                      or rainbow trims). Rules are applied to personal palettes
+                      and automatically scoped when exported or uploaded as a
+                      server theme. Turn on <strong>Live preview</strong> to see
+                      custom CSS effects live across BSM.
+                    </p>
+                    <div className="ts-snippet-list">
+                      {CUSTOM_CSS_SNIPPETS.map((snippet) => (
+                        <button
+                          key={snippet.id}
+                          type="button"
+                          className="ts-choice-card"
+                          onClick={() => handleAppendSnippet(snippet.css)}
+                        >
+                          <strong>+ {snippet.label}</strong>
+                          <small>{snippet.description}</small>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="form-group">
+                      <div className="ts-color-field-head">
+                        <label
+                          className="form-label"
+                          htmlFor="palette-custom-css"
+                        >
+                          Custom CSS rules (optional)
+                        </label>
+                        {draft.customCss && (
+                          <button
+                            type="button"
+                            className="ts-reset-link"
+                            onClick={() =>
+                              setDraft({ ...draft, customCss: undefined })
+                            }
+                          >
+                            Clear CSS
+                          </button>
+                        )}
+                      </div>
+                      <textarea
+                        id="palette-custom-css"
+                        className="form-input ts-css-editor"
+                        rows={10}
+                        spellCheck={false}
+                        placeholder=":root[data-theme] .server-card { ... }"
+                        value={draft.customCss || ""}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            customCss: e.target.value || undefined,
+                          })
+                        }
+                      />
+                      <small className="form-help-text">
+                        External <code>@import</code> and{" "}
+                        <code>http/https</code> URLs are blocked to keep BSM
+                        self-contained.
+                      </small>
+                    </div>
+                  </div>
+                )}
+
+                {lowContrast && (
+                  <p className="message message-warning">
+                    Some text colors are below the recommended 4.5:1 contrast
+                    ratio. Adjust them or use Auto-fix before sharing this
+                    palette.
+                  </p>
+                )}
+              </div>
+
+              <ThemeStudioPreview
+                core={activeCore}
+                overrides={activeOverrides}
+                radius={draft.radius || "balanced"}
+                font={draft.font || "system"}
+                modeLabel={
+                  draft.dualMode
+                    ? editMode === "light"
+                      ? "Light mode"
+                      : "Dark mode"
+                    : undefined
+                }
+              />
+            </div>
+
+            <div className="form-actions">
+              <button className="action-button primary-button" type="submit">
+                Save and apply palette
+              </button>
+              <button
+                className="action-button secondary"
+                type="button"
+                onClick={() =>
+                  run(() =>
+                    download(
+                      "bedrock-palette.json",
+                      exportPaletteJson(draft),
+                      "application/json",
+                    ),
+                  )
+                }
+              >
+                Export palette
+              </button>
+              <button
+                className="action-button secondary"
+                type="button"
+                onClick={() =>
+                  run(() => {
+                    const themeName = paletteThemeName(draft.name);
+                    download(
+                      `${themeName}.css`,
+                      paletteCss(draft, { themeName }),
+                      "text/css",
+                    );
+                  })
+                }
+              >
+                Export CSS theme
+              </button>
+              {canUploadTheme && (
+                <button
+                  className="action-button secondary"
+                  type="button"
+                  disabled={uploadTheme.isPending}
+                  onClick={handleUploadToServer}
+                >
+                  <Upload size={15} aria-hidden="true" />{" "}
+                  {uploadTheme.isPending ? "Uploading…" : "Upload to server"}
+                </button>
+              )}
+              {view === "full" && (
+                <button
+                  className="action-button secondary"
+                  type="button"
+                  onClick={() => {
+                    setLivePreview(false);
+                    setInlineOpen(false);
+                  }}
+                >
+                  Close studio
+                </button>
+              )}
+            </div>
+          </form>
+        </section>
+      )}
+
       <input
         ref={inputRef}
         type="file"
@@ -1225,45 +1349,6 @@ export default function PaletteEditor({
         hidden
         onChange={handleCssFileChange}
       />
-
-      {editorOpen && !livePreview && (
-        <Modal
-          isOpen
-          onClose={closeStudio}
-          title="Theme Studio"
-          className="palette-editor-dialog theme-studio-dialog"
-        >
-          {studioContent}
-        </Modal>
-      )}
-
-      {editorOpen &&
-        livePreview &&
-        createPortal(
-          <aside
-            role="dialog"
-            aria-modal="false"
-            aria-label="Theme Studio live preview"
-            className="theme-studio-drawer"
-          >
-            <header className="theme-studio-drawer-header">
-              <h2>
-                <Palette size={16} aria-hidden="true" />
-                Theme Studio · Live Preview
-              </h2>
-              <button
-                type="button"
-                className="icon-button"
-                onClick={closeStudio}
-                aria-label="Close Theme Studio"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </header>
-            <div className="theme-studio-drawer-body">{studioContent}</div>
-          </aside>,
-          document.body,
-        )}
-    </section>
+    </div>
   );
 }

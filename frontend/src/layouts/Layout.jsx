@@ -18,6 +18,7 @@ import ActionMenu from "../components/ActionMenu";
 import NotificationHistory from "../components/NotificationHistory";
 import Sidebar from "../components/Sidebar";
 import Footer from "../components/Footer";
+import ThemePreviewBanner from "../components/ThemePreviewBanner";
 import { Activity, Bell, ChevronRight, Menu, Radio, User } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useServer } from "../contexts/ServerContext";
@@ -326,6 +327,7 @@ const Layout = () => {
           <Outlet />
           {!isViewportLocked && <Footer />}
         </main>
+        <ThemePreviewBanner />
       </div>
     </div>
   );
