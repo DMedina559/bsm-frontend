@@ -35,6 +35,7 @@ export default function LogFileExplorer({
   structuredDefault = false,
   showSettings = false,
   activeOnly = false,
+  defaultFiltersOpen = true,
   refreshKey = 0,
   style,
 }) {
@@ -58,7 +59,7 @@ export default function LogFileExplorer({
     structuredDefault ? "structured" : "raw",
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(defaultFiltersOpen);
   const filterBarId = useId();
 
   // Structured app log filter state

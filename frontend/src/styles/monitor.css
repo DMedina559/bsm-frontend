@@ -109,9 +109,11 @@
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: calc(16px * var(--bsm-spacing-scale));
-  align-items: start;
+  align-items: stretch;
 }
 .monitor-panel {
+  display: flex;
+  flex-direction: column;
   padding: calc(14px * var(--bsm-spacing-scale));
 }
 .monitor-panel-heading {
@@ -123,7 +125,8 @@
   margin-bottom: calc(12px * var(--bsm-spacing-scale));
 }
 .monitor-chart {
-  height: 260px;
+  flex: 1 1 260px;
+  min-height: 260px;
   width: 100%;
   min-width: 0;
   position: relative;

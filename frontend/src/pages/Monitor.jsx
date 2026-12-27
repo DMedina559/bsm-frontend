@@ -347,7 +347,9 @@ const Monitor = () => {
         className="monitor-status"
         aria-labelledby="monitor-status-title"
       >
-        <h2 id="monitor-status-title">Process Status</h2>
+        <h2 id="monitor-status-title" className="sr-only">
+          Process Status
+        </h2>
         <dl className="monitor-metrics">
           {metrics.map(([label, value]) => (
             <div key={label}>
@@ -485,6 +487,7 @@ const Monitor = () => {
               label="Server log output"
               structuredDefault
               activeOnly
+              defaultFiltersOpen={false}
               refreshKey={logRefreshKey}
               style={{
                 height: "360px",
