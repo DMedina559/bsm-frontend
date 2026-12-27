@@ -591,7 +591,7 @@ function ServerBackups({ prepared, onPrepared }) {
           title="Create or import backup"
           onClose={() => setCreateModalOpen(false)}
         >
-          <section className="backup-create backup-create-modal">
+          <section className="backup-create-modal">
             <BackupContents
               mode={backupMode}
               components={backupComponents}
@@ -602,9 +602,12 @@ function ServerBackups({ prepared, onPrepared }) {
                 setBackupComponents(selected);
               }}
             />
-            <label>
-              Encryption{" "}
+            <div className="form-group backup-modal-field">
+              <label className="form-label" htmlFor="backup-encryption-select">
+                Encryption
+              </label>
               <select
+                id="backup-encryption-select"
                 className="form-input"
                 value={encryption}
                 disabled={busy}
@@ -614,14 +617,60 @@ function ServerBackups({ prepared, onPrepared }) {
                 <option value="encrypted">Encrypted</option>
                 <option value="plain">Unencrypted</option>
               </select>
-            </label>
+            </div>
             <ToggleSwitch
               checked={stopStartServer}
               disabled={busy}
               label="Stop and restart server during backup"
               onChange={(checked) => setStopStartServer(checked)}
             />
-            <div className="modal-actions">
+            <details className="backup-import-details">
+              <summary>Import a backup</summary>
+              <div className="backup-import-body">
+                <form onSubmit={(event) => event.preventDefault()}>
+                  <div className="form-group backup-modal-field">
+                    <label
+                      className="form-label"
+                      htmlFor="backup-import-recovery-key"
+                    >
+                      Recovery key (if encrypted)
+                    </label>
+                    <input
+                      id="backup-import-recovery-key"
+                      className="form-input"
+                      ref={importSecretInputRef}
+                      type="password"
+                      name="recovery_key"
+                      autoComplete="off"
+                      onChange={(e) => {
+                        importSecretRef.current = e.target.value;
+                      }}
+                    />
+                  </div>
+                </form>
+                <FileUploadDropzone
+                  compact
+                  title="Import Backups (.bsmbackup, .tar)"
+                  description="Drag and drop backup archives here, or choose one or more from your device."
+                  uploadingDescription={
+                    transferMessage || "Uploading and validating backup…"
+                  }
+                  inputLabel="Backup file"
+                  accept=".bsmbackup,.tar"
+                  multiple
+                  uploading={transferring}
+                  disabled={busy || transferring}
+                  onFilesSelect={uploadFiles}
+                  onInvalidFile={(file) =>
+                    addToast(
+                      `Unsupported file "${file.name}". Expected .bsmbackup or .tar.`,
+                      "error",
+                    )
+                  }
+                />
+              </div>
+            </details>
+            <div className="modal-actions backup-modal-actions">
               <button
                 type="button"
                 className="action-button secondary"
@@ -644,44 +693,6 @@ function ServerBackups({ prepared, onPrepared }) {
                 Create backup
               </button>
             </div>
-            <details>
-              <summary>Import a backup</summary>
-              <form onSubmit={(event) => event.preventDefault()}>
-                <label>
-                  Recovery key (if encrypted){" "}
-                  <input
-                    className="form-input"
-                    ref={importSecretInputRef}
-                    type="password"
-                    name="recovery_key"
-                    autoComplete="off"
-                    onChange={(e) => {
-                      importSecretRef.current = e.target.value;
-                    }}
-                  />
-                </label>
-              </form>
-              <FileUploadDropzone
-                compact
-                title="Import Backups (.bsmbackup, .tar)"
-                description="Drag and drop backup archives here, or choose one or more from your device."
-                uploadingDescription={
-                  transferMessage || "Uploading and validating backup…"
-                }
-                inputLabel="Backup file"
-                accept=".bsmbackup,.tar"
-                multiple
-                uploading={transferring}
-                disabled={busy || transferring}
-                onFilesSelect={uploadFiles}
-                onInvalidFile={(file) =>
-                  addToast(
-                    `Unsupported file "${file.name}". Expected .bsmbackup or .tar.`,
-                    "error",
-                  )
-                }
-              />
-            </details>
           </section>
         </Modal>
       )}

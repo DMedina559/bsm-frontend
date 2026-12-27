@@ -499,7 +499,42 @@
 .backup-create-modal {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  gap: var(--bsm-space-4);
+}
+.backup-create-modal .backup-policy-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.backup-create-modal .backup-modal-field {
+  margin-bottom: 0;
+}
+.backup-create-modal .backup-modal-field .form-input {
+  width: 100%;
+}
+.backup-import-details {
+  border: 1px solid var(--bsm-border);
+  border-radius: var(--bsm-radius-md);
+  background: var(--bsm-surface-raised);
+  padding: var(--bsm-space-3);
+}
+.backup-import-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--bsm-label-size);
+  color: var(--bsm-text);
+}
+.backup-import-body {
+  display: flex;
+  flex-direction: column;
   gap: var(--bsm-space-3);
+  margin-top: var(--bsm-space-3);
+}
+.backup-modal-actions {
+  margin-top: 0;
+  padding-top: var(--bsm-space-3);
+  border-top: 1px solid var(--bsm-border);
 }
 .backup-overview-grid > .message-warning {
   grid-column: 1 / -1;
