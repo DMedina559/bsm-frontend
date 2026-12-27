@@ -26,7 +26,12 @@ import {
   useResourceMutation,
   useResourceQuery,
 } from "../../app/resourceQueries";
-import { EmptyState, Tabs } from "../../components/ui";
+import {
+  EmptyState,
+  LoadingState,
+  Tabs,
+  ToggleSwitch,
+} from "../../components/ui";
 import Modal from "../../components/Modal";
 import QueryStatus from "../../components/QueryStatus";
 import Timestamp from "../../components/Timestamp";
@@ -630,19 +635,17 @@ const MarketplaceView = () => {
           </select>
         )}
         {canInstallPlugins && activeTab === "plugins" && (
-          <label className="plugin-upload-overwrite">
-            <input
-              type="checkbox"
-              checked={enableOnInstall}
-              onChange={(event) => setEnableOnInstall(event.target.checked)}
-            />
-            <span>Enable after install</span>
-          </label>
+          <ToggleSwitch
+            className="plugin-upload-overwrite"
+            checked={enableOnInstall}
+            label="Enable after install"
+            onChange={(checked) => setEnableOnInstall(checked)}
+          />
         )}
       </div>
 
       {marketplaceQuery.isPending && (
-        <p role="status">Loading BSM Marketplace catalog…</p>
+        <LoadingState label="Loading BSM Marketplace catalog…" />
       )}
 
       <div className="marketplace-grid" role="tabpanel">
@@ -1227,19 +1230,14 @@ const MarketplaceView = () => {
             </div>
 
             {form.source_type === "http_catalog" && (
-              <label className="plugin-upload-overwrite">
-                <input
-                  type="checkbox"
-                  checked={form.allow_insecure}
-                  onChange={(e) =>
-                    setForm({ ...form, allow_insecure: e.target.checked })
-                  }
-                />
-                <span>
-                  Allow HTTP and local network (LAN) URLs for self-hosted
-                  catalogs
-                </span>
-              </label>
+              <ToggleSwitch
+                className="plugin-upload-overwrite"
+                checked={form.allow_insecure}
+                label="Allow HTTP and local network (LAN) URLs for self-hosted catalogs"
+                onChange={(checked) =>
+                  setForm({ ...form, allow_insecure: checked })
+                }
+              />
             )}
 
             {form.source_type === "github" && (
@@ -1296,34 +1294,28 @@ const MarketplaceView = () => {
                     </div>
                   )}
                 {editingSource?.has_credentials && (
-                  <label className="plugin-upload-overwrite">
-                    <input
-                      type="checkbox"
-                      checked={form.clear_token}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          clear_token: e.target.checked,
-                          token: e.target.checked ? "" : form.token,
-                        })
-                      }
-                    />
-                    <span>Remove stored authentication token</span>
-                  </label>
+                  <ToggleSwitch
+                    className="plugin-upload-overwrite"
+                    checked={form.clear_token}
+                    label="Remove stored authentication token"
+                    onChange={(checked) =>
+                      setForm({
+                        ...form,
+                        clear_token: checked,
+                        token: checked ? "" : form.token,
+                      })
+                    }
+                  />
                 )}
               </div>
             )}
 
-            <label className="plugin-upload-overwrite">
-              <input
-                type="checkbox"
-                checked={form.enabled}
-                onChange={(e) =>
-                  setForm({ ...form, enabled: e.target.checked })
-                }
-              />
-              <span>Enable this source</span>
-            </label>
+            <ToggleSwitch
+              className="plugin-upload-overwrite"
+              checked={form.enabled}
+              label="Enable this source"
+              onChange={(checked) => setForm({ ...form, enabled: checked })}
+            />
 
             {formError && (
               <div className="message message-error" role="alert">

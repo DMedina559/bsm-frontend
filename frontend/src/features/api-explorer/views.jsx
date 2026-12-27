@@ -1,6 +1,7 @@
 import { keyedItems } from "../../utils/keyedItems";
 import React, { useId, useState } from "react";
-import { ChevronRight, Copy, Check, Braces, Search } from "lucide-react";
+import { ChevronRight, Braces, Search } from "lucide-react";
+import { CopyButton as SharedCopyButton } from "../../components/ui";
 import {
   resolve,
   pretty,
@@ -17,30 +18,12 @@ export function Method({ method }) {
   );
 }
 export function CopyButton({ value, label = "Copy JSON" }) {
-  const [copied, setCopied] = useState(false);
-  const [error, setError] = useState("");
   return (
-    <>
-      <button
-        type="button"
-        className="ae-button ae-icon-button"
-        aria-label={label}
-        title={label}
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(value);
-            setCopied(true);
-            setError("");
-          } catch {
-            setError("Copy unavailable");
-          }
-        }}
-      >
-        {copied ? <Check size={15} /> : <Copy size={15} />}
-        {copied ? "Copied" : "Copy"}
-      </button>
-      {error && <small role="status">{error}</small>}
-    </>
+    <SharedCopyButton
+      value={value}
+      ariaLabel={label}
+      className="ae-button ae-icon-button"
+    />
   );
 }
 export function CodeView({ value }) {

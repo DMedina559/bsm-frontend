@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { isPasskeySupported } from "../../app/passkeys";
+import { ToggleSwitch } from "../ui";
 
 /** Secrets live only in this form; connection changes unmount it and abort requests. */
 export default function SignInForm({
@@ -268,26 +269,24 @@ export default function SignInForm({
         </label>
       )}
       {challenge && (
-        <label className="sign-in-remember">
-          <input
-            type="checkbox"
-            checked={rememberDevice}
-            onChange={(event) => setRememberDevice(event.target.checked)}
-            disabled={unavailable}
-          />
-          Remember this device for 30 days
-        </label>
+        <ToggleSwitch
+          className="sign-in-remember"
+          checked={rememberDevice}
+          disabled={unavailable}
+          label="Remember this device for 30 days"
+          onChange={(checked) => setRememberDevice(checked)}
+        />
       )}
       {(method === "password" || method === "passkey") && !challenge && (
-        <label className="sign-in-remember">
-          <input
-            type="checkbox"
-            checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
-            disabled={unavailable}
-          />
-          {variant === "instance" ? "Remember this instance" : "Remember me"}
-        </label>
+        <ToggleSwitch
+          className="sign-in-remember"
+          checked={remember}
+          disabled={unavailable}
+          label={
+            variant === "instance" ? "Remember this instance" : "Remember me"
+          }
+          onChange={(checked) => setRemember(checked)}
+        />
       )}
       {error && (
         <div className="message message-error" role="alert">
