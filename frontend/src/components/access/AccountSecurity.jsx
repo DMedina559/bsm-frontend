@@ -83,16 +83,24 @@ function SecondFactor({ status, identity, sessionGeneration }) {
   async function run(action) {
     if (
       action === "disable" &&
-      !(await confirmAction(
-        "Disable two-factor authentication and sign out other sessions?",
-      ))
+      !(await confirmAction({
+        title: "Disable two-factor authentication",
+        message:
+          "Disable two-factor authentication and sign out other sessions?",
+        confirmLabel: "Disable 2FA",
+        variant: "danger",
+      }))
     )
       return;
     if (
       action === "rotate" &&
-      !(await confirmAction(
-        "Replace every existing recovery code? Save the new codes before leaving this page.",
-      ))
+      !(await confirmAction({
+        title: "Replace recovery codes",
+        message:
+          "Replace every existing recovery code? Save the new codes before leaving this page.",
+        confirmLabel: "Replace codes",
+        variant: "danger",
+      }))
     )
       return;
     const abort = new AbortController();

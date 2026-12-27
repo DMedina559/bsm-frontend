@@ -107,9 +107,12 @@ function Cleanup({ serverName, destination }) {
               disabled={write.isPending || !plan.delete.length}
               onClick={async () => {
                 if (
-                  await confirmAction(
-                    `Permanently remove these ${plan.delete.length} external copies? Local archives are unaffected.`,
-                  )
+                  await confirmAction({
+                    title: "Delete external backup copies",
+                    message: `Permanently remove these ${plan.delete.length} external copies? Local archives are unaffected.`,
+                    confirmLabel: `Delete ${plan.delete.length} copies`,
+                    variant: "danger",
+                  })
                 )
                   await run(plan.token);
               }}

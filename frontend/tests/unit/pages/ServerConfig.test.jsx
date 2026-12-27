@@ -103,7 +103,7 @@ describe("ServerConfig", () => {
     fireEvent.click(deleteBtn);
 
     expect(await screen.findByRole("dialog")).toHaveTextContent("TestServer");
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete server" }));
 
     // Wait for the API call
     await waitFor(() => {

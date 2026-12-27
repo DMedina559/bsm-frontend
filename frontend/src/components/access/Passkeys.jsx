@@ -194,9 +194,12 @@ export default function Passkeys({ status, userId }) {
   async function perform(action, passkeyId, name) {
     if (
       action === "revoke" &&
-      !(await confirmAction(
-        `Remove passkey "${name}"? You will no longer be able to sign in with it.`,
-      ))
+      !(await confirmAction({
+        title: "Remove passkey",
+        message: `Remove passkey "${name}"? You will no longer be able to sign in with it.`,
+        confirmLabel: "Remove passkey",
+        variant: "danger",
+      }))
     )
       return false;
     const abort = new AbortController();

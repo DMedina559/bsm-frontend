@@ -154,9 +154,12 @@ const ServerConfig = () => {
   };
   const handleDeleteServer = async () => {
     if (!selectedServer) return;
-    const confirmed = await confirmAction(
-      `Are you sure you want to delete server "${selectedServer}"?\n\nThis action cannot be undone. All server data will be permanently lost.`,
-    );
+    const confirmed = await confirmAction({
+      title: `Delete server "${selectedServer}"`,
+      message: `Are you sure you want to delete server "${selectedServer}"?\n\nThis action cannot be undone. All server data will be permanently lost.`,
+      confirmLabel: "Delete server",
+      variant: "danger",
+    });
     if (!confirmed) return;
 
     addToast(`Deleting server "${selectedServer}"...`, "info");
