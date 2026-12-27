@@ -525,27 +525,17 @@ export default function Credentials() {
           <QueryStatus query={pluginsQuery} />
           {pluginItems.length > 0 ? (
             <>
-              <div
-                className="tabs"
-                role="tablist"
-                aria-label="Plugins with credentials"
-              >
-                {pluginItems.map((item) => (
-                  <button
-                    key={item.plugin_id}
-                    type="button"
-                    role="tab"
-                    aria-selected={selectedPlugin === item.plugin_id}
-                    className={`tab-button ${selectedPlugin === item.plugin_id ? "active" : ""}`}
-                    onClick={() => void selectPlugin(item.plugin_id)}
-                  >
-                    {item.plugin_id}{" "}
-                    <span className="form-help-text">
-                      ({READINESS_LABELS[item.readiness] ?? item.readiness})
-                    </span>
-                  </button>
-                ))}
-              </div>
+              <Tabs
+                idPrefix="credential-plugins"
+                ariaLabel="Plugins with credentials"
+                activeTab={selectedPlugin}
+                onChange={(pluginId) => void selectPlugin(pluginId)}
+                tabs={pluginItems.map((item) => ({
+                  id: item.plugin_id,
+                  label: item.plugin_id,
+                  badge: READINESS_LABELS[item.readiness] ?? item.readiness,
+                }))}
+              />
               {selectedPlugin && (
                 <PluginCredentialsEditor
                   key={selectedPlugin}
