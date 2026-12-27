@@ -143,7 +143,7 @@
 }
 
 .content-file-name {
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .content-row-action {
@@ -167,7 +167,7 @@
   gap: calc(10px * var(--bsm-spacing-scale));
 }
 
-@media (max-width: 680px) {
+@media (max-width: 768px) {
   .content-page .tabs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

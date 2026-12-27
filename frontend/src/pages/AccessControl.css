@@ -78,7 +78,7 @@
   top: calc(100% + 4px);
   left: 0;
   right: 0;
-  z-index: 40;
+  z-index: var(--bsm-z-sticky);
   max-height: 240px;
   overflow-y: auto;
   padding: calc(4px * var(--bsm-spacing-scale));
@@ -473,7 +473,7 @@
   font-size: var(--bsm-small-size);
 }
 
-@media (max-width: 680px) {
+@media (max-width: 768px) {
   .access-control-page .tabs {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

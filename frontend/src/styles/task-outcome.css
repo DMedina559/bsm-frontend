@@ -81,7 +81,7 @@
   color: var(--text-color-secondary);
   margin: calc(10px * var(--bsm-spacing-scale)) 0;
 }
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .task-value-fields > div {
     grid-template-columns: 1fr;
     gap: calc(4px * var(--bsm-spacing-scale));

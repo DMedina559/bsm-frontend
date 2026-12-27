@@ -27,7 +27,7 @@ repos:
         name: frontend-prettier
         entry: prettier --write
         language: node
-        additional_dependencies: [prettier@3.9.10]
+        additional_dependencies: [prettier@3.10.3]
         require_serial: true
         files: ^((frontend/|packages/|scripts/|python/).*\.(js|jsx|mjs|ts|tsx|mts|json|css|scss|html|md|yaml|yml)|package(-lock)?\.json|(?:eslint|prettier)\.config\.js)$
         exclude: |

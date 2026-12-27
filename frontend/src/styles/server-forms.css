@@ -315,3 +315,7 @@
     width: 100%;
   }
 }
+
+.switch-wrapper-spaced {
+  margin-top: calc(5px * var(--bsm-spacing-scale));
+}

@@ -172,7 +172,7 @@ export default function BackupSettings({
             ["keep_weekly", "Weekly recovery points"],
             ["keep_monthly", "Monthly recovery points"],
           ].map(([key, label]) => (
-            <label key={key} style={{ display: "block" }}>
+            <label key={key} className="backup-field-label">
               {label}
               <NumericInput
                 className="form-input"

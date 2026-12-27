@@ -129,7 +129,7 @@
 .backups-page details {
   margin: 1rem 0;
 }
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .backup-create {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -186,7 +186,7 @@
 .backup-filters label:first-child {
   flex: 1;
 }
-@media (max-width: 800px) {
+@media (max-width: 768px) {
   .backup-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -227,9 +227,9 @@
 
 /* Viewport-bounded inspection: one scroll area, wrapping paths and values. */
 .backup-inspector.dialog-panel {
-  width: min(1100px, calc(100vw - 2rem));
+  width: min(960px, calc(100vw - 2rem));
   max-width: calc(100vw - 2rem);
-  height: min(900px, calc(100dvh - 2rem));
+  height: min(800px, calc(100dvh - 2rem));
   max-height: calc(100dvh - 2rem);
   display: flex;
   flex-direction: column;
@@ -237,6 +237,7 @@
 }
 .backup-inspector .dialog-header {
   flex: 0 0 auto;
+  padding: var(--bsm-space-4) var(--bsm-space-5);
 }
 .backup-inspector .dialog-body {
   flex: 1 1 auto;
@@ -260,7 +261,6 @@
 .backup-inspector :is(td, th, dd, li, code) {
   white-space: normal;
   overflow-wrap: anywhere;
-  word-break: break-word;
 }
 .backup-summary {
   display: grid;
@@ -479,7 +479,7 @@
   border: 0;
   padding: 0;
 }
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .scheduler-overview > label {
     width: 100%;
   }
@@ -551,7 +551,7 @@
   font-size: var(--bsm-small-size);
   margin-top: 0;
 }
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .backup-overview-grid:has(.backup-health) {
     grid-template-columns: 1fr;
   }
@@ -562,13 +562,6 @@
   color: var(--bsm-muted);
 }
 
-.backup-inspector.dialog-panel {
-  width: min(960px, calc(100vw - 2rem));
-  height: min(800px, calc(100dvh - 2rem));
-}
-.backup-inspector .dialog-header {
-  padding: var(--bsm-space-4) var(--bsm-space-5);
-}
 .backup-inspector .backup-summary {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: var(--bsm-space-4);
@@ -677,7 +670,7 @@
   color: var(--bsm-accent);
   border-color: var(--bsm-accent);
 }
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .backup-inspector .backup-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -755,4 +748,13 @@
 }
 .backup-contents:disabled .backup-component-choice {
   cursor: default;
+}
+
+.backup-field-label {
+  display: block;
+}
+
+.backup-restore-option-label {
+  display: block;
+  margin: var(--bsm-space-2) 0;
 }

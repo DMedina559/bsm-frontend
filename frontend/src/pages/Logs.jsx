@@ -275,7 +275,7 @@ export default function Logs() {
       </div>
 
       {settingsOpen && canManageSettings && (
-        <div style={{ marginBottom: "var(--bsm-space-3)" }}>
+        <div className="logs-settings-panel-wrap">
           <LoggingSettingsPanel />
         </div>
       )}

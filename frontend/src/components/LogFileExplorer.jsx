@@ -835,7 +835,7 @@ export default function LogFileExplorer({
             }}
           >
             {entries.length === 0 && !entriesLoading ? (
-              <div style={{ padding: "16px", color: "var(--bsm-muted)" }}>
+              <div className="log-explorer-empty">
                 {hasFilters
                   ? "No log entries match the current filters."
                   : emptyMessage}
@@ -974,7 +974,7 @@ export default function LogFileExplorer({
                 tabIndex={0}
               >
                 {rawSearchResult.matches.length === 0 ? (
-                  <div style={{ padding: "14px", color: "var(--bsm-muted)" }}>
+                  <div className="log-explorer-empty">
                     No matching lines found.
                   </div>
                 ) : (

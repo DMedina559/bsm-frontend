@@ -122,7 +122,7 @@
   font-family: monospace;
   margin-top: var(--bsm-space-2);
 }
-@media (max-width: 850px) {
+@media (max-width: 1024px) {
   .frontend-settings-layout {
     grid-template-columns: minmax(0, 1fr);
   }

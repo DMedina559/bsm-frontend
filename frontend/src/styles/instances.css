@@ -408,7 +408,7 @@
   margin: 15px 0;
   font-size: 12px;
 }
-@media (max-width: 700px) {
+@media (max-width: 768px) {
   .instances-page {
     padding: 20px;
     gap: 15px;

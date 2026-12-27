@@ -15,7 +15,7 @@
   color: var(--text-color);
   border-right: 1px solid var(--border-color);
   scrollbar-width: thin;
-  z-index: 1000;
+  z-index: var(--bsm-z-sidebar);
   transition: width 0.18s ease;
 }
 .sidebar-nav.collapsed {

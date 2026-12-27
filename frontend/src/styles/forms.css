@@ -224,7 +224,7 @@ input[type="radio"] {
   color: var(--text-color-secondary);
   font-size: calc(13px * var(--bsm-type-scale));
 }
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .settings-panel,
   .settings-group {
     padding: calc(18px * var(--bsm-spacing-scale));

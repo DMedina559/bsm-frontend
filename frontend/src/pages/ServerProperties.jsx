@@ -292,12 +292,7 @@ const ServerProperties = () => {
     if (isBoolean) {
       const isChecked = value === "true";
       return (
-        <div
-          className="switch-wrapper"
-          style={{
-            marginTop: "calc(5px * var(--bsm-spacing-scale))",
-          }}
-        >
+        <div className="switch-wrapper switch-wrapper-spaced">
           <span className="switch">
             <input
               type="checkbox"

@@ -12,7 +12,7 @@
 }
 
 .sortable-item.is-dragging {
-  z-index: 10;
+  z-index: var(--bsm-z-raised);
   opacity: 0.72;
 }
 
@@ -92,7 +92,7 @@
   min-width: 0;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 768px) {
   .sortable-item {
     gap: calc(6px * var(--bsm-spacing-scale));
   }

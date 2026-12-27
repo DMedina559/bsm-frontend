@@ -771,14 +771,21 @@ const MarketplaceView = () => {
                   {previewModes.map(([mode, colors]) => (
                     <div className="marketplace-palette-mode" key={mode}>
                       <div className="marketplace-palette-bar">
-                        {colors.map((hex, idx) => (
-                          <span
-                            key={`${mode}-${idx}-${hex}`}
-                            className="marketplace-palette-swatch"
-                            style={{ backgroundColor: hex }}
-                            title={`${mode}: ${hex}`}
-                          />
-                        ))}
+                        {colors
+                          .reduce((acc, hex) => {
+                            const count =
+                              acc.filter((item) => item.hex === hex).length + 1;
+                            acc.push({ hex, key: `${mode}-${hex}-${count}` });
+                            return acc;
+                          }, [])
+                          .map((swatch) => (
+                            <span
+                              key={swatch.key}
+                              className="marketplace-palette-swatch"
+                              style={{ backgroundColor: swatch.hex }}
+                              title={`${mode}: ${swatch.hex}`}
+                            />
+                          ))}
                       </div>
                       {previewModes.length > 1 && (
                         <span className="marketplace-palette-label">

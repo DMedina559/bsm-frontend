@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { draftRegistry } from "../../app/draftRegistry";
 
 function JsonSetting({
-  idPrefix,
+  prefixId,
   path,
   value,
   onChange,
@@ -30,8 +30,8 @@ function JsonSetting({
     setInvalid(false);
     textareaRef.current?.setCustomValidity("");
   }, [value, resetVersion]);
-  const inputId = `${idPrefix}-${path}`;
-  const helpId = `${idPrefix}-help-${path}`;
+  const inputId = `${prefixId}-${path}`;
+  const helpId = `${prefixId}-help-${path}`;
   return (
     <div className="setting-item">
       <label className="form-label" htmlFor={inputId}>
@@ -119,7 +119,7 @@ function NumericSetting({
 }
 
 function EnumArraySetting({
-  idPrefix,
+  prefixId,
   path,
   value,
   items,
@@ -143,7 +143,7 @@ function EnumArraySetting({
   const choices = [...new Set([...items.enum, ...selected])];
   const labels =
     field["x-bsm-choice-labels"] ?? items["x-bsm-choice-labels"] ?? {};
-  const helpId = `${idPrefix}-help-${path}`;
+  const helpId = `${prefixId}-help-${path}`;
   return (
     <fieldset
       className="setting-item plugin-server-checklist"
@@ -210,7 +210,7 @@ export default function PluginSettingsFields({
   onChange,
   resetVersion = 0,
 }) {
-  const idPrefix = useId();
+  const prefixId = useId();
   function resolve(field) {
     if (field?.$ref?.startsWith("#/$defs/"))
       return schema.$defs?.[field.$ref.slice(8)] ?? field;
@@ -242,7 +242,7 @@ export default function PluginSettingsFields({
         return (
           <EnumArraySetting
             key={path}
-            idPrefix={idPrefix}
+            prefixId={prefixId}
             path={path}
             value={value}
             items={items}
@@ -259,7 +259,7 @@ export default function PluginSettingsFields({
         return (
           <JsonSetting
             key={path}
-            idPrefix={idPrefix}
+            prefixId={prefixId}
             path={path}
             label={label}
             value={value ?? null}
@@ -269,7 +269,7 @@ export default function PluginSettingsFields({
           />
         );
       const number = field.type === "integer" || field.type === "number";
-      const inputId = `${idPrefix}-${path}`;
+      const inputId = `${prefixId}-${path}`;
       const isRequired = required?.includes(name);
       return (
         <div className="setting-item" key={path}>
@@ -338,7 +338,7 @@ export default function PluginSettingsFields({
   if (!schema?.properties)
     return (
       <JsonSetting
-        idPrefix={idPrefix}
+        prefixId={prefixId}
         path="settings"
         label="Plugin settings"
         value={values}

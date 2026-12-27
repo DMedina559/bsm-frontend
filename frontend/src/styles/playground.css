@@ -525,7 +525,7 @@
   letter-spacing: 0.6px;
   color: var(--bsm-muted);
 }
-@media (max-width: 960px) {
+@media (max-width: 1024px) {
   .playground-builder-body,
   .playground-panels--split {
     grid-template-columns: 1fr;
@@ -732,7 +732,7 @@
   font: 11px/1.5 var(--bsm-mono);
   overflow-x: auto;
 }
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .playground-toolbar {
     padding: 0 14px;
     gap: 8px;

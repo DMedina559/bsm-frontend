@@ -434,15 +434,7 @@ const Monitor = () => {
                 </LineChart>
               </ResponsiveContainer>
             ) : (
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  height: "100%",
-                  color: "var(--text-color-secondary)",
-                }}
-              >
+              <div className="monitor-chart-placeholder">
                 Waiting for resource data…
               </div>
             )}
@@ -482,21 +474,7 @@ const Monitor = () => {
               }}
             />
           ) : (
-            <div
-              role="status"
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                height: "360px",
-                background: "var(--bsm-console)",
-                border: "1px solid var(--border-color)",
-                borderRadius: "8px",
-                color: "var(--text-color-secondary)",
-                padding: "16px",
-                textAlign: "center",
-              }}
-            >
+            <div role="status" className="monitor-log-placeholder">
               Server is stopped. Start the server to stream live logs, or click
               Open in Logs to browse previous sessions.
             </div>

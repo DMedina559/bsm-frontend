@@ -14,6 +14,14 @@
   --bsm-space-4: calc(16px * var(--bsm-spacing-scale, 1));
   --bsm-space-5: calc(24px * var(--bsm-spacing-scale, 1));
   --bsm-space-6: calc(32px * var(--bsm-spacing-scale, 1));
+  --bsm-z-raised: 10;
+  --bsm-z-sticky: 20;
+  --bsm-z-backdrop: 950;
+  --bsm-z-sidebar: 1000;
+  --bsm-z-dropdown: 1200;
+  --bsm-z-modal: 2000;
+  --bsm-z-toast: 3000;
+  --bsm-z-top: 4000;
   --bsm-focus: var(--bsm-accent);
   --bsm-control-height: 42px;
   --bsm-control-padding: 10px;

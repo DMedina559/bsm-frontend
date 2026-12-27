@@ -34,7 +34,7 @@
   position: fixed;
   right: 24px;
   bottom: 24px;
-  z-index: 3000;
+  z-index: var(--bsm-z-toast);
   display: flex;
   flex-direction: column;
   gap: calc(12px * var(--bsm-spacing-scale));

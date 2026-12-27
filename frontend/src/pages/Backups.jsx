@@ -1,6 +1,7 @@
 import { useAccess } from "../app/useAccess";
 import { keyedItems } from "../utils/keyedItems";
 import BackupContents from "../components/BackupContents";
+import BackupHealthCard from "../components/backups/BackupHealthCard";
 import { defaultBackupComponents } from "../utils/backupContents";
 import { triggerBlobDownload } from "../utils/download";
 import { useMetricFormat } from "../app/useMetricFormat";
@@ -534,132 +535,12 @@ function ServerBackups({ prepared, onPrepared }) {
       <QueryStatus query={snapshots} />
       <QueryStatus query={health} />
       <div className="backup-overview-grid">
-        {health.data && (
-          <section className="card backup-health" aria-label="Backup health">
-            <div className="backup-section-heading">
-              <h2>Recovery readiness</h2>
-              <span className="backup-readiness">
-                {health.data.readiness ?? "Checking"}
-              </span>
-            </div>
-            <ul>
-              {(health.data.readiness_reasons ?? []).map((reason) => (
-                <li key={reason}>
-                  {reason}
-                  {can("get_settings") &&
-                  /destination|external|key|scheduled/.test(
-                    reason.toLowerCase(),
-                  ) ? (
-                    <Link to="/bsm-settings?tab=backups"> Review settings</Link>
-                  ) : /verification/.test(reason.toLowerCase()) ? (
-                    <button
-                      type="button"
-                      className="action-button secondary"
-                      onClick={() => setFilter("failed")}
-                    >
-                      Show affected archives
-                    </button>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-            <dl className="backup-stats">
-              <div>
-                <dt>Recovery points</dt>
-                <dd>{health.data.count}</dd>
-              </div>
-              <div>
-                <dt>Storage used</dt>
-                <dd>{bytes(health.data.total_bytes)}</dd>
-              </div>
-              <div>
-                <dt>Last backup</dt>
-                <dd>
-                  {health.data.last_success_at ? (
-                    <Timestamp value={health.data.last_success_at} />
-                  ) : (
-                    "Never"
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt>Last verified</dt>
-                <dd>
-                  {health.data.last_verified_at ? (
-                    <Timestamp value={health.data.last_verified_at} />
-                  ) : (
-                    "Never"
-                  )}
-                </dd>
-              </div>
-            </dl>
-            <details className="backup-health-details">
-              <summary>Recovery and destination details</summary>
-              {health.data.recovery_backup_id && (
-                <p>
-                  Latest usable recovery point:{" "}
-                  <code>{health.data.recovery_backup_id}</code>
-                </p>
-              )}
-              {health.data.drill && (
-                <p>
-                  Last isolated drill: {health.data.drill.status} ·{" "}
-                  {<Timestamp value={health.data.drill.checked_at} />} ·{" "}
-                  {health.data.drill.checked_files ?? 0} files checked
-                </p>
-              )}
-              {Object.entries(health.data.destinations ?? {}).map(
-                ([name, destination]) => (
-                  <p key={name}>
-                    {name}:{" "}
-                    {!destination.enabled
-                      ? "Disabled"
-                      : !destination.available
-                        ? "Unavailable"
-                        : `${bytes(destination.available_bytes)} free${destination.low_space ? " — low space" : ""}`}
-                  </p>
-                ),
-              )}
-            </details>
-            {(health.data.failed_count > 0 ||
-              health.data.destination_failures > 0) && (
-              <p className="message-warning" role="alert">
-                {health.data.failed_count} failed verification ·{" "}
-                {health.data.destination_failures} destination copies need
-                attention
-              </p>
-            )}
-            {!!health.data.missing_key_ids?.length && (
-              <p role="alert">
-                Recovery keys are missing for{" "}
-                {health.data.missing_key_ids.join(", ")}. Use their emergency
-                kits.
-              </p>
-            )}
-            {!!health.data.older_key_ids?.length && (
-              <p>
-                Older backups still require {health.data.older_key_ids.length}{" "}
-                previous encryption keys. Keep their emergency kits.
-              </p>
-            )}
-            {health.data.schedule && (
-              <p>
-                Schedule: {health.data.schedule.enabled ? "Enabled" : "Paused"}.
-                Next run:{" "}
-                {health.data.schedule.next_run_at ? (
-                  <Timestamp value={health.data.schedule.next_run_at} />
-                ) : (
-                  "None"
-                )}
-                . Last result: {health.data.schedule.last_status ?? "Not run"}.{" "}
-                {health.data.schedule.last_error ?? ""}
-              </p>
-            )}
-            {health.data.last_error && (
-              <p role="alert">{health.data.last_error}</p>
-            )}
-          </section>
-        )}
+        <BackupHealthCard
+          health={health.data}
+          canManageSettings={can("get_settings")}
+          onShowFailed={() => setFilter("failed")}
+          formatBytes={bytes}
+        />
         <QueryStatus query={recovery} />
         {recovery.data?.active && (
           <section className="message-warning">
@@ -1230,7 +1111,7 @@ function ServerBackups({ prepared, onPrepared }) {
                         ([name, state]) => (
                           <label
                             key={name}
-                            style={{ display: "block", margin: "0.5rem 0" }}
+                            className="backup-restore-option-label"
                           >
                             <input
                               className="form-input"

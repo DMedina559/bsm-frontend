@@ -93,7 +93,7 @@
 .appearance-page .palette-editor {
   margin-top: var(--bsm-grid-gap);
 }
-@media (max-width: 800px) {
+@media (max-width: 768px) {
   .appearance-preference-grid,
   .appearance-background-grid {
     grid-template-columns: 1fr;

@@ -98,7 +98,7 @@
   padding: 0;
   margin: -1px;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
 }
@@ -108,7 +108,7 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 768px) {
   .file-upload-dropzone {
     flex-direction: column;
     align-items: stretch;

@@ -566,7 +566,7 @@
 .addons-save-bar.is-dirty {
   position: sticky;
   bottom: calc(12px * var(--bsm-spacing-scale));
-  z-index: 20;
+  z-index: var(--bsm-z-sticky);
   border-color: color-mix(in srgb, var(--bsm-warning) 60%, var(--border-color));
   box-shadow: var(--bsm-shadow);
 }
@@ -602,12 +602,11 @@
   gap: calc(8px * var(--bsm-spacing-scale));
 }
 
-@media (max-width: 680px) {
+@media (max-width: 768px) {
   .addons-pack-tab {
     flex-direction: column;
     gap: calc(3px * var(--bsm-spacing-scale));
-    padding: calc(8px * var(--bsm-spacing-scale))
-      calc(8px * var(--bsm-spacing-scale));
+    padding: calc(8px * var(--bsm-spacing-scale));
     text-align: center;
   }
 
@@ -618,8 +617,7 @@
   }
 
   .addons-filter-pill {
-    padding: calc(6px * var(--bsm-spacing-scale))
-      calc(6px * var(--bsm-spacing-scale));
+    padding: calc(6px * var(--bsm-spacing-scale));
   }
 
   .addon-card {

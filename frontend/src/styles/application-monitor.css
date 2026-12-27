@@ -58,19 +58,19 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--bsm-space-3);
-  font-size: 0.75rem;
+  font-size: 0.95rem;
   margin-bottom: var(--bsm-space-2);
 }
 .application-chart-canvas {
-  height: 220px;
+  height: 280px;
   min-width: 0;
 }
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .application-charts {
     grid-template-columns: 1fr;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .application-metric-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -100,6 +100,9 @@
   font-size: 0.75rem;
 }
 .application-health summary {
+  display: flex;
+  align-items: center;
+  gap: var(--bsm-space-2);
   cursor: pointer;
   list-style: none;
   padding: var(--bsm-space-2);
@@ -132,7 +135,7 @@
   position: absolute;
   right: 0;
   top: calc(100% + var(--bsm-space-2));
-  z-index: 20;
+  z-index: var(--bsm-z-sticky);
   width: min(320px, 75vw);
   max-height: min(70vh, 480px);
   overflow-y: auto;
@@ -161,7 +164,7 @@
   grid-column: 1 / -1;
   color: var(--text-color-secondary);
 }
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .application-summary-groups {
     grid-template-columns: 1fr;
   }
@@ -172,11 +175,6 @@
   }
 }
 
-.application-health summary {
-  display: flex;
-  align-items: center;
-  gap: var(--bsm-space-2);
-}
 .application-health-dot {
   width: 8px;
   height: 8px;
@@ -339,12 +337,6 @@
   font-size: 1.2rem;
   margin: 0 0 0.75rem;
 }
-.application-chart-canvas {
-  height: 280px;
-}
-.application-chart-key {
-  font-size: 0.95rem;
-}
 .application-chart-empty {
   display: grid;
   place-content: center;
@@ -357,12 +349,12 @@
   font-size: 1rem;
   cursor: pointer;
 }
-@media (max-width: 1100px) {
+@media (max-width: 1024px) {
   .monitor-resource-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .monitor-detail-grid {
     grid-template-columns: 1fr;
   }

@@ -255,15 +255,7 @@ export default function LogViewer({
 
   return (
     <div className="log-viewer">
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          gap: "calc(8px * var(--bsm-spacing-scale))",
-          marginBottom: "calc(8px * var(--bsm-spacing-scale))",
-        }}
-      >
+      <div className="log-viewer-toolbar">
         {page.has_more && (
           <button
             type="button"
@@ -321,26 +313,9 @@ export default function LogViewer({
         aria-label={label}
         tabIndex={0}
         onScroll={onScroll}
-        style={{
-          background: "var(--bsm-console)",
-          color: "var(--text-color)",
-          padding: "calc(15px * var(--bsm-spacing-scale))",
-          fontFamily: "var(--bsm-mono)",
-          overflowY: "auto",
-          height: "400px",
-          ...style,
-        }}
+        style={style}
       >
-        <pre
-          style={{
-            margin: 0,
-            whiteSpace: "pre-wrap",
-            overflowWrap: "anywhere",
-            font: "inherit",
-          }}
-        >
-          {page.data || emptyMessage}
-        </pre>
+        <pre className="log-viewer-pre">{page.data || emptyMessage}</pre>
       </div>
     </div>
   );

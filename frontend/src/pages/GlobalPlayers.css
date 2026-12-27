@@ -332,7 +332,7 @@
   text-align: center;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 768px) {
   .global-players-panel {
     padding: calc(12px * var(--bsm-spacing-scale));
   }

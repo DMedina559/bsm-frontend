@@ -481,7 +481,7 @@ export default function AccountSecurity({ children }) {
     ["activity", "Activity"],
     ["sign-in", "Password & MFA"],
   ];
-  const tabRefs = useRef({});
+  const tabsRef = useRef({});
   const [tab, setTab] = useState(
     user?.mfa_enrollment_required ? "sign-in" : "sessions",
   );
@@ -559,7 +559,7 @@ export default function AccountSecurity({ children }) {
           <button
             key={id}
             ref={(element) => {
-              tabRefs.current[id] = element;
+              tabsRef.current[id] = element;
             }}
             id={`security-tab-${id}`}
             type="button"
@@ -580,7 +580,7 @@ export default function AccountSecurity({ children }) {
               event.preventDefault();
               const [nextId] = securityTabs[nextIndex];
               setTab(nextId);
-              tabRefs.current[nextId]?.focus();
+              tabsRef.current[nextId]?.focus();
             }}
           >
             {label}
