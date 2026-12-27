@@ -570,7 +570,7 @@ export default function PaletteEditor({ view = "full", onOpenStudio }) {
     );
   };
 
-  const showCards = view === "cards" || view === "full";
+  const showCards = view === "cards" || view === "full" || view === "studio";
   const showStudio = view === "studio" || (view === "full" && inlineOpen);
 
   return (

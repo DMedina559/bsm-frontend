@@ -22,7 +22,7 @@ import { SERVER_SORTS } from "../utils/serverSort";
 import "../styles/frontend-settings.css";
 
 const categories = [
-  ["appearance", "Appearance", "Themes, palettes, and backgrounds", Palette],
+  ["appearance", "Appearance", "Themes, style, and backgrounds", Palette],
   [
     "studio",
     "Theme Studio",
@@ -199,10 +199,7 @@ export default function FrontendSettings() {
           aria-labelledby={`frontend-tab-${active}`}
         >
           {(active === "appearance" || active === "display") && (
-            <AppearanceSettings
-              section={active}
-              onOpenStudio={() => select("studio")}
-            />
+            <AppearanceSettings section={active} />
           )}
           {active === "studio" && <PaletteEditor view="studio" />}
           {active === "display" && <WorkspaceDisplay />}

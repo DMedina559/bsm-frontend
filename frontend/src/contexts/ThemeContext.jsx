@@ -29,6 +29,7 @@ import {
   validatePalette,
   paletteCss,
 } from "../utils/palettes";
+import { FONT_PRESETS, RADIUS_PRESETS } from "../utils/themeColors";
 
 const ThemeContext = createContext();
 export const useTheme = () => use(ThemeContext);
@@ -247,6 +248,35 @@ export const ThemeProvider = ({ children }) => {
     );
     return () => root.style.removeProperty("--bsm-sidebar-opacity");
   }, [appearance.sidebarTransparency]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const radiusPreset = RADIUS_PRESETS[appearance.radius];
+    if (radiusPreset && appearance.radius !== "balanced") {
+      root.style.setProperty("--bsm-radius-sm", radiusPreset.tokens.sm);
+      root.style.setProperty("--bsm-radius-md", radiusPreset.tokens.md);
+      root.style.setProperty("--bsm-radius-lg", radiusPreset.tokens.lg);
+      root.style.setProperty("--bsm-radius-xl", radiusPreset.tokens.xl);
+    } else {
+      root.style.removeProperty("--bsm-radius-sm");
+      root.style.removeProperty("--bsm-radius-md");
+      root.style.removeProperty("--bsm-radius-lg");
+      root.style.removeProperty("--bsm-radius-xl");
+    }
+    const fontPreset = FONT_PRESETS[appearance.font];
+    if (fontPreset && appearance.font !== "system") {
+      root.style.setProperty("--bsm-font", fontPreset.value);
+    } else {
+      root.style.removeProperty("--bsm-font");
+    }
+    return () => {
+      root.style.removeProperty("--bsm-radius-sm");
+      root.style.removeProperty("--bsm-radius-md");
+      root.style.removeProperty("--bsm-radius-lg");
+      root.style.removeProperty("--bsm-radius-xl");
+      root.style.removeProperty("--bsm-font");
+    };
+  }, [appearance.radius, appearance.font]);
 
   useEffect(() => {
     let link = document.getElementById("theme-stylesheet");
