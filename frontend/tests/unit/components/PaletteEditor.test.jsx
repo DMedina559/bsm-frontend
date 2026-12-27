@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ThemeProvider } from "../../../src/contexts/ThemeContext";
+import { DialogProvider } from "../../../src/contexts/DialogContext";
 import PaletteEditor from "../../../src/components/PaletteEditor";
 const PALETTE_KEY = getSessionStorageKey(
   getPreferenceIdentity({ username: "test" }),
@@ -78,6 +79,143 @@ describe("palette editor", () => {
       target: { value: "#192820" },
     });
     expect(screen.getByText(/below the recommended/)).toBeInTheDocument();
+
+    // Auto-fix all resolves low contrast
+    fireEvent.click(screen.getByRole("button", { name: /Fix all/i }));
+    expect(screen.queryByText(/below the recommended/)).not.toBeInTheDocument();
+  });
+
+  it("supports hex inputs, tabbed token overrides, presets, and shape/font controls", async () => {
+    render(
+      <ThemeProvider>
+        <PaletteEditor />
+      </ThemeProvider>,
+    );
+    fireEvent.click(screen.getByText("Create palette"));
+    fireEvent.change(screen.getByLabelText("Palette name"), {
+      target: { value: "Studio Pro" },
+    });
+
+    // Editable hex input
+    const accentHex = screen.getByLabelText("Accent hex");
+    fireEvent.focus(accentHex);
+    fireEvent.change(accentHex, { target: { value: "#ff5500" } });
+    fireEvent.blur(accentHex);
+    expect(screen.getByLabelText("Accent")).toHaveValue("#ff5500");
+
+    // Override a derived token and reset it
+    fireEvent.click(screen.getByRole("tab", { name: /Surfaces & Accent/i }));
+    const borderHex = screen.getByLabelText("Border hex");
+    fireEvent.focus(borderHex);
+    fireEvent.change(borderHex, { target: { value: "#445566" } });
+    fireEvent.blur(borderHex);
+    expect(
+      screen.getByRole("button", { name: /Reset Border to auto/i }),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Reset Border to auto/i }),
+    );
+    expect(
+      screen.queryByRole("button", { name: /Reset Border to auto/i }),
+    ).not.toBeInTheDocument();
+
+    // Shape & Type tab
+    fireEvent.click(screen.getByRole("tab", { name: /Shape & Type/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Rounded/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Monospace/i }));
+
+    fireEvent.click(screen.getByText("Save and apply palette"));
+    await waitFor(() => {
+      const css = document.getElementById("personal-palette").textContent;
+      expect(css).toContain("#ff5500");
+      expect(css).toContain("--bsm-radius-md: 14px;");
+      expect(css).toContain("--bsm-font:");
+    });
+  });
+
+  it("docks to a live preview drawer, injects temporary preview CSS, and cleans up on close", () => {
+    render(
+      <ThemeProvider>
+        <PaletteEditor />
+      </ThemeProvider>,
+    );
+    fireEvent.click(screen.getByText("Create palette"));
+    expect(document.getElementById("theme-studio-preview")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Live preview$/i }));
+    expect(
+      screen.getByRole("dialog", { name: "Theme Studio live preview" }),
+    ).toBeInTheDocument();
+    expect(document.getElementById("theme-studio-preview")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Exit live preview/i }));
+    expect(document.getElementById("theme-studio-preview")).toBeNull();
+  });
+
+  it("duplicates palettes and prompts for confirmation before deleting when DialogProvider is mounted", async () => {
+    render(
+      <DialogProvider>
+        <ThemeProvider>
+          <PaletteEditor />
+        </ThemeProvider>
+      </DialogProvider>,
+    );
+    fireEvent.click(screen.getByText("Create palette"));
+    fireEvent.change(screen.getByLabelText("Palette name"), {
+      target: { value: "Emerald" },
+    });
+    fireEvent.click(screen.getByText("Save and apply palette"));
+
+    // Duplicate
+    fireEvent.click(screen.getByLabelText("Duplicate Emerald"));
+    expect(screen.getByText("Emerald (Copy)")).toBeInTheDocument();
+
+    // Cancel confirm-delete
+    fireEvent.click(screen.getByLabelText("Remove Emerald (Copy)"));
+    expect(
+      await screen.findByText(/Remove "Emerald \(Copy\)" from this browser/i),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText("Emerald (Copy)")).toBeInTheDocument();
+
+    // Confirm delete
+    fireEvent.click(screen.getByLabelText("Remove Emerald (Copy)"));
+    const removeButtons = await screen.findAllByRole("button", {
+      name: "Remove palette",
+    });
+    fireEvent.click(removeButtons[removeButtons.length - 1]);
+    await waitFor(() => {
+      expect(screen.queryByText("Emerald (Copy)")).not.toBeInTheDocument();
+    });
+  });
+
+  it("imports CSS tokens directly inside Theme Studio and warns on custom rules", () => {
+    render(
+      <ThemeProvider>
+        <PaletteEditor />
+      </ThemeProvider>,
+    );
+    fireEvent.click(screen.getByText("Create palette"));
+    fireEvent.click(screen.getByRole("button", { name: /Import CSS/i }));
+    fireEvent.change(screen.getByLabelText("Paste CSS theme"), {
+      target: {
+        value: `
+          :root {
+            --bsm-accent: #7c3aed;
+            --bsm-page: #0f0a1a;
+            --bsm-surface: #1b1230;
+            --bsm-text: #f5f3ff;
+            --bsm-muted: #c4b5fd;
+          }
+          .extra { opacity: 0.9; }
+        `,
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Apply CSS tokens/i }));
+    expect(screen.getByLabelText("Accent")).toHaveValue("#7c3aed");
+    expect(
+      screen.getByText(/custom CSS rules or at-rules/i),
+    ).toBeInTheDocument();
   });
 });
 

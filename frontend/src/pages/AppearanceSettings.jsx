@@ -1,6 +1,7 @@
-import React, { useState } from "react";
-import { Palette, RotateCcw, Trash2 } from "lucide-react";
+import React, { useCallback, useState } from "react";
+import { Palette, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { callOperation } from "../api/operations";
+import { resolveApiUrl } from "../api/transport";
 import { queryKeys } from "../app/queryKeys";
 import { useAuth } from "../contexts/AuthContext";
 import { useDialog } from "../contexts/DialogContext";
@@ -13,7 +14,9 @@ import {
   BUILT_IN_THEMES,
   THEME_LABELS,
   availableThemeNames,
+  themeStylesheetUrl,
 } from "../utils/theme";
+import { importThemeCss } from "../utils/themeCssImport";
 import { useThemePreviews } from "../app/useThemePreviews";
 import FileUploadDropzone from "../components/FileUploadDropzone";
 import TimeDisplaySettings from "../components/appearance/TimeDisplaySettings";
@@ -28,6 +31,9 @@ export default function AppearanceSettings({ section = "appearance" }) {
   const [, setMetricUnits] = usePreference("metricUnits", DEFAULT_METRIC_UNITS);
   const [overwriteTheme, setOverwriteTheme] = useState(false);
   const [themeUploadError, setThemeUploadError] = useState(null);
+  const [editingServerTheme, setEditingServerTheme] = useState(false);
+  const [studioDraft, setStudioDraft] = useState(null);
+  const clearStudioDraft = useCallback(() => setStudioDraft(null), []);
   const {
     theme,
     activePalette,
@@ -108,6 +114,30 @@ export default function AppearanceSettings({ section = "appearance" }) {
       const message = error.message || "Theme upload failed.";
       setThemeUploadError(message);
       addToast(message, "error");
+    }
+  };
+  const handleEditServerTheme = async (themeName) => {
+    setEditingServerTheme(true);
+    try {
+      const url = resolveApiUrl(themeStylesheetUrl(themeName, "./"));
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(
+          `Could not load theme "${themeName}" (${response.status}).`,
+        );
+      }
+      const cssText = await response.text();
+      const { palette, warnings } = importThemeCss(cssText, {
+        name: themeName,
+      });
+      setStudioDraft({ palette, warnings, sourceThemeName: themeName });
+    } catch (error) {
+      addToast(
+        error.message || `Failed to open "${themeName}" in Theme Studio.`,
+        "error",
+      );
+    } finally {
+      setEditingServerTheme(false);
     }
   };
   const handleThemeDelete = async (themeName) => {
@@ -210,17 +240,35 @@ export default function AppearanceSettings({ section = "appearance" }) {
                             : "Server CSS theme"}
                         </small>
                       </button>
-                      {!isBuiltIn && canDeleteTheme && (
-                        <button
-                          className="theme-card-delete"
-                          type="button"
-                          aria-label={`Delete theme ${item}`}
-                          title={`Delete custom theme ${item}`}
-                          disabled={deleteTheme.isPending || themeSaving}
-                          onClick={() => handleThemeDelete(item)}
-                        >
-                          <Trash2 size={14} aria-hidden="true" />
-                        </button>
+                      {!isBuiltIn && (
+                        <div className="theme-card-actions">
+                          <button
+                            className="theme-card-edit"
+                            type="button"
+                            aria-label={`Edit theme ${item} in Theme Studio`}
+                            title={`Edit ${item} in Theme Studio`}
+                            disabled={
+                              editingServerTheme ||
+                              deleteTheme.isPending ||
+                              themeSaving
+                            }
+                            onClick={() => handleEditServerTheme(item)}
+                          >
+                            <Pencil size={14} aria-hidden="true" />
+                          </button>
+                          {canDeleteTheme && (
+                            <button
+                              className="theme-card-delete"
+                              type="button"
+                              aria-label={`Delete theme ${item}`}
+                              title={`Delete custom theme ${item}`}
+                              disabled={deleteTheme.isPending || themeSaving}
+                              onClick={() => handleThemeDelete(item)}
+                            >
+                              <Trash2 size={14} aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
                   );
@@ -466,7 +514,12 @@ export default function AppearanceSettings({ section = "appearance" }) {
           </button>
         </div>
       </div>
-      {section === "appearance" && <PaletteEditor />}
+      {section === "appearance" && (
+        <PaletteEditor
+          externalDraft={studioDraft}
+          onExternalDraftConsumed={clearStudioDraft}
+        />
+      )}
     </div>
   );
 }

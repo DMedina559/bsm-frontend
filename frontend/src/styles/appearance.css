@@ -131,10 +131,16 @@
 .theme-card-wrapper > .theme-card {
   width: 100%;
 }
-.theme-card-delete {
+.theme-card-actions {
   position: absolute;
   top: 6px;
   right: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.theme-card-edit,
+.theme-card-delete {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -145,6 +151,10 @@
   background: var(--bsm-surface);
   color: var(--bsm-muted);
   cursor: pointer;
+}
+.theme-card-edit:hover:not(:disabled) {
+  color: var(--bsm-accent);
+  border-color: var(--bsm-accent);
 }
 .theme-card-delete:hover:not(:disabled) {
   color: var(--bsm-danger);
