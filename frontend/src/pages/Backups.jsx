@@ -15,6 +15,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   Download,
+  Plus,
   RefreshCw,
   RotateCcw,
   Trash2,
@@ -113,6 +114,7 @@ function ServerBackups({ prepared, onPrepared }) {
     defaultBackupComponents,
   );
   const [stopStartServer, setStopStartServer] = useState(false);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [label, setLabel] = useState("");
@@ -500,6 +502,14 @@ function ServerBackups({ prepared, onPrepared }) {
           </button>
           <button
             type="button"
+            className="action-button primary-button"
+            disabled={busy}
+            onClick={() => setCreateModalOpen(true)}
+          >
+            <Plus size={16} aria-hidden="true" /> New backup
+          </button>
+          <button
+            type="button"
             className="action-button secondary"
             onClick={() => snapshots.refetch()}
           >
@@ -521,6 +531,11 @@ function ServerBackups({ prepared, onPrepared }) {
           >
             <Trash2 size={16} aria-hidden="true" /> Prune
           </button>
+          {can("list_schedules") && (
+            <Link className="action-button secondary" to="/scheduler">
+              Schedules
+            </Link>
+          )}
           {can("get_settings") && (
             <Link
               className="action-button secondary"
@@ -569,91 +584,109 @@ function ServerBackups({ prepared, onPrepared }) {
             </button>
           </section>
         )}
-        <section className="card backup-create">
-          <h2>Create backup</h2>
-          <BackupContents
-            mode={backupMode}
-            components={backupComponents}
-            disabled={busy}
-            allowDefault
-            onChange={(mode, selected) => {
-              setBackupMode(mode);
-              setBackupComponents(selected);
-            }}
-          />
-          <label>
-            Encryption{" "}
-            <select
-              className="form-input"
-              value={encryption}
-              disabled={busy}
-              onChange={(e) => setEncryption(e.target.value)}
-            >
-              <option value="default">Use configured default</option>
-              <option value="encrypted">Encrypted</option>
-              <option value="plain">Unencrypted</option>
-            </select>
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={stopStartServer}
-              disabled={busy}
-              onChange={(e) => setStopStartServer(e.target.checked)}
-            />{" "}
-            Stop and restart server during backup
-          </label>{" "}
-          <button
-            type="button"
-            className="action-button"
-            disabled={
-              busy ||
-              (backupMode === "selected" && backupComponents.length === 0)
-            }
-            onClick={create}
-          >
-            Create backup
-          </button>
-          <details>
-            <summary>Import a backup</summary>
-            <form onSubmit={(event) => event.preventDefault()}>
-              <label>
-                Recovery key (if encrypted){" "}
-                <input
-                  className="form-input"
-                  ref={importSecretInputRef}
-                  type="password"
-                  name="recovery_key"
-                  autoComplete="off"
-                  onChange={(e) => {
-                    importSecretRef.current = e.target.value;
-                  }}
-                />
-              </label>
-            </form>
-            <FileUploadDropzone
-              compact
-              title="Import Backups (.bsmbackup, .tar)"
-              description="Drag and drop backup archives here, or choose one or more from your device."
-              uploadingDescription={
-                transferMessage || "Uploading and validating backup…"
-              }
-              inputLabel="Backup file"
-              accept=".bsmbackup,.tar"
-              multiple
-              uploading={transferring}
-              disabled={busy || transferring}
-              onFilesSelect={uploadFiles}
-              onInvalidFile={(file) =>
-                addToast(
-                  `Unsupported file "${file.name}". Expected .bsmbackup or .tar.`,
-                  "error",
-                )
-              }
-            />
-          </details>
-        </section>
       </div>
+      {createModalOpen && (
+        <Modal
+          title="Create or import backup"
+          onClose={() => setCreateModalOpen(false)}
+        >
+          <section className="backup-create backup-create-modal">
+            <BackupContents
+              mode={backupMode}
+              components={backupComponents}
+              disabled={busy}
+              allowDefault
+              onChange={(mode, selected) => {
+                setBackupMode(mode);
+                setBackupComponents(selected);
+              }}
+            />
+            <label>
+              Encryption{" "}
+              <select
+                className="form-input"
+                value={encryption}
+                disabled={busy}
+                onChange={(e) => setEncryption(e.target.value)}
+              >
+                <option value="default">Use configured default</option>
+                <option value="encrypted">Encrypted</option>
+                <option value="plain">Unencrypted</option>
+              </select>
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={stopStartServer}
+                disabled={busy}
+                onChange={(e) => setStopStartServer(e.target.checked)}
+              />{" "}
+              Stop and restart server during backup
+            </label>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="action-button secondary"
+                onClick={() => setCreateModalOpen(false)}
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                className="action-button primary-button"
+                disabled={
+                  busy ||
+                  (backupMode === "selected" && backupComponents.length === 0)
+                }
+                onClick={async () => {
+                  await create();
+                  setCreateModalOpen(false);
+                }}
+              >
+                Create backup
+              </button>
+            </div>
+            <details>
+              <summary>Import a backup</summary>
+              <form onSubmit={(event) => event.preventDefault()}>
+                <label>
+                  Recovery key (if encrypted){" "}
+                  <input
+                    className="form-input"
+                    ref={importSecretInputRef}
+                    type="password"
+                    name="recovery_key"
+                    autoComplete="off"
+                    onChange={(e) => {
+                      importSecretRef.current = e.target.value;
+                    }}
+                  />
+                </label>
+              </form>
+              <FileUploadDropzone
+                compact
+                title="Import Backups (.bsmbackup, .tar)"
+                description="Drag and drop backup archives here, or choose one or more from your device."
+                uploadingDescription={
+                  transferMessage || "Uploading and validating backup…"
+                }
+                inputLabel="Backup file"
+                accept=".bsmbackup,.tar"
+                multiple
+                uploading={transferring}
+                disabled={busy || transferring}
+                onFilesSelect={uploadFiles}
+                onInvalidFile={(file) =>
+                  addToast(
+                    `Unsupported file "${file.name}". Expected .bsmbackup or .tar.`,
+                    "error",
+                  )
+                }
+              />
+            </details>
+          </section>
+        </Modal>
+      )}
       {progress && (
         <p role="status" className="message info">
           {progress}
@@ -682,11 +715,6 @@ function ServerBackups({ prepared, onPrepared }) {
       )}
       <div className="backup-section-heading backup-history-heading">
         <h2>Recovery points</h2>
-        {can("list_schedules") && (
-          <Link className="action-button secondary" to="/scheduler">
-            Schedules
-          </Link>
-        )}
       </div>
       <div className="button-group backup-filters">
         <label>

@@ -491,12 +491,15 @@
 
 .backup-overview-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--bsm-space-4);
-  margin-bottom: var(--bsm-space-5);
+  margin-bottom: var(--bsm-space-4);
   align-items: start;
 }
-.backup-overview-grid:has(.backup-health) {
-  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr);
+.backup-create-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bsm-space-3);
 }
 .backup-overview-grid > .message-warning {
   grid-column: 1 / -1;
