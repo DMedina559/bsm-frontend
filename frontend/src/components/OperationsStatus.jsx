@@ -75,40 +75,66 @@ export default function OperationsStatus({
           {operations
             .slice(-20)
             .reverse()
-            .map((operation) => (
-              <li key={operation.id} className="operations-item">
-                <strong>
-                  {operation.serverName ? `${operation.serverName}: ` : ""}
-                  {operation.kind}
-                </strong>{" "}
-                — {operation.status}
-                {Number.isFinite(operation.progress) && (
-                  <progress
-                    max="100"
-                    value={Math.max(0, Math.min(100, operation.progress))}
-                    aria-label={`${operation.kind} progress`}
-                  />
-                )}
-                {operation.task?.message && (
-                  <p className="operation-message">{operation.task.message}</p>
-                )}
-                <TaskOutcome
-                  result={operation.task?.result}
-                  error={operation.error}
-                />
-                {!backendIds.has(operation.id) &&
-                  (operation.terminal || operation.status === "unknown") && (
-                    <button
-                      type="button"
-                      onClick={() => operationCoordinator.remove(operation.id)}
-                      className="action-button secondary"
-                      aria-label={`Dismiss ${operation.kind}${operation.serverName ? ` for ${operation.serverName}` : ""}`}
-                    >
-                      Dismiss
-                    </button>
+            .map((operation) => {
+              const status = String(
+                operation.status ?? "unknown",
+              ).toLowerCase();
+              const statusClass =
+                status === "completed" || status === "success"
+                  ? "status-running"
+                  : status === "failed" ||
+                      status === "error" ||
+                      status === "cancelled"
+                    ? "status-stopped"
+                    : "status-starting";
+              return (
+                <li
+                  key={operation.id}
+                  className={`operations-item operations-item-${statusClass}`}
+                >
+                  <div className="operations-item-header">
+                    <strong className="operations-item-title">
+                      {operation.serverName ? `${operation.serverName}: ` : ""}
+                      {operation.kind}
+                    </strong>
+                    <span className={`status-indicator ${statusClass}`}>
+                      {operation.status}
+                    </span>
+                  </div>
+                  {Number.isFinite(operation.progress) && (
+                    <progress
+                      max="100"
+                      value={Math.max(0, Math.min(100, operation.progress))}
+                      aria-label={`${operation.kind} progress`}
+                    />
                   )}
-              </li>
-            ))}
+                  {operation.task?.message && (
+                    <p className="operation-message">
+                      {operation.task.message}
+                    </p>
+                  )}
+                  <TaskOutcome
+                    result={operation.task?.result}
+                    error={operation.error}
+                  />
+                  {!backendIds.has(operation.id) &&
+                    (operation.terminal || operation.status === "unknown") && (
+                      <div className="operations-item-actions">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            operationCoordinator.remove(operation.id)
+                          }
+                          className="action-button secondary"
+                          aria-label={`Dismiss ${operation.kind}${operation.serverName ? ` for ${operation.serverName}` : ""}`}
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    )}
+                </li>
+              );
+            })}
         </ul>
       </Modal>
     </>

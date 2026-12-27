@@ -1,7 +1,11 @@
+import { useState } from "react";
 import { keyedItems } from "../utils/keyedItems";
+import CopyButton from "./ui/CopyButton";
 import "../styles/task-outcome.css";
 
 const MAX_OUTCOME_DEPTH = 12;
+const MONO_FIELD_PATTERN =
+  /(^|_)(id|version|hash|code|path|url|xuid|ip|port)$/i;
 
 function OutcomeValue({ value, depth = 0 }) {
   if (value === null || value === undefined)
@@ -23,7 +27,7 @@ function OutcomeValue({ value, depth = 0 }) {
         ))}
       </ul>
     ) : (
-      <span>No items</span>
+      <span className="task-value-empty">No items</span>
     );
   if (typeof value === "object")
     return (
@@ -31,7 +35,9 @@ function OutcomeValue({ value, depth = 0 }) {
         {Object.entries(value).map(([key, item]) => (
           <div key={key}>
             <dt>{key.replace(/_/g, " ")}</dt>
-            <dd>
+            <dd
+              className={MONO_FIELD_PATTERN.test(key) ? "is-mono" : undefined}
+            >
               <OutcomeValue value={item} depth={depth + 1} />
             </dd>
           </div>
@@ -49,8 +55,10 @@ export default function TaskOutcome({
   error,
   rawLabel = "View task outcome",
 }) {
+  const [rawOpen, setRawOpen] = useState(false);
   const hasResult = result !== null && result !== undefined;
   if (!hasResult && !error) return null;
+  const rawJson = JSON.stringify(error ? { error, result } : result, null, 2);
   return (
     <div className="task-outcome">
       {result?.status === "partial" && (
@@ -69,14 +77,29 @@ export default function TaskOutcome({
             {error.message ??
               (typeof error === "string" ? error : "Operation failed")}
           </strong>
-          {error.code && <p>Error: {error.code}</p>}
+          {error.code && (
+            <p className="task-outcome-error-code">
+              Error: <code>{error.code}</code>
+            </p>
+          )}
           {error.details != null && <OutcomeValue value={error.details} />}
         </div>
       )}
       {hasResult && <OutcomeValue value={result} />}
-      <details className="task-outcome-raw">
+      <details
+        className="task-outcome-raw"
+        onToggle={(event) => setRawOpen(event.currentTarget.open)}
+      >
         <summary>{rawLabel}</summary>
-        <pre>{JSON.stringify(error ? { error, result } : result, null, 2)}</pre>
+        <div className="task-outcome-raw-body">
+          <div className="task-outcome-raw-toolbar">
+            <span>JSON payload</span>
+            {rawOpen && (
+              <CopyButton value={rawJson} label="Copy JSON" size={13} />
+            )}
+          </div>
+          <pre>{rawJson}</pre>
+        </div>
       </details>
     </div>
   );

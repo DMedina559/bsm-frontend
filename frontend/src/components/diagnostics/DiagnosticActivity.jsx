@@ -4,27 +4,59 @@ import { useResourceQuery } from "../../app/resourceQueries";
 import QueryStatus from "../QueryStatus";
 import DiagnosticDetails from "./DiagnosticDetails";
 
+function recordStatusTone(status) {
+  const normalized = String(status ?? "").toLowerCase();
+  if (
+    normalized === "completed" ||
+    normalized === "ok" ||
+    normalized === "success"
+  )
+    return "ok";
+  if (
+    normalized === "failed" ||
+    normalized === "error" ||
+    normalized === "cancelled"
+  )
+    return "unavailable";
+  if (
+    normalized === "running" ||
+    normalized === "active" ||
+    normalized === "pending"
+  )
+    return "degraded";
+  return "unknown";
+}
+
 function ActivityRecords({ title, records = [], onTrace }) {
   return (
     <section className="diagnostic-card" aria-label={title}>
       <h3>{title}</h3>
-      {!records.length && <p>No matching entries.</p>}
+      {!records.length && (
+        <p className="diagnostic-empty">No matching entries.</p>
+      )}
       {keyedItems(records).map(({ item: record, key }) => (
-        <details key={key}>
+        <details
+          key={key}
+          className={`diagnostic-record diagnostic-record-${recordStatusTone(record.status)}`}
+        >
           <summary>
             {record.name} · {record.server_name ?? "Application"} ·{" "}
             {record.status}
           </summary>
-          {record.correlation_id && (
-            <button
-              className="action-button secondary"
-              type="button"
-              onClick={() => onTrace(record.correlation_id)}
-            >
-              Inspect trace
-            </button>
-          )}
-          <DiagnosticDetails value={record} />
+          <div className="diagnostic-record-body">
+            {record.correlation_id && (
+              <div className="diagnostic-record-toolbar">
+                <button
+                  className="action-button secondary"
+                  type="button"
+                  onClick={() => onTrace(record.correlation_id)}
+                >
+                  Inspect trace
+                </button>
+              </div>
+            )}
+            <DiagnosticDetails value={record} />
+          </div>
         </details>
       ))}
     </section>
