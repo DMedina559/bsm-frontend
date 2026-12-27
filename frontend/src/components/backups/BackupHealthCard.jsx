@@ -1,6 +1,15 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { Archive, Clock, HardDrive, ShieldCheck } from "lucide-react";
 import Timestamp from "../Timestamp";
+
+function readinessTone(readiness) {
+  const normalized = String(readiness || "").toLowerCase();
+  if (normalized === "ready" || normalized === "healthy") return "is-ready";
+  if (normalized === "unavailable" || normalized === "failed")
+    return "is-unavailable";
+  return "is-warning";
+}
 
 export default function BackupHealthCard({
   health,
@@ -10,44 +19,66 @@ export default function BackupHealthCard({
 }) {
   if (!health) return null;
 
+  const readiness = health.readiness ?? "Checking";
+  const reasons = health.readiness_reasons ?? [];
+
   return (
-    <section className="card backup-health" aria-label="Backup health">
-      <div className="backup-section-heading">
-        <h2>Recovery readiness</h2>
-        <span className="backup-readiness">
-          {health.readiness ?? "Checking"}
+    <section
+      className="backup-health backup-monitor-card"
+      aria-label="Backup health"
+    >
+      <div className="backup-monitor-header">
+        <div className="backup-monitor-title">
+          <ShieldCheck size={18} aria-hidden="true" />
+          <h2>Recovery readiness</h2>
+        </div>
+        <span className={`backup-readiness ${readinessTone(readiness)}`}>
+          {readiness}
         </span>
       </div>
-      <ul>
-        {(health.readiness_reasons ?? []).map((reason) => (
-          <li key={reason}>
-            {reason}
-            {canManageSettings &&
-            /destination|external|key|scheduled/.test(reason.toLowerCase()) ? (
-              <Link to="/bsm-settings?tab=backups"> Review settings</Link>
-            ) : /verification/.test(reason.toLowerCase()) ? (
-              <button
-                type="button"
-                className="action-button secondary"
-                onClick={onShowFailed}
-              >
-                Show affected archives
-              </button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      {reasons.length > 0 && (
+        <ul className="backup-readiness-reasons">
+          {reasons.map((reason) => (
+            <li key={reason}>
+              <span>{reason}</span>
+              {canManageSettings &&
+              /destination|external|key|scheduled/.test(
+                reason.toLowerCase(),
+              ) ? (
+                <Link to="/bsm-settings?tab=backups">Review settings</Link>
+              ) : /verification/.test(reason.toLowerCase()) ? (
+                <button
+                  type="button"
+                  className="action-button secondary compact"
+                  onClick={onShowFailed}
+                >
+                  Show affected archives
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
       <dl className="backup-stats">
-        <div>
-          <dt>Recovery points</dt>
+        <div className="backup-stat-tile">
+          <dt>
+            <Archive size={13} aria-hidden="true" />
+            <span>Recovery points</span>
+          </dt>
           <dd>{health.count}</dd>
         </div>
-        <div>
-          <dt>Storage used</dt>
+        <div className="backup-stat-tile">
+          <dt>
+            <HardDrive size={13} aria-hidden="true" />
+            <span>Storage used</span>
+          </dt>
           <dd>{formatBytes(health.total_bytes)}</dd>
         </div>
-        <div>
-          <dt>Last backup</dt>
+        <div className="backup-stat-tile">
+          <dt>
+            <Clock size={13} aria-hidden="true" />
+            <span>Last backup</span>
+          </dt>
           <dd>
             {health.last_success_at ? (
               <Timestamp value={health.last_success_at} />
@@ -56,8 +87,11 @@ export default function BackupHealthCard({
             )}
           </dd>
         </div>
-        <div>
-          <dt>Last verified</dt>
+        <div className="backup-stat-tile">
+          <dt>
+            <ShieldCheck size={13} aria-hidden="true" />
+            <span>Last verified</span>
+          </dt>
           <dd>
             {health.last_verified_at ? (
               <Timestamp value={health.last_verified_at} />

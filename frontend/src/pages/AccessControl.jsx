@@ -1706,31 +1706,28 @@ const AccessControl = () => {
 
                           {activeTab === "allowlist" && (
                             <td data-label="Ignore Player Limit">
-                              <label className="access-table-checkbox-label">
-                                <input
-                                  type="checkbox"
-                                  checked={Boolean(item.ignoresPlayerLimit)}
-                                  disabled={actionLoading}
-                                  aria-label={`Ignore player limit for ${resolved.name}`}
-                                  onChange={(e) =>
-                                    handleToggleIgnoreLimit(
-                                      item,
-                                      e.target.checked,
-                                    )
-                                  }
-                                />
-                                <span
-                                  className={
-                                    item.ignoresPlayerLimit
-                                      ? "access-badge access-badge-success"
-                                      : "access-xuid-text"
-                                  }
-                                >
-                                  {item.ignoresPlayerLimit
-                                    ? "Bypasses Limit"
-                                    : "Standard"}
-                                </span>
-                              </label>
+                              <ToggleSwitch
+                                className="access-table-checkbox-label"
+                                checked={Boolean(item.ignoresPlayerLimit)}
+                                disabled={actionLoading}
+                                ariaLabel={`Ignore player limit for ${resolved.name}`}
+                                stateLabel={
+                                  <span
+                                    className={
+                                      item.ignoresPlayerLimit
+                                        ? "access-badge access-badge-success"
+                                        : "access-xuid-text"
+                                    }
+                                  >
+                                    {item.ignoresPlayerLimit
+                                      ? "Bypasses Limit"
+                                      : "Standard"}
+                                  </span>
+                                }
+                                onChange={(checked) =>
+                                  handleToggleIgnoreLimit(item, checked)
+                                }
+                              />
                             </td>
                           )}
 

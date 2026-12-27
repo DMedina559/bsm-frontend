@@ -104,7 +104,13 @@
   height: 30px;
   object-fit: contain;
 }
-.workspace-overview .overview-monitor-brand .connection-pill {
+.workspace-overview .overview-monitor-header-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--bsm-space-2);
+}
+.workspace-overview .overview-monitor-header-right .connection-pill {
   margin: 0;
   padding: 4px 10px;
   font-size: 0.74rem;

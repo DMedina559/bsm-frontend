@@ -252,15 +252,17 @@ const Overview = () => {
               />
             </Link>
             <h2>Bedrock Server Manager</h2>
+          </div>
+          <div className="overview-monitor-header-right">
+            <Link
+              to="/application-monitor"
+              className="action-button secondary overview-monitor-cta"
+            >
+              <Activity size={14} aria-hidden="true" />
+              Monitor
+            </Link>
             <ApplicationHealth />
           </div>
-          <Link
-            to="/application-monitor"
-            className="action-button secondary overview-monitor-cta"
-          >
-            <Activity size={14} aria-hidden="true" />
-            Monitor
-          </Link>
         </div>
         <div className="overview-monitor-body">
           <OverviewFleetMetrics servers={servers} unavailable={unavailable} />
