@@ -64,7 +64,7 @@ Invoke a same-origin backend API endpoint.
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `endpoint` * | `string` | — | Safe same-origin path (e.g. /api/plugins/demo/save). |
+| `endpoint` * | `string` | — | Safe same-origin path (e.g. /api/v1/ext/demo/save). |
 | `method` | `GET` \| `POST` \| `PUT` \| `PATCH` \| `DELETE` | `"POST"` | HTTP method used for the request. |
 | `payload` | `object` | — | Static payload merged with formState when submitted. |
 | `includeFormState` | `boolean` | `false` | Merge current formState into the request body (auto-switches to FormData when Files are present). |
@@ -1017,7 +1017,7 @@ Ideal for displaying tokens, invite codes, connection URLs, or CLI snippets with
   "type": "CopyField",
   "props": {
     "label": "Webhook Endpoint",
-    "value": "https://example.local/api/plugins/demo/hook",
+    "value": "https://example.local/api/v1/ext/demo/hook",
     "helpText": "Click Copy to place this URL on your clipboard."
   }
 }

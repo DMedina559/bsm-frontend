@@ -140,7 +140,7 @@
         "endpoint": {
           "type": "string",
           "required": true,
-          "description": "Safe same-origin path (e.g. /api/plugins/demo/save)."
+          "description": "Safe same-origin path (e.g. /api/v1/ext/demo/save)."
         },
         "method": {
           "type": "string",
@@ -1835,7 +1835,7 @@
         "type": "CopyField",
         "props": {
           "label": "Webhook Endpoint",
-          "value": "https://example.local/api/plugins/demo/hook",
+          "value": "https://example.local/api/v1/ext/demo/hook",
           "helpText": "Click Copy to place this URL on your clipboard."
         }
       }
@@ -2916,5 +2916,5 @@
       }
     }
   ],
-  "fingerprint": "27a7a06803a17bfb0c1929c9b9be12e2eb43ba36379807e1557565d7353ed1aa"
+  "fingerprint": "98b9edaa62b0b85ff8f75fa9c969f1c26880553b2e67200ebec44dce54dba015"
 }

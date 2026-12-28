@@ -154,7 +154,7 @@ export const ACTION_SPECS = Object.freeze([
       endpoint: {
         type: "string",
         required: true,
-        description: "Safe same-origin path (e.g. /api/plugins/demo/save).",
+        description: "Safe same-origin path (e.g. /api/v1/ext/demo/save).",
       },
       method: {
         type: "string",
@@ -1402,7 +1402,7 @@ export const COMPONENT_CATALOG = Object.freeze([
       type: "CopyField",
       props: {
         label: "Webhook Endpoint",
-        value: "https://example.local/api/plugins/demo/hook",
+        value: "https://example.local/api/v1/ext/demo/hook",
         helpText: "Click Copy to place this URL on your clipboard.",
       },
     },
