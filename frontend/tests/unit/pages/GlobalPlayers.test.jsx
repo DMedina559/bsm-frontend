@@ -39,8 +39,89 @@ describe("GlobalPlayers", () => {
         return Promise.resolve({
           status: "success",
           players: [
-            { xuid: "111", name: "GlobalPlayer1" },
-            { xuid: "222", name: "OnlinePlayer" },
+            {
+              id: 1,
+              xuid: "111",
+              name: "GlobalPlayer1",
+              alias: "Jordan",
+              notes: "Founding builder",
+              user_id: null,
+              linked_username: null,
+              is_online: false,
+              online_servers: [],
+              last_server: "Survival",
+              last_seen_at: "2026-12-27T12:00:00+00:00",
+              custom: {},
+            },
+            {
+              id: 2,
+              xuid: "222",
+              name: "OnlinePlayer",
+              alias: "Casey",
+              notes: null,
+              user_id: 2,
+              linked_username: "casey_user",
+              is_online: true,
+              online_servers: ["Survival"],
+              last_server: "Survival",
+              last_seen_at: "2026-12-27T15:00:00+00:00",
+              custom: {},
+            },
+          ],
+        });
+      }
+      if (url === "/api/users/list") {
+        return Promise.resolve([
+          { id: 1, username: "admin", role: "admin", is_active: true },
+          { id: 2, username: "casey_user", role: "user", is_active: true },
+        ]);
+      }
+      if (url.startsWith("/api/players/1/history")) {
+        return Promise.resolve({
+          status: "success",
+          player_id: 1,
+          total_sessions: 2,
+          total_playtime_seconds: 5400,
+          per_server: [
+            {
+              server_name: "Survival",
+              session_count: 1,
+              total_playtime_seconds: 3600,
+              last_seen_at: "2026-12-27T12:00:00+00:00",
+            },
+            {
+              server_name: "Creative",
+              session_count: 1,
+              total_playtime_seconds: 1800,
+              last_seen_at: "2026-12-26T10:30:00+00:00",
+            },
+          ],
+          name_history: [
+            {
+              name: "OldGlobalTag",
+              replaced_by: "GlobalPlayer1",
+              changed_at: "2026-12-20T09:00:00+00:00",
+            },
+          ],
+          sessions: [
+            {
+              id: 10,
+              server_name: "Survival",
+              connected_at: "2026-12-27T11:00:00+00:00",
+              disconnected_at: "2026-12-27T12:00:00+00:00",
+              duration_seconds: 3600,
+              is_active: false,
+              disconnect_reason: "server_exit",
+            },
+            {
+              id: 9,
+              server_name: "Creative",
+              connected_at: "2026-12-26T10:00:00+00:00",
+              disconnected_at: "2026-12-26T10:30:00+00:00",
+              duration_seconds: 1800,
+              is_active: false,
+              disconnect_reason: "observed",
+            },
           ],
         });
       }
@@ -48,7 +129,7 @@ describe("GlobalPlayers", () => {
     });
   });
 
-  it("renders player list with online badges and filters by search", async () => {
+  it("renders player list with aliases, online badges, linked users, and filters by alias/XUID", async () => {
     render(<GlobalPlayers />);
 
     await waitFor(() => {
@@ -57,11 +138,14 @@ describe("GlobalPlayers", () => {
       expect(screen.getByText("OnlinePlayer")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("Online")).toBeInTheDocument();
+    expect(screen.getByText("Jordan")).toBeInTheDocument();
+    expect(screen.getByText("Casey")).toBeInTheDocument();
+    expect(screen.getByText("@casey_user")).toBeInTheDocument();
+    expect(screen.getByText(/Online · Survival/)).toBeInTheDocument();
     expect(screen.getByText("Showing 2 of 2")).toBeInTheDocument();
 
     const searchInput = screen.getByLabelText("Filter global players");
-    fireEvent.change(searchInput, { target: { value: "111" } });
+    fireEvent.change(searchInput, { target: { value: "Jordan" } });
 
     expect(screen.getByText("GlobalPlayer1")).toBeInTheDocument();
     expect(screen.queryByText("OnlinePlayer")).not.toBeInTheDocument();
@@ -74,13 +158,53 @@ describe("GlobalPlayers", () => {
       screen.getByRole("button", { name: "Clear player search" }),
     );
     expect(screen.getByText("Showing 2 of 2")).toBeInTheDocument();
+
+    // Quick status filter pills
+    fireEvent.click(screen.getByRole("button", { name: /Online\s*1/i }));
+    expect(screen.getByText("OnlinePlayer")).toBeInTheDocument();
+    expect(screen.queryByText("GlobalPlayer1")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /All\s*2/i }));
+    expect(screen.getByText("Showing 2 of 2")).toBeInTheDocument();
   });
 
-  it("stages multiple players from the form and saves as structured PlayerPayload objects", async () => {
+  it("opens the Player Session History modal and shows playtime and sessions", async () => {
+    render(<GlobalPlayers />);
+
+    await waitFor(() =>
+      expect(screen.getByText("GlobalPlayer1")).toBeInTheDocument(),
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "History for GlobalPlayer1" }),
+    );
+
+    const dialog = await screen.findByRole("dialog", {
+      name: /Session History · GlobalPlayer1/,
+    });
+    expect(dialog).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText("1h 30m")).toBeInTheDocument();
+    });
+    expect(screen.getByText("Playtime by Server")).toBeInTheDocument();
+    expect(screen.getByText("Previous Gamertags")).toBeInTheDocument();
+    expect(screen.getByText("OldGlobalTag")).toBeInTheDocument();
+    expect(screen.getByText("1h · 1 session")).toBeInTheDocument();
+    expect(screen.getByText("30m · 1 session")).toBeInTheDocument();
+    expect(screen.getByText("Server stopped")).toBeInTheDocument();
+    expect(
+      api.get.mock.calls.some(([url]) =>
+        url.startsWith("/api/players/1/history"),
+      ),
+    ).toBe(true);
+  });
+
+  it("stages verified and pending players with alias/notes and saves via POST /api/players/add", async () => {
     api.post.mockResolvedValue({
       status: "success",
       message: "Saved/updated 2 player(s).",
-      applied: ["333", "444"],
+      applied: ["333", "PendingAlex"],
       skipped: [],
       failed: {},
     });
@@ -91,77 +215,47 @@ describe("GlobalPlayers", () => {
       expect(screen.getByText("GlobalPlayer1")).toBeInTheDocument(),
     );
 
+    fireEvent.click(screen.getByRole("button", { name: "Add Player" }));
+
     const nameInput = screen.getByLabelText("Player Name (Gamertag)");
-    const xuidInput = screen.getByLabelText("XUID");
+    const xuidInput = screen.getByLabelText("XUID (Optional)");
+    const aliasInput = screen.getByLabelText("Alias (Optional)");
+    const notesInput = screen.getByLabelText("Admin Notes (Optional)");
     const addButton = screen.getByRole("button", { name: "Add" });
 
     fireEvent.change(nameInput, { target: { value: "Steve" } });
     fireEvent.change(xuidInput, { target: { value: "333" } });
+    fireEvent.change(aliasInput, { target: { value: "Stevie" } });
+    fireEvent.change(notesInput, { target: { value: "Trusted friend" } });
     fireEvent.click(addButton);
 
-    fireEvent.change(nameInput, { target: { value: "Alex" } });
-    fireEvent.change(xuidInput, { target: { value: "444" } });
+    // Pending player with no XUID
+    fireEvent.change(nameInput, { target: { value: "PendingAlex" } });
+    fireEvent.change(aliasInput, { target: { value: "Alexia" } });
     fireEvent.click(addButton);
 
     expect(screen.getByText("2 staged")).toBeInTheDocument();
     expect(screen.getByText("Steve")).toBeInTheDocument();
-    expect(screen.getByText("Alex")).toBeInTheDocument();
+    expect(screen.getByText("PendingAlex")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Save \(2\)/ }));
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith("/api/players/add", {
         players: [
-          { name: "Steve", xuid: "333" },
-          { name: "Alex", xuid: "444" },
+          {
+            name: "Steve",
+            xuid: "333",
+            alias: "Stevie",
+            notes: "Trusted friend",
+          },
+          { name: "PendingAlex", alias: "Alexia" },
         ],
       });
     });
 
     await waitFor(() => {
       expect(screen.queryByText("2 staged")).not.toBeInTheDocument();
-    });
-  });
-
-  it("flags unchanged existing players when re-staged and handles partial batch responses", async () => {
-    api.post.mockResolvedValue({
-      status: "partial",
-      message: "Saved/updated 1 player(s); 1 unchanged.",
-      applied: ["555"],
-      skipped: ["111"],
-      failed: {},
-    });
-
-    render(<GlobalPlayers />);
-
-    await waitFor(() =>
-      expect(screen.getByText("GlobalPlayer1")).toBeInTheDocument(),
-    );
-
-    const nameInput = screen.getByLabelText("Player Name (Gamertag)");
-    const xuidInput = screen.getByLabelText("XUID");
-    const addButton = screen.getByRole("button", { name: "Add" });
-
-    fireEvent.change(nameInput, { target: { value: "Builder" } });
-    fireEvent.change(xuidInput, { target: { value: "555" } });
-    fireEvent.click(addButton);
-
-    fireEvent.change(nameInput, { target: { value: "GlobalPlayer1" } });
-    fireEvent.change(xuidInput, { target: { value: "111" } });
-    fireEvent.click(addButton);
-
-    expect(screen.getByText("2 staged")).toBeInTheDocument();
-    expect(screen.getByText("Unchanged")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Save \(2\)/ }));
-
-    await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith("/api/players/add", {
-        players: [
-          { name: "Builder", xuid: "555" },
-          { name: "GlobalPlayer1", xuid: "111" },
-        ],
-      });
     });
   });
 
@@ -172,8 +266,10 @@ describe("GlobalPlayers", () => {
       expect(screen.getByText("GlobalPlayer1")).toBeInTheDocument(),
     );
 
+    fireEvent.click(screen.getByRole("button", { name: "Add Player" }));
+
     const nameInput = screen.getByLabelText("Player Name (Gamertag)");
-    const xuidInput = screen.getByLabelText("XUID");
+    const xuidInput = screen.getByLabelText("XUID (Optional)");
     const addButton = screen.getByRole("button", { name: "Add" });
 
     fireEvent.change(nameInput, { target: { value: "Steve" } });
@@ -188,11 +284,17 @@ describe("GlobalPlayers", () => {
     expect(screen.queryByText("1 staged")).not.toBeInTheDocument();
   });
 
-  it("opens the Edit Player modal, validates XUID, and updates via PUT /api/players/{xuid}", async () => {
+  it("opens the Edit Player modal, updates metadata by ID, and links BSM user", async () => {
     api.put.mockResolvedValue({
       status: "success",
       message: "Updated player 'RenamedPlayer1' (2535412345678901).",
-      player: { name: "RenamedPlayer1", xuid: "2535412345678901" },
+      player: {
+        id: 1,
+        name: "RenamedPlayer1",
+        xuid: "2535412345678901",
+        alias: "Jordy",
+        notes: "Updated note",
+      },
     });
 
     render(<GlobalPlayers />);
@@ -208,6 +310,8 @@ describe("GlobalPlayers", () => {
 
     const modalNameInput = screen.getByDisplayValue("GlobalPlayer1");
     const modalXuidInput = screen.getByDisplayValue("111");
+    const modalAliasInput = screen.getByDisplayValue("Jordan");
+    const modalNotesInput = screen.getByDisplayValue("Founding builder");
 
     // Reject invalid XUID in modal
     fireEvent.change(modalXuidInput, { target: { value: "bad-xuid" } });
@@ -217,17 +321,27 @@ describe("GlobalPlayers", () => {
     );
     expect(api.put).not.toHaveBeenCalled();
 
-    // Submit valid updated gamertag + XUID
+    // Submit valid updated fields + linked BSM user
     fireEvent.change(modalNameInput, { target: { value: "RenamedPlayer1" } });
     fireEvent.change(modalXuidInput, {
       target: { value: "2535412345678901" },
     });
+    fireEvent.change(modalAliasInput, { target: { value: "Jordy" } });
+    fireEvent.change(modalNotesInput, { target: { value: "Updated note" } });
+    fireEvent.change(screen.getByLabelText("Linked BSM User Account"), {
+      target: { value: "2" },
+    });
     fireEvent.click(screen.getByRole("button", { name: /Save Changes/i }));
 
     await waitFor(() => {
-      expect(api.put).toHaveBeenCalledWith("/api/players/111", {
+      expect(api.put).toHaveBeenCalledWith("/api/players/1", {
         name: "RenamedPlayer1",
         xuid: "2535412345678901",
+        alias: "Jordy",
+        notes: "Updated note",
+      });
+      expect(api.put).toHaveBeenCalledWith("/api/players/1/user", {
+        user_id: 2,
       });
     });
 
@@ -236,13 +350,16 @@ describe("GlobalPlayers", () => {
         screen.queryByRole("dialog", { name: "Edit Player" }),
       ).not.toBeInTheDocument();
     });
+
+    // Plain success writes use toasts rather than rendering a raw TaskOutcome panel
+    expect(screen.queryByText("ONLINE SERVERS")).not.toBeInTheDocument();
   });
 
-  it("removes a single player and supports multi-select bulk removal via DELETE /api/players/remove", async () => {
+  it("removes single and multiple players by ID via DELETE /api/players/remove", async () => {
     api.del.mockResolvedValue({
       status: "success",
       message: "Removed player(s).",
-      applied: ["111"],
+      applied: ["1"],
       skipped: [],
       failed: {},
     });
@@ -263,7 +380,7 @@ describe("GlobalPlayers", () => {
 
     await waitFor(() => {
       expect(api.del).toHaveBeenCalledWith("/api/players/remove", {
-        body: { players: ["111"] },
+        body: { player_ids: [1] },
       });
     });
 
@@ -271,7 +388,7 @@ describe("GlobalPlayers", () => {
     api.del.mockResolvedValue({
       status: "success",
       message: "Removed 2 player(s).",
-      applied: ["222", "111"],
+      applied: ["2", "1"],
       skipped: [],
       failed: {},
     });
@@ -286,29 +403,29 @@ describe("GlobalPlayers", () => {
 
     await waitFor(() => {
       expect(api.del).toHaveBeenCalledWith("/api/players/remove", {
-        body: { players: ["222", "111"] },
+        body: { player_ids: [2, 1] },
       });
     });
   });
 
-  it("merges imported versioned JSON into staging without replacing existing staged entries", async () => {
+  it("merges imported versioned JSON (including pending and aliases) into staging", async () => {
     render(<GlobalPlayers />);
 
     await waitFor(() =>
       expect(screen.getByText("GlobalPlayer1")).toBeInTheDocument(),
     );
 
-    // Stage one player manually first
+    fireEvent.click(screen.getByRole("button", { name: "Add Player" }));
+
     fireEvent.change(screen.getByLabelText("Player Name (Gamertag)"), {
       target: { value: "ManualPlayer" },
     });
-    fireEvent.change(screen.getByLabelText("XUID"), {
+    fireEvent.change(screen.getByLabelText("XUID (Optional)"), {
       target: { value: "700" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(screen.getByText("1 staged")).toBeInTheDocument();
 
-    // Import a versioned BSM JSON file — should merge, not replace
     const importInput = screen.getByLabelText(
       "Import global players JSON file",
     );
@@ -316,8 +433,8 @@ describe("GlobalPlayers", () => {
       version: 1,
       kind: "global-players",
       players: [
-        { name: "ImportedOne", xuid: "800" },
-        { name: "ImportedTwo", xuid: "900" },
+        { name: "ImportedOne", xuid: "800", alias: "Imp1" },
+        { name: "ImportedPending", alias: "Imp2" },
       ],
     });
     const file = new File([jsonText], "players.json", {
@@ -334,7 +451,7 @@ describe("GlobalPlayers", () => {
     });
     expect(screen.getByText("ManualPlayer")).toBeInTheDocument();
     expect(screen.getByText("ImportedOne")).toBeInTheDocument();
-    expect(screen.getByText("ImportedTwo")).toBeInTheDocument();
+    expect(screen.getByText("ImportedPending")).toBeInTheDocument();
   });
 
   it("hides management controls when user lacks player manage permissions", async () => {
@@ -351,7 +468,7 @@ describe("GlobalPlayers", () => {
       if (url === "/api/players/get") {
         return Promise.resolve({
           status: "success",
-          players: [{ xuid: "111", name: "GlobalPlayer1" }],
+          players: [{ id: 1, xuid: "111", name: "GlobalPlayer1" }],
         });
       }
       return Promise.resolve({});

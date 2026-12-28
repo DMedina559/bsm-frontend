@@ -15,6 +15,9 @@ import {
   ChevronUp,
   Database,
   Download,
+  FileText,
+  Link2,
+  Pencil,
   Plus,
   RefreshCw,
   Save,
@@ -58,6 +61,8 @@ const AccessControl = () => {
   const loading = resourceQuery.isFetching;
 
   const canListPlayers = access("list_players").state !== "denied";
+  const canManagePlayers = access("add_players").state !== "denied";
+  const canEditPlayerNotes = access("update_player").state !== "denied";
   const globalPlayersQuery = useResourceQuery("globalPlayers", undefined, {
     enabled: Boolean(selectedServer) && canListPlayers,
   });
@@ -69,6 +74,7 @@ const AccessControl = () => {
   // Add Form State
   const [playerName, setPlayerName] = useState("");
   const [playerXuid, setPlayerXuid] = useState("");
+  const [playerAlias, setPlayerAlias] = useState("");
   const [permissionLevel, setPermissionLevel] = useState(
     /** @type {"visitor" | "member" | "operator"} */ ("member"),
   );
@@ -90,6 +96,15 @@ const AccessControl = () => {
   const [showPlayersModal, setShowPlayersModal] = useState(false);
   const [kickReasons, setKickReasons] = useState({});
 
+  // Player Note Modal State
+  const [noteModalPlayer, setNoteModalPlayer] = useState(
+    /** @type {{id: number | null, name: string, xuid: string, alias: string, notes: string, linkedUsername: string} | null} */ (
+      null
+    ),
+  );
+  const [isEditingNote, setIsEditingNote] = useState(false);
+  const [noteDraft, setNoteDraft] = useState("");
+
   // Multi-select bulk actions state
   const [selectedKeys, setSelectedKeys] = useState(
     /** @type {string[]} */ ([]),
@@ -100,7 +115,7 @@ const AccessControl = () => {
 
   // Staged batch additions state
   const [stagedEntries, setStagedEntries] = useState(
-    /** @type {Array<{key: string, name: string, xuid: string, permission?: "visitor" | "member" | "operator", ignoresPlayerLimit?: boolean, reason?: string}>} */ ([]),
+    /** @type {Array<{key: string, name: string, xuid: string, alias?: string, permission?: "visitor" | "member" | "operator", ignoresPlayerLimit?: boolean, reason?: string}>} */ ([]),
   );
 
   const { addToast } = useToast();
@@ -165,23 +180,37 @@ const AccessControl = () => {
     const list = [];
 
     const addOrMerge = (raw, sourceOnline = false) => {
+      const id = typeof raw?.id === "number" ? raw.id : null;
       const name = (raw?.name || raw?.player_name || "").trim();
       const xuid = raw?.xuid ? String(raw.xuid).trim() : "";
+      const alias = (raw?.alias || "").trim();
+      const notes = (raw?.notes || "").trim();
+      const linkedUsername = (raw?.linked_username || "").trim();
       if (!name && !xuid) return;
       const nameKey = normalizeName(name);
       const existing =
         (xuid && byXuid.get(xuid)) || (nameKey && byName.get(nameKey));
       if (existing) {
+        if (existing.id == null && id != null) existing.id = id;
         if (!existing.name && name) existing.name = name;
         if (!existing.xuid && xuid) existing.xuid = xuid;
+        if (!existing.alias && alias) existing.alias = alias;
+        if (!existing.notes && notes) existing.notes = notes;
+        if (!existing.linkedUsername && linkedUsername) {
+          existing.linkedUsername = linkedUsername;
+        }
         if (sourceOnline) existing.isOnline = true;
         if (existing.xuid) byXuid.set(existing.xuid, existing);
         if (existing.name) byName.set(normalizeName(existing.name), existing);
         return;
       }
       const entry = {
+        id,
         name,
         xuid,
+        alias,
+        notes,
+        linkedUsername,
         isOnline:
           sourceOnline ||
           (Boolean(xuid) && onlineIndex.byXuid.has(xuid)) ||
@@ -240,16 +269,63 @@ const AccessControl = () => {
         ? knownPlayersDirectory.byName.get(normalizeName(rawName))
         : undefined;
     const matched = matchByXuid || matchByName;
+    const id = typeof matched?.id === "number" ? matched.id : null;
     const name =
       rawName && rawName.toLowerCase() !== "unknown"
         ? rawName
         : matched?.name || rawName || "Unknown";
     const xuid = rawXuid || matched?.xuid || "";
+    const alias = (item.alias || matched?.alias || "").trim();
+    const notes = (matched?.notes || "").trim();
+    const linkedUsername = (matched?.linkedUsername || "").trim();
     const isOnline =
       Boolean(matched?.isOnline) ||
       (Boolean(xuid) && onlineIndex.byXuid.has(xuid)) ||
       (Boolean(name) && onlineIndex.byName.has(normalizeName(name)));
-    return { name, xuid, isOnline };
+    return { id, name, xuid, alias, notes, linkedUsername, isOnline };
+  };
+
+  const handleOpenNoteModal = (resolvedPlayer) => {
+    setNoteModalPlayer(resolvedPlayer);
+    setNoteDraft(resolvedPlayer.notes || "");
+    setIsEditingNote(false);
+  };
+
+  const handleCloseNoteModal = () => {
+    if (actionLoading) return;
+    setNoteModalPlayer(null);
+    setIsEditingNote(false);
+    setNoteDraft("");
+  };
+
+  const handleSavePlayerNote = async (e) => {
+    e.preventDefault();
+    if (!noteModalPlayer || typeof noteModalPlayer.id !== "number") return;
+    const trimmedNotes = noteDraft.trim();
+    try {
+      await writeOperation("update_player", {
+        path: { player_id: noteModalPlayer.id },
+        body: {
+          name: noteModalPlayer.name,
+          xuid: noteModalPlayer.xuid || null,
+          alias: noteModalPlayer.alias || null,
+          notes: trimmedNotes || null,
+        },
+      });
+      addToast(`Updated note for ${noteModalPlayer.name}.`, "success");
+      if (trimmedNotes) {
+        setNoteModalPlayer((prev) =>
+          prev ? { ...prev, notes: trimmedNotes } : null,
+        );
+        setIsEditingNote(false);
+      } else {
+        setNoteModalPlayer(null);
+        setIsEditingNote(false);
+        setNoteDraft("");
+      }
+    } catch (error) {
+      addToast(error.message || "Failed to update player note.", "error");
+    }
   };
 
   const nameSuggestions = useMemo(() => {
@@ -259,7 +335,9 @@ const AccessControl = () => {
         if (!query) return true;
         return (
           player.name.toLowerCase().includes(query) ||
-          player.xuid.toLowerCase().includes(query)
+          player.xuid.toLowerCase().includes(query) ||
+          (player.alias || "").toLowerCase().includes(query) ||
+          (player.linkedUsername || "").toLowerCase().includes(query)
         );
       })
       .slice(0, 8);
@@ -271,7 +349,9 @@ const AccessControl = () => {
       if (!query) return true;
       return (
         player.name.toLowerCase().includes(query) ||
-        player.xuid.toLowerCase().includes(query)
+        player.xuid.toLowerCase().includes(query) ||
+        (player.alias || "").toLowerCase().includes(query) ||
+        (player.linkedUsername || "").toLowerCase().includes(query)
       );
     });
   }, [knownPlayersDirectory.list, knownPlayersSearch]);
@@ -300,6 +380,7 @@ const AccessControl = () => {
   const selectKnownPlayerForForm = (player, options = {}) => {
     setPlayerName(player.name || "");
     setPlayerXuid(player.xuid || "");
+    setPlayerAlias(player.alias || "");
     setShowSuggestions(false);
     if (options.focusBanReason && banReasonInputRef.current) {
       banReasonInputRef.current.focus();
@@ -471,12 +552,14 @@ const AccessControl = () => {
   const stageAccessEntry = ({
     name,
     xuid,
+    alias = playerAlias,
     level = permissionLevel,
     bypassLimit = ignoresPlayerLimit,
     reason = banReason,
     resetForm = false,
   }) => {
     const trimmedName = (name || "").trim();
+    const trimmedAlias = (alias || "").trim();
     const resolvedXuid =
       (xuid || "").trim() ||
       knownPlayersDirectory.byName.get(normalizeName(trimmedName))?.xuid ||
@@ -502,6 +585,9 @@ const AccessControl = () => {
             key: entryKey,
             name: trimmedName,
             xuid: resolvedXuid,
+            ...(canManagePlayers && trimmedAlias
+              ? { alias: trimmedAlias }
+              : {}),
             ignoresPlayerLimit: bypassLimit,
           }
         : activeTab === "bans"
@@ -531,6 +617,7 @@ const AccessControl = () => {
     if (resetForm) {
       setPlayerName("");
       setPlayerXuid("");
+      setPlayerAlias("");
       setBanReason("");
       setIgnoresPlayerLimit(false);
       setShowSuggestions(false);
@@ -542,6 +629,7 @@ const AccessControl = () => {
     stageAccessEntry({
       name: playerName,
       xuid: playerXuid,
+      alias: playerAlias,
       resetForm: true,
     });
   };
@@ -563,6 +651,9 @@ const AccessControl = () => {
               name: entry.name,
               ignoresPlayerLimit: Boolean(entry.ignoresPlayerLimit),
               ...(entry.xuid ? { xuid: entry.xuid } : {}),
+              ...(canManagePlayers && entry.alias
+                ? { alias: entry.alias }
+                : {}),
             })),
           },
         });
@@ -1176,6 +1267,11 @@ const AccessControl = () => {
                           <span className="access-suggestion-name">
                             {player.name || "Unknown"}
                           </span>
+                          {player.alias && (
+                            <span className="access-suggestion-alias">
+                              {player.alias}
+                            </span>
+                          )}
                           {player.xuid && (
                             <span className="access-suggestion-xuid">
                               {player.xuid}
@@ -1267,6 +1363,23 @@ const AccessControl = () => {
             </div>
           )}
 
+          {activeTab === "allowlist" && canManagePlayers && (
+            <div className="access-form-field">
+              <label className="form-label" htmlFor="accesscontrol-field-alias">
+                Alias (Optional)
+              </label>
+              <input
+                type="text"
+                maxLength={80}
+                className="form-input"
+                value={playerAlias}
+                onChange={(e) => setPlayerAlias(e.target.value)}
+                placeholder="Nickname or real name..."
+                id="accesscontrol-field-alias"
+              />
+            </div>
+          )}
+
           {activeTab === "allowlist" && (
             <div className="access-checkbox-field">
               <ToggleSwitch
@@ -1326,6 +1439,12 @@ const AccessControl = () => {
                 <li key={entry.key} className="access-staged-item">
                   <span>
                     <strong>{entry.name}</strong>
+                    {entry.alias ? (
+                      <span className="access-staged-item-meta">
+                        {" "}
+                        ({entry.alias})
+                      </span>
+                    ) : null}
                     {entry.xuid ? (
                       <span className="access-staged-item-meta">
                         {" "}
@@ -1422,7 +1541,7 @@ const AccessControl = () => {
                           onChange={(e) =>
                             setKnownPlayersSearch(e.target.value)
                           }
-                          placeholder="Search known players by gamertag or XUID…"
+                          placeholder="Search known players by gamertag, alias, or XUID…"
                           aria-label="Filter known players"
                         />
                         {knownPlayersSearch && (
@@ -1501,6 +1620,11 @@ const AccessControl = () => {
                                     </span>
                                   )}
                                 </div>
+                                {player.alias && (
+                                  <span className="access-player-alias">
+                                    {player.alias}
+                                  </span>
+                                )}
                                 <span className="access-known-card-xuid">
                                   {player.xuid || "No XUID"}
                                 </span>
@@ -1622,7 +1746,7 @@ const AccessControl = () => {
             <SearchInput
               value={tableSearch}
               onChange={setTableSearch}
-              placeholder={`Filter ${activeTab} by name or XUID…`}
+              placeholder={`Filter ${activeTab} by name, alias, or XUID…`}
               ariaLabel={`Filter ${activeTab}`}
             />
           </div>
@@ -1661,7 +1785,11 @@ const AccessControl = () => {
                       const resolved = resolvePlayerInfo(item);
                       return (
                         (resolved.name || "").toLowerCase().includes(needle) ||
+                        (resolved.alias || "").toLowerCase().includes(needle) ||
                         (resolved.xuid || "").toLowerCase().includes(needle) ||
+                        (resolved.linkedUsername || "")
+                          .toLowerCase()
+                          .includes(needle) ||
                         (item.reason || "").toLowerCase().includes(needle)
                       );
                     })
@@ -1695,7 +1823,35 @@ const AccessControl = () => {
                                     Online
                                   </span>
                                 )}
+                                {resolved.linkedUsername && (
+                                  <span
+                                    className="access-badge access-badge-accent"
+                                    title={`Linked BSM user: @${resolved.linkedUsername}`}
+                                  >
+                                    <Link2 size={11} aria-hidden="true" />@
+                                    {resolved.linkedUsername}
+                                  </span>
+                                )}
+                                {resolved.notes && (
+                                  <button
+                                    type="button"
+                                    className="access-badge access-badge-muted access-note-btn"
+                                    onClick={() =>
+                                      handleOpenNoteModal(resolved)
+                                    }
+                                    title="View player note"
+                                    aria-label={`View note for ${resolved.name}`}
+                                  >
+                                    <FileText size={11} aria-hidden="true" />
+                                    Note
+                                  </button>
+                                )}
                               </div>
+                              {resolved.alias && (
+                                <span className="access-player-alias">
+                                  {resolved.alias}
+                                </span>
+                              )}
                             </div>
                           </td>
                           <td data-label="XUID">
@@ -1817,6 +1973,11 @@ const AccessControl = () => {
                       <span className="access-player-name">
                         {resolved.name}
                       </span>
+                      {resolved.alias && (
+                        <span className="access-player-alias">
+                          {resolved.alias}
+                        </span>
+                      )}
                       {resolved.xuid && (
                         <span className="access-xuid-text">
                           {resolved.xuid}
@@ -1862,6 +2023,122 @@ const AccessControl = () => {
               })}
             </div>
           )}
+        </Modal>
+      )}
+
+      {/* Player Note Modal */}
+      {noteModalPlayer && (
+        <Modal
+          title={
+            <>
+              <FileText size={18} aria-hidden="true" /> Player Note
+            </>
+          }
+          onClose={handleCloseNoteModal}
+          closeDisabled={actionLoading}
+        >
+          <div className="access-note-modal-body">
+            <div className="access-note-modal-identity">
+              <div className="access-player-name-row">
+                <span className="access-player-name">
+                  {noteModalPlayer.name}
+                </span>
+                {noteModalPlayer.alias && (
+                  <span className="access-player-alias">
+                    ({noteModalPlayer.alias})
+                  </span>
+                )}
+                {noteModalPlayer.linkedUsername && (
+                  <span className="access-badge access-badge-accent">
+                    <Link2 size={11} aria-hidden="true" />@
+                    {noteModalPlayer.linkedUsername}
+                  </span>
+                )}
+              </div>
+              {noteModalPlayer.xuid && (
+                <span className="access-xuid-text">{noteModalPlayer.xuid}</span>
+              )}
+            </div>
+
+            {isEditingNote ? (
+              <form
+                onSubmit={handleSavePlayerNote}
+                className="access-note-edit-form"
+              >
+                <label className="form-label" htmlFor="access-player-note-edit">
+                  Administrative Note
+                </label>
+                <textarea
+                  id="access-player-note-edit"
+                  rows={4}
+                  maxLength={2000}
+                  className="form-input access-note-textarea"
+                  value={noteDraft}
+                  onChange={(e) => setNoteDraft(e.target.value)}
+                  placeholder="Enter administrative notes (leave blank to clear)..."
+                  disabled={actionLoading}
+                />
+                <div className="access-note-modal-footer">
+                  <button
+                    type="button"
+                    className="action-button secondary compact"
+                    onClick={() => {
+                      setIsEditingNote(false);
+                      setNoteDraft(noteModalPlayer.notes || "");
+                    }}
+                    disabled={actionLoading}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="action-button primary-button compact"
+                    disabled={actionLoading}
+                  >
+                    <Save size={14} aria-hidden="true" />{" "}
+                    {actionLoading ? "Saving..." : "Save Note"}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <div className="access-note-content">
+                  {noteModalPlayer.notes}
+                </div>
+                <div className="access-note-modal-footer">
+                  <Link
+                    to="/global-players"
+                    className="access-manage-link"
+                    onClick={handleCloseNoteModal}
+                  >
+                    Manage in Global Players
+                  </Link>
+                  <div className="access-note-modal-actions">
+                    {canEditPlayerNotes &&
+                      typeof noteModalPlayer.id === "number" && (
+                        <button
+                          type="button"
+                          className="action-button secondary compact"
+                          onClick={() => {
+                            setNoteDraft(noteModalPlayer.notes || "");
+                            setIsEditingNote(true);
+                          }}
+                        >
+                          <Pencil size={14} aria-hidden="true" /> Edit Note
+                        </button>
+                      )}
+                    <button
+                      type="button"
+                      className="action-button primary-button compact"
+                      onClick={handleCloseNoteModal}
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
         </Modal>
       )}
     </div>

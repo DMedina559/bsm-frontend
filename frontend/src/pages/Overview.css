@@ -158,6 +158,80 @@
   gap: var(--bsm-space-2);
   margin: 0;
 }
+
+.overview-card-fields-menu {
+  position: relative;
+}
+
+.overview-card-fields-trigger {
+  min-height: 34px;
+}
+
+.overview-card-fields-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: var(--bsm-z-sticky);
+  min-width: 230px;
+  padding: var(--bsm-space-3);
+  border: 1px solid var(--bsm-border);
+  border-radius: var(--bsm-radius-md);
+  background: var(--bsm-surface);
+  box-shadow: var(--bsm-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: var(--bsm-space-2);
+}
+
+.overview-card-fields-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bsm-space-2);
+  font-size: var(--bsm-small-size);
+}
+
+.overview-card-fields-reset {
+  border: none;
+  background: transparent;
+  color: var(--bsm-accent);
+  font-size: calc(12px * var(--bsm-type-scale));
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.overview-card-fields-reset:hover {
+  text-decoration: underline;
+}
+
+.overview-card-fields-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--bsm-spacing-scale));
+}
+
+.overview-card-fields-option {
+  display: flex;
+  align-items: center;
+  gap: var(--bsm-space-2);
+  font-size: var(--bsm-small-size);
+  cursor: pointer;
+}
+
+.overview-card-fields-option.is-locked {
+  color: var(--bsm-muted);
+  cursor: default;
+}
+
+.overview-card-fields-required {
+  margin-left: auto;
+  font-size: calc(10px * var(--bsm-type-scale));
+  font-weight: 600;
+  color: var(--bsm-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
 .workspace-overview .overview-monitor-stat {
   display: flex;
   flex-direction: column;

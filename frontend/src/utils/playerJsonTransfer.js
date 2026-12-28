@@ -41,7 +41,14 @@ export function buildPlayerExportEnvelope(kind, entries, options = {}) {
     ).trim();
 
     if (kind === PLAYER_JSON_KINDS.GLOBAL_PLAYERS) {
-      return { name, xuid };
+      const alias = typeof entry?.alias === "string" ? entry.alias.trim() : "";
+      const notes = typeof entry?.notes === "string" ? entry.notes.trim() : "";
+      return {
+        name,
+        ...(xuid ? { xuid } : {}),
+        ...(alias ? { alias } : {}),
+        ...(notes ? { notes } : {}),
+      };
     }
     if (kind === PLAYER_JSON_KINDS.ALLOWLIST) {
       return {
@@ -150,14 +157,58 @@ export function parsePlayersImportJson(rawText, expectedKind, options = {}) {
         });
         return;
       }
-      if (!isValidXuid(rawXuid)) {
+      if (rawXuid && !isValidXuid(rawXuid)) {
         errors.push({
           index,
           message: `Entry #${index + 1} (${rawName}): ${XUID_ERROR_MESSAGE}`,
         });
         return;
       }
-      validByKey.set(rawXuid, { name: rawName, xuid: rawXuid });
+      if (
+        raw.alias !== undefined &&
+        raw.alias !== null &&
+        typeof raw.alias !== "string"
+      ) {
+        errors.push({
+          index,
+          message: `Entry #${index + 1} (${rawName}): alias must be a string.`,
+        });
+        return;
+      }
+      if (
+        raw.notes !== undefined &&
+        raw.notes !== null &&
+        typeof raw.notes !== "string"
+      ) {
+        errors.push({
+          index,
+          message: `Entry #${index + 1} (${rawName}): notes must be a string.`,
+        });
+        return;
+      }
+      const alias = typeof raw.alias === "string" ? raw.alias.trim() : "";
+      const notes = typeof raw.notes === "string" ? raw.notes.trim() : "";
+      if (alias.length > 80) {
+        errors.push({
+          index,
+          message: `Entry #${index + 1} (${rawName}): alias must be 80 characters or fewer.`,
+        });
+        return;
+      }
+      if (notes.length > 2000) {
+        errors.push({
+          index,
+          message: `Entry #${index + 1} (${rawName}): notes must be 2000 characters or fewer.`,
+        });
+        return;
+      }
+      const key = rawXuid || `name:${normalizeName(rawName)}`;
+      validByKey.set(key, {
+        name: rawName,
+        xuid: rawXuid || "",
+        ...(alias ? { alias } : {}),
+        ...(notes ? { notes } : {}),
+      });
       return;
     }
 

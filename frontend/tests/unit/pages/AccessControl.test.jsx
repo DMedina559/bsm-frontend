@@ -474,4 +474,137 @@ describe("AccessControl", () => {
       ),
     );
   });
+
+  it("shows alias sublabels across allowlist, permissions, and bans, filters by alias, and submits optional alias on allowlist add", async () => {
+    api.get.mockImplementation((url) => {
+      if (url.includes("/players/get")) {
+        return Promise.resolve({
+          status: "success",
+          players: [
+            {
+              id: 1,
+              name: "Player1",
+              xuid: "1111111111111111",
+              alias: "Sam",
+              notes: "VIP member",
+              linked_username: "sam_account",
+            },
+          ],
+        });
+      }
+      if (url.includes("/allowlist/get")) {
+        return Promise.resolve({
+          status: "success",
+          players: [
+            { name: "Player1", ignoresPlayerLimit: false, alias: "Sam" },
+          ],
+        });
+      }
+      if (url.includes("/permissions/get")) {
+        return Promise.resolve({
+          status: "success",
+          permissions: [
+            {
+              xuid: "1111111111111111",
+              name: "Player1",
+              permission_level: "operator",
+              alias: "Sam",
+            },
+          ],
+        });
+      }
+      if (url.includes("/bans/get")) {
+        return Promise.resolve({
+          status: "success",
+          bans: [
+            {
+              xuid: "1111111111111111",
+              player_name: "Player1",
+              reason: "Test",
+              alias: "Sam",
+            },
+          ],
+        });
+      }
+      return Promise.resolve({});
+    });
+
+    render(<AccessControl />);
+
+    expect(await screen.findByText("Sam")).toBeInTheDocument();
+    expect(screen.getByText("@sam_account")).toBeInTheDocument();
+    const noteButton = screen.getByRole("button", {
+      name: "View note for Player1",
+    });
+    expect(noteButton).toBeInTheDocument();
+
+    // Clicking the Note badge opens the Player Note modal and supports inline editing
+    fireEvent.click(noteButton);
+    expect(
+      await screen.findByRole("dialog", { name: /Player Note/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("VIP member")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Edit Note/ }));
+    fireEvent.change(screen.getByLabelText("Administrative Note"), {
+      target: { value: "Updated VIP note" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save Note/ }));
+
+    await waitFor(() =>
+      expect(api.put).toHaveBeenCalledWith("/api/players/1", {
+        name: "Player1",
+        xuid: "1111111111111111",
+        alias: "Sam",
+        notes: "Updated VIP note",
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: /Player Note/ }),
+      ).not.toBeInTheDocument(),
+    );
+
+    // Filter allowlist table by alias
+    const filterInput = screen.getByLabelText("Filter allowlist");
+    fireEvent.change(filterInput, { target: { value: "Sam" } });
+    expect(screen.getByText("Player1")).toBeInTheDocument();
+
+    // Add a pre-XUID player to allowlist with an optional alias
+    fireEvent.change(
+      screen.getByPlaceholderText("Enter Gamertag to allow..."),
+      {
+        target: { value: "NewKid" },
+      },
+    );
+    fireEvent.change(screen.getByLabelText("Alias (Optional)"), {
+      target: { value: "Jamie" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save (1)" }));
+
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/server/TestServer/allowlist/add",
+        {
+          players: [
+            {
+              name: "NewKid",
+              ignoresPlayerLimit: false,
+              alias: "Jamie",
+            },
+          ],
+        },
+      ),
+    );
+
+    // Permissions and Bans tabs also display alias sublabels
+    fireEvent.click(screen.getByText("Permissions"));
+    expect(await screen.findByText("Sam")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Bans"));
+    expect(await screen.findByText("Sam")).toBeInTheDocument();
+  });
 });

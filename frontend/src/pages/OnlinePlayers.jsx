@@ -1,10 +1,11 @@
 import { callOperation } from "../api/operations";
-import { useResourceMutation } from "../app/resourceQueries";
+import { useAccess } from "../app/useAccess";
+import { useResourceMutation, useResourceQuery } from "../app/resourceQueries";
 import { queryKeys } from "../app/queryKeys";
 import Modal from "../components/Modal";
 import EmptyServerState from "../components/EmptyServerState";
 import { EmptyState } from "../components/ui";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
 
@@ -14,11 +15,25 @@ import {
   buildTransferCommand,
   hasControlCharacters,
 } from "../utils/consoleCommand";
-import { Users, ArrowRightLeft, UserMinus, Ban } from "lucide-react";
+import { Users, ArrowRightLeft, UserMinus, Ban, Link2 } from "lucide-react";
 import "../styles/players.css";
 const OnlinePlayersWorkspace = () => {
   const { selectedServer, servers } = useServer();
   const { addToast } = useToast();
+  const { access } = useAccess();
+  const canListPlayers = access("list_players").state !== "denied";
+  const globalPlayersQuery = useResourceQuery("globalPlayers", undefined, {
+    enabled: Boolean(selectedServer) && canListPlayers,
+  });
+  const directoryLookup = useMemo(() => {
+    const byXuid = new Map();
+    const byName = new Map();
+    for (const entry of globalPlayersQuery.data ?? []) {
+      if (entry.xuid) byXuid.set(String(entry.xuid).trim(), entry);
+      if (entry.name) byName.set(entry.name.trim().toLowerCase(), entry);
+    }
+    return { byXuid, byName };
+  }, [globalPlayersQuery.data]);
 
   // Modals state
   const [kickModalOpen, setKickModalOpen] = useState(false);
@@ -223,58 +238,65 @@ const OnlinePlayersWorkspace = () => {
           />
         ) : (
           <div className="online-players-list">
-            {players.map((player) => (
-              <div
-                key={player.xuid || player.uuid || player.name}
-                className="online-player-row"
-              >
-                <div className="online-player-identity">
-                  <span className="online-player-name">{player.name}</span>
-                  {(player.xuid || player.uuid) && (
-                    <span className="mono-text">
-                      XUID: {player.xuid || player.uuid}
-                    </span>
-                  )}
-                </div>
+            {players.map((player) => {
+              const xuid = player.xuid || player.uuid || "";
+              const known =
+                (xuid && directoryLookup.byXuid.get(String(xuid).trim())) ||
+                (player.name &&
+                  directoryLookup.byName.get(
+                    player.name.trim().toLowerCase(),
+                  )) ||
+                null;
+              return (
+                <div key={xuid || player.name} className="online-player-row">
+                  <div className="online-player-identity">
+                    <div className="online-player-primary">
+                      <span className="online-player-name">{player.name}</span>
+                      {known?.alias && (
+                        <span className="online-player-alias">
+                          {known.alias}
+                        </span>
+                      )}
+                      {known?.linked_username && (
+                        <span className="online-player-linked">
+                          <Link2 size={11} aria-hidden="true" />@
+                          {known.linked_username}
+                        </span>
+                      )}
+                    </div>
+                    {xuid && <span className="mono-text">XUID: {xuid}</span>}
+                  </div>
 
-                <div className="online-player-actions">
-                  <button
-                    className="action-button secondary compact"
-                    onClick={() => handleOpenTransferModal(player.name)}
-                    disabled={loadingAction}
-                    type="button"
-                  >
-                    <ArrowRightLeft size={14} aria-hidden="true" /> Transfer
-                  </button>
-                  <button
-                    className="action-button danger-button compact"
-                    onClick={() => handleOpenKickModal(player.name)}
-                    disabled={loadingAction}
-                    type="button"
-                  >
-                    <UserMinus size={14} aria-hidden="true" /> Kick
-                  </button>
-                  <button
-                    className="action-button danger-button compact"
-                    onClick={() =>
-                      handleOpenBanModal(
-                        player.name,
-                        player.xuid || player.uuid,
-                      )
-                    }
-                    disabled={loadingAction || !(player.xuid || player.uuid)}
-                    title={
-                      !(player.xuid || player.uuid)
-                        ? "XUID required to ban"
-                        : "Ban Player"
-                    }
-                    type="button"
-                  >
-                    <Ban size={14} aria-hidden="true" /> Ban
-                  </button>
+                  <div className="online-player-actions">
+                    <button
+                      className="action-button secondary compact"
+                      onClick={() => handleOpenTransferModal(player.name)}
+                      disabled={loadingAction}
+                      type="button"
+                    >
+                      <ArrowRightLeft size={14} aria-hidden="true" /> Transfer
+                    </button>
+                    <button
+                      className="action-button danger-button compact"
+                      onClick={() => handleOpenKickModal(player.name)}
+                      disabled={loadingAction}
+                      type="button"
+                    >
+                      <UserMinus size={14} aria-hidden="true" /> Kick
+                    </button>
+                    <button
+                      className="action-button danger-button compact"
+                      onClick={() => handleOpenBanModal(player.name, xuid)}
+                      disabled={loadingAction || !xuid}
+                      title={!xuid ? "XUID required to ban" : "Ban Player"}
+                      type="button"
+                    >
+                      <Ban size={14} aria-hidden="true" /> Ban
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

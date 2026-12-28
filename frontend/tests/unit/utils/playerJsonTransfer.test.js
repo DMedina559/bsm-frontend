@@ -7,19 +7,31 @@ import {
 } from "../../../src/utils/playerJsonTransfer";
 
 describe("playerJsonTransfer", () => {
-  it("builds and parses versioned global-players JSON envelopes", () => {
+  it("builds and parses versioned global-players JSON envelopes including aliases, notes, and pending players", () => {
     const envelope = buildPlayerExportEnvelope(
       PLAYER_JSON_KINDS.GLOBAL_PLAYERS,
       [
-        { name: "Steve", xuid: "2535412345678901" },
+        {
+          name: "Steve",
+          xuid: "2535412345678901",
+          alias: "Stevie",
+          notes: "Admin note",
+        },
         { name: "Alex", xuid: "18446744073709551615" },
+        { name: "PendingFriend", xuid: null, alias: "Pat" },
       ],
     );
     expect(envelope.version).toBe(BSM_JSON_VERSION);
     expect(envelope.kind).toBe("global-players");
     expect(envelope.players).toEqual([
-      { name: "Steve", xuid: "2535412345678901" },
+      {
+        name: "Steve",
+        xuid: "2535412345678901",
+        alias: "Stevie",
+        notes: "Admin note",
+      },
       { name: "Alex", xuid: "18446744073709551615" },
+      { name: "PendingFriend", alias: "Pat" },
     ]);
 
     const parsed = parsePlayersImportJson(
@@ -27,7 +39,16 @@ describe("playerJsonTransfer", () => {
       PLAYER_JSON_KINDS.GLOBAL_PLAYERS,
     );
     expect(parsed.errors).toEqual([]);
-    expect(parsed.valid).toEqual(envelope.players);
+    expect(parsed.valid).toEqual([
+      {
+        name: "Steve",
+        xuid: "2535412345678901",
+        alias: "Stevie",
+        notes: "Admin note",
+      },
+      { name: "Alex", xuid: "18446744073709551615" },
+      { name: "PendingFriend", xuid: "", alias: "Pat" },
+    ]);
   });
 
   it("rejects raw non-envelope arrays, wrong version, and wrong kind", () => {

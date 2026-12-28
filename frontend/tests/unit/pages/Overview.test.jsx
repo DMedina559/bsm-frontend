@@ -3,7 +3,13 @@ import { useServer } from "../../../src/contexts/ServerContext";
 import { assertApiResponse } from "../../support/apiContract";
 import { getPreferenceIdentity } from "../../../src/app/backendIdentity";
 import { getSessionStorageKey } from "@bedrock-server-manager/storage";
-import { render, screen, fireEvent, waitFor } from "../../support/utils";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "../../support/utils";
 import Overview from "../../../src/pages/Overview";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import * as api from "../../support/httpFixtures";
@@ -192,5 +198,37 @@ describe("Overview", () => {
     await screen.findByText("Server1");
     fireEvent.click(screen.getByTitle("Start Server"));
     expect(await screen.findByText(response.message)).toBeInTheDocument();
+  });
+
+  it("lets users toggle optional server card fields while keeping mandatory fields locked", async () => {
+    render(<Overview />);
+    await screen.findByText("Server1");
+
+    const card = screen.getByRole("article", { name: "Server1 server" });
+    expect(within(card).getByText("Last Player")).toBeInTheDocument();
+    expect(within(card).getByText("Version")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Fields" }));
+    const statusCheckbox = screen.getByLabelText(/Name & Status/);
+    const playersCheckbox = screen.getByLabelText(/Online Players/);
+    const lastPlayerCheckbox = screen.getByLabelText("Last Player Activity");
+    const versionCheckbox = screen.getByLabelText("Version");
+
+    expect(statusCheckbox).toBeDisabled();
+    expect(statusCheckbox).toBeChecked();
+    expect(playersCheckbox).toBeDisabled();
+    expect(playersCheckbox).toBeChecked();
+
+    fireEvent.click(lastPlayerCheckbox);
+    fireEvent.click(versionCheckbox);
+
+    expect(within(card).queryByText("Last Player")).not.toBeInTheDocument();
+    expect(within(card).queryByText("Version")).not.toBeInTheDocument();
+    // Mandatory Players row stays visible
+    expect(within(card).getByText("Players")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(within(card).getByText("Last Player")).toBeInTheDocument();
+    expect(within(card).getByText("Version")).toBeInTheDocument();
   });
 });

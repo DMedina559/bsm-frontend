@@ -595,6 +595,17 @@
       "AllowlistPlayer": {
         "additionalProperties": false,
         "properties": {
+          "alias": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          },
           "ignoresPlayerLimit": {
             "default": false,
             "title": "Ignoresplayerlimit",
@@ -626,6 +637,18 @@
         "additionalProperties": false,
         "description": "Single player entry for allowlist batch addition.",
         "properties": {
+          "alias": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          },
           "ignoresPlayerLimit": {
             "default": false,
             "title": "Ignoresplayerlimit",
@@ -881,7 +904,7 @@
             "type": "integer"
           }
         },
-        "required": ["path", "component", "size", "sha256"],
+        "required": ["path", "size", "sha256", "component"],
         "title": "BackupFile",
         "type": "object"
       },
@@ -1535,6 +1558,17 @@
       "BanInfo": {
         "additionalProperties": false,
         "properties": {
+          "alias": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          },
           "banned_at": {
             "anyOf": [
               {
@@ -2477,6 +2511,51 @@
         },
         "required": ["status", "custom_zips"],
         "title": "CustomZipsResponse",
+        "type": "object"
+      },
+      "DeletePlayerCustomValueResponse": {
+        "additionalProperties": false,
+        "description": "Response model for deleting a player custom key.",
+        "properties": {
+          "custom": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Custom",
+            "type": "object"
+          },
+          "deleted": {
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["player_id", "key", "deleted"],
+        "title": "DeletePlayerCustomValueResponse",
         "type": "object"
       },
       "DeletePluginCredentialsResponse": {
@@ -4313,7 +4392,7 @@
           },
           "players": {
             "items": {
-              "$ref": "#/components/schemas/PlayerInfo"
+              "$ref": "#/components/schemas/KnownPlayerInfo"
             },
             "title": "Players",
             "type": "array"
@@ -4985,6 +5064,136 @@
         },
         "required": ["permissions"],
         "title": "GetPermissionsResponse",
+        "type": "object"
+      },
+      "GetPlayerCustomValueResponse": {
+        "additionalProperties": false,
+        "description": "Response model for reading a player custom key.",
+        "properties": {
+          "found": {
+            "title": "Found",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonValue"
+          }
+        },
+        "required": ["player_id", "key", "found"],
+        "title": "GetPlayerCustomValueResponse",
+        "type": "object"
+      },
+      "GetPlayerHistoryResponse": {
+        "additionalProperties": false,
+        "description": "Response model for a player's session history, playtime totals, and past gamertags.",
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "name_history": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerNameHistoryEntry"
+            },
+            "title": "Name History",
+            "type": "array"
+          },
+          "per_server": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerServerPlaytime"
+            },
+            "title": "Per Server",
+            "type": "array"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerSessionInfo"
+            },
+            "title": "Sessions",
+            "type": "array"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          },
+          "total_playtime_seconds": {
+            "minimum": 0.0,
+            "title": "Total Playtime Seconds",
+            "type": "integer"
+          },
+          "total_sessions": {
+            "minimum": 0.0,
+            "title": "Total Sessions",
+            "type": "integer"
+          }
+        },
+        "required": ["player_id", "total_sessions", "total_playtime_seconds"],
+        "title": "GetPlayerHistoryResponse",
+        "type": "object"
+      },
+      "GetPlayerResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "player": {
+            "$ref": "#/components/schemas/KnownPlayerInfo"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["player"],
+        "title": "GetPlayerResponse",
         "type": "object"
       },
       "GetPluginCredentialsResponse": {
@@ -5695,10 +5904,184 @@
         "title": "JwtCredentialStatus",
         "type": "object"
       },
+      "KnownPlayerInfo": {
+        "additionalProperties": false,
+        "description": "Full known or pending player directory record.",
+        "properties": {
+          "alias": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          },
+          "custom": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Custom",
+            "type": "object"
+          },
+          "first_seen_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seen At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_online": {
+            "default": false,
+            "title": "Is Online",
+            "type": "boolean"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "last_server": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Server"
+          },
+          "linked_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Username"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "online_servers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Online Servers",
+            "type": "array"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "xuid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xuid"
+          }
+        },
+        "required": ["id", "name"],
+        "title": "KnownPlayerInfo",
+        "type": "object"
+      },
       "LifecyclePhase": {
+        "description": "Lifecycle phase for an application or managed subsystem.",
         "enum": ["starting", "ready", "stopping", "stopped", "failed"],
         "title": "LifecyclePhase",
         "type": "string"
+      },
+      "LinkPlayerUserPayload": {
+        "additionalProperties": false,
+        "description": "Request model for linking or unlinking a BSM user account on a player.",
+        "properties": {
+          "user_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "title": "LinkPlayerUserPayload",
+        "type": "object"
+      },
+      "LinkPlayerUserResponse": {
+        "additionalProperties": false,
+        "description": "Response model for linking or unlinking a BSM user account on a player.",
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "player": {
+            "$ref": "#/components/schemas/KnownPlayerInfo"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["player"],
+        "title": "LinkPlayerUserResponse",
+        "type": "object"
       },
       "ListAvailableAddonsResponse": {
         "additionalProperties": false,
@@ -8085,6 +8468,24 @@
         "title": "PersistenceDiagnostics",
         "type": "object"
       },
+      "PlayerCustomValuePayload": {
+        "additionalProperties": false,
+        "description": "Request payload for writing a custom dot-path key on a player.",
+        "properties": {
+          "key": {
+            "minLength": 1,
+            "pattern": ".*\\S.*",
+            "title": "Key",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonValue"
+          }
+        },
+        "required": ["key", "value"],
+        "title": "PlayerCustomValuePayload",
+        "type": "object"
+      },
       "PlayerInfo": {
         "additionalProperties": false,
         "properties": {
@@ -8101,32 +8502,95 @@
         "title": "PlayerInfo",
         "type": "object"
       },
+      "PlayerNameHistoryEntry": {
+        "additionalProperties": false,
+        "description": "Previously observed gamertag for a player XUID.",
+        "properties": {
+          "changed_at": {
+            "title": "Changed At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "replaced_by": {
+            "title": "Replaced By",
+            "type": "string"
+          }
+        },
+        "required": ["name", "replaced_by", "changed_at"],
+        "title": "PlayerNameHistoryEntry",
+        "type": "object"
+      },
       "PlayerPayload": {
         "additionalProperties": false,
         "description": "Single player entry for adding or updating the global player database.",
         "properties": {
+          "alias": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          },
           "name": {
             "minLength": 1,
             "pattern": ".*\\S.*",
             "title": "Name",
             "type": "string"
           },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
           "xuid": {
-            "examples": ["2535412345678901"],
-            "maxLength": 20,
-            "minLength": 1,
-            "pattern": "^\\d{1,20}$",
-            "title": "Xuid",
-            "type": "string"
+            "anyOf": [
+              {
+                "examples": ["2535412345678901"],
+                "maxLength": 20,
+                "minLength": 1,
+                "pattern": "^\\d{1,20}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xuid"
           }
         },
-        "required": ["name", "xuid"],
+        "required": ["name"],
         "title": "PlayerPayload",
         "type": "object"
       },
       "PlayerPermission": {
         "additionalProperties": false,
         "properties": {
+          "alias": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -8226,6 +8690,93 @@
         },
         "required": ["server", "error"],
         "title": "PlayerScanError",
+        "type": "object"
+      },
+      "PlayerServerPlaytime": {
+        "additionalProperties": false,
+        "description": "Per-server playtime and session summary for a player.",
+        "properties": {
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "server_name": {
+            "title": "Server Name",
+            "type": "string"
+          },
+          "session_count": {
+            "minimum": 0.0,
+            "title": "Session Count",
+            "type": "integer"
+          },
+          "total_playtime_seconds": {
+            "minimum": 0.0,
+            "title": "Total Playtime Seconds",
+            "type": "integer"
+          }
+        },
+        "required": ["server_name", "session_count", "total_playtime_seconds"],
+        "title": "PlayerServerPlaytime",
+        "type": "object"
+      },
+      "PlayerSessionInfo": {
+        "additionalProperties": false,
+        "description": "Recorded player session entry on a Bedrock server.",
+        "properties": {
+          "connected_at": {
+            "title": "Connected At",
+            "type": "string"
+          },
+          "disconnect_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disconnect Reason"
+          },
+          "disconnected_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disconnected At"
+          },
+          "duration_seconds": {
+            "minimum": 0.0,
+            "title": "Duration Seconds",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_active": {
+            "default": false,
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "server_name": {
+            "title": "Server Name",
+            "type": "string"
+          }
+        },
+        "required": ["id", "server_name", "connected_at", "duration_seconds"],
+        "title": "PlayerSessionInfo",
         "type": "object"
       },
       "PluginCredentialFieldStatus": {
@@ -10000,21 +10551,20 @@
       },
       "RemovePlayersPayload": {
         "additionalProperties": false,
-        "description": "Request model for removing players from the global player database by XUID.",
+        "description": "Request model for removing players from the global player database by ID.",
         "properties": {
-          "players": {
-            "description": "List of player XUIDs to remove from the global player database.",
+          "player_ids": {
+            "description": "List of player IDs to remove from the global player database.",
             "items": {
-              "minLength": 1,
-              "pattern": ".*\\S.*",
-              "type": "string"
+              "minimum": 1.0,
+              "type": "integer"
             },
             "minItems": 1,
-            "title": "Players",
+            "title": "Player Ids",
             "type": "array"
           }
         },
-        "required": ["players"],
+        "required": ["player_ids"],
         "title": "RemovePlayersPayload",
         "type": "object"
       },
@@ -11366,6 +11916,17 @@
             ],
             "title": "Epoch"
           },
+          "last_player_activity_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Player Activity At"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -11497,6 +12058,47 @@
         },
         "required": ["message", "server_name"],
         "title": "SetPermissionsResponse",
+        "type": "object"
+      },
+      "SetPlayerCustomValueResponse": {
+        "additionalProperties": false,
+        "description": "Response model for writing a player custom key.",
+        "properties": {
+          "custom": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Custom",
+            "type": "object"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["player_id", "key"],
+        "title": "SetPlayerCustomValueResponse",
         "type": "object"
       },
       "SetPluginSettingResponse": {
@@ -12148,6 +12750,7 @@
       },
       "StorageDiagnostics": {
         "additionalProperties": false,
+        "description": "Owned storage write and reload telemetry without querying the database.",
         "properties": {
           "active": {
             "default": 0,
@@ -13041,24 +13644,55 @@
       },
       "UpdatePlayerPayload": {
         "additionalProperties": false,
-        "description": "Request model for updating an existing player's gamertag or XUID.",
+        "description": "Request model for updating an existing player's gamertag, XUID, alias, or notes.",
         "properties": {
+          "alias": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          },
           "name": {
             "minLength": 1,
             "pattern": ".*\\S.*",
             "title": "Name",
             "type": "string"
           },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
           "xuid": {
-            "examples": ["2535412345678901"],
-            "maxLength": 20,
-            "minLength": 1,
-            "pattern": "^\\d{1,20}$",
-            "title": "Xuid",
-            "type": "string"
+            "anyOf": [
+              {
+                "examples": ["2535412345678901"],
+                "maxLength": 20,
+                "minLength": 1,
+                "pattern": "^\\d{1,20}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xuid"
           }
         },
-        "required": ["name", "xuid"],
+        "required": ["name"],
         "title": "UpdatePlayerPayload",
         "type": "object"
       },
@@ -13078,7 +13712,7 @@
             "title": "Message"
           },
           "player": {
-            "$ref": "#/components/schemas/PlayerInfo"
+            "$ref": "#/components/schemas/KnownPlayerInfo"
           },
           "status": {
             "const": "success",
@@ -27898,7 +28532,7 @@
     },
     "/api/players/get": {
       "get": {
-        "description": "Return the list of all known players from the central player database.",
+        "description": "Return the list of all known and pending players from the central database.",
         "operationId": "list_players",
         "responses": {
           "200": {
@@ -28029,7 +28663,7 @@
     },
     "/api/players/remove": {
       "delete": {
-        "description": "Remove one or more players from the central player database by XUID.",
+        "description": "Remove one or more players from the central player database by ID.",
         "operationId": "remove_players",
         "requestBody": {
           "content": {
@@ -28299,18 +28933,158 @@
         }
       }
     },
-    "/api/players/{xuid}": {
+    "/api/players/{player_id}": {
+      "get": {
+        "description": "Return a single player record from the central player database by ID.",
+        "operationId": "get_player",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPlayerResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["players:read"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Get Single Player",
+        "tags": ["Player Management"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["moderator", "admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["players:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      },
       "put": {
-        "description": "Update an existing player's gamertag and/or XUID in the central player database.",
+        "description": "Update an existing player's gamertag, XUID, alias, and/or notes by ID.",
         "operationId": "update_player",
         "parameters": [
           {
             "in": "path",
-            "name": "xuid",
+            "name": "player_id",
             "required": true,
             "schema": {
-              "title": "Xuid",
-              "type": "string"
+              "title": "Player Id",
+              "type": "integer"
             }
           }
         ],
@@ -28446,6 +29220,761 @@
           "classification": "permission",
           "integration_tokens": "supported",
           "required_permissions": ["players:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/players/{player_id}/custom": {
+      "put": {
+        "description": "Write a dot-path key in a player's custom plugin metadata.",
+        "operationId": "set_player_custom_value",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayerCustomValuePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetPlayerCustomValueResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["players:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Put Player Custom",
+        "tags": ["Player Management"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["moderator", "admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["players:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/players/{player_id}/custom/{key}": {
+      "delete": {
+        "description": "Delete a dot-path key from a player's custom plugin metadata.",
+        "operationId": "delete_player_custom_value",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletePlayerCustomValueResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["players:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Delete Player Custom",
+        "tags": ["Player Management"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["moderator", "admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["players:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      },
+      "get": {
+        "description": "Read a dot-path key from a player's custom plugin metadata.",
+        "operationId": "get_player_custom_value",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPlayerCustomValueResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["players:read"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Get Player Custom",
+        "tags": ["Player Management"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["moderator", "admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["players:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/players/{player_id}/history": {
+      "get": {
+        "description": "Return session history and per-server playtime totals for a player.",
+        "operationId": "get_player_history",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPlayerHistoryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["players:read"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Get Single Player History",
+        "tags": ["Player Management"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["moderator", "admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["players:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/players/{player_id}/user": {
+      "put": {
+        "description": "Link or unlink a BSM user account on an existing player (admin only).",
+        "operationId": "link_player_user",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkPlayerUserPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkPlayerUserResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["users:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Put Link Player User",
+        "tags": ["Player Management"],
+        "x-bsm-access": {
+          "additional_checks": ["recent-interactive-verification"],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "unsupported",
+          "required_permissions": ["users:manage"],
           "resource_scope": "global",
           "version": 1
         }

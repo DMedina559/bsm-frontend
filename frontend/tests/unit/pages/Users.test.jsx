@@ -244,4 +244,92 @@ describe("Users", () => {
       });
     });
   });
+
+  it("displays linked players and lets admins link/unlink players in Edit User modal", async () => {
+    const previousGet = api.get.getMockImplementation();
+    api.get.mockImplementation((url, ...args) => {
+      if (url === "/api/players/get") {
+        return Promise.resolve({
+          status: "success",
+          players: [
+            {
+              id: 10,
+              name: "BuilderOne",
+              xuid: "111",
+              alias: "Jordan",
+              user_id: 2,
+              linked_username: "user1",
+            },
+            {
+              id: 11,
+              name: "UnlinkedTwo",
+              xuid: "222",
+              alias: "Taylor",
+              user_id: null,
+              linked_username: null,
+            },
+          ],
+        });
+      }
+      if (url === "/api/access/policy") {
+        return Promise.resolve({
+          revision: "rev-1",
+          permissions: {},
+          server_permissions: [],
+          token_permissions: [],
+          role_permissions: { user: [], moderator: [], admin: [] },
+        });
+      }
+      if (url === "/api/access/users/2/permissions") {
+        return Promise.resolve({
+          user_id: 2,
+          role: "user",
+          mode: "role",
+          permissions: [],
+          effective_permissions: [],
+          policy_revision: "rev-1",
+        });
+      }
+      if (url === "/api/access/users/2/servers") {
+        return Promise.resolve({
+          user_id: 2,
+          assigned_only: false,
+          grants: [],
+          servers: [],
+        });
+      }
+      if (url.includes("/sessions") || url.includes("/passkeys")) {
+        return Promise.resolve([]);
+      }
+      return previousGet(url, ...args);
+    });
+    api.put.mockResolvedValue({
+      status: "success",
+      message: "Linked player",
+      player: { id: 11, name: "UnlinkedTwo", user_id: 2 },
+    });
+
+    render(<Users />);
+    expect(
+      await screen.findByText(/BuilderOne \(Jordan\)/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit user1" }));
+    const select = await screen.findByLabelText("Linked Minecraft Players");
+    fireEvent.change(select, { target: { value: "11" } });
+    fireEvent.click(screen.getByRole("button", { name: "Link" }));
+
+    await waitFor(() => {
+      expect(api.put).toHaveBeenCalledWith("/api/players/11/user", {
+        user_id: 2,
+      });
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Unlink BuilderOne" }));
+    await waitFor(() => {
+      expect(api.put).toHaveBeenCalledWith("/api/players/10/user", {
+        user_id: null,
+      });
+    });
+  });
 });
