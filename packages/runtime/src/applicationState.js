@@ -304,10 +304,12 @@ export function createApplicationStateModule({
               }
             : current,
       );
+      void recover([queryKeys.globalPlayers()]);
       return true;
     }
     if (message.topic === "event:after_server_players_change") {
       refreshFleet();
+      void recover([queryKeys.globalPlayers()]);
       return false;
     }
     const resolvedStatus =
