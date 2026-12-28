@@ -3789,6 +3789,46 @@
     "bodyTypes": [],
     "responseType": "json"
   },
+  "get_player_history": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["players:read"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["moderator", "admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["players:read"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/players/{player_id}/history",
+    "parameters": [
+      {
+        "name": "player_id",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
   "link_player_user": {
     "security": [
       {

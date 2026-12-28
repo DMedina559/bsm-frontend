@@ -1739,6 +1739,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/players/{player_id}/history": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Single Player History
+     * @description Return session history and per-server playtime totals for a player.
+     */
+    get: operations["get_player_history"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/players/{player_id}/user": {
     parameters: {
       query?: never;
@@ -5760,6 +5780,29 @@ export interface components {
       status?: "success";
       value?: components["schemas"]["JsonValue"];
     };
+    /**
+     * GetPlayerHistoryResponse
+     * @description Response model for a player's session history and playtime totals.
+     */
+    GetPlayerHistoryResponse: {
+      /** Message */
+      message?: string | null;
+      /** Per Server */
+      per_server?: components["schemas"]["PlayerServerPlaytime"][];
+      /** Player Id */
+      player_id: number;
+      /** Sessions */
+      sessions?: components["schemas"]["PlayerSessionInfo"][];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      /** Total Playtime Seconds */
+      total_playtime_seconds: number;
+      /** Total Sessions */
+      total_sessions: number;
+    };
     /** GetPlayerResponse */
     GetPlayerResponse: {
       /** Message */
@@ -7237,6 +7280,43 @@ export interface components {
       error: components["schemas"]["FailureInfo"];
       /** Server */
       server: string;
+    };
+    /**
+     * PlayerServerPlaytime
+     * @description Per-server playtime and session summary for a player.
+     */
+    PlayerServerPlaytime: {
+      /** Last Seen At */
+      last_seen_at?: string | null;
+      /** Server Name */
+      server_name: string;
+      /** Session Count */
+      session_count: number;
+      /** Total Playtime Seconds */
+      total_playtime_seconds: number;
+    };
+    /**
+     * PlayerSessionInfo
+     * @description Recorded player session entry on a Bedrock server.
+     */
+    PlayerSessionInfo: {
+      /** Connected At */
+      connected_at: string;
+      /** Disconnect Reason */
+      disconnect_reason?: string | null;
+      /** Disconnected At */
+      disconnected_at?: string | null;
+      /** Duration Seconds */
+      duration_seconds: number;
+      /** Id */
+      id: number;
+      /**
+       * Is Active
+       * @default false
+       */
+      is_active?: boolean;
+      /** Server Name */
+      server_name: string;
     };
     /**
      * PluginCredentialFieldStatus
@@ -20238,6 +20318,111 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["DeletePlayerCustomValueResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_player_history: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        player_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetPlayerHistoryResponse"];
         };
       };
       /** @description Bad Request */

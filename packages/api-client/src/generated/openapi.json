@@ -5107,6 +5107,60 @@
         "title": "GetPlayerCustomValueResponse",
         "type": "object"
       },
+      "GetPlayerHistoryResponse": {
+        "additionalProperties": false,
+        "description": "Response model for a player's session history and playtime totals.",
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "per_server": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerServerPlaytime"
+            },
+            "title": "Per Server",
+            "type": "array"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerSessionInfo"
+            },
+            "title": "Sessions",
+            "type": "array"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          },
+          "total_playtime_seconds": {
+            "minimum": 0.0,
+            "title": "Total Playtime Seconds",
+            "type": "integer"
+          },
+          "total_sessions": {
+            "minimum": 0.0,
+            "title": "Total Sessions",
+            "type": "integer"
+          }
+        },
+        "required": ["player_id", "total_sessions", "total_playtime_seconds"],
+        "title": "GetPlayerHistoryResponse",
+        "type": "object"
+      },
       "GetPlayerResponse": {
         "additionalProperties": false,
         "properties": {
@@ -8608,6 +8662,93 @@
         },
         "required": ["server", "error"],
         "title": "PlayerScanError",
+        "type": "object"
+      },
+      "PlayerServerPlaytime": {
+        "additionalProperties": false,
+        "description": "Per-server playtime and session summary for a player.",
+        "properties": {
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "server_name": {
+            "title": "Server Name",
+            "type": "string"
+          },
+          "session_count": {
+            "minimum": 0.0,
+            "title": "Session Count",
+            "type": "integer"
+          },
+          "total_playtime_seconds": {
+            "minimum": 0.0,
+            "title": "Total Playtime Seconds",
+            "type": "integer"
+          }
+        },
+        "required": ["server_name", "session_count", "total_playtime_seconds"],
+        "title": "PlayerServerPlaytime",
+        "type": "object"
+      },
+      "PlayerSessionInfo": {
+        "additionalProperties": false,
+        "description": "Recorded player session entry on a Bedrock server.",
+        "properties": {
+          "connected_at": {
+            "title": "Connected At",
+            "type": "string"
+          },
+          "disconnect_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disconnect Reason"
+          },
+          "disconnected_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disconnected At"
+          },
+          "duration_seconds": {
+            "minimum": 0.0,
+            "title": "Duration Seconds",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_active": {
+            "default": false,
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "server_name": {
+            "title": "Server Name",
+            "type": "string"
+          }
+        },
+        "required": ["id", "server_name", "connected_at", "duration_seconds"],
+        "title": "PlayerSessionInfo",
         "type": "object"
       },
       "PluginCredentialFieldStatus": {
@@ -29495,6 +29636,160 @@
           }
         ],
         "summary": "Get Player Custom",
+        "tags": ["Player Management"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["moderator", "admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["players:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/players/{player_id}/history": {
+      "get": {
+        "description": "Return session history and per-server playtime totals for a player.",
+        "operationId": "get_player_history",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPlayerHistoryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["players:read"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Get Single Player History",
         "tags": ["Player Management"],
         "x-bsm-access": {
           "additional_checks": [],
