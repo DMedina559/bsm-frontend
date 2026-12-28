@@ -700,6 +700,106 @@
         "title": "AllowlistRemovePayload",
         "type": "object"
       },
+      "ApiVersionInfo": {
+        "additionalProperties": false,
+        "description": "Public metadata for one HTTP API version.",
+        "properties": {
+          "deprecation_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deprecation Message"
+          },
+          "openapi": {
+            "title": "Openapi",
+            "type": "string"
+          },
+          "plugin_ext_prefix": {
+            "title": "Plugin Ext Prefix",
+            "type": "string"
+          },
+          "prefix": {
+            "title": "Prefix",
+            "type": "string"
+          },
+          "status": {
+            "enum": ["current", "supported", "deprecated"],
+            "title": "Status",
+            "type": "string"
+          },
+          "sunset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sunset"
+          },
+          "websocket": {
+            "title": "Websocket",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "prefix",
+          "openapi",
+          "websocket",
+          "plugin_ext_prefix"
+        ],
+        "title": "ApiVersionInfo",
+        "type": "object"
+      },
+      "ApiVersionsResponse": {
+        "additionalProperties": false,
+        "description": "Unversioned discovery payload describing supported HTTP and Plugin API versions.",
+        "properties": {
+          "app_version": {
+            "title": "App Version",
+            "type": "string"
+          },
+          "latest": {
+            "title": "Latest",
+            "type": "string"
+          },
+          "plugin_api_version": {
+            "default": "1.0",
+            "title": "Plugin Api Version",
+            "type": "string"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          },
+          "supported": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Supported",
+            "type": "array"
+          },
+          "versions": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ApiVersionInfo"
+            },
+            "title": "Versions",
+            "type": "object"
+          }
+        },
+        "required": ["latest", "supported", "versions", "app_version"],
+        "title": "ApiVersionsResponse",
+        "type": "object"
+      },
       "AuditLogResponse": {
         "additionalProperties": false,
         "properties": {
@@ -6939,6 +7039,23 @@
         "additionalProperties": false,
         "description": "Response model for installing or upgrading a BSM Marketplace item.",
         "properties": {
+          "api_compatibility": {
+            "default": "compatible",
+            "enum": ["compatible", "legacy_deprecated"],
+            "title": "Api Compatibility",
+            "type": "string"
+          },
+          "api_compatibility_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Compatibility Message"
+          },
           "author": {
             "default": "",
             "title": "Author",
@@ -6982,6 +7099,17 @@
             },
             "title": "Permissions",
             "type": "array"
+          },
+          "plugin_api_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plugin Api Version"
           },
           "plugin_name": {
             "title": "Plugin Name",
@@ -9030,6 +9158,23 @@
       "PluginInfo": {
         "additionalProperties": false,
         "properties": {
+          "api_compatibility": {
+            "default": "compatible",
+            "enum": ["compatible", "legacy_deprecated", "incompatible"],
+            "title": "Api Compatibility",
+            "type": "string"
+          },
+          "api_compatibility_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Compatibility Message"
+          },
           "author": {
             "default": "",
             "title": "Author",
@@ -9043,6 +9188,17 @@
           "enabled": {
             "title": "Enabled",
             "type": "boolean"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
           },
           "has_credentials": {
             "default": false,
@@ -9119,6 +9275,17 @@
             },
             "title": "Permissions",
             "type": "array"
+          },
+          "plugin_api_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plugin Api Version"
           },
           "plugin_type": {
             "default": "standalone",
@@ -9242,6 +9409,23 @@
         "additionalProperties": false,
         "description": "Response model for uploading a standalone or package plugin.",
         "properties": {
+          "api_compatibility": {
+            "default": "compatible",
+            "enum": ["compatible", "legacy_deprecated"],
+            "title": "Api Compatibility",
+            "type": "string"
+          },
+          "api_compatibility_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Compatibility Message"
+          },
           "author": {
             "default": "",
             "title": "Author",
@@ -9279,6 +9463,17 @@
             },
             "title": "Permissions",
             "type": "array"
+          },
+          "plugin_api_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plugin Api Version"
           },
           "plugin_name": {
             "title": "Plugin Name",
@@ -14065,7 +14260,7 @@
               "worlds:read": "Read server world metadata and icons",
               "worlds:reset": "Reset and regenerate server worlds"
             },
-            "tokenUrl": "auth/token"
+            "tokenUrl": "api/v1/auth/token"
           }
         },
         "type": "oauth2"
@@ -14074,11 +14269,12 @@
   },
   "info": {
     "title": "Bedrock Server Manager",
-    "version": "contract"
+    "version": "contract",
+    "x-bsm-api-version": "v1"
   },
   "openapi": "3.1.0",
   "paths": {
-    "/api/access/policy": {
+    "/api/v1/access/policy": {
       "get": {
         "operationId": "get_access_policy",
         "responses": {
@@ -14208,7 +14404,7 @@
         }
       }
     },
-    "/api/access/servers": {
+    "/api/v1/access/servers": {
       "get": {
         "operationId": "list_access_servers",
         "responses": {
@@ -14342,7 +14538,7 @@
         }
       }
     },
-    "/api/access/users/{user_id}/mfa": {
+    "/api/v1/access/users/{user_id}/mfa": {
       "delete": {
         "operationId": "reset_account_mfa",
         "parameters": [
@@ -14484,7 +14680,7 @@
         }
       }
     },
-    "/api/access/users/{user_id}/passkeys": {
+    "/api/v1/access/users/{user_id}/passkeys": {
       "get": {
         "operationId": "list_account_passkeys",
         "parameters": [
@@ -14626,7 +14822,7 @@
         }
       }
     },
-    "/api/access/users/{user_id}/permissions": {
+    "/api/v1/access/users/{user_id}/permissions": {
       "get": {
         "description": "Return an account's permission mode and effective capabilities.",
         "operationId": "get_account_permissions",
@@ -14912,7 +15108,7 @@
         }
       }
     },
-    "/api/access/users/{user_id}/permissions/preview": {
+    "/api/v1/access/users/{user_id}/permissions/preview": {
       "post": {
         "description": "Preview effective account and server capabilities for a proposed permission policy.",
         "operationId": "preview_account_permissions",
@@ -15062,7 +15258,7 @@
         }
       }
     },
-    "/api/access/users/{user_id}/servers": {
+    "/api/v1/access/users/{user_id}/servers": {
       "get": {
         "operationId": "get_account_server_access",
         "parameters": [
@@ -15346,7 +15542,7 @@
         }
       }
     },
-    "/api/access/users/{user_id}/servers/preview": {
+    "/api/v1/access/users/{user_id}/servers/preview": {
       "post": {
         "description": "Explain proposed grants against the target account's effective permissions.",
         "operationId": "preview_account_server_access",
@@ -15496,7 +15692,7 @@
         }
       }
     },
-    "/api/access/users/{user_id}/sessions": {
+    "/api/v1/access/users/{user_id}/sessions": {
       "get": {
         "operationId": "list_account_login_sessions",
         "parameters": [
@@ -15638,7 +15834,7 @@
         }
       }
     },
-    "/api/access/users/{user_id}/sessions/revoke": {
+    "/api/v1/access/users/{user_id}/sessions/revoke": {
       "post": {
         "operationId": "revoke_account_login_sessions",
         "parameters": [
@@ -15776,7 +15972,7 @@
         }
       }
     },
-    "/api/access/users/{user_id}/sessions/{session_id}": {
+    "/api/v1/access/users/{user_id}/sessions/{session_id}": {
       "delete": {
         "operationId": "revoke_account_login_session",
         "parameters": [
@@ -15923,7 +16119,7 @@
         }
       }
     },
-    "/api/access/users/{user_id}/tokens": {
+    "/api/v1/access/users/{user_id}/tokens": {
       "get": {
         "operationId": "list_account_integration_tokens",
         "parameters": [
@@ -16099,7 +16295,7 @@
         }
       }
     },
-    "/api/access/users/{user_id}/tokens/{token_id}": {
+    "/api/v1/access/users/{user_id}/tokens/{token_id}": {
       "delete": {
         "operationId": "revoke_account_integration_token",
         "parameters": [
@@ -16246,7 +16442,7 @@
         }
       }
     },
-    "/api/account": {
+    "/api/v1/account": {
       "get": {
         "description": "Return the current user's account details and role-derived permissions.",
         "operationId": "get_account",
@@ -16377,7 +16573,7 @@
         }
       }
     },
-    "/api/account/change-password": {
+    "/api/v1/account/change-password": {
       "post": {
         "description": "Changes the current user's password.",
         "operationId": "change_password",
@@ -16520,7 +16716,7 @@
         }
       }
     },
-    "/api/account/profile": {
+    "/api/v1/account/profile": {
       "post": {
         "description": "Updates the current user's profile information (name, email).",
         "operationId": "update_account_profile",
@@ -16659,7 +16855,7 @@
         }
       }
     },
-    "/api/account/security": {
+    "/api/v1/account/security": {
       "get": {
         "operationId": "get_account_security",
         "responses": {
@@ -16787,7 +16983,7 @@
         }
       }
     },
-    "/api/account/security/activity": {
+    "/api/v1/account/security/activity": {
       "get": {
         "operationId": "list_security_activity",
         "responses": {
@@ -16919,7 +17115,7 @@
         }
       }
     },
-    "/api/account/security/devices": {
+    "/api/v1/account/security/devices": {
       "get": {
         "operationId": "list_trusted_devices",
         "responses": {
@@ -17051,7 +17247,7 @@
         }
       }
     },
-    "/api/account/security/devices/revoke": {
+    "/api/v1/account/security/devices/revoke": {
       "post": {
         "operationId": "revoke_trusted_devices",
         "requestBody": {
@@ -17189,7 +17385,7 @@
         }
       }
     },
-    "/api/account/security/devices/{device_id}": {
+    "/api/v1/account/security/devices/{device_id}": {
       "delete": {
         "operationId": "revoke_trusted_device",
         "parameters": [
@@ -17328,7 +17524,7 @@
         }
       }
     },
-    "/api/account/security/mfa": {
+    "/api/v1/account/security/mfa": {
       "delete": {
         "operationId": "disable_account_mfa",
         "responses": {
@@ -17460,7 +17656,7 @@
         }
       }
     },
-    "/api/account/security/mfa/confirm": {
+    "/api/v1/account/security/mfa/confirm": {
       "post": {
         "operationId": "confirm_account_mfa",
         "requestBody": {
@@ -17601,7 +17797,7 @@
         }
       }
     },
-    "/api/account/security/mfa/enroll": {
+    "/api/v1/account/security/mfa/enroll": {
       "post": {
         "operationId": "enroll_account_mfa",
         "responses": {
@@ -17732,7 +17928,7 @@
         }
       }
     },
-    "/api/account/security/mfa/recovery-codes": {
+    "/api/v1/account/security/mfa/recovery-codes": {
       "post": {
         "operationId": "rotate_account_recovery_codes",
         "responses": {
@@ -17863,7 +18059,7 @@
         }
       }
     },
-    "/api/account/security/passkeys": {
+    "/api/v1/account/security/passkeys": {
       "get": {
         "operationId": "list_passkeys",
         "responses": {
@@ -17995,7 +18191,7 @@
         }
       }
     },
-    "/api/account/security/passkeys/register/options": {
+    "/api/v1/account/security/passkeys/register/options": {
       "post": {
         "operationId": "begin_passkey_registration",
         "responses": {
@@ -18126,7 +18322,7 @@
         }
       }
     },
-    "/api/account/security/passkeys/register/verify": {
+    "/api/v1/account/security/passkeys/register/verify": {
       "post": {
         "operationId": "complete_passkey_registration",
         "requestBody": {
@@ -18267,7 +18463,7 @@
         }
       }
     },
-    "/api/account/security/passkeys/verify": {
+    "/api/v1/account/security/passkeys/verify": {
       "post": {
         "operationId": "verify_account_security_passkey",
         "requestBody": {
@@ -18405,7 +18601,7 @@
         }
       }
     },
-    "/api/account/security/passkeys/verify/options": {
+    "/api/v1/account/security/passkeys/verify/options": {
       "post": {
         "operationId": "begin_passkey_step_up",
         "responses": {
@@ -18533,7 +18729,7 @@
         }
       }
     },
-    "/api/account/security/passkeys/{passkey_id}": {
+    "/api/v1/account/security/passkeys/{passkey_id}": {
       "delete": {
         "operationId": "revoke_passkey",
         "parameters": [
@@ -18823,7 +19019,7 @@
         }
       }
     },
-    "/api/account/security/verify": {
+    "/api/v1/account/security/verify": {
       "post": {
         "operationId": "verify_account_security",
         "requestBody": {
@@ -18961,7 +19157,7 @@
         }
       }
     },
-    "/api/account/sessions": {
+    "/api/v1/account/sessions": {
       "get": {
         "operationId": "list_login_sessions",
         "responses": {
@@ -19093,7 +19289,7 @@
         }
       }
     },
-    "/api/account/sessions/revoke": {
+    "/api/v1/account/sessions/revoke": {
       "post": {
         "operationId": "revoke_login_sessions",
         "requestBody": {
@@ -19234,7 +19430,7 @@
         }
       }
     },
-    "/api/account/sessions/{session_id}": {
+    "/api/v1/account/sessions/{session_id}": {
       "delete": {
         "operationId": "revoke_login_session",
         "parameters": [
@@ -19523,7 +19719,7 @@
         }
       }
     },
-    "/api/account/theme": {
+    "/api/v1/account/theme": {
       "post": {
         "description": "Updates the current user's preferred theme.",
         "operationId": "update_account_theme",
@@ -19662,7 +19858,7 @@
         }
       }
     },
-    "/api/account/tokens": {
+    "/api/v1/account/tokens": {
       "get": {
         "operationId": "list_integration_tokens",
         "parameters": [
@@ -19969,7 +20165,7 @@
         }
       }
     },
-    "/api/account/tokens/preview": {
+    "/api/v1/account/tokens/preview": {
       "post": {
         "description": "Inspect effective capabilities without minting or changing a credential.",
         "operationId": "preview_integration_token",
@@ -20108,7 +20304,7 @@
         }
       }
     },
-    "/api/account/tokens/revoke-all": {
+    "/api/v1/account/tokens/revoke-all": {
       "post": {
         "operationId": "revoke_all_integration_tokens",
         "responses": {
@@ -20239,7 +20435,7 @@
         }
       }
     },
-    "/api/account/tokens/{token_id}": {
+    "/api/v1/account/tokens/{token_id}": {
       "delete": {
         "operationId": "revoke_integration_token",
         "parameters": [
@@ -20378,7 +20574,7 @@
         }
       }
     },
-    "/api/account/tokens/{token_id}/rotate": {
+    "/api/v1/account/tokens/{token_id}/rotate": {
       "post": {
         "operationId": "rotate_integration_token",
         "parameters": [
@@ -20520,7 +20716,844 @@
         }
       }
     },
-    "/api/content/addons": {
+    "/api/v1/audit-log/list": {
+      "get": {
+        "description": "Return a bounded page of audit logs, newest first.\n\nDefaults to 100 records; request subsequent pages with offset. Ordering uses\ntimestamp and ID descending. Concurrent new entries can shift offset pages.",
+        "operationId": "list_audit_logs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuditLogResponse"
+                  },
+                  "title": "Response List Audit Logs",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["audit:read"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "List Audit Logs Api",
+        "tags": ["Audit Logs"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["audit:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "description": "Logs the current user out.\nSince we are using Bearer tokens, the client is responsible for discarding the token.\nThis endpoint serves as an explicit logout action for auditing purposes.",
+        "operationId": "logout",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseApiResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Logout",
+        "tags": ["Authentication"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["user", "moderator", "admin"],
+          "authentication": "required",
+          "classification": "authenticated",
+          "integration_tokens": "unsupported",
+          "required_permissions": [],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/auth/passkey/options": {
+      "post": {
+        "description": "Issue a single-use WebAuthn authentication challenge for passkey sign-in.",
+        "operationId": "begin_passkey_login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PasskeyLoginOptionsRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOptionsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [],
+        "summary": "Passkey Login Options",
+        "tags": ["Authentication"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": [],
+          "authentication": "none",
+          "classification": "public",
+          "credential_alternatives": [],
+          "integration_tokens": "unsupported",
+          "required_permissions": [],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/auth/passkey/verify": {
+      "post": {
+        "description": "Verify a WebAuthn passkey assertion and establish an authenticated session.",
+        "operationId": "complete_passkey_login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyLoginVerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [],
+        "summary": "Passkey Login Verify",
+        "tags": ["Authentication"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": [],
+          "authentication": "none",
+          "classification": "public",
+          "credential_alternatives": [],
+          "integration_tokens": "unsupported",
+          "required_permissions": [],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/auth/reauth": {
+      "post": {
+        "description": "Refreshes the JWT access token for an already authenticated user.\nSupports form data, JSON body, or query parameters.",
+        "operationId": "reauthenticate",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "remember_me",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Remember Me"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Reauth",
+        "tags": ["Authentication"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["user", "moderator", "admin"],
+          "authentication": "required",
+          "classification": "authenticated",
+          "integration_tokens": "unsupported",
+          "required_permissions": [],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/auth/token": {
+      "post": {
+        "description": "Handle API user login and return a JWT access token.",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_login"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [],
+        "summary": "Api Login For Access Token",
+        "tags": ["Authentication"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": [],
+          "authentication": "none",
+          "classification": "public",
+          "credential_alternatives": [],
+          "integration_tokens": "unsupported",
+          "required_permissions": [],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/content/addons": {
       "get": {
         "description": "Return a list of available .mcaddon or .mcpack template files.",
         "operationId": "list_available_addons",
@@ -20651,7 +21684,7 @@
         }
       }
     },
-    "/api/content/upload": {
+    "/api/v1/content/upload": {
       "post": {
         "description": "Upload a ``.mcworld``, ``.mcpack``, or ``.mcaddon`` template file to the content library.",
         "operationId": "upload_content_file",
@@ -20792,7 +21825,7 @@
         }
       }
     },
-    "/api/content/worlds": {
+    "/api/v1/content/worlds": {
       "get": {
         "description": "Return a list of available .mcworld template files.",
         "operationId": "list_available_worlds",
@@ -20923,7 +21956,7 @@
         }
       }
     },
-    "/api/content/{category}/{filename}": {
+    "/api/v1/content/{category}/{filename}": {
       "delete": {
         "description": "Delete a world or addon archive from the content library.",
         "operationId": "delete_content_file",
@@ -21075,7 +22108,7 @@
         }
       }
     },
-    "/api/content/{category}/{filename}/download": {
+    "/api/v1/content/{category}/{filename}/download": {
       "get": {
         "description": "Download a world or addon archive from the content library.",
         "operationId": "download_content_file",
@@ -21228,7 +22261,7 @@
         }
       }
     },
-    "/api/credentials/host": {
+    "/api/v1/credentials/host": {
       "get": {
         "description": "Return non-secret health and status metadata for host credentials.",
         "operationId": "list_host_credentials",
@@ -21356,7 +22389,7 @@
         }
       }
     },
-    "/api/credentials/host/backup/{key_id}/emergency-kit": {
+    "/api/v1/credentials/host/backup/{key_id}/emergency-kit": {
       "get": {
         "description": "Export one host backup recovery emergency kit with step-up verification.",
         "operationId": "download_credential_backup_emergency_kit",
@@ -21496,7 +22529,7 @@
         }
       }
     },
-    "/api/credentials/host/{credential_kind}/rotate": {
+    "/api/v1/credentials/host/{credential_kind}/rotate": {
       "post": {
         "description": "Rotate a host credential (``jwt``, ``mfa``, or ``backup``) with step-up verification.",
         "operationId": "rotate_host_credential",
@@ -21636,7 +22669,7 @@
         }
       }
     },
-    "/api/credentials/plugins": {
+    "/api/v1/credentials/plugins": {
       "get": {
         "description": "List all plugins declaring ``credentials_model`` with readiness summaries.",
         "operationId": "list_plugin_credentials",
@@ -21764,7 +22797,7 @@
         }
       }
     },
-    "/api/credentials/plugins/{plugin_name}": {
+    "/api/v1/credentials/plugins/{plugin_name}": {
       "delete": {
         "description": "Delete all managed credentials or a single credential field for a plugin.",
         "operationId": "delete_plugin_credentials",
@@ -22205,7 +23238,7 @@
         }
       }
     },
-    "/api/credentials/plugins/{plugin_name}/generate": {
+    "/api/v1/credentials/plugins/{plugin_name}/generate": {
       "post": {
         "description": "Generate unset or regenerate declarative secret fields for a plugin.",
         "operationId": "generate_plugin_credentials",
@@ -22354,7 +23387,7 @@
         }
       }
     },
-    "/api/diagnostics": {
+    "/api/v1/diagnostics": {
       "get": {
         "description": "Collect bounded metadata without probing server processes or database health.",
         "operationId": "get_application_diagnostics",
@@ -22485,7 +23518,7 @@
         }
       }
     },
-    "/api/diagnostics/activity": {
+    "/api/v1/diagnostics/activity": {
       "get": {
         "description": "Read global activity, optionally narrowing by event, server, sequence, or correlation.",
         "operationId": "get_diagnostic_activity",
@@ -22798,7 +23831,7 @@
         }
       }
     },
-    "/api/diagnostics/compare": {
+    "/api/v1/diagnostics/compare": {
       "post": {
         "description": "Compare supplied metadata; administrator authentication is required.",
         "operationId": "compare_diagnostic_snapshots",
@@ -22939,7 +23972,7 @@
         }
       }
     },
-    "/api/diagnostics/history": {
+    "/api/v1/diagnostics/history": {
       "get": {
         "operationId": "get_diagnostic_history",
         "parameters": [
@@ -23219,7 +24252,7 @@
         }
       }
     },
-    "/api/diagnostics/report": {
+    "/api/v1/diagnostics/report": {
       "get": {
         "description": "Export typed sanitized metadata with bounded history across application runs.",
         "operationId": "get_diagnostic_report",
@@ -23350,7 +24383,7 @@
         }
       }
     },
-    "/api/diagnostics/runs": {
+    "/api/v1/diagnostics/runs": {
       "get": {
         "operationId": "get_diagnostic_runs",
         "parameters": [
@@ -23494,7 +24527,7 @@
         }
       }
     },
-    "/api/diagnostics/trace/{correlation_id}": {
+    "/api/v1/diagnostics/trace/{correlation_id}": {
       "get": {
         "operationId": "get_diagnostic_trace",
         "parameters": [
@@ -23664,7 +24697,7 @@
         }
       }
     },
-    "/api/diagnostics/{subsystem}": {
+    "/api/v1/diagnostics/{subsystem}": {
       "get": {
         "operationId": "get_subsystem_diagnostics",
         "parameters": [
@@ -23805,7 +24838,7 @@
         }
       }
     },
-    "/api/downloads/custom/upload": {
+    "/api/v1/downloads/custom/upload": {
       "post": {
         "description": "Stream and validate a custom Bedrock server installer ZIP into ``paths.downloads/custom``.",
         "operationId": "upload_custom_zip",
@@ -23960,7 +24993,7 @@
         }
       }
     },
-    "/api/downloads/custom/{filename}": {
+    "/api/v1/downloads/custom/{filename}": {
       "delete": {
         "description": "Delete a custom Bedrock server installer ZIP from ``paths.downloads/custom``.",
         "operationId": "delete_custom_zip",
@@ -24102,7 +25135,7 @@
         }
       }
     },
-    "/api/downloads/list": {
+    "/api/v1/downloads/list": {
       "get": {
         "operationId": "list_downloads",
         "responses": {
@@ -24232,7 +25265,7 @@
         }
       }
     },
-    "/api/downloads/prune": {
+    "/api/v1/downloads/prune": {
       "put": {
         "description": "Prunes old downloaded server archives from a specified cache subdirectory.",
         "operationId": "prune_downloads",
@@ -24373,7 +25406,7 @@
         }
       }
     },
-    "/api/events": {
+    "/api/v1/events": {
       "get": {
         "operationId": "list_application_events",
         "responses": {
@@ -24503,7 +25536,7 @@
         }
       }
     },
-    "/api/events/activity": {
+    "/api/v1/events/activity": {
       "get": {
         "operationId": "get_event_activity",
         "parameters": [
@@ -24815,7 +25848,7 @@
         }
       }
     },
-    "/api/health": {
+    "/api/v1/health": {
       "get": {
         "description": "Return health and process identity for a user or local supervisor.",
         "operationId": "get_application_health",
@@ -24968,7 +26001,7 @@
         }
       }
     },
-    "/api/info": {
+    "/api/v1/info": {
       "get": {
         "description": "Return general system and application information.",
         "operationId": "get_system_info",
@@ -25090,7 +26123,7 @@
         }
       }
     },
-    "/api/logs/config": {
+    "/api/v1/logs/config": {
       "get": {
         "description": "Return effective DB-free bootstrap logging configuration.",
         "operationId": "get_logging_config",
@@ -25361,7 +26394,7 @@
         }
       }
     },
-    "/api/logs/files": {
+    "/api/v1/logs/files": {
       "get": {
         "description": "List available application or server log files (active, historical, and rotated).",
         "operationId": "list_log_files",
@@ -25551,7 +26584,7 @@
         }
       }
     },
-    "/api/logs/files/{filename}/content": {
+    "/api/v1/logs/files/{filename}/content": {
       "get": {
         "description": "Read a bounded raw UTF-8 byte page from a specific log file.",
         "operationId": "get_log_file_content",
@@ -25784,7 +26817,7 @@
         }
       }
     },
-    "/api/logs/files/{filename}/download": {
+    "/api/v1/logs/files/{filename}/download": {
       "get": {
         "description": "Download an entire application or server log file as UTF-8 plain text.",
         "operationId": "download_log_file",
@@ -25976,7 +27009,7 @@
         }
       }
     },
-    "/api/logs/files/{filename}/entries": {
+    "/api/v1/logs/files/{filename}/entries": {
       "get": {
         "description": "Parse and filter structured entries from a specific log file.",
         "operationId": "get_log_file_entries",
@@ -26313,7 +27346,7 @@
         }
       }
     },
-    "/api/logs/files/{filename}/search": {
+    "/api/v1/logs/files/{filename}/search": {
       "get": {
         "description": "Search a raw application or server log file case-insensitively.",
         "operationId": "search_log_file",
@@ -26535,7 +27568,7 @@
         }
       }
     },
-    "/api/logs/history": {
+    "/api/v1/logs/history": {
       "get": {
         "description": "Return a bounded trailing page for an active live log topic.",
         "operationId": "get_log_history",
@@ -26742,7 +27775,7 @@
         }
       }
     },
-    "/api/marketplace/catalog": {
+    "/api/v1/marketplace/catalog": {
       "get": {
         "description": "Return the aggregated BSM Marketplace catalog enriched with install/update status.",
         "operationId": "get_marketplace_catalog",
@@ -26930,7 +27963,7 @@
         }
       }
     },
-    "/api/marketplace/install": {
+    "/api/v1/marketplace/install": {
       "post": {
         "description": "Download, validate, and install an item from a configured BSM Marketplace source.",
         "operationId": "install_marketplace_item",
@@ -27100,7 +28133,7 @@
         }
       }
     },
-    "/api/marketplace/sources": {
+    "/api/v1/marketplace/sources": {
       "get": {
         "description": "List all configured BSM Marketplace sources.",
         "operationId": "list_marketplace_sources",
@@ -27370,7 +28403,7 @@
         }
       }
     },
-    "/api/marketplace/sources/sync": {
+    "/api/v1/marketplace/sources/sync": {
       "post": {
         "description": "Force-refresh all enabled BSM Marketplace sources.",
         "operationId": "sync_all_marketplace_sources",
@@ -27501,7 +28534,7 @@
         }
       }
     },
-    "/api/marketplace/sources/{source_id}": {
+    "/api/v1/marketplace/sources/{source_id}": {
       "delete": {
         "description": "Delete a configured BSM Marketplace source and its stored credentials.",
         "operationId": "delete_marketplace_source",
@@ -27793,7 +28826,7 @@
         }
       }
     },
-    "/api/marketplace/sources/{source_id}/sync": {
+    "/api/v1/marketplace/sources/{source_id}/sync": {
       "post": {
         "description": "Force-refresh a single BSM Marketplace source catalog.",
         "operationId": "sync_marketplace_source",
@@ -27935,7 +28968,7 @@
         }
       }
     },
-    "/api/marketplace/{item_id}/upgrade": {
+    "/api/v1/marketplace/{item_id}/upgrade": {
       "post": {
         "description": "Upgrade a tracked BSM Marketplace item from its configured source.",
         "operationId": "upgrade_marketplace_item",
@@ -28123,7 +29156,7 @@
         }
       }
     },
-    "/api/metrics": {
+    "/api/v1/metrics": {
       "get": {
         "description": "Authenticated application and host performance observations.",
         "operationId": "get_application_metrics",
@@ -28254,7 +29287,7 @@
         }
       }
     },
-    "/api/panorama": {
+    "/api/v1/panorama": {
       "get": {
         "description": "Serves a custom panorama background image if available, otherwise a default.\n\nThis endpoint attempts to locate a ``panorama.(jpeg|jpg|png|webp)`` file in the\napplication's configuration directory. If found, it's served. If not, or if the\nconfig directory isn't set, it falls back to serving a default panorama image from\nthe static assets.",
         "operationId": "get_panorama",
@@ -28389,7 +29422,7 @@
         }
       }
     },
-    "/api/players/add": {
+    "/api/v1/players/add": {
       "post": {
         "description": "Manually adds or updates player entries in the central player database.",
         "operationId": "add_players",
@@ -28530,7 +29563,7 @@
         }
       }
     },
-    "/api/players/get": {
+    "/api/v1/players/get": {
       "get": {
         "description": "Return the list of all known and pending players from the central database.",
         "operationId": "list_players",
@@ -28661,7 +29694,7 @@
         }
       }
     },
-    "/api/players/remove": {
+    "/api/v1/players/remove": {
       "delete": {
         "description": "Remove one or more players from the central player database by ID.",
         "operationId": "remove_players",
@@ -28802,7 +29835,7 @@
         }
       }
     },
-    "/api/players/scan": {
+    "/api/v1/players/scan": {
       "put": {
         "description": "Scans all server logs to discover and update the central player database.",
         "operationId": "scan_players",
@@ -28933,7 +29966,7 @@
         }
       }
     },
-    "/api/players/{player_id}": {
+    "/api/v1/players/{player_id}": {
       "get": {
         "description": "Return a single player record from the central player database by ID.",
         "operationId": "get_player",
@@ -29225,7 +30258,7 @@
         }
       }
     },
-    "/api/players/{player_id}/custom": {
+    "/api/v1/players/{player_id}/custom": {
       "put": {
         "description": "Write a dot-path key in a player's custom plugin metadata.",
         "operationId": "set_player_custom_value",
@@ -29377,7 +30410,7 @@
         }
       }
     },
-    "/api/players/{player_id}/custom/{key}": {
+    "/api/v1/players/{player_id}/custom/{key}": {
       "delete": {
         "description": "Delete a dot-path key from a player's custom plugin metadata.",
         "operationId": "delete_player_custom_value",
@@ -29677,7 +30710,7 @@
         }
       }
     },
-    "/api/players/{player_id}/history": {
+    "/api/v1/players/{player_id}/history": {
       "get": {
         "description": "Return session history and per-server playtime totals for a player.",
         "operationId": "get_player_history",
@@ -29831,7 +30864,7 @@
         }
       }
     },
-    "/api/players/{player_id}/user": {
+    "/api/v1/players/{player_id}/user": {
       "put": {
         "description": "Link or unlink a BSM user account on an existing player (admin only).",
         "operationId": "link_player_user",
@@ -29980,7 +31013,7 @@
         }
       }
     },
-    "/api/plugins": {
+    "/api/v1/plugins": {
       "get": {
         "description": "Return the statuses and metadata of all discovered plugins.",
         "operationId": "list_plugins",
@@ -30111,7 +31144,7 @@
         }
       }
     },
-    "/api/plugins/pages": {
+    "/api/v1/plugins/pages": {
       "get": {
         "description": "Return a list of custom native UI pages registered by plugins.",
         "operationId": "get_plugin_pages",
@@ -30242,7 +31275,7 @@
         }
       }
     },
-    "/api/plugins/reload": {
+    "/api/v1/plugins/reload": {
       "put": {
         "description": "Triggers a full reload of the plugin system.",
         "operationId": "reload_plugins",
@@ -30373,7 +31406,7 @@
         }
       }
     },
-    "/api/plugins/trigger_event": {
+    "/api/v1/plugins/trigger_event": {
       "post": {
         "description": "Allows an external source to trigger a custom plugin event within the system.",
         "operationId": "trigger_plugin_event",
@@ -30514,7 +31547,7 @@
         }
       }
     },
-    "/api/plugins/upload": {
+    "/api/v1/plugins/upload": {
       "post": {
         "description": "Upload, validate, and install a standalone ``.py`` or package ``.zip`` plugin.",
         "operationId": "upload_plugin",
@@ -30669,7 +31702,7 @@
         }
       }
     },
-    "/api/plugins/{plugin_name}": {
+    "/api/v1/plugins/{plugin_name}": {
       "delete": {
         "description": "Delete a user-installed plugin or revert a built-in plugin override.",
         "operationId": "delete_plugin",
@@ -30974,7 +32007,7 @@
         }
       }
     },
-    "/api/plugins/{plugin_name}/reload": {
+    "/api/v1/plugins/{plugin_name}/reload": {
       "post": {
         "description": "Reloads a single plugin by name.",
         "operationId": "reload_plugin",
@@ -31116,7 +32149,7 @@
         }
       }
     },
-    "/api/plugins/{plugin_name}/settings": {
+    "/api/v1/plugins/{plugin_name}/settings": {
       "get": {
         "operationId": "get_plugin_settings",
         "parameters": [
@@ -31527,7 +32560,7 @@
         }
       }
     },
-    "/api/register/generate-token": {
+    "/api/v1/register/generate-token": {
       "post": {
         "description": "Generates a new registration token.",
         "operationId": "generate_registration_token",
@@ -31665,7 +32698,7 @@
         }
       }
     },
-    "/api/register/validate/{token}": {
+    "/api/v1/register/validate/{token}": {
       "get": {
         "description": "Check if a registration token is valid.",
         "operationId": "validate_registration_token",
@@ -31799,7 +32832,7 @@
         }
       }
     },
-    "/api/register/{token}": {
+    "/api/v1/register/{token}": {
       "post": {
         "description": "Create a new user from a registration token.",
         "operationId": "register_user",
@@ -31943,7 +32976,7 @@
         }
       }
     },
-    "/api/runtime": {
+    "/api/v1/runtime": {
       "get": {
         "operationId": "get_web_runtime",
         "responses": {
@@ -32073,7 +33106,7 @@
         }
       }
     },
-    "/api/runtime/restart": {
+    "/api/v1/runtime/restart": {
       "post": {
         "operationId": "restart_web_runtime",
         "requestBody": {
@@ -32232,7 +33265,7 @@
         }
       }
     },
-    "/api/runtime/shutdown": {
+    "/api/v1/runtime/shutdown": {
       "post": {
         "operationId": "shutdown_web_runtime",
         "requestBody": {
@@ -32391,7 +33424,7 @@
         }
       }
     },
-    "/api/scheduler/schedules": {
+    "/api/v1/scheduler/schedules": {
       "get": {
         "description": "List scheduled tasks.\n\nRequires unrestricted resource access and the ``scheduler:read`` capability.\nPrincipals restricted to specific servers cannot query or inspect schedules,\neven when filtering by an assigned server name.",
         "operationId": "list_schedules",
@@ -32540,7 +33573,7 @@
         }
       }
     },
-    "/api/scheduler/schedules/{schedule_id}": {
+    "/api/v1/scheduler/schedules/{schedule_id}": {
       "delete": {
         "operationId": "delete_schedule",
         "parameters": [
@@ -32830,7 +33863,7 @@
         }
       }
     },
-    "/api/scheduler/schedules/{schedule_id}/action": {
+    "/api/v1/scheduler/schedules/{schedule_id}/action": {
       "post": {
         "operationId": "control_schedule",
         "parameters": [
@@ -32981,7 +34014,7 @@
         }
       }
     },
-    "/api/server/install": {
+    "/api/v1/server/install": {
       "post": {
         "operationId": "install_server",
         "requestBody": {
@@ -33129,7 +34162,7 @@
         }
       }
     },
-    "/api/server/{server_name}/addon/disable": {
+    "/api/v1/server/{server_name}/addon/disable": {
       "post": {
         "description": "Initiates a background task to disable one or more addons on a server.",
         "operationId": "disable_addon",
@@ -33282,7 +34315,7 @@
         }
       }
     },
-    "/api/server/{server_name}/addon/enable": {
+    "/api/v1/server/{server_name}/addon/enable": {
       "post": {
         "description": "Initiates a background task to enable one or more addons on a server.",
         "operationId": "enable_addon",
@@ -33435,7 +34468,7 @@
         }
       }
     },
-    "/api/server/{server_name}/addon/icon": {
+    "/api/v1/server/{server_name}/addon/icon": {
       "get": {
         "description": "Serves the pack_icon.png image file for a specified addon, or a default icon if not found.",
         "operationId": "get_server_addon_icon",
@@ -33609,7 +34642,7 @@
         }
       }
     },
-    "/api/server/{server_name}/addon/install": {
+    "/api/v1/server/{server_name}/addon/install": {
       "post": {
         "description": "Initiates a background task to install one or more addons from .mcaddon or .mcpack files.",
         "operationId": "install_addon",
@@ -33762,7 +34795,7 @@
         }
       }
     },
-    "/api/server/{server_name}/addon/reorder": {
+    "/api/v1/server/{server_name}/addon/reorder": {
       "post": {
         "description": "Initiates a background task to reorder active addons on a server.",
         "operationId": "reorder_addons",
@@ -33915,7 +34948,7 @@
         }
       }
     },
-    "/api/server/{server_name}/addon/subpack": {
+    "/api/v1/server/{server_name}/addon/subpack": {
       "post": {
         "description": "Initiates a background task to update an addon's active subpack.",
         "operationId": "update_addon_subpack",
@@ -34068,7 +35101,7 @@
         }
       }
     },
-    "/api/server/{server_name}/addon/uninstall": {
+    "/api/v1/server/{server_name}/addon/uninstall": {
       "delete": {
         "description": "Initiates a background task to uninstall one or more addons on a server.",
         "operationId": "uninstall_addon",
@@ -34221,7 +35254,7 @@
         }
       }
     },
-    "/api/server/{server_name}/addons": {
+    "/api/v1/server/{server_name}/addons": {
       "get": {
         "description": "Return a list of addons installed on a server's active world.",
         "operationId": "list_server_addons",
@@ -34364,7 +35397,7 @@
         }
       }
     },
-    "/api/server/{server_name}/allowlist/add": {
+    "/api/v1/server/{server_name}/allowlist/add": {
       "post": {
         "operationId": "add_allowlist_players",
         "parameters": [
@@ -34516,7 +35549,7 @@
         }
       }
     },
-    "/api/server/{server_name}/allowlist/get": {
+    "/api/v1/server/{server_name}/allowlist/get": {
       "get": {
         "operationId": "get_allowlist",
         "parameters": [
@@ -34658,7 +35691,7 @@
         }
       }
     },
-    "/api/server/{server_name}/allowlist/remove": {
+    "/api/v1/server/{server_name}/allowlist/remove": {
       "delete": {
         "operationId": "remove_allowlist_players",
         "parameters": [
@@ -34810,7 +35843,7 @@
         }
       }
     },
-    "/api/server/{server_name}/backup-destinations/{destination}/cleanup": {
+    "/api/v1/server/{server_name}/backup-destinations/{destination}/cleanup": {
       "post": {
         "description": "Preview external cleanup; a reviewed token explicitly authorizes deletion.",
         "operationId": "cleanup_backup_destination",
@@ -34972,7 +36005,7 @@
         }
       }
     },
-    "/api/server/{server_name}/backups": {
+    "/api/v1/server/{server_name}/backups": {
       "get": {
         "description": "List completed portable server backup archives.",
         "operationId": "list_server_snapshots",
@@ -35266,7 +36299,7 @@
         }
       }
     },
-    "/api/server/{server_name}/backups/health": {
+    "/api/v1/server/{server_name}/backups/health": {
       "get": {
         "description": "Read backup verification, storage and key health.",
         "operationId": "get_backup_health",
@@ -35409,7 +36442,7 @@
         }
       }
     },
-    "/api/server/{server_name}/backups/import": {
+    "/api/v1/server/{server_name}/backups/import": {
       "post": {
         "description": "Validate an uploaded archive before publishing it under a fresh local ID.",
         "operationId": "import_server_snapshot",
@@ -35562,7 +36595,7 @@
         }
       }
     },
-    "/api/server/{server_name}/backups/prune": {
+    "/api/v1/server/{server_name}/backups/prune": {
       "put": {
         "description": "Initiates a background task to prune old backups for a specific server.\n\nThis action adheres to the retention policies defined in the application settings.",
         "operationId": "prune_backups",
@@ -35705,7 +36738,7 @@
         }
       }
     },
-    "/api/server/{server_name}/backups/recovery": {
+    "/api/v1/server/{server_name}/backups/recovery": {
       "get": {
         "description": "Inspect whether a restore journal needs attention.",
         "operationId": "get_restore_recovery",
@@ -35989,7 +37022,7 @@
         }
       }
     },
-    "/api/server/{server_name}/backups/report": {
+    "/api/v1/server/{server_name}/backups/report": {
       "get": {
         "description": "Download a redacted JSON recovery report.",
         "operationId": "download_backup_recovery_report",
@@ -36132,7 +37165,7 @@
         }
       }
     },
-    "/api/server/{server_name}/backups/{backup_id}": {
+    "/api/v1/server/{server_name}/backups/{backup_id}": {
       "delete": {
         "description": "Delete an unprotected local backup archive for a server.",
         "operationId": "delete_server_snapshot",
@@ -36284,7 +37317,7 @@
         }
       }
     },
-    "/api/server/{server_name}/backups/{backup_id}/download": {
+    "/api/v1/server/{server_name}/backups/{backup_id}/download": {
       "get": {
         "description": "Download the stored archive unchanged, preserving encryption.",
         "operationId": "download_server_snapshot",
@@ -36437,7 +37470,7 @@
         }
       }
     },
-    "/api/server/{server_name}/backups/{backup_id}/dry-run": {
+    "/api/v1/server/{server_name}/backups/{backup_id}/dry-run": {
       "post": {
         "description": "Validate an isolated restore without stopping or modifying the server.",
         "operationId": "dry_run_server_restore",
@@ -36599,7 +37632,7 @@
         }
       }
     },
-    "/api/server/{server_name}/backups/{backup_id}/export": {
+    "/api/v1/server/{server_name}/backups/{backup_id}/export": {
       "post": {
         "description": "Explicitly export an unencrypted archive; temporary files remain private.",
         "operationId": "export_decrypted_snapshot",
@@ -36763,7 +37796,7 @@
         }
       }
     },
-    "/api/server/{server_name}/backups/{backup_id}/inspect": {
+    "/api/v1/server/{server_name}/backups/{backup_id}/inspect": {
       "post": {
         "description": "Authenticate an archive before displaying its private component inventory.",
         "operationId": "inspect_server_snapshot",
@@ -36925,7 +37958,7 @@
         }
       }
     },
-    "/api/server/{server_name}/backups/{backup_id}/manage": {
+    "/api/v1/server/{server_name}/backups/{backup_id}/manage": {
       "post": {
         "description": "Verify, pin, retry a destination copy, or test an emergency recovery key.",
         "operationId": "manage_server_snapshot",
@@ -37087,7 +38120,7 @@
         }
       }
     },
-    "/api/server/{server_name}/backups/{backup_id}/plan": {
+    "/api/v1/server/{server_name}/backups/{backup_id}/plan": {
       "post": {
         "description": "Prepare a reviewed selection without stopping the Minecraft server.",
         "operationId": "plan_snapshot_restore",
@@ -37249,7 +38282,7 @@
         }
       }
     },
-    "/api/server/{server_name}/backups/{backup_id}/prepare-copy": {
+    "/api/v1/server/{server_name}/backups/{backup_id}/prepare-copy": {
       "post": {
         "description": "Prepare a stopped new server; review its component restore separately.",
         "operationId": "prepare_backup_copy",
@@ -37411,7 +38444,7 @@
         }
       }
     },
-    "/api/server/{server_name}/backups/{backup_id}/restore": {
+    "/api/v1/server/{server_name}/backups/{backup_id}/restore": {
       "post": {
         "description": "Restore explicitly selected components using a current review token.",
         "operationId": "restore_server_snapshot",
@@ -37573,7 +38606,7 @@
         }
       }
     },
-    "/api/server/{server_name}/bans/add": {
+    "/api/v1/server/{server_name}/bans/add": {
       "post": {
         "description": "Add or update players on the server ban list.",
         "operationId": "add_server_ban",
@@ -37726,7 +38759,7 @@
         }
       }
     },
-    "/api/server/{server_name}/bans/get": {
+    "/api/v1/server/{server_name}/bans/get": {
       "get": {
         "description": "Get all bans for a specific server.",
         "operationId": "get_server_bans",
@@ -37869,7 +38902,7 @@
         }
       }
     },
-    "/api/server/{server_name}/bans/remove": {
+    "/api/v1/server/{server_name}/bans/remove": {
       "delete": {
         "description": "Remove players from the server ban list.",
         "operationId": "remove_server_ban",
@@ -38022,7 +39055,7 @@
         }
       }
     },
-    "/api/server/{server_name}/delete": {
+    "/api/v1/server/{server_name}/delete": {
       "delete": {
         "description": "Initiates deleting a specific Bedrock server instance and its data in the background.\n\nThis is a **DESTRUCTIVE** operation. The deletion is performed as a background task.\nThis endpoint immediately returns a 202 Accepted response.",
         "operationId": "delete_server",
@@ -38166,7 +39199,7 @@
         }
       }
     },
-    "/api/server/{server_name}/permissions/get": {
+    "/api/v1/server/{server_name}/permissions/get": {
       "get": {
         "operationId": "get_permissions",
         "parameters": [
@@ -38308,7 +39341,7 @@
         }
       }
     },
-    "/api/server/{server_name}/permissions/remove": {
+    "/api/v1/server/{server_name}/permissions/remove": {
       "delete": {
         "operationId": "remove_permissions",
         "parameters": [
@@ -38460,7 +39493,7 @@
         }
       }
     },
-    "/api/server/{server_name}/permissions/set": {
+    "/api/v1/server/{server_name}/permissions/set": {
       "post": {
         "operationId": "set_permissions",
         "parameters": [
@@ -38612,7 +39645,7 @@
         }
       }
     },
-    "/api/server/{server_name}/process": {
+    "/api/v1/server/{server_name}/process": {
       "get": {
         "description": "Inspect process ownership, live capabilities and failure evidence.",
         "operationId": "get_server_process",
@@ -38755,7 +39788,7 @@
         }
       }
     },
-    "/api/server/{server_name}/process_info": {
+    "/api/v1/server/{server_name}/process_info": {
       "get": {
         "description": "Return resource usage information for a running server process.",
         "operationId": "get_server_process_info",
@@ -38898,7 +39931,7 @@
         }
       }
     },
-    "/api/server/{server_name}/properties/get": {
+    "/api/v1/server/{server_name}/properties/get": {
       "get": {
         "operationId": "get_properties",
         "parameters": [
@@ -39040,7 +40073,7 @@
         }
       }
     },
-    "/api/server/{server_name}/properties/raw": {
+    "/api/v1/server/{server_name}/properties/raw": {
       "get": {
         "description": "Return the raw document using the same access policy as structured properties.",
         "operationId": "get_raw_properties",
@@ -39183,7 +40216,7 @@
         }
       }
     },
-    "/api/server/{server_name}/properties/set": {
+    "/api/v1/server/{server_name}/properties/set": {
       "post": {
         "operationId": "set_properties",
         "parameters": [
@@ -39335,7 +40368,7 @@
         }
       }
     },
-    "/api/server/{server_name}/restart": {
+    "/api/v1/server/{server_name}/restart": {
       "post": {
         "description": "Await server restart and return its completed operation result.",
         "operationId": "restart_server",
@@ -39478,7 +40511,7 @@
         }
       }
     },
-    "/api/server/{server_name}/send_command": {
+    "/api/v1/server/{server_name}/send_command": {
       "post": {
         "description": "Sends a command to a specific running Bedrock server instance.",
         "operationId": "send_command",
@@ -39631,7 +40664,7 @@
         }
       }
     },
-    "/api/server/{server_name}/settings/get": {
+    "/api/v1/server/{server_name}/settings/get": {
       "get": {
         "description": "Return all settings for a specific server.",
         "operationId": "get_server_settings",
@@ -39774,7 +40807,7 @@
         }
       }
     },
-    "/api/server/{server_name}/settings/set": {
+    "/api/v1/server/{server_name}/settings/set": {
       "post": {
         "description": "Set a specific setting for a server.",
         "operationId": "set_server_setting",
@@ -39927,7 +40960,7 @@
         }
       }
     },
-    "/api/server/{server_name}/start": {
+    "/api/v1/server/{server_name}/start": {
       "post": {
         "description": "Await server start and return its completed operation result.",
         "operationId": "start_server",
@@ -40070,7 +41103,7 @@
         }
       }
     },
-    "/api/server/{server_name}/status": {
+    "/api/v1/server/{server_name}/status": {
       "get": {
         "description": "Check if a specific server's process is currently running.",
         "operationId": "get_server_status",
@@ -40213,7 +41246,7 @@
         }
       }
     },
-    "/api/server/{server_name}/stop": {
+    "/api/v1/server/{server_name}/stop": {
       "post": {
         "description": "Await server stop and return its completed operation result.",
         "operationId": "stop_server",
@@ -40356,7 +41389,7 @@
         }
       }
     },
-    "/api/server/{server_name}/summary": {
+    "/api/v1/server/{server_name}/summary": {
       "get": {
         "description": "Return the basic summary information for a specific server instance.",
         "operationId": "get_server_summary",
@@ -40499,7 +41532,7 @@
         }
       }
     },
-    "/api/server/{server_name}/update": {
+    "/api/v1/server/{server_name}/update": {
       "post": {
         "description": "Initiates updating a specific Bedrock server instance in the background.\n\nThe server update operation is performed as a background task.\nThis endpoint immediately returns a 202 Accepted response.",
         "operationId": "update_server",
@@ -40642,7 +41675,7 @@
         }
       }
     },
-    "/api/server/{server_name}/validate": {
+    "/api/v1/server/{server_name}/validate": {
       "get": {
         "description": "Validates if a server installation exists and is minimally correct.",
         "operationId": "validate_server",
@@ -40784,7 +41817,7 @@
         }
       }
     },
-    "/api/server/{server_name}/world/export": {
+    "/api/v1/server/{server_name}/world/export": {
       "post": {
         "description": "Initiates a background task to export the active world of a server to a .mcworld file.",
         "operationId": "export_world",
@@ -40927,7 +41960,7 @@
         }
       }
     },
-    "/api/server/{server_name}/world/icon": {
+    "/api/v1/server/{server_name}/world/icon": {
       "get": {
         "description": "Serves the ``world_icon.jpeg`` for a server, or a default icon if not found.",
         "operationId": "get_world_icon",
@@ -41083,7 +42116,7 @@
         }
       }
     },
-    "/api/server/{server_name}/world/install": {
+    "/api/v1/server/{server_name}/world/install": {
       "post": {
         "description": "Initiates a background task to install a world from a .mcworld file to a server.",
         "operationId": "install_world",
@@ -41236,7 +42269,7 @@
         }
       }
     },
-    "/api/server/{server_name}/world/reset": {
+    "/api/v1/server/{server_name}/world/reset": {
       "delete": {
         "description": "Initiates a background task to reset a server's world.",
         "operationId": "reset_world",
@@ -41379,7 +42412,7 @@
         }
       }
     },
-    "/api/servers": {
+    "/api/v1/servers": {
       "get": {
         "description": "Return a list of all detected server instances with their status and version.",
         "operationId": "list_servers",
@@ -41510,7 +42543,7 @@
         }
       }
     },
-    "/api/settings/get": {
+    "/api/v1/settings/get": {
       "get": {
         "description": "Return all global application settings.",
         "operationId": "get_settings",
@@ -41641,7 +42674,7 @@
         }
       }
     },
-    "/api/settings/reload": {
+    "/api/v1/settings/reload": {
       "put": {
         "description": "Forces a reload of global application settings and logging configuration.",
         "operationId": "reload_settings",
@@ -41772,7 +42805,7 @@
         }
       }
     },
-    "/api/settings/set": {
+    "/api/v1/settings/set": {
       "post": {
         "description": "Set a specific global application setting.",
         "operationId": "set_setting",
@@ -41914,7 +42947,7 @@
         }
       }
     },
-    "/api/setup/create-first-user": {
+    "/api/v1/setup/create-first-user": {
       "post": {
         "description": "Create the first user (admin) in the database.",
         "operationId": "create_first_user",
@@ -42046,7 +43079,7 @@
         }
       }
     },
-    "/api/setup/status": {
+    "/api/v1/setup/status": {
       "get": {
         "description": "Return whether the application needs initial setup.",
         "operationId": "get_setup_status",
@@ -42168,7 +43201,7 @@
         }
       }
     },
-    "/api/tasks/list": {
+    "/api/v1/tasks/list": {
       "get": {
         "description": "Return all background tasks.",
         "operationId": "list_tasks",
@@ -42304,7 +43337,7 @@
         }
       }
     },
-    "/api/tasks/status/{task_id}": {
+    "/api/v1/tasks/status/{task_id}": {
       "get": {
         "description": "Return the status of a background task.",
         "operationId": "get_task_status",
@@ -42447,7 +43480,7 @@
         }
       }
     },
-    "/api/themes": {
+    "/api/v1/themes": {
       "get": {
         "description": "Return a list of available themes (standard and custom).",
         "operationId": "list_themes",
@@ -42569,7 +43602,7 @@
         }
       }
     },
-    "/api/themes/upload": {
+    "/api/v1/themes/upload": {
       "post": {
         "description": "Upload and validate a custom CSS theme into the global themes directory.",
         "operationId": "upload_theme",
@@ -42724,7 +43757,7 @@
         }
       }
     },
-    "/api/themes/{theme_name}": {
+    "/api/v1/themes/{theme_name}": {
       "delete": {
         "description": "Delete a custom CSS theme from the global themes directory.",
         "operationId": "delete_theme",
@@ -42866,7 +43899,7 @@
         }
       }
     },
-    "/api/users/list": {
+    "/api/v1/users/list": {
       "get": {
         "description": "Return the list of users as JSON.",
         "operationId": "list_users",
@@ -43001,7 +44034,7 @@
         }
       }
     },
-    "/api/users/{user_id}/delete": {
+    "/api/v1/users/{user_id}/delete": {
       "post": {
         "description": "Delete a user.",
         "operationId": "delete_user",
@@ -43140,7 +44173,7 @@
         }
       }
     },
-    "/api/users/{user_id}/disable": {
+    "/api/v1/users/{user_id}/disable": {
       "post": {
         "operationId": "disable_user",
         "parameters": [
@@ -43278,7 +44311,7 @@
         }
       }
     },
-    "/api/users/{user_id}/enable": {
+    "/api/v1/users/{user_id}/enable": {
       "post": {
         "operationId": "enable_user",
         "parameters": [
@@ -43416,7 +44449,7 @@
         }
       }
     },
-    "/api/users/{user_id}/role": {
+    "/api/v1/users/{user_id}/role": {
       "post": {
         "operationId": "update_user_role",
         "parameters": [
@@ -43564,321 +44597,16 @@
         }
       }
     },
-    "/audit-log/list": {
+    "/api/versions": {
       "get": {
-        "description": "Return a bounded page of audit logs, newest first.\n\nDefaults to 100 records; request subsequent pages with offset. Ordering uses\ntimestamp and ID descending. Concurrent new entries can shift offset pages.",
-        "operationId": "list_audit_logs",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 100,
-              "maximum": 500,
-              "minimum": 1,
-              "title": "Limit",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "offset",
-            "required": false,
-            "schema": {
-              "default": 0,
-              "minimum": 0,
-              "title": "Offset",
-              "type": "integer"
-            }
-          }
-        ],
+        "description": "Return supported HTTP API versions, OpenAPI URLs, and Plugin API version.",
+        "operationId": "get_api_versions",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/AuditLogResponse"
-                  },
-                  "title": "Response List Audit Logs",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": ["audit:read"]
-          },
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "IntegrationToken": []
-          }
-        ],
-        "summary": "List Audit Logs Api",
-        "tags": ["Audit Logs"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["admin"],
-          "authentication": "required",
-          "classification": "permission",
-          "integration_tokens": "supported",
-          "required_permissions": ["audit:read"],
-          "resource_scope": "global",
-          "version": 1
-        }
-      }
-    },
-    "/auth/logout": {
-      "post": {
-        "description": "Logs the current user out.\nSince we are using Bearer tokens, the client is responsible for discarding the token.\nThis endpoint serves as an explicit logout action for auditing purposes.",
-        "operationId": "logout",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseApiResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          },
-          {
-            "APIKeyCookie": []
-          }
-        ],
-        "summary": "Logout",
-        "tags": ["Authentication"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["user", "moderator", "admin"],
-          "authentication": "required",
-          "classification": "authenticated",
-          "integration_tokens": "unsupported",
-          "required_permissions": [],
-          "resource_scope": "global",
-          "version": 1
-        }
-      }
-    },
-    "/auth/passkey/options": {
-      "post": {
-        "description": "Issue a single-use WebAuthn authentication challenge for passkey sign-in.",
-        "operationId": "begin_passkey_login",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/PasskeyLoginOptionsRequest"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Payload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PasskeyOptionsResponse"
+                  "$ref": "#/components/schemas/ApiVersionsResponse"
                 }
               }
             },
@@ -43976,418 +44704,8 @@
           }
         },
         "security": [],
-        "summary": "Passkey Login Options",
-        "tags": ["Authentication"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": [],
-          "authentication": "none",
-          "classification": "public",
-          "credential_alternatives": [],
-          "integration_tokens": "unsupported",
-          "required_permissions": [],
-          "resource_scope": "global",
-          "version": 1
-        }
-      }
-    },
-    "/auth/passkey/verify": {
-      "post": {
-        "description": "Verify a WebAuthn passkey assertion and establish an authenticated session.",
-        "operationId": "complete_passkey_login",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PasskeyLoginVerifyRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TokenResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [],
-        "summary": "Passkey Login Verify",
-        "tags": ["Authentication"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": [],
-          "authentication": "none",
-          "classification": "public",
-          "credential_alternatives": [],
-          "integration_tokens": "unsupported",
-          "required_permissions": [],
-          "resource_scope": "global",
-          "version": 1
-        }
-      }
-    },
-    "/auth/reauth": {
-      "post": {
-        "description": "Refreshes the JWT access token for an already authenticated user.\nSupports form data, JSON body, or query parameters.",
-        "operationId": "reauthenticate",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "remember_me",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Remember Me"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TokenResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          },
-          {
-            "APIKeyCookie": []
-          }
-        ],
-        "summary": "Reauth",
-        "tags": ["Authentication"],
-        "x-bsm-access": {
-          "additional_checks": [],
-          "allowed_roles": ["user", "moderator", "admin"],
-          "authentication": "required",
-          "classification": "authenticated",
-          "integration_tokens": "unsupported",
-          "required_permissions": [],
-          "resource_scope": "global",
-          "version": 1
-        }
-      }
-    },
-    "/auth/token": {
-      "post": {
-        "description": "Handle API user login and return a JWT access token.",
-        "operationId": "login",
-        "requestBody": {
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_login"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TokenResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [],
-        "summary": "Api Login For Access Token",
-        "tags": ["Authentication"],
+        "summary": "Get Api Versions Endpoint",
+        "tags": ["Application"],
         "x-bsm-access": {
           "additional_checks": [],
           "allowed_roles": [],

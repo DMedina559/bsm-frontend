@@ -1,4 +1,8 @@
-import { compareCapabilities, contractMetadata } from "./metadata.js";
+import {
+  compareCapabilities,
+  contractMetadata,
+  evaluateApiVersions,
+} from "./metadata.js";
 import operations from "./generated/operations.json" with { type: "json" };
 import { buildOperationRegistry } from "./operationRegistry.js";
 export function createApiClient({ request }) {
@@ -150,7 +154,7 @@ export function createApiClient({ request }) {
   }
   /** Discover an explicit backend/plugin schema using the authenticated transport. */
   async function discoverOperationClient(
-    url = "/api/openapi.json",
+    url = "/api/v1/openapi.json",
     options = {},
   ) {
     const schema = await request(url, {
@@ -171,7 +175,7 @@ export function createApiClient({ request }) {
   }
 
   async function inspectBackendContract(options = {}) {
-    const schema = await request("/api/openapi.json", {
+    const schema = await request("/api/v1/openapi.json", {
       method: "GET",
       ...options,
     });
@@ -188,8 +192,24 @@ export function createApiClient({ request }) {
       schemaHash: contractMetadata.schemaHash,
     };
   }
+
+  async function negotiateApiVersion(options = {}) {
+    try {
+      const discovery = await request("/api/versions", {
+        method: "GET",
+        ...options,
+      });
+      return evaluateApiVersions(discovery, contractMetadata.apiVersion);
+    } catch (error) {
+      if (error?.status === 404) {
+        return evaluateApiVersions(null, contractMetadata.apiVersion);
+      }
+      throw error;
+    }
+  }
   return {
     inspectBackendContract,
+    negotiateApiVersion,
     callOperation,
     resolveOperationUrl,
     createOperationClient,

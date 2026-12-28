@@ -1,3 +1,4 @@
+import type { ApiVersionCompatibility } from "./metadata.js";
 import type { OpenApiSchema } from "./operationRegistry.js";
 import type { RequestOptions } from "./transport.js";
 import type { operations } from "./generated/contract.js";
@@ -108,6 +109,9 @@ export function createApiClient(options: {
     backendVersion: string | null;
     schemaHash: string;
   }>;
+  negotiateApiVersion(
+    options?: Pick<RequestOptions, "signal" | "session" | "timeout">,
+  ): Promise<ApiVersionCompatibility>;
   callOperation: CallOperation;
   resolveOperationUrl: ResolveOperationUrl;
   createOperationClient: CreateOperationClient;

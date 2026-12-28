@@ -20,7 +20,7 @@ test("transport reads JSON and empty responses and serializes write methods", as
       return Response.json({ ok: true });
     });
     assert.deepEqual(
-      await client.request("/api/test", {
+      await client.request("/api/v1/test", {
         method,
         ...(method === "POST" || method === "PUT"
           ? { body: { value: 1 } }
@@ -29,13 +29,13 @@ test("transport reads JSON and empty responses and serializes write methods", as
       { ok: true },
     );
     assert.equal(request.method, method);
-    assert.equal(request.url, "https://bsm.example/prefix/api/test");
+    assert.equal(request.url, "https://bsm.example/prefix/api/v1/test");
     if (method === "POST" || method === "PUT")
       assert.equal(request.body, '{"value":1}');
   }
   assert.equal(
     await transport(async () => new Response(null, { status: 204 })).request(
-      "/api/test",
+      "/api/v1/test",
     ),
     null,
   );
@@ -62,13 +62,13 @@ test("transport classifies malformed JSON, HTML, application, HTTP and network e
     ],
   ])
     await assert.rejects(
-      transport(async () => response()).request("/api/test"),
+      transport(async () => response()).request("/api/v1/test"),
       (error) => error instanceof ApiError && error.message.includes(message),
     );
   await assert.rejects(
     transport(async () => {
       throw Error("Network failed");
-    }).request("/api/test"),
+    }).request("/api/v1/test"),
     { status: 0 },
   );
 });
@@ -86,7 +86,7 @@ test("headers are case insensitive and credential headers are redacted", async (
       logger: { debug: (...args) => logs.push(args), warn() {}, error() {} },
     },
   );
-  await client.request("/api/test", {
+  await client.request("/api/v1/test", {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -109,14 +109,14 @@ test("timeouts and session cancellation interrupt unresolved credential provider
   );
   const keepAlive = setTimeout(() => {}, 1000);
   try {
-    await assert.rejects(client.request("/api/test", { timeout: 5 }), {
+    await assert.rejects(client.request("/api/v1/test", { timeout: 5 }), {
       name: "TimeoutError",
     });
   } finally {
     clearTimeout(keepAlive);
   }
   const controller = new AbortController();
-  const pending = client.request("/api/test", { signal: controller.signal });
+  const pending = client.request("/api/v1/test", { signal: controller.signal });
   controller.abort();
   await assert.rejects(pending, { name: "AbortError" });
 });
@@ -133,7 +133,7 @@ test("cancellation while decoding JSON retains the cancellation reason", async (
     },
   }));
   await assert.rejects(
-    client.request("/api/test", { signal: controller.signal }),
+    client.request("/api/v1/test", { signal: controller.signal }),
     { name: "AbortError" },
   );
 });
@@ -141,15 +141,15 @@ test("cancellation while decoding JSON retains the cancellation reason", async (
 test("backend URLs retain their path boundary, including encoded traversal and absolute URLs", () => {
   const resolve = createUrlResolver("https://bsm.example/ingress/one/");
   for (const path of [
-    "/../../api/account",
-    "/%2e%2e/%2e%2e/api/account",
+    "/../../api/v1/account",
+    "/%2e%2e/%2e%2e/api/v1/account",
     "https://bsm.example/ingress/two/api",
     "//foreign.example/api",
   ])
     assert.throws(() => resolve(path));
   assert.equal(
-    resolve("/api/account"),
-    "https://bsm.example/ingress/one/api/account",
+    resolve("/api/v1/account"),
+    "https://bsm.example/ingress/one/api/v1/account",
   );
 });
 
@@ -159,13 +159,16 @@ test("zero timeout allows archive transfers while retaining cancellation", async
     assert.equal(signal.aborted, false);
     return Response.json({ complete: true });
   });
-  assert.deepEqual(await client.request("/api/archive", { timeout: 0 }), {
+  assert.deepEqual(await client.request("/api/v1/archive", { timeout: 0 }), {
     complete: true,
   });
   const controller = new AbortController();
   controller.abort();
   await assert.rejects(
-    client.request("/api/archive", { timeout: 0, signal: controller.signal }),
+    client.request("/api/v1/archive", {
+      timeout: 0,
+      signal: controller.signal,
+    }),
     { name: "AbortError" },
   );
 });
@@ -191,7 +194,7 @@ test("native archive downloads stream to disk with progress without a Blob", asy
         },
       }),
   );
-  const result = await client.request("/api/archive", {
+  const result = await client.request("/api/v1/archive", {
     responseType: "blob",
     downloadTo: destination,
     onDownloadProgress: (loaded, total) => progress.push([loaded, total]),
@@ -215,7 +218,7 @@ test("cancelled downloads abort partial destination files", async () => {
   });
   const client = transport(async () => new Response(new Uint8Array([1, 2, 3])));
   await assert.rejects(
-    client.request("/api/archive", {
+    client.request("/api/v1/archive", {
       responseType: "blob",
       downloadTo: destination,
       signal: controller.signal,
@@ -269,7 +272,7 @@ test("multipart uploads use native progress and retain authorization and cancell
     const form = new FormData();
     form.append("file", new Blob(["archive"]), "backup.bsmbackup");
     assert.deepEqual(
-      await client.request("/api/import", {
+      await client.request("/api/v1/import", {
         method: "POST",
         body: form,
         onUploadProgress: (loaded) => progress.push(loaded),
@@ -295,7 +298,7 @@ test("response metadata is available for JSON, errors and empty responses", asyn
       });
     });
     try {
-      await client.request("/api/example", {
+      await client.request("/api/v1/example", {
         onResponseMetadata: (value) => {
           metadata = value;
         },
@@ -331,7 +334,7 @@ test("cancellation interrupts native fetch and body adapters that do not reject 
     const client = transport(
       stage === "fetch" ? pending : async () => response,
     );
-    const result = client.request("/api/test", {
+    const result = client.request("/api/v1/test", {
       signal: controller.signal,
       responseType: stage === "blob" ? "blob" : "json",
     });
@@ -351,7 +354,7 @@ test("deadline interrupts a native body decoder that ignores the request signal"
         status: 200,
         headers: new Headers({ "content-type": "application/json" }),
         json: () => new Promise(() => {}),
-      })).request("/api/test", { timeout: 10 }),
+      })).request("/api/v1/test", { timeout: 10 }),
       { name: "TimeoutError" },
     );
   } finally {

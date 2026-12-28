@@ -29,6 +29,7 @@ const backupContents = {
 };
 const files = {
   "metadata.json": JSON.stringify({
+    apiVersion: schema.info?.["x-bsm-api-version"] ?? "v1",
     backupContents,
     schemaHash: createHash("sha256")
       .update(JSON.stringify(schema))

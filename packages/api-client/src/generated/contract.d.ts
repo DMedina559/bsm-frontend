@@ -1,5 +1,5 @@
 export interface paths {
-  "/api/access/policy": {
+  "/api/v1/access/policy": {
     parameters: {
       query?: never;
       header?: never;
@@ -16,7 +16,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/servers": {
+  "/api/v1/access/servers": {
     parameters: {
       query?: never;
       header?: never;
@@ -33,7 +33,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/mfa": {
+  "/api/v1/access/users/{user_id}/mfa": {
     parameters: {
       query?: never;
       header?: never;
@@ -50,7 +50,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/passkeys": {
+  "/api/v1/access/users/{user_id}/passkeys": {
     parameters: {
       query?: never;
       header?: never;
@@ -67,7 +67,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/permissions": {
+  "/api/v1/access/users/{user_id}/permissions": {
     parameters: {
       query?: never;
       header?: never;
@@ -91,7 +91,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/permissions/preview": {
+  "/api/v1/access/users/{user_id}/permissions/preview": {
     parameters: {
       query?: never;
       header?: never;
@@ -111,7 +111,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/servers": {
+  "/api/v1/access/users/{user_id}/servers": {
     parameters: {
       query?: never;
       header?: never;
@@ -129,7 +129,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/servers/preview": {
+  "/api/v1/access/users/{user_id}/servers/preview": {
     parameters: {
       query?: never;
       header?: never;
@@ -149,7 +149,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/sessions": {
+  "/api/v1/access/users/{user_id}/sessions": {
     parameters: {
       query?: never;
       header?: never;
@@ -166,7 +166,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/sessions/revoke": {
+  "/api/v1/access/users/{user_id}/sessions/revoke": {
     parameters: {
       query?: never;
       header?: never;
@@ -183,7 +183,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/sessions/{session_id}": {
+  "/api/v1/access/users/{user_id}/sessions/{session_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -200,7 +200,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/tokens": {
+  "/api/v1/access/users/{user_id}/tokens": {
     parameters: {
       query?: never;
       header?: never;
@@ -217,7 +217,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/tokens/{token_id}": {
+  "/api/v1/access/users/{user_id}/tokens/{token_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -234,7 +234,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account": {
+  "/api/v1/account": {
     parameters: {
       query?: never;
       header?: never;
@@ -254,7 +254,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/change-password": {
+  "/api/v1/account/change-password": {
     parameters: {
       query?: never;
       header?: never;
@@ -274,7 +274,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/profile": {
+  "/api/v1/account/profile": {
     parameters: {
       query?: never;
       header?: never;
@@ -294,7 +294,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security": {
+  "/api/v1/account/security": {
     parameters: {
       query?: never;
       header?: never;
@@ -311,7 +311,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/activity": {
+  "/api/v1/account/security/activity": {
     parameters: {
       query?: never;
       header?: never;
@@ -328,7 +328,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/devices": {
+  "/api/v1/account/security/devices": {
     parameters: {
       query?: never;
       header?: never;
@@ -345,7 +345,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/devices/revoke": {
+  "/api/v1/account/security/devices/revoke": {
     parameters: {
       query?: never;
       header?: never;
@@ -362,7 +362,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/devices/{device_id}": {
+  "/api/v1/account/security/devices/{device_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -379,7 +379,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/mfa": {
+  "/api/v1/account/security/mfa": {
     parameters: {
       query?: never;
       header?: never;
@@ -396,7 +396,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/mfa/confirm": {
+  "/api/v1/account/security/mfa/confirm": {
     parameters: {
       query?: never;
       header?: never;
@@ -413,7 +413,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/mfa/enroll": {
+  "/api/v1/account/security/mfa/enroll": {
     parameters: {
       query?: never;
       header?: never;
@@ -430,7 +430,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/mfa/recovery-codes": {
+  "/api/v1/account/security/mfa/recovery-codes": {
     parameters: {
       query?: never;
       header?: never;
@@ -447,7 +447,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/passkeys": {
+  "/api/v1/account/security/passkeys": {
     parameters: {
       query?: never;
       header?: never;
@@ -464,7 +464,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/passkeys/register/options": {
+  "/api/v1/account/security/passkeys/register/options": {
     parameters: {
       query?: never;
       header?: never;
@@ -481,7 +481,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/passkeys/register/verify": {
+  "/api/v1/account/security/passkeys/register/verify": {
     parameters: {
       query?: never;
       header?: never;
@@ -498,7 +498,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/passkeys/verify": {
+  "/api/v1/account/security/passkeys/verify": {
     parameters: {
       query?: never;
       header?: never;
@@ -515,7 +515,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/passkeys/verify/options": {
+  "/api/v1/account/security/passkeys/verify/options": {
     parameters: {
       query?: never;
       header?: never;
@@ -532,7 +532,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/passkeys/{passkey_id}": {
+  "/api/v1/account/security/passkeys/{passkey_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -550,7 +550,7 @@ export interface paths {
     patch: operations["rename_passkey"];
     trace?: never;
   };
-  "/api/account/security/verify": {
+  "/api/v1/account/security/verify": {
     parameters: {
       query?: never;
       header?: never;
@@ -567,7 +567,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/sessions": {
+  "/api/v1/account/sessions": {
     parameters: {
       query?: never;
       header?: never;
@@ -584,7 +584,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/sessions/revoke": {
+  "/api/v1/account/sessions/revoke": {
     parameters: {
       query?: never;
       header?: never;
@@ -601,7 +601,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/sessions/{session_id}": {
+  "/api/v1/account/sessions/{session_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -619,7 +619,7 @@ export interface paths {
     patch: operations["rename_login_session"];
     trace?: never;
   };
-  "/api/account/theme": {
+  "/api/v1/account/theme": {
     parameters: {
       query?: never;
       header?: never;
@@ -639,7 +639,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/tokens": {
+  "/api/v1/account/tokens": {
     parameters: {
       query?: never;
       header?: never;
@@ -657,7 +657,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/tokens/preview": {
+  "/api/v1/account/tokens/preview": {
     parameters: {
       query?: never;
       header?: never;
@@ -677,7 +677,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/tokens/revoke-all": {
+  "/api/v1/account/tokens/revoke-all": {
     parameters: {
       query?: never;
       header?: never;
@@ -694,7 +694,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/tokens/{token_id}": {
+  "/api/v1/account/tokens/{token_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -711,7 +711,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/tokens/{token_id}/rotate": {
+  "/api/v1/account/tokens/{token_id}/rotate": {
     parameters: {
       query?: never;
       header?: never;
@@ -728,7 +728,132 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/content/addons": {
+  "/api/v1/audit-log/list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Audit Logs Api
+     * @description Return a bounded page of audit logs, newest first.
+     * Defaults to 100 records; request subsequent pages with offset. Ordering uses
+     * timestamp and ID descending. Concurrent new entries can shift offset pages.
+     */
+    get: operations["list_audit_logs"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/logout": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Logout
+     * @description Logs the current user out.
+     * Since we are using Bearer tokens, the client is responsible for discarding the token.
+     * This endpoint serves as an explicit logout action for auditing purposes.
+     */
+    post: operations["logout"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/passkey/options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Passkey Login Options
+     * @description Issue a single-use WebAuthn authentication challenge for passkey sign-in.
+     */
+    post: operations["begin_passkey_login"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/passkey/verify": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Passkey Login Verify
+     * @description Verify a WebAuthn passkey assertion and establish an authenticated session.
+     */
+    post: operations["complete_passkey_login"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/reauth": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reauth
+     * @description Refreshes the JWT access token for an already authenticated user.
+     * Supports form data, JSON body, or query parameters.
+     */
+    post: operations["reauthenticate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/token": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Api Login For Access Token
+     * @description Handle API user login and return a JWT access token.
+     */
+    post: operations["login"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/content/addons": {
     parameters: {
       query?: never;
       header?: never;
@@ -748,7 +873,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/content/upload": {
+  "/api/v1/content/upload": {
     parameters: {
       query?: never;
       header?: never;
@@ -768,7 +893,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/content/worlds": {
+  "/api/v1/content/worlds": {
     parameters: {
       query?: never;
       header?: never;
@@ -788,7 +913,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/content/{category}/{filename}": {
+  "/api/v1/content/{category}/{filename}": {
     parameters: {
       query?: never;
       header?: never;
@@ -808,7 +933,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/content/{category}/{filename}/download": {
+  "/api/v1/content/{category}/{filename}/download": {
     parameters: {
       query?: never;
       header?: never;
@@ -828,7 +953,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/credentials/host": {
+  "/api/v1/credentials/host": {
     parameters: {
       query?: never;
       header?: never;
@@ -848,7 +973,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/credentials/host/backup/{key_id}/emergency-kit": {
+  "/api/v1/credentials/host/backup/{key_id}/emergency-kit": {
     parameters: {
       query?: never;
       header?: never;
@@ -868,7 +993,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/credentials/host/{credential_kind}/rotate": {
+  "/api/v1/credentials/host/{credential_kind}/rotate": {
     parameters: {
       query?: never;
       header?: never;
@@ -888,7 +1013,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/credentials/plugins": {
+  "/api/v1/credentials/plugins": {
     parameters: {
       query?: never;
       header?: never;
@@ -908,7 +1033,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/credentials/plugins/{plugin_name}": {
+  "/api/v1/credentials/plugins/{plugin_name}": {
     parameters: {
       query?: never;
       header?: never;
@@ -936,7 +1061,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/credentials/plugins/{plugin_name}/generate": {
+  "/api/v1/credentials/plugins/{plugin_name}/generate": {
     parameters: {
       query?: never;
       header?: never;
@@ -956,7 +1081,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/diagnostics": {
+  "/api/v1/diagnostics": {
     parameters: {
       query?: never;
       header?: never;
@@ -976,7 +1101,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/diagnostics/activity": {
+  "/api/v1/diagnostics/activity": {
     parameters: {
       query?: never;
       header?: never;
@@ -996,7 +1121,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/diagnostics/compare": {
+  "/api/v1/diagnostics/compare": {
     parameters: {
       query?: never;
       header?: never;
@@ -1016,7 +1141,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/diagnostics/history": {
+  "/api/v1/diagnostics/history": {
     parameters: {
       query?: never;
       header?: never;
@@ -1033,7 +1158,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/diagnostics/report": {
+  "/api/v1/diagnostics/report": {
     parameters: {
       query?: never;
       header?: never;
@@ -1053,7 +1178,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/diagnostics/runs": {
+  "/api/v1/diagnostics/runs": {
     parameters: {
       query?: never;
       header?: never;
@@ -1070,7 +1195,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/diagnostics/trace/{correlation_id}": {
+  "/api/v1/diagnostics/trace/{correlation_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -1087,7 +1212,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/diagnostics/{subsystem}": {
+  "/api/v1/diagnostics/{subsystem}": {
     parameters: {
       query?: never;
       header?: never;
@@ -1104,7 +1229,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/downloads/custom/upload": {
+  "/api/v1/downloads/custom/upload": {
     parameters: {
       query?: never;
       header?: never;
@@ -1124,7 +1249,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/downloads/custom/{filename}": {
+  "/api/v1/downloads/custom/{filename}": {
     parameters: {
       query?: never;
       header?: never;
@@ -1144,7 +1269,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/downloads/list": {
+  "/api/v1/downloads/list": {
     parameters: {
       query?: never;
       header?: never;
@@ -1161,7 +1286,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/downloads/prune": {
+  "/api/v1/downloads/prune": {
     parameters: {
       query?: never;
       header?: never;
@@ -1181,7 +1306,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/events": {
+  "/api/v1/events": {
     parameters: {
       query?: never;
       header?: never;
@@ -1198,7 +1323,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/events/activity": {
+  "/api/v1/events/activity": {
     parameters: {
       query?: never;
       header?: never;
@@ -1215,7 +1340,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/health": {
+  "/api/v1/health": {
     parameters: {
       query?: never;
       header?: never;
@@ -1235,7 +1360,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/info": {
+  "/api/v1/info": {
     parameters: {
       query?: never;
       header?: never;
@@ -1255,7 +1380,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/logs/config": {
+  "/api/v1/logs/config": {
     parameters: {
       query?: never;
       header?: never;
@@ -1279,7 +1404,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/logs/files": {
+  "/api/v1/logs/files": {
     parameters: {
       query?: never;
       header?: never;
@@ -1299,7 +1424,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/logs/files/{filename}/content": {
+  "/api/v1/logs/files/{filename}/content": {
     parameters: {
       query?: never;
       header?: never;
@@ -1319,7 +1444,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/logs/files/{filename}/download": {
+  "/api/v1/logs/files/{filename}/download": {
     parameters: {
       query?: never;
       header?: never;
@@ -1339,7 +1464,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/logs/files/{filename}/entries": {
+  "/api/v1/logs/files/{filename}/entries": {
     parameters: {
       query?: never;
       header?: never;
@@ -1359,7 +1484,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/logs/files/{filename}/search": {
+  "/api/v1/logs/files/{filename}/search": {
     parameters: {
       query?: never;
       header?: never;
@@ -1379,7 +1504,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/logs/history": {
+  "/api/v1/logs/history": {
     parameters: {
       query?: never;
       header?: never;
@@ -1399,7 +1524,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/marketplace/catalog": {
+  "/api/v1/marketplace/catalog": {
     parameters: {
       query?: never;
       header?: never;
@@ -1419,7 +1544,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/marketplace/install": {
+  "/api/v1/marketplace/install": {
     parameters: {
       query?: never;
       header?: never;
@@ -1439,7 +1564,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/marketplace/sources": {
+  "/api/v1/marketplace/sources": {
     parameters: {
       query?: never;
       header?: never;
@@ -1463,7 +1588,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/marketplace/sources/sync": {
+  "/api/v1/marketplace/sources/sync": {
     parameters: {
       query?: never;
       header?: never;
@@ -1483,7 +1608,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/marketplace/sources/{source_id}": {
+  "/api/v1/marketplace/sources/{source_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -1507,7 +1632,7 @@ export interface paths {
     patch: operations["update_marketplace_source"];
     trace?: never;
   };
-  "/api/marketplace/sources/{source_id}/sync": {
+  "/api/v1/marketplace/sources/{source_id}/sync": {
     parameters: {
       query?: never;
       header?: never;
@@ -1527,7 +1652,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/marketplace/{item_id}/upgrade": {
+  "/api/v1/marketplace/{item_id}/upgrade": {
     parameters: {
       query?: never;
       header?: never;
@@ -1547,7 +1672,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/metrics": {
+  "/api/v1/metrics": {
     parameters: {
       query?: never;
       header?: never;
@@ -1567,7 +1692,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/panorama": {
+  "/api/v1/panorama": {
     parameters: {
       query?: never;
       header?: never;
@@ -1591,7 +1716,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/players/add": {
+  "/api/v1/players/add": {
     parameters: {
       query?: never;
       header?: never;
@@ -1611,7 +1736,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/players/get": {
+  "/api/v1/players/get": {
     parameters: {
       query?: never;
       header?: never;
@@ -1631,7 +1756,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/players/remove": {
+  "/api/v1/players/remove": {
     parameters: {
       query?: never;
       header?: never;
@@ -1651,7 +1776,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/players/scan": {
+  "/api/v1/players/scan": {
     parameters: {
       query?: never;
       header?: never;
@@ -1671,7 +1796,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/players/{player_id}": {
+  "/api/v1/players/{player_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -1695,7 +1820,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/players/{player_id}/custom": {
+  "/api/v1/players/{player_id}/custom": {
     parameters: {
       query?: never;
       header?: never;
@@ -1715,7 +1840,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/players/{player_id}/custom/{key}": {
+  "/api/v1/players/{player_id}/custom/{key}": {
     parameters: {
       query?: never;
       header?: never;
@@ -1739,7 +1864,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/players/{player_id}/history": {
+  "/api/v1/players/{player_id}/history": {
     parameters: {
       query?: never;
       header?: never;
@@ -1759,7 +1884,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/players/{player_id}/user": {
+  "/api/v1/players/{player_id}/user": {
     parameters: {
       query?: never;
       header?: never;
@@ -1779,7 +1904,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/plugins": {
+  "/api/v1/plugins": {
     parameters: {
       query?: never;
       header?: never;
@@ -1799,7 +1924,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/plugins/pages": {
+  "/api/v1/plugins/pages": {
     parameters: {
       query?: never;
       header?: never;
@@ -1819,7 +1944,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/plugins/reload": {
+  "/api/v1/plugins/reload": {
     parameters: {
       query?: never;
       header?: never;
@@ -1839,7 +1964,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/plugins/trigger_event": {
+  "/api/v1/plugins/trigger_event": {
     parameters: {
       query?: never;
       header?: never;
@@ -1859,7 +1984,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/plugins/upload": {
+  "/api/v1/plugins/upload": {
     parameters: {
       query?: never;
       header?: never;
@@ -1879,7 +2004,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/plugins/{plugin_name}": {
+  "/api/v1/plugins/{plugin_name}": {
     parameters: {
       query?: never;
       header?: never;
@@ -1903,7 +2028,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/plugins/{plugin_name}/reload": {
+  "/api/v1/plugins/{plugin_name}/reload": {
     parameters: {
       query?: never;
       header?: never;
@@ -1923,7 +2048,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/plugins/{plugin_name}/settings": {
+  "/api/v1/plugins/{plugin_name}/settings": {
     parameters: {
       query?: never;
       header?: never;
@@ -1941,7 +2066,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/register/generate-token": {
+  "/api/v1/register/generate-token": {
     parameters: {
       query?: never;
       header?: never;
@@ -1961,7 +2086,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/register/validate/{token}": {
+  "/api/v1/register/validate/{token}": {
     parameters: {
       query?: never;
       header?: never;
@@ -1981,7 +2106,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/register/{token}": {
+  "/api/v1/register/{token}": {
     parameters: {
       query?: never;
       header?: never;
@@ -2001,7 +2126,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/runtime": {
+  "/api/v1/runtime": {
     parameters: {
       query?: never;
       header?: never;
@@ -2018,7 +2143,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/runtime/restart": {
+  "/api/v1/runtime/restart": {
     parameters: {
       query?: never;
       header?: never;
@@ -2035,7 +2160,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/runtime/shutdown": {
+  "/api/v1/runtime/shutdown": {
     parameters: {
       query?: never;
       header?: never;
@@ -2052,7 +2177,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/scheduler/schedules": {
+  "/api/v1/scheduler/schedules": {
     parameters: {
       query?: never;
       header?: never;
@@ -2075,7 +2200,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/scheduler/schedules/{schedule_id}": {
+  "/api/v1/scheduler/schedules/{schedule_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -2093,7 +2218,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/scheduler/schedules/{schedule_id}/action": {
+  "/api/v1/scheduler/schedules/{schedule_id}/action": {
     parameters: {
       query?: never;
       header?: never;
@@ -2110,7 +2235,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/install": {
+  "/api/v1/server/install": {
     parameters: {
       query?: never;
       header?: never;
@@ -2127,7 +2252,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/addon/disable": {
+  "/api/v1/server/{server_name}/addon/disable": {
     parameters: {
       query?: never;
       header?: never;
@@ -2147,7 +2272,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/addon/enable": {
+  "/api/v1/server/{server_name}/addon/enable": {
     parameters: {
       query?: never;
       header?: never;
@@ -2167,7 +2292,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/addon/icon": {
+  "/api/v1/server/{server_name}/addon/icon": {
     parameters: {
       query?: never;
       header?: never;
@@ -2187,7 +2312,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/addon/install": {
+  "/api/v1/server/{server_name}/addon/install": {
     parameters: {
       query?: never;
       header?: never;
@@ -2207,7 +2332,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/addon/reorder": {
+  "/api/v1/server/{server_name}/addon/reorder": {
     parameters: {
       query?: never;
       header?: never;
@@ -2227,7 +2352,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/addon/subpack": {
+  "/api/v1/server/{server_name}/addon/subpack": {
     parameters: {
       query?: never;
       header?: never;
@@ -2247,7 +2372,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/addon/uninstall": {
+  "/api/v1/server/{server_name}/addon/uninstall": {
     parameters: {
       query?: never;
       header?: never;
@@ -2267,7 +2392,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/addons": {
+  "/api/v1/server/{server_name}/addons": {
     parameters: {
       query?: never;
       header?: never;
@@ -2287,7 +2412,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/allowlist/add": {
+  "/api/v1/server/{server_name}/allowlist/add": {
     parameters: {
       query?: never;
       header?: never;
@@ -2304,7 +2429,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/allowlist/get": {
+  "/api/v1/server/{server_name}/allowlist/get": {
     parameters: {
       query?: never;
       header?: never;
@@ -2321,7 +2446,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/allowlist/remove": {
+  "/api/v1/server/{server_name}/allowlist/remove": {
     parameters: {
       query?: never;
       header?: never;
@@ -2338,7 +2463,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backup-destinations/{destination}/cleanup": {
+  "/api/v1/server/{server_name}/backup-destinations/{destination}/cleanup": {
     parameters: {
       query?: never;
       header?: never;
@@ -2358,7 +2483,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups": {
+  "/api/v1/server/{server_name}/backups": {
     parameters: {
       query?: never;
       header?: never;
@@ -2382,7 +2507,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/health": {
+  "/api/v1/server/{server_name}/backups/health": {
     parameters: {
       query?: never;
       header?: never;
@@ -2402,7 +2527,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/import": {
+  "/api/v1/server/{server_name}/backups/import": {
     parameters: {
       query?: never;
       header?: never;
@@ -2422,7 +2547,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/prune": {
+  "/api/v1/server/{server_name}/backups/prune": {
     parameters: {
       query?: never;
       header?: never;
@@ -2443,7 +2568,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/recovery": {
+  "/api/v1/server/{server_name}/backups/recovery": {
     parameters: {
       query?: never;
       header?: never;
@@ -2467,7 +2592,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/report": {
+  "/api/v1/server/{server_name}/backups/report": {
     parameters: {
       query?: never;
       header?: never;
@@ -2487,7 +2612,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}": {
+  "/api/v1/server/{server_name}/backups/{backup_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -2507,7 +2632,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}/download": {
+  "/api/v1/server/{server_name}/backups/{backup_id}/download": {
     parameters: {
       query?: never;
       header?: never;
@@ -2527,7 +2652,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}/dry-run": {
+  "/api/v1/server/{server_name}/backups/{backup_id}/dry-run": {
     parameters: {
       query?: never;
       header?: never;
@@ -2547,7 +2672,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}/export": {
+  "/api/v1/server/{server_name}/backups/{backup_id}/export": {
     parameters: {
       query?: never;
       header?: never;
@@ -2567,7 +2692,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}/inspect": {
+  "/api/v1/server/{server_name}/backups/{backup_id}/inspect": {
     parameters: {
       query?: never;
       header?: never;
@@ -2587,7 +2712,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}/manage": {
+  "/api/v1/server/{server_name}/backups/{backup_id}/manage": {
     parameters: {
       query?: never;
       header?: never;
@@ -2607,7 +2732,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}/plan": {
+  "/api/v1/server/{server_name}/backups/{backup_id}/plan": {
     parameters: {
       query?: never;
       header?: never;
@@ -2627,7 +2752,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}/prepare-copy": {
+  "/api/v1/server/{server_name}/backups/{backup_id}/prepare-copy": {
     parameters: {
       query?: never;
       header?: never;
@@ -2647,7 +2772,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}/restore": {
+  "/api/v1/server/{server_name}/backups/{backup_id}/restore": {
     parameters: {
       query?: never;
       header?: never;
@@ -2667,7 +2792,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/bans/add": {
+  "/api/v1/server/{server_name}/bans/add": {
     parameters: {
       query?: never;
       header?: never;
@@ -2687,7 +2812,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/bans/get": {
+  "/api/v1/server/{server_name}/bans/get": {
     parameters: {
       query?: never;
       header?: never;
@@ -2707,7 +2832,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/bans/remove": {
+  "/api/v1/server/{server_name}/bans/remove": {
     parameters: {
       query?: never;
       header?: never;
@@ -2727,7 +2852,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/delete": {
+  "/api/v1/server/{server_name}/delete": {
     parameters: {
       query?: never;
       header?: never;
@@ -2749,7 +2874,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/permissions/get": {
+  "/api/v1/server/{server_name}/permissions/get": {
     parameters: {
       query?: never;
       header?: never;
@@ -2766,7 +2891,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/permissions/remove": {
+  "/api/v1/server/{server_name}/permissions/remove": {
     parameters: {
       query?: never;
       header?: never;
@@ -2783,7 +2908,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/permissions/set": {
+  "/api/v1/server/{server_name}/permissions/set": {
     parameters: {
       query?: never;
       header?: never;
@@ -2800,7 +2925,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/process": {
+  "/api/v1/server/{server_name}/process": {
     parameters: {
       query?: never;
       header?: never;
@@ -2820,7 +2945,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/process_info": {
+  "/api/v1/server/{server_name}/process_info": {
     parameters: {
       query?: never;
       header?: never;
@@ -2840,7 +2965,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/properties/get": {
+  "/api/v1/server/{server_name}/properties/get": {
     parameters: {
       query?: never;
       header?: never;
@@ -2857,7 +2982,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/properties/raw": {
+  "/api/v1/server/{server_name}/properties/raw": {
     parameters: {
       query?: never;
       header?: never;
@@ -2877,7 +3002,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/properties/set": {
+  "/api/v1/server/{server_name}/properties/set": {
     parameters: {
       query?: never;
       header?: never;
@@ -2894,7 +3019,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/restart": {
+  "/api/v1/server/{server_name}/restart": {
     parameters: {
       query?: never;
       header?: never;
@@ -2914,7 +3039,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/send_command": {
+  "/api/v1/server/{server_name}/send_command": {
     parameters: {
       query?: never;
       header?: never;
@@ -2934,7 +3059,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/settings/get": {
+  "/api/v1/server/{server_name}/settings/get": {
     parameters: {
       query?: never;
       header?: never;
@@ -2954,7 +3079,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/settings/set": {
+  "/api/v1/server/{server_name}/settings/set": {
     parameters: {
       query?: never;
       header?: never;
@@ -2974,7 +3099,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/start": {
+  "/api/v1/server/{server_name}/start": {
     parameters: {
       query?: never;
       header?: never;
@@ -2994,7 +3119,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/status": {
+  "/api/v1/server/{server_name}/status": {
     parameters: {
       query?: never;
       header?: never;
@@ -3014,7 +3139,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/stop": {
+  "/api/v1/server/{server_name}/stop": {
     parameters: {
       query?: never;
       header?: never;
@@ -3034,7 +3159,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/summary": {
+  "/api/v1/server/{server_name}/summary": {
     parameters: {
       query?: never;
       header?: never;
@@ -3054,7 +3179,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/update": {
+  "/api/v1/server/{server_name}/update": {
     parameters: {
       query?: never;
       header?: never;
@@ -3076,7 +3201,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/validate": {
+  "/api/v1/server/{server_name}/validate": {
     parameters: {
       query?: never;
       header?: never;
@@ -3096,7 +3221,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/world/export": {
+  "/api/v1/server/{server_name}/world/export": {
     parameters: {
       query?: never;
       header?: never;
@@ -3116,7 +3241,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/world/icon": {
+  "/api/v1/server/{server_name}/world/icon": {
     parameters: {
       query?: never;
       header?: never;
@@ -3136,7 +3261,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/world/install": {
+  "/api/v1/server/{server_name}/world/install": {
     parameters: {
       query?: never;
       header?: never;
@@ -3156,7 +3281,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/world/reset": {
+  "/api/v1/server/{server_name}/world/reset": {
     parameters: {
       query?: never;
       header?: never;
@@ -3176,7 +3301,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/servers": {
+  "/api/v1/servers": {
     parameters: {
       query?: never;
       header?: never;
@@ -3196,7 +3321,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/settings/get": {
+  "/api/v1/settings/get": {
     parameters: {
       query?: never;
       header?: never;
@@ -3216,7 +3341,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/settings/reload": {
+  "/api/v1/settings/reload": {
     parameters: {
       query?: never;
       header?: never;
@@ -3236,7 +3361,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/settings/set": {
+  "/api/v1/settings/set": {
     parameters: {
       query?: never;
       header?: never;
@@ -3256,7 +3381,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/setup/create-first-user": {
+  "/api/v1/setup/create-first-user": {
     parameters: {
       query?: never;
       header?: never;
@@ -3276,7 +3401,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/setup/status": {
+  "/api/v1/setup/status": {
     parameters: {
       query?: never;
       header?: never;
@@ -3296,7 +3421,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/tasks/list": {
+  "/api/v1/tasks/list": {
     parameters: {
       query?: never;
       header?: never;
@@ -3316,7 +3441,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/tasks/status/{task_id}": {
+  "/api/v1/tasks/status/{task_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -3336,7 +3461,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/themes": {
+  "/api/v1/themes": {
     parameters: {
       query?: never;
       header?: never;
@@ -3356,7 +3481,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/themes/upload": {
+  "/api/v1/themes/upload": {
     parameters: {
       query?: never;
       header?: never;
@@ -3376,7 +3501,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/themes/{theme_name}": {
+  "/api/v1/themes/{theme_name}": {
     parameters: {
       query?: never;
       header?: never;
@@ -3396,7 +3521,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/users/list": {
+  "/api/v1/users/list": {
     parameters: {
       query?: never;
       header?: never;
@@ -3416,7 +3541,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/users/{user_id}/delete": {
+  "/api/v1/users/{user_id}/delete": {
     parameters: {
       query?: never;
       header?: never;
@@ -3436,7 +3561,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/users/{user_id}/disable": {
+  "/api/v1/users/{user_id}/disable": {
     parameters: {
       query?: never;
       header?: never;
@@ -3453,7 +3578,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/users/{user_id}/enable": {
+  "/api/v1/users/{user_id}/enable": {
     parameters: {
       query?: never;
       header?: never;
@@ -3470,7 +3595,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/users/{user_id}/role": {
+  "/api/v1/users/{user_id}/role": {
     parameters: {
       query?: never;
       header?: never;
@@ -3487,7 +3612,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/audit-log/list": {
+  "/api/versions": {
     parameters: {
       query?: never;
       header?: never;
@@ -3495,117 +3620,12 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * List Audit Logs Api
-     * @description Return a bounded page of audit logs, newest first.
-     * Defaults to 100 records; request subsequent pages with offset. Ordering uses
-     * timestamp and ID descending. Concurrent new entries can shift offset pages.
+     * Get Api Versions Endpoint
+     * @description Return supported HTTP API versions, OpenAPI URLs, and Plugin API version.
      */
-    get: operations["list_audit_logs"];
+    get: operations["get_api_versions"];
     put?: never;
     post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/auth/logout": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Logout
-     * @description Logs the current user out.
-     * Since we are using Bearer tokens, the client is responsible for discarding the token.
-     * This endpoint serves as an explicit logout action for auditing purposes.
-     */
-    post: operations["logout"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/auth/passkey/options": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Passkey Login Options
-     * @description Issue a single-use WebAuthn authentication challenge for passkey sign-in.
-     */
-    post: operations["begin_passkey_login"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/auth/passkey/verify": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Passkey Login Verify
-     * @description Verify a WebAuthn passkey assertion and establish an authenticated session.
-     */
-    post: operations["complete_passkey_login"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/auth/reauth": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Reauth
-     * @description Refreshes the JWT access token for an already authenticated user.
-     * Supports form data, JSON body, or query parameters.
-     */
-    post: operations["reauthenticate"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/auth/token": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Api Login For Access Token
-     * @description Handle API user login and return a JWT access token.
-     */
-    post: operations["login"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3974,6 +3994,52 @@ export interface components {
        * @description List of player gamertags to remove.
        */
       players: string[];
+    };
+    /**
+     * ApiVersionInfo
+     * @description Public metadata for one HTTP API version.
+     */
+    ApiVersionInfo: {
+      /** Deprecation Message */
+      deprecation_message?: string | null;
+      /** Openapi */
+      openapi: string;
+      /** Plugin Ext Prefix */
+      plugin_ext_prefix: string;
+      /** Prefix */
+      prefix: string;
+      /** Status */
+      status: "current" | "supported" | "deprecated";
+      /** Sunset */
+      sunset?: string | null;
+      /** Websocket */
+      websocket: string;
+    };
+    /**
+     * ApiVersionsResponse
+     * @description Unversioned discovery payload describing supported HTTP and Plugin API versions.
+     */
+    ApiVersionsResponse: {
+      /** App Version */
+      app_version: string;
+      /** Latest */
+      latest: string;
+      /**
+       * Plugin Api Version
+       * @default 1.0
+       */
+      plugin_api_version?: string;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      /** Supported */
+      supported: string[];
+      /** Versions */
+      versions: {
+        [key: string]: components["schemas"]["ApiVersionInfo"];
+      };
     };
     /** AuditLogResponse */
     AuditLogResponse: {
@@ -6544,6 +6610,13 @@ export interface components {
      */
     MarketplaceInstallResponse: {
       /**
+       * Api Compatibility
+       * @default compatible
+       */
+      api_compatibility?: "compatible" | "legacy_deprecated";
+      /** Api Compatibility Message */
+      api_compatibility_message?: string | null;
+      /**
        * Author
        * @default
        */
@@ -6572,6 +6645,8 @@ export interface components {
       overrides_builtin?: boolean;
       /** Permissions */
       permissions?: string[];
+      /** Plugin Api Version */
+      plugin_api_version?: string | null;
       /** Plugin Name */
       plugin_name: string;
       /** Plugin Type */
@@ -7464,6 +7539,13 @@ export interface components {
     /** PluginInfo */
     PluginInfo: {
       /**
+       * Api Compatibility
+       * @default compatible
+       */
+      api_compatibility?: "compatible" | "legacy_deprecated" | "incompatible";
+      /** Api Compatibility Message */
+      api_compatibility_message?: string | null;
+      /**
        * Author
        * @default
        */
@@ -7475,6 +7557,8 @@ export interface components {
       description?: string;
       /** Enabled */
       enabled: boolean;
+      /** Error Message */
+      error_message?: string | null;
       /**
        * Has Credentials
        * @default false
@@ -7510,6 +7594,8 @@ export interface components {
       overrides_builtin?: boolean;
       /** Permissions */
       permissions?: string[];
+      /** Plugin Api Version */
+      plugin_api_version?: string | null;
       /**
        * Plugin Type
        * @default standalone
@@ -7578,6 +7664,13 @@ export interface components {
      */
     PluginUploadResponse: {
       /**
+       * Api Compatibility
+       * @default compatible
+       */
+      api_compatibility?: "compatible" | "legacy_deprecated";
+      /** Api Compatibility Message */
+      api_compatibility_message?: string | null;
+      /**
        * Author
        * @default
        */
@@ -7601,6 +7694,8 @@ export interface components {
       overrides_builtin?: boolean;
       /** Permissions */
       permissions?: string[];
+      /** Plugin Api Version */
+      plugin_api_version?: string | null;
       /** Plugin Name */
       plugin_name: string;
       /** Plugin Type */
@@ -14366,6 +14461,630 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["CreatedIntegrationToken"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  list_audit_logs: {
+    parameters: {
+      query?: {
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuditLogResponse"][];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  logout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BaseApiResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  begin_passkey_login: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json":
+          components["schemas"]["PasskeyLoginOptionsRequest"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PasskeyOptionsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  complete_passkey_login: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PasskeyLoginVerifyRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TokenResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  reauthenticate: {
+    parameters: {
+      query?: {
+        remember_me?: boolean | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TokenResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  login: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/x-www-form-urlencoded": components["schemas"]["Body_login"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TokenResponse"];
         };
       };
       /** @description Bad Request */
@@ -30260,111 +30979,7 @@ export interface operations {
       };
     };
   };
-  list_audit_logs: {
-    parameters: {
-      query?: {
-        limit?: number;
-        offset?: number;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["AuditLogResponse"][];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-    };
-  };
-  logout: {
+  get_api_versions: {
     parameters: {
       query?: never;
       header?: never;
@@ -30379,426 +30994,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["BaseApiResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-    };
-  };
-  begin_passkey_login: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: {
-      content: {
-        "application/json":
-          components["schemas"]["PasskeyLoginOptionsRequest"] | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PasskeyOptionsResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-    };
-  };
-  complete_passkey_login: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PasskeyLoginVerifyRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["TokenResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-    };
-  };
-  reauthenticate: {
-    parameters: {
-      query?: {
-        remember_me?: boolean | null;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["TokenResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-    };
-  };
-  login: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/x-www-form-urlencoded": components["schemas"]["Body_login"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["TokenResponse"];
+          "application/json": components["schemas"]["ApiVersionsResponse"];
         };
       };
       /** @description Bad Request */

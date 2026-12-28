@@ -1,4 +1,5 @@
 {
+  "apiVersion": "v1",
   "backupContents": {
     "components": [
       { "id": "world", "label": "Active world (includes world packs)" },
@@ -27,7 +28,7 @@
       "bsm_settings"
     ]
   },
-  "schemaHash": "1c376d6ad5d3de2eee37c49b2102bfd22fac2ba9f2f8dd095922072f1f5dbb6f",
+  "schemaHash": "2bfa459602b1d8b477ce8af45fe306725b6f110a178d832940f65bdeceb7be10",
   "openapiVersion": "3.1.0",
   "title": "Bedrock Server Manager",
   "source": "DMedina559/bedrock-server-manager: bedrock_server_manager.web.contract",
@@ -82,6 +83,7 @@
     "get_account_security",
     "get_account_server_access",
     "get_allowlist",
+    "get_api_versions",
     "get_application_diagnostics",
     "get_application_health",
     "get_application_metrics",
