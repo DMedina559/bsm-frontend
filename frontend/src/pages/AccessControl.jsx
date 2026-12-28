@@ -17,6 +17,7 @@ import {
   Download,
   FileText,
   Link2,
+  Pencil,
   Plus,
   RefreshCw,
   Save,
@@ -61,6 +62,7 @@ const AccessControl = () => {
 
   const canListPlayers = access("list_players").state !== "denied";
   const canManagePlayers = access("add_players").state !== "denied";
+  const canEditPlayerNotes = access("update_player").state !== "denied";
   const globalPlayersQuery = useResourceQuery("globalPlayers", undefined, {
     enabled: Boolean(selectedServer) && canListPlayers,
   });
@@ -93,6 +95,15 @@ const AccessControl = () => {
   // Online Players Modal State
   const [showPlayersModal, setShowPlayersModal] = useState(false);
   const [kickReasons, setKickReasons] = useState({});
+
+  // Player Note Modal State
+  const [noteModalPlayer, setNoteModalPlayer] = useState(
+    /** @type {{id: number | null, name: string, xuid: string, alias: string, notes: string, linkedUsername: string} | null} */ (
+      null
+    ),
+  );
+  const [isEditingNote, setIsEditingNote] = useState(false);
+  const [noteDraft, setNoteDraft] = useState("");
 
   // Multi-select bulk actions state
   const [selectedKeys, setSelectedKeys] = useState(
@@ -169,6 +180,7 @@ const AccessControl = () => {
     const list = [];
 
     const addOrMerge = (raw, sourceOnline = false) => {
+      const id = typeof raw?.id === "number" ? raw.id : null;
       const name = (raw?.name || raw?.player_name || "").trim();
       const xuid = raw?.xuid ? String(raw.xuid).trim() : "";
       const alias = (raw?.alias || "").trim();
@@ -179,6 +191,7 @@ const AccessControl = () => {
       const existing =
         (xuid && byXuid.get(xuid)) || (nameKey && byName.get(nameKey));
       if (existing) {
+        if (existing.id == null && id != null) existing.id = id;
         if (!existing.name && name) existing.name = name;
         if (!existing.xuid && xuid) existing.xuid = xuid;
         if (!existing.alias && alias) existing.alias = alias;
@@ -192,6 +205,7 @@ const AccessControl = () => {
         return;
       }
       const entry = {
+        id,
         name,
         xuid,
         alias,
@@ -255,6 +269,7 @@ const AccessControl = () => {
         ? knownPlayersDirectory.byName.get(normalizeName(rawName))
         : undefined;
     const matched = matchByXuid || matchByName;
+    const id = typeof matched?.id === "number" ? matched.id : null;
     const name =
       rawName && rawName.toLowerCase() !== "unknown"
         ? rawName
@@ -267,7 +282,50 @@ const AccessControl = () => {
       Boolean(matched?.isOnline) ||
       (Boolean(xuid) && onlineIndex.byXuid.has(xuid)) ||
       (Boolean(name) && onlineIndex.byName.has(normalizeName(name)));
-    return { name, xuid, alias, notes, linkedUsername, isOnline };
+    return { id, name, xuid, alias, notes, linkedUsername, isOnline };
+  };
+
+  const handleOpenNoteModal = (resolvedPlayer) => {
+    setNoteModalPlayer(resolvedPlayer);
+    setNoteDraft(resolvedPlayer.notes || "");
+    setIsEditingNote(false);
+  };
+
+  const handleCloseNoteModal = () => {
+    if (actionLoading) return;
+    setNoteModalPlayer(null);
+    setIsEditingNote(false);
+    setNoteDraft("");
+  };
+
+  const handleSavePlayerNote = async (e) => {
+    e.preventDefault();
+    if (!noteModalPlayer || typeof noteModalPlayer.id !== "number") return;
+    const trimmedNotes = noteDraft.trim();
+    try {
+      await writeOperation("update_player", {
+        path: { player_id: noteModalPlayer.id },
+        body: {
+          name: noteModalPlayer.name,
+          xuid: noteModalPlayer.xuid || null,
+          alias: noteModalPlayer.alias || null,
+          notes: trimmedNotes || null,
+        },
+      });
+      addToast(`Updated note for ${noteModalPlayer.name}.`, "success");
+      if (trimmedNotes) {
+        setNoteModalPlayer((prev) =>
+          prev ? { ...prev, notes: trimmedNotes } : null,
+        );
+        setIsEditingNote(false);
+      } else {
+        setNoteModalPlayer(null);
+        setIsEditingNote(false);
+        setNoteDraft("");
+      }
+    } catch (error) {
+      addToast(error.message || "Failed to update player note.", "error");
+    }
   };
 
   const nameSuggestions = useMemo(() => {
@@ -1775,13 +1833,18 @@ const AccessControl = () => {
                                   </span>
                                 )}
                                 {resolved.notes && (
-                                  <span
-                                    className="access-badge access-badge-muted"
-                                    title={resolved.notes}
+                                  <button
+                                    type="button"
+                                    className="access-badge access-badge-muted access-note-btn"
+                                    onClick={() =>
+                                      handleOpenNoteModal(resolved)
+                                    }
+                                    title="View player note"
+                                    aria-label={`View note for ${resolved.name}`}
                                   >
                                     <FileText size={11} aria-hidden="true" />
                                     Note
-                                  </span>
+                                  </button>
                                 )}
                               </div>
                               {resolved.alias && (
@@ -1960,6 +2023,122 @@ const AccessControl = () => {
               })}
             </div>
           )}
+        </Modal>
+      )}
+
+      {/* Player Note Modal */}
+      {noteModalPlayer && (
+        <Modal
+          title={
+            <>
+              <FileText size={18} aria-hidden="true" /> Player Note
+            </>
+          }
+          onClose={handleCloseNoteModal}
+          closeDisabled={actionLoading}
+        >
+          <div className="access-note-modal-body">
+            <div className="access-note-modal-identity">
+              <div className="access-player-name-row">
+                <span className="access-player-name">
+                  {noteModalPlayer.name}
+                </span>
+                {noteModalPlayer.alias && (
+                  <span className="access-player-alias">
+                    ({noteModalPlayer.alias})
+                  </span>
+                )}
+                {noteModalPlayer.linkedUsername && (
+                  <span className="access-badge access-badge-accent">
+                    <Link2 size={11} aria-hidden="true" />@
+                    {noteModalPlayer.linkedUsername}
+                  </span>
+                )}
+              </div>
+              {noteModalPlayer.xuid && (
+                <span className="access-xuid-text">{noteModalPlayer.xuid}</span>
+              )}
+            </div>
+
+            {isEditingNote ? (
+              <form
+                onSubmit={handleSavePlayerNote}
+                className="access-note-edit-form"
+              >
+                <label className="form-label" htmlFor="access-player-note-edit">
+                  Administrative Note
+                </label>
+                <textarea
+                  id="access-player-note-edit"
+                  rows={4}
+                  maxLength={2000}
+                  className="form-input access-note-textarea"
+                  value={noteDraft}
+                  onChange={(e) => setNoteDraft(e.target.value)}
+                  placeholder="Enter administrative notes (leave blank to clear)..."
+                  disabled={actionLoading}
+                />
+                <div className="access-note-modal-footer">
+                  <button
+                    type="button"
+                    className="action-button secondary compact"
+                    onClick={() => {
+                      setIsEditingNote(false);
+                      setNoteDraft(noteModalPlayer.notes || "");
+                    }}
+                    disabled={actionLoading}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="action-button primary-button compact"
+                    disabled={actionLoading}
+                  >
+                    <Save size={14} aria-hidden="true" />{" "}
+                    {actionLoading ? "Saving..." : "Save Note"}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <div className="access-note-content">
+                  {noteModalPlayer.notes}
+                </div>
+                <div className="access-note-modal-footer">
+                  <Link
+                    to="/global-players"
+                    className="access-manage-link"
+                    onClick={handleCloseNoteModal}
+                  >
+                    Manage in Global Players
+                  </Link>
+                  <div className="access-note-modal-actions">
+                    {canEditPlayerNotes &&
+                      typeof noteModalPlayer.id === "number" && (
+                        <button
+                          type="button"
+                          className="action-button secondary compact"
+                          onClick={() => {
+                            setNoteDraft(noteModalPlayer.notes || "");
+                            setIsEditingNote(true);
+                          }}
+                        >
+                          <Pencil size={14} aria-hidden="true" /> Edit Note
+                        </button>
+                      )}
+                    <button
+                      type="button"
+                      className="action-button primary-button compact"
+                      onClick={handleCloseNoteModal}
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
         </Modal>
       )}
     </div>

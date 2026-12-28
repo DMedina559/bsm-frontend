@@ -406,6 +406,24 @@
   border: 1px solid var(--bsm-border);
 }
 
+.access-note-btn {
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.access-note-btn:hover {
+  color: var(--bsm-text);
+  border-color: color-mix(in srgb, var(--bsm-accent) 50%, var(--bsm-border));
+  background: color-mix(
+    in srgb,
+    var(--bsm-accent) 12%,
+    var(--bsm-surface-raised)
+  );
+}
+
 .access-badge-accent {
   background: color-mix(in srgb, var(--bsm-accent) 14%, transparent);
   color: var(--bsm-accent);
@@ -657,4 +675,56 @@
 .access-staged-remove:hover {
   color: var(--bsm-text);
   background: var(--bsm-surface-raised);
+}
+
+/* Player Note Modal */
+.access-note-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(14px * var(--bsm-spacing-scale));
+}
+
+.access-note-modal-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: calc(10px * var(--bsm-spacing-scale));
+  border-bottom: 1px solid var(--bsm-border);
+}
+
+.access-note-content {
+  padding: calc(12px * var(--bsm-spacing-scale))
+    calc(14px * var(--bsm-spacing-scale));
+  border: 1px solid var(--bsm-border);
+  border-radius: var(--bsm-radius-md);
+  background: var(--bsm-surface-raised);
+  font-size: calc(13px * var(--bsm-type-scale));
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.access-note-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8px * var(--bsm-spacing-scale));
+}
+
+.access-note-textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
+.access-note-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: calc(10px * var(--bsm-spacing-scale));
+}
+
+.access-note-modal-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8px * var(--bsm-spacing-scale));
 }

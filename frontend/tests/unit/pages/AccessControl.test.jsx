@@ -533,7 +533,39 @@ describe("AccessControl", () => {
 
     expect(await screen.findByText("Sam")).toBeInTheDocument();
     expect(screen.getByText("@sam_account")).toBeInTheDocument();
-    expect(screen.getByText("Note")).toBeInTheDocument();
+    const noteButton = screen.getByRole("button", {
+      name: "View note for Player1",
+    });
+    expect(noteButton).toBeInTheDocument();
+
+    // Clicking the Note badge opens the Player Note modal and supports inline editing
+    fireEvent.click(noteButton);
+    expect(
+      await screen.findByRole("dialog", { name: /Player Note/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("VIP member")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Edit Note/ }));
+    fireEvent.change(screen.getByLabelText("Administrative Note"), {
+      target: { value: "Updated VIP note" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save Note/ }));
+
+    await waitFor(() =>
+      expect(api.put).toHaveBeenCalledWith("/api/players/1", {
+        name: "Player1",
+        xuid: "1111111111111111",
+        alias: "Sam",
+        notes: "Updated VIP note",
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: /Player Note/ }),
+      ).not.toBeInTheDocument(),
+    );
 
     // Filter allowlist table by alias
     const filterInput = screen.getByLabelText("Filter allowlist");
