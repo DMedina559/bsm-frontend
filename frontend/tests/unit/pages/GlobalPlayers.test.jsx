@@ -76,6 +76,48 @@ describe("GlobalPlayers", () => {
           { id: 2, username: "casey_user", role: "user", is_active: true },
         ]);
       }
+      if (url.startsWith("/api/players/1/history")) {
+        return Promise.resolve({
+          status: "success",
+          player_id: 1,
+          total_sessions: 2,
+          total_playtime_seconds: 5400,
+          per_server: [
+            {
+              server_name: "Survival",
+              session_count: 1,
+              total_playtime_seconds: 3600,
+              last_seen_at: "2026-12-27T12:00:00+00:00",
+            },
+            {
+              server_name: "Creative",
+              session_count: 1,
+              total_playtime_seconds: 1800,
+              last_seen_at: "2026-12-26T10:30:00+00:00",
+            },
+          ],
+          sessions: [
+            {
+              id: 10,
+              server_name: "Survival",
+              connected_at: "2026-12-27T11:00:00+00:00",
+              disconnected_at: "2026-12-27T12:00:00+00:00",
+              duration_seconds: 3600,
+              is_active: false,
+              disconnect_reason: "server_exit",
+            },
+            {
+              id: 9,
+              server_name: "Creative",
+              connected_at: "2026-12-26T10:00:00+00:00",
+              disconnected_at: "2026-12-26T10:30:00+00:00",
+              duration_seconds: 1800,
+              is_active: false,
+              disconnect_reason: "observed",
+            },
+          ],
+        });
+      }
       return Promise.resolve({});
     });
   });
@@ -109,6 +151,44 @@ describe("GlobalPlayers", () => {
       screen.getByRole("button", { name: "Clear player search" }),
     );
     expect(screen.getByText("Showing 2 of 2")).toBeInTheDocument();
+
+    // Quick status filter pills
+    fireEvent.click(screen.getByRole("button", { name: /Online\s*1/i }));
+    expect(screen.getByText("OnlinePlayer")).toBeInTheDocument();
+    expect(screen.queryByText("GlobalPlayer1")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /All\s*2/i }));
+    expect(screen.getByText("Showing 2 of 2")).toBeInTheDocument();
+  });
+
+  it("opens the Player Session History modal and shows playtime and sessions", async () => {
+    render(<GlobalPlayers />);
+
+    await waitFor(() =>
+      expect(screen.getByText("GlobalPlayer1")).toBeInTheDocument(),
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "History for GlobalPlayer1" }),
+    );
+
+    const dialog = await screen.findByRole("dialog", {
+      name: /Session History · GlobalPlayer1/,
+    });
+    expect(dialog).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText("1h 30m")).toBeInTheDocument();
+    });
+    expect(screen.getByText("Playtime by Server")).toBeInTheDocument();
+    expect(screen.getByText("1h · 1 session")).toBeInTheDocument();
+    expect(screen.getByText("30m · 1 session")).toBeInTheDocument();
+    expect(screen.getByText("Server stopped")).toBeInTheDocument();
+    expect(
+      api.get.mock.calls.some(([url]) =>
+        url.startsWith("/api/players/1/history"),
+      ),
+    ).toBe(true);
   });
 
   it("stages verified and pending players with alias/notes and saves via POST /api/players/add", async () => {
@@ -125,6 +205,8 @@ describe("GlobalPlayers", () => {
     await waitFor(() =>
       expect(screen.getByText("GlobalPlayer1")).toBeInTheDocument(),
     );
+
+    fireEvent.click(screen.getByRole("button", { name: "Add Player" }));
 
     const nameInput = screen.getByLabelText("Player Name (Gamertag)");
     const xuidInput = screen.getByLabelText("XUID (Optional)");
@@ -174,6 +256,8 @@ describe("GlobalPlayers", () => {
     await waitFor(() =>
       expect(screen.getByText("GlobalPlayer1")).toBeInTheDocument(),
     );
+
+    fireEvent.click(screen.getByRole("button", { name: "Add Player" }));
 
     const nameInput = screen.getByLabelText("Player Name (Gamertag)");
     const xuidInput = screen.getByLabelText("XUID (Optional)");
@@ -257,6 +341,9 @@ describe("GlobalPlayers", () => {
         screen.queryByRole("dialog", { name: "Edit Player" }),
       ).not.toBeInTheDocument();
     });
+
+    // Plain success writes use toasts rather than rendering a raw TaskOutcome panel
+    expect(screen.queryByText("ONLINE SERVERS")).not.toBeInTheDocument();
   });
 
   it("removes single and multiple players by ID via DELETE /api/players/remove", async () => {
@@ -318,6 +405,8 @@ describe("GlobalPlayers", () => {
     await waitFor(() =>
       expect(screen.getByText("GlobalPlayer1")).toBeInTheDocument(),
     );
+
+    fireEvent.click(screen.getByRole("button", { name: "Add Player" }));
 
     fireEvent.change(screen.getByLabelText("Player Name (Gamertag)"), {
       target: { value: "ManualPlayer" },

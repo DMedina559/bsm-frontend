@@ -5,29 +5,44 @@ import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
 import QueryStatus from "../components/QueryStatus";
 import TaskOutcome from "../components/TaskOutcome";
+import Timestamp from "../components/Timestamp";
 import { LoadingState, SearchInput } from "../components/ui";
 import { useDialog } from "../contexts/DialogContext";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
 import { isValidXuid, XUID_ERROR_MESSAGE } from "../utils/xuid";
-import { formatRelativeTime, timestampDetails } from "../utils/time";
+import {
+  formatDuration,
+  formatRelativeTime,
+  timestampDetails,
+} from "../utils/time";
 import {
   PLAYER_JSON_KINDS,
   exportPlayersJson,
   parsePlayersImportJson,
 } from "../utils/playerJsonTransfer";
-import React, { useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
+  Clock,
   Download,
   FileText,
+  History,
   Link2,
   Pencil,
   Plus,
   RefreshCw,
   Save,
   Scan,
+  Server,
   Trash2,
   Upload,
+  UserPlus,
   X,
 } from "lucide-react";
 import "./GlobalPlayers.css";
@@ -36,6 +51,12 @@ const normalizeName = (value) => (value || "").trim().toLowerCase();
 
 const getStagedKey = (entry) =>
   entry.xuid ? `xuid:${entry.xuid}` : `name:${normalizeName(entry.name)}`;
+
+const formatDisconnectReason = (reason) => {
+  if (reason === "server_exit") return "Server stopped";
+  if (reason === "reconnected") return "Reconnected";
+  return "";
+};
 
 const GlobalPlayers = () => {
   const { confirmAction } = useDialog();
@@ -47,9 +68,10 @@ const GlobalPlayers = () => {
   const canAddPlayers = access("add_players").state !== "denied";
   const canEditPlayers = access("update_player").state !== "denied";
   const canRemovePlayers = access("remove_players").state !== "denied";
+  const canViewHistory = access("get_player_history").state !== "denied";
   const canLinkUsers = access("link_player_user").state !== "denied";
   const canListUsers = access("list_users").state !== "denied";
-  const hasRowActions = canEditPlayers || canRemovePlayers;
+  const hasRowActions = canViewHistory || canEditPlayers || canRemovePlayers;
 
   const resourceQuery = useResourceQuery("globalPlayers");
   const players = useMemo(() => resourceQuery.data ?? [], [resourceQuery.data]);
@@ -62,12 +84,19 @@ const GlobalPlayers = () => {
   const users = useMemo(() => usersQuery.data ?? [], [usersQuery.data]);
 
   // Single-entry add form state
+  const [showAddForm, setShowAddForm] = useState(false);
   const [playerName, setPlayerName] = useState("");
   const [playerXuid, setPlayerXuid] = useState("");
   const [playerAlias, setPlayerAlias] = useState("");
   const [playerNotes, setPlayerNotes] = useState("");
   const nameInputRef = useRef(null);
   const importInputRef = useRef(null);
+
+  // Player session history modal state
+  const [historyPlayer, setHistoryPlayer] = useState(/** @type {any} */ (null));
+  const [historyData, setHistoryData] = useState(/** @type {any} */ (null));
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
 
   // Edit player modal state
   const [editingPlayer, setEditingPlayer] = useState(
@@ -90,8 +119,11 @@ const GlobalPlayers = () => {
   // Multi-select bulk removal state (keyed by DB player ID)
   const [selectedIds, setSelectedIds] = useState(/** @type {number[]} */ ([]));
 
-  // Search filter state
+  // Search & quick filter state
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState(
+    /** @type {"all" | "online" | "pending" | "linked"} */ ("all"),
+  );
 
   const write = useResourceMutation(
     ({ id, options }, { session }) =>
@@ -195,20 +227,97 @@ const GlobalPlayers = () => {
     return list;
   }, [players, onlineIndex]);
 
+  const playerStats = useMemo(() => {
+    let online = 0;
+    let pending = 0;
+    let linked = 0;
+    for (const player of enrichedPlayers) {
+      if (player.isOnline) online += 1;
+      if (!player.xuid) pending += 1;
+      if (player.linkedUsername) linked += 1;
+    }
+    return {
+      total: enrichedPlayers.length,
+      online,
+      pending,
+      linked,
+    };
+  }, [enrichedPlayers]);
+
   const filteredPlayers = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    if (!query) return enrichedPlayers;
-    return enrichedPlayers.filter(
-      (player) =>
+    return enrichedPlayers.filter((player) => {
+      if (statusFilter === "online" && !player.isOnline) return false;
+      if (statusFilter === "pending" && player.xuid) return false;
+      if (statusFilter === "linked" && !player.linkedUsername) return false;
+      if (!query) return true;
+      return (
         player.name.toLowerCase().includes(query) ||
         player.xuid.toLowerCase().includes(query) ||
         player.alias.toLowerCase().includes(query) ||
         player.notes.toLowerCase().includes(query) ||
         player.linkedUsername.toLowerCase().includes(query) ||
         (player.last_server || "").toLowerCase().includes(query) ||
-        player.onlineServers.some((srv) => srv.toLowerCase().includes(query)),
-    );
-  }, [enrichedPlayers, searchQuery]);
+        player.onlineServers.some((srv) => srv.toLowerCase().includes(query))
+      );
+    });
+  }, [enrichedPlayers, searchQuery, statusFilter]);
+
+  const loadPlayerHistory = useCallback(async (playerId) => {
+    setHistoryLoading(true);
+    setHistoryError("");
+    try {
+      const result = await callOperation("get_player_history", {
+        path: { player_id: playerId },
+        query: { limit: 50 },
+      });
+      setHistoryData(result);
+    } catch (error) {
+      setHistoryError(error.message || "Failed to load player history.");
+      setHistoryData(null);
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!historyPlayer || typeof historyPlayer.id !== "number") return;
+    let active = true;
+    setHistoryLoading(true);
+    setHistoryError("");
+    callOperation("get_player_history", {
+      path: { player_id: historyPlayer.id },
+      query: { limit: 50 },
+    })
+      .then((result) => {
+        if (!active) return;
+        setHistoryData(result);
+      })
+      .catch((error) => {
+        if (!active) return;
+        setHistoryError(error.message || "Failed to load player history.");
+        setHistoryData(null);
+      })
+      .finally(() => {
+        if (active) setHistoryLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [historyPlayer]);
+
+  const handleOpenHistory = (player) => {
+    if (typeof player?.id !== "number") return;
+    setHistoryData(null);
+    setHistoryError("");
+    setHistoryPlayer(player);
+  };
+
+  const handleCloseHistory = () => {
+    setHistoryPlayer(null);
+    setHistoryData(null);
+    setHistoryError("");
+  };
 
   const visibleIds = useMemo(
     () =>
@@ -591,17 +700,43 @@ const GlobalPlayers = () => {
     }
   };
 
+  const outcomeError = write.error?.data?.error;
+  const outcomeResult =
+    write.data &&
+    (write.data.status === "partial" || write.data.status === "failed")
+      ? write.data
+      : null;
+
   const totalColumns = 4 + (canRemovePlayers ? 1 : 0) + (hasRowActions ? 1 : 0);
 
   return (
     <div className="container global-players-page">
       <QueryStatus query={resourceQuery} />
-      <TaskOutcome result={write.data} error={write.error?.data?.error} />
+      {(outcomeResult || outcomeError) && (
+        <TaskOutcome result={outcomeResult} error={outcomeError} />
+      )}
       <div className="header">
         <h1>Global Player Database</h1>
         <div className="header-actions">
           {canAddPlayers && (
             <>
+              <button
+                className={`action-button ${showAddForm ? "secondary" : "primary-button"} compact`}
+                onClick={() => {
+                  setShowAddForm((prev) => {
+                    const next = !prev;
+                    if (next) {
+                      setTimeout(() => nameInputRef.current?.focus(), 0);
+                    }
+                    return next;
+                  });
+                }}
+                aria-expanded={showAddForm}
+                type="button"
+              >
+                <UserPlus size={14} aria-hidden="true" />{" "}
+                {showAddForm ? "Hide Add Form" : "Add Player"}
+              </button>
               <input
                 ref={importInputRef}
                 type="file"
@@ -667,81 +802,83 @@ const GlobalPlayers = () => {
       <div className="global-players-panel">
         {canAddPlayers && (
           <>
-            {/* Add Form matching Access Control */}
-            <form
-              onSubmit={handleStageSingle}
-              className="global-players-add-form"
-            >
-              <div className="global-players-form-field global-players-form-field-wide">
-                <label className="form-label" htmlFor="globalplayers-name">
-                  Player Name (Gamertag)
-                </label>
-                <input
-                  ref={nameInputRef}
-                  type="text"
-                  className="form-input"
-                  value={playerName}
-                  onChange={(e) => setPlayerName(e.target.value)}
-                  placeholder="Enter Gamertag..."
-                  required
-                  id="globalplayers-name"
-                />
-              </div>
-
-              <div className="global-players-form-field">
-                <label className="form-label" htmlFor="globalplayers-xuid">
-                  XUID (Optional)
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={20}
-                  className="form-input"
-                  value={playerXuid}
-                  onChange={(e) => setPlayerXuid(e.target.value)}
-                  placeholder="Pending until first join..."
-                  id="globalplayers-xuid"
-                />
-              </div>
-
-              <div className="global-players-form-field">
-                <label className="form-label" htmlFor="globalplayers-alias">
-                  Alias (Optional)
-                </label>
-                <input
-                  type="text"
-                  maxLength={80}
-                  className="form-input"
-                  value={playerAlias}
-                  onChange={(e) => setPlayerAlias(e.target.value)}
-                  placeholder="Nickname or real name..."
-                  id="globalplayers-alias"
-                />
-              </div>
-
-              <div className="global-players-form-field global-players-form-field-wide">
-                <label className="form-label" htmlFor="globalplayers-notes">
-                  Admin Notes (Optional)
-                </label>
-                <input
-                  type="text"
-                  maxLength={2000}
-                  className="form-input"
-                  value={playerNotes}
-                  onChange={(e) => setPlayerNotes(e.target.value)}
-                  placeholder="Internal administrative notes..."
-                  id="globalplayers-notes"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="action-button primary-button global-players-submit-btn"
-                disabled={loading || actionLoading || !playerName.trim()}
+            {/* Collapsible Add Form */}
+            {showAddForm && (
+              <form
+                onSubmit={handleStageSingle}
+                className="global-players-add-form"
               >
-                <Plus size={16} aria-hidden="true" /> Add
-              </button>
-            </form>
+                <div className="global-players-form-field global-players-form-field-wide">
+                  <label className="form-label" htmlFor="globalplayers-name">
+                    Player Name (Gamertag)
+                  </label>
+                  <input
+                    ref={nameInputRef}
+                    type="text"
+                    className="form-input"
+                    value={playerName}
+                    onChange={(e) => setPlayerName(e.target.value)}
+                    placeholder="Enter Gamertag..."
+                    required
+                    id="globalplayers-name"
+                  />
+                </div>
+
+                <div className="global-players-form-field">
+                  <label className="form-label" htmlFor="globalplayers-xuid">
+                    XUID (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={20}
+                    className="form-input"
+                    value={playerXuid}
+                    onChange={(e) => setPlayerXuid(e.target.value)}
+                    placeholder="Pending until first join..."
+                    id="globalplayers-xuid"
+                  />
+                </div>
+
+                <div className="global-players-form-field">
+                  <label className="form-label" htmlFor="globalplayers-alias">
+                    Alias (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    className="form-input"
+                    value={playerAlias}
+                    onChange={(e) => setPlayerAlias(e.target.value)}
+                    placeholder="Nickname or real name..."
+                    id="globalplayers-alias"
+                  />
+                </div>
+
+                <div className="global-players-form-field global-players-form-field-wide">
+                  <label className="form-label" htmlFor="globalplayers-notes">
+                    Admin Notes (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={2000}
+                    className="form-input"
+                    value={playerNotes}
+                    onChange={(e) => setPlayerNotes(e.target.value)}
+                    placeholder="Internal administrative notes..."
+                    id="globalplayers-notes"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="action-button primary-button global-players-submit-btn"
+                  disabled={loading || actionLoading || !playerName.trim()}
+                >
+                  <Plus size={16} aria-hidden="true" /> Add
+                </button>
+              </form>
+            )}
 
             {/* Staged Batch Additions */}
             {stagedEntries.length > 0 && (
@@ -835,15 +972,64 @@ const GlobalPlayers = () => {
           </>
         )}
 
-        {/* Search & Count Toolbar */}
+        {/* Search, Quick Filters & Count Toolbar */}
         <div className="global-players-toolbar">
-          <SearchInput
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Search by gamertag, alias, XUID, user, or notes…"
-            ariaLabel="Filter global players"
-            clearLabel="Clear player search"
-          />
+          <div className="global-players-toolbar-left">
+            <SearchInput
+              className="global-players-search"
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search by gamertag, alias, XUID, user, or notes…"
+              ariaLabel="Filter global players"
+              clearLabel="Clear player search"
+            />
+            <div
+              className="global-players-filter-pills"
+              role="group"
+              aria-label="Filter players by status"
+            >
+              {[
+                { key: "all", label: "All", count: playerStats.total },
+                {
+                  key: "online",
+                  label: "Online",
+                  count: playerStats.online,
+                  dot: playerStats.online > 0,
+                },
+                {
+                  key: "pending",
+                  label: "Pending",
+                  count: playerStats.pending,
+                },
+                { key: "linked", label: "Linked", count: playerStats.linked },
+              ].map((pill) => (
+                <button
+                  key={pill.key}
+                  type="button"
+                  className={`global-players-filter-pill${statusFilter === pill.key ? " is-active" : ""}`}
+                  aria-pressed={statusFilter === pill.key}
+                  onClick={() =>
+                    setStatusFilter(
+                      /** @type {"all" | "online" | "pending" | "linked"} */ (
+                        pill.key
+                      ),
+                    )
+                  }
+                >
+                  {pill.dot && (
+                    <span
+                      className="global-players-filter-dot"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{pill.label}</span>
+                  <span className="global-players-filter-count">
+                    {pill.count}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
           <span className="global-players-count-pill">
             Showing {filteredPlayers.length} of {players.length}
           </span>
@@ -990,40 +1176,96 @@ const GlobalPlayers = () => {
                           )}
                         </td>
                         <td data-label="Activity">
-                          <div className="global-players-activity-cell">
-                            {player.isOnline ? (
-                              <span className="global-players-activity-primary">
-                                Active on{" "}
-                                {player.onlineServers.join(", ") || "server"}
-                              </span>
-                            ) : player.last_seen_at ? (
-                              <>
-                                <span
-                                  className="global-players-activity-primary"
-                                  title={timestampDetails(player.last_seen_at)}
-                                >
-                                  {formatRelativeTime(player.last_seen_at)}
+                          {canViewHistory && typeof player.id === "number" ? (
+                            <button
+                              type="button"
+                              className="global-players-activity-cell global-players-activity-trigger"
+                              onClick={() => handleOpenHistory(player)}
+                              title={`View session history for ${player.name || player.xuid}`}
+                            >
+                              {player.isOnline ? (
+                                <span className="global-players-activity-primary">
+                                  Active on{" "}
+                                  {player.onlineServers.join(", ") || "server"}
                                 </span>
-                                {player.last_server && (
-                                  <span className="global-players-activity-secondary">
-                                    on {player.last_server}
+                              ) : player.last_seen_at ? (
+                                <>
+                                  <span
+                                    className="global-players-activity-primary"
+                                    title={timestampDetails(
+                                      player.last_seen_at,
+                                    )}
+                                  >
+                                    {formatRelativeTime(player.last_seen_at)}
                                   </span>
-                                )}
-                              </>
-                            ) : player.last_server ? (
-                              <span className="global-players-activity-secondary">
-                                Seen on {player.last_server}
-                              </span>
-                            ) : (
-                              <span className="global-players-muted-text">
-                                Never seen
-                              </span>
-                            )}
-                          </div>
+                                  {player.last_server && (
+                                    <span className="global-players-activity-secondary">
+                                      on {player.last_server}
+                                    </span>
+                                  )}
+                                </>
+                              ) : player.last_server ? (
+                                <span className="global-players-activity-secondary">
+                                  Seen on {player.last_server}
+                                </span>
+                              ) : (
+                                <span className="global-players-muted-text">
+                                  Never seen
+                                </span>
+                              )}
+                            </button>
+                          ) : (
+                            <div className="global-players-activity-cell">
+                              {player.isOnline ? (
+                                <span className="global-players-activity-primary">
+                                  Active on{" "}
+                                  {player.onlineServers.join(", ") || "server"}
+                                </span>
+                              ) : player.last_seen_at ? (
+                                <>
+                                  <span
+                                    className="global-players-activity-primary"
+                                    title={timestampDetails(
+                                      player.last_seen_at,
+                                    )}
+                                  >
+                                    {formatRelativeTime(player.last_seen_at)}
+                                  </span>
+                                  {player.last_server && (
+                                    <span className="global-players-activity-secondary">
+                                      on {player.last_server}
+                                    </span>
+                                  )}
+                                </>
+                              ) : player.last_server ? (
+                                <span className="global-players-activity-secondary">
+                                  Seen on {player.last_server}
+                                </span>
+                              ) : (
+                                <span className="global-players-muted-text">
+                                  Never seen
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </td>
                         {hasRowActions && (
                           <td className="actions-column" data-label="Actions">
                             <div className="table-actions table-actions-right">
+                              {canViewHistory &&
+                                typeof player.id === "number" && (
+                                  <button
+                                    type="button"
+                                    className="action-button secondary compact"
+                                    onClick={() => handleOpenHistory(player)}
+                                    disabled={actionLoading}
+                                    title={`View history for ${player.name || player.xuid}`}
+                                    aria-label={`History for ${player.name || player.xuid}`}
+                                  >
+                                    <History size={14} aria-hidden="true" />{" "}
+                                    History
+                                  </button>
+                                )}
                               {canEditPlayers && (
                                 <button
                                   type="button"
@@ -1065,7 +1307,9 @@ const GlobalPlayers = () => {
                     >
                       {searchQuery.trim()
                         ? `No players match "${searchQuery.trim()}".`
-                        : "No players found in database. Scan logs or add manually."}
+                        : statusFilter !== "all"
+                          ? `No ${statusFilter} players found.`
+                          : "No players found in database. Scan logs or add manually."}
                     </td>
                   </tr>
                 )}
@@ -1204,6 +1448,230 @@ const GlobalPlayers = () => {
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(historyPlayer)}
+        onClose={handleCloseHistory}
+        title={
+          historyPlayer
+            ? `Session History · ${historyPlayer.name || historyPlayer.xuid}`
+            : "Session History"
+        }
+        className="global-players-history-modal"
+      >
+        {historyPlayer && (
+          <div className="global-players-history-body">
+            <div className="global-players-history-identity">
+              <div className="global-players-history-identity-main">
+                <span className="global-players-name">
+                  {historyPlayer.name || "Unknown"}
+                </span>
+                {historyPlayer.alias && (
+                  <span className="global-players-alias-sublabel">
+                    ({historyPlayer.alias})
+                  </span>
+                )}
+                {historyPlayer.isOnline && (
+                  <span className="global-players-badge global-players-badge-success">
+                    <span
+                      className="global-players-badge-online-dot"
+                      aria-hidden="true"
+                    />
+                    {historyPlayer.onlineServers?.length > 0
+                      ? `Online · ${historyPlayer.onlineServers.join(", ")}`
+                      : "Online"}
+                  </span>
+                )}
+                {historyPlayer.linkedUsername && (
+                  <span className="global-players-badge global-players-badge-accent">
+                    <Link2 size={11} aria-hidden="true" />@
+                    {historyPlayer.linkedUsername}
+                  </span>
+                )}
+              </div>
+              <div className="global-players-history-identity-actions">
+                {historyPlayer.xuid && (
+                  <span className="global-players-xuid-text">
+                    {historyPlayer.xuid}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="action-button secondary compact"
+                  onClick={() => loadPlayerHistory(historyPlayer.id)}
+                  disabled={historyLoading}
+                  title="Refresh session history"
+                >
+                  <RefreshCw
+                    size={13}
+                    className={historyLoading ? "spin" : ""}
+                    aria-hidden="true"
+                  />{" "}
+                  Refresh
+                </button>
+              </div>
+            </div>
+
+            {historyLoading && !historyData ? (
+              <LoadingState label="Loading session history…" />
+            ) : historyError ? (
+              <p className="global-players-form-error" role="alert">
+                {historyError}
+              </p>
+            ) : (
+              <>
+                <div className="global-players-history-stats">
+                  <div className="global-players-history-stat">
+                    <span className="global-players-history-stat-label">
+                      Total Playtime
+                    </span>
+                    <strong className="global-players-history-stat-value">
+                      {formatDuration(
+                        historyData?.total_playtime_seconds ?? 0,
+                        { fallback: "0s" },
+                      )}
+                    </strong>
+                  </div>
+                  <div className="global-players-history-stat">
+                    <span className="global-players-history-stat-label">
+                      Sessions
+                    </span>
+                    <strong className="global-players-history-stat-value">
+                      {historyData?.total_sessions ?? 0}
+                    </strong>
+                  </div>
+                  <div className="global-players-history-stat">
+                    <span className="global-players-history-stat-label">
+                      First Seen
+                    </span>
+                    <strong className="global-players-history-stat-value">
+                      <Timestamp
+                        value={historyPlayer.first_seen_at}
+                        kind="date"
+                        fallback="Never"
+                      />
+                    </strong>
+                  </div>
+                  <div className="global-players-history-stat">
+                    <span className="global-players-history-stat-label">
+                      Last Seen
+                    </span>
+                    <strong className="global-players-history-stat-value">
+                      {historyPlayer.isOnline ? (
+                        "Online now"
+                      ) : (
+                        <Timestamp
+                          value={historyPlayer.last_seen_at}
+                          kind="date"
+                          fallback="Never"
+                        />
+                      )}
+                    </strong>
+                  </div>
+                </div>
+
+                {Array.isArray(historyData?.per_server) &&
+                  historyData.per_server.length > 0 && (
+                    <div className="global-players-history-section">
+                      <h3 className="global-players-history-section-title">
+                        <Server size={14} aria-hidden="true" /> Playtime by
+                        Server
+                      </h3>
+                      <div className="global-players-history-server-grid">
+                        {historyData.per_server.map((entry) => (
+                          <div
+                            key={entry.server_name}
+                            className="global-players-history-server-chip"
+                          >
+                            <span className="global-players-history-server-name">
+                              {entry.server_name}
+                            </span>
+                            <span className="global-players-history-server-meta">
+                              {formatDuration(entry.total_playtime_seconds)} ·{" "}
+                              {entry.session_count}{" "}
+                              {entry.session_count === 1
+                                ? "session"
+                                : "sessions"}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                <div className="global-players-history-section">
+                  <h3 className="global-players-history-section-title">
+                    <Clock size={14} aria-hidden="true" /> Recent Sessions
+                  </h3>
+                  {Array.isArray(historyData?.sessions) &&
+                  historyData.sessions.length > 0 ? (
+                    <div className="table-responsive-wrapper global-players-history-table-wrap">
+                      <table className="server-table global-players-history-table">
+                        <thead>
+                          <tr>
+                            <th>Server</th>
+                            <th>Joined</th>
+                            <th>Left</th>
+                            <th>Duration</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {historyData.sessions.map((sessionItem) => {
+                            const reasonLabel = formatDisconnectReason(
+                              sessionItem.disconnect_reason,
+                            );
+                            return (
+                              <tr key={sessionItem.id}>
+                                <td className="global-players-history-server-col">
+                                  {sessionItem.server_name}
+                                </td>
+                                <td>
+                                  <Timestamp value={sessionItem.connected_at} />
+                                </td>
+                                <td>
+                                  {sessionItem.is_active ? (
+                                    <span className="global-players-badge global-players-badge-success">
+                                      <span
+                                        className="global-players-badge-online-dot"
+                                        aria-hidden="true"
+                                      />
+                                      Active now
+                                    </span>
+                                  ) : (
+                                    <div className="global-players-history-left-cell">
+                                      <Timestamp
+                                        value={sessionItem.disconnected_at}
+                                      />
+                                      {reasonLabel && (
+                                        <span className="global-players-history-reason">
+                                          {reasonLabel}
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="global-players-history-duration">
+                                  {formatDuration(sessionItem.duration_seconds)}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="global-players-history-empty">
+                      No sessions recorded for this player yet. Sessions are
+                      tracked automatically when the player joins and leaves a
+                      running server.
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </Modal>
     </div>
   );

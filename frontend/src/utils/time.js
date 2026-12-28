@@ -110,3 +110,17 @@ export function formatRelativeTime(
   if (diffDays < 30) return `${diffDays}d ago`;
   return formatTimestamp(date, { kind: "date" });
 }
+export function formatDuration(seconds, { fallback = "—" } = {}) {
+  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) {
+    return fallback;
+  }
+  const total = Math.floor(seconds);
+  if (total < 60) return `${total}s`;
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  if (days > 0) return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+  if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+  return secs > 0 ? `${minutes}m ${secs}s` : `${minutes}m`;
+}
