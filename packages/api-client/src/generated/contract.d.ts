@@ -1620,7 +1620,7 @@ export interface paths {
     };
     /**
      * Get All Players
-     * @description Return the list of all known players from the central player database.
+     * @description Return the list of all known and pending players from the central database.
      */
     get: operations["list_players"];
     put?: never;
@@ -1643,7 +1643,7 @@ export interface paths {
     post?: never;
     /**
      * Delete Remove Players
-     * @description Remove one or more players from the central player database by XUID.
+     * @description Remove one or more players from the central player database by ID.
      */
     delete: operations["remove_players"];
     options?: never;
@@ -1671,7 +1671,31 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/players/{xuid}": {
+  "/api/players/{player_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Single Player
+     * @description Return a single player record from the central player database by ID.
+     */
+    get: operations["get_player"];
+    /**
+     * Put Update Player
+     * @description Update an existing player's gamertag, XUID, alias, and/or notes by ID.
+     */
+    put: operations["update_player"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/players/{player_id}/custom": {
     parameters: {
       query?: never;
       header?: never;
@@ -1680,10 +1704,54 @@ export interface paths {
     };
     get?: never;
     /**
-     * Put Update Player
-     * @description Update an existing player's gamertag and/or XUID in the central player database.
+     * Put Player Custom
+     * @description Write a dot-path key in a player's custom plugin metadata.
      */
-    put: operations["update_player"];
+    put: operations["set_player_custom_value"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/players/{player_id}/custom/{key}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Player Custom
+     * @description Read a dot-path key from a player's custom plugin metadata.
+     */
+    get: operations["get_player_custom_value"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete Player Custom
+     * @description Delete a dot-path key from a player's custom plugin metadata.
+     */
+    delete: operations["delete_player_custom_value"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/players/{player_id}/user": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Put Link Player User
+     * @description Link or unlink a BSM user account on an existing player (admin only).
+     */
+    put: operations["link_player_user"];
     post?: never;
     delete?: never;
     options?: never;
@@ -3847,6 +3915,8 @@ export interface components {
     };
     /** AllowlistPlayer */
     AllowlistPlayer: {
+      /** Alias */
+      alias?: string | null;
       /**
        * Ignoresplayerlimit
        * @default false
@@ -3862,6 +3932,8 @@ export interface components {
      * @description Single player entry for allowlist batch addition.
      */
     AllowlistPlayerPayload: {
+      /** Alias */
+      alias?: string | null;
       /**
        * Ignoresplayerlimit
        * @default false
@@ -4237,6 +4309,8 @@ export interface components {
     };
     /** BanInfo */
     BanInfo: {
+      /** Alias */
+      alias?: string | null;
       /** Banned At */
       banned_at?: string | null;
       /** Player Name */
@@ -4651,6 +4725,29 @@ export interface components {
       message?: string | null;
       /** Status */
       status: "success" | "skipped" | "partial";
+    };
+    /**
+     * DeletePlayerCustomValueResponse
+     * @description Response model for deleting a player custom key.
+     */
+    DeletePlayerCustomValueResponse: {
+      /** Custom */
+      custom?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      };
+      /** Deleted */
+      deleted: boolean;
+      /** Key */
+      key: string;
+      /** Message */
+      message?: string | null;
+      /** Player Id */
+      player_id: number;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
     };
     /**
      * DeletePluginCredentialsResponse
@@ -5413,7 +5510,7 @@ export interface components {
       /** Message */
       message?: string | null;
       /** Players */
-      players: components["schemas"]["PlayerInfo"][];
+      players: components["schemas"]["KnownPlayerInfo"][];
       /**
        * Status
        * @default success
@@ -5637,6 +5734,37 @@ export interface components {
       message?: string | null;
       /** Permissions */
       permissions: components["schemas"]["PlayerPermission"][];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
+    /**
+     * GetPlayerCustomValueResponse
+     * @description Response model for reading a player custom key.
+     */
+    GetPlayerCustomValueResponse: {
+      /** Found */
+      found: boolean;
+      /** Key */
+      key: string;
+      /** Message */
+      message?: string | null;
+      /** Player Id */
+      player_id: number;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      value?: components["schemas"]["JsonValue"];
+    };
+    /** GetPlayerResponse */
+    GetPlayerResponse: {
+      /** Message */
+      message?: string | null;
+      player: components["schemas"]["KnownPlayerInfo"];
       /**
        * Status
        * @default success
@@ -5924,8 +6052,70 @@ export interface components {
       /** Updated At */
       updated_at?: string | null;
     };
-    /** LifecyclePhase */
+    /**
+     * KnownPlayerInfo
+     * @description Full known or pending player directory record.
+     */
+    KnownPlayerInfo: {
+      /** Alias */
+      alias?: string | null;
+      /** Custom */
+      custom?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      };
+      /** First Seen At */
+      first_seen_at?: string | null;
+      /** Id */
+      id: number;
+      /**
+       * Is Online
+       * @default false
+       */
+      is_online?: boolean;
+      /** Last Seen At */
+      last_seen_at?: string | null;
+      /** Last Server */
+      last_server?: string | null;
+      /** Linked Username */
+      linked_username?: string | null;
+      /** Name */
+      name: string;
+      /** Notes */
+      notes?: string | null;
+      /** Online Servers */
+      online_servers?: string[];
+      /** User Id */
+      user_id?: number | null;
+      /** Xuid */
+      xuid?: string | null;
+    };
+    /**
+     * LifecyclePhase
+     * @description Lifecycle phase for an application or managed subsystem.
+     */
     LifecyclePhase: "starting" | "ready" | "stopping" | "stopped" | "failed";
+    /**
+     * LinkPlayerUserPayload
+     * @description Request model for linking or unlinking a BSM user account on a player.
+     */
+    LinkPlayerUserPayload: {
+      /** User Id */
+      user_id?: number | null;
+    };
+    /**
+     * LinkPlayerUserResponse
+     * @description Response model for linking or unlinking a BSM user account on a player.
+     */
+    LinkPlayerUserResponse: {
+      /** Message */
+      message?: string | null;
+      player: components["schemas"]["KnownPlayerInfo"];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
     /** ListAvailableAddonsResponse */
     ListAvailableAddonsResponse: {
       /** Files */
@@ -6978,6 +7168,15 @@ export interface components {
        */
       writer_status?: "not_started" | "running" | "failed" | "closed";
     };
+    /**
+     * PlayerCustomValuePayload
+     * @description Request payload for writing a custom dot-path key on a player.
+     */
+    PlayerCustomValuePayload: {
+      /** Key */
+      key: string;
+      value: components["schemas"]["JsonValue"];
+    };
     /** PlayerInfo */
     PlayerInfo: {
       /** Name */
@@ -6990,13 +7189,19 @@ export interface components {
      * @description Single player entry for adding or updating the global player database.
      */
     PlayerPayload: {
+      /** Alias */
+      alias?: string | null;
       /** Name */
       name: string;
+      /** Notes */
+      notes?: string | null;
       /** Xuid */
-      xuid: string;
+      xuid?: string | null;
     };
     /** PlayerPermission */
     PlayerPermission: {
+      /** Alias */
+      alias?: string | null;
       /** Name */
       name: string;
       /** Permission Level */
@@ -7916,14 +8121,14 @@ export interface components {
     };
     /**
      * RemovePlayersPayload
-     * @description Request model for removing players from the global player database by XUID.
+     * @description Request model for removing players from the global player database by ID.
      */
     RemovePlayersPayload: {
       /**
-       * Players
-       * @description List of player XUIDs to remove from the global player database.
+       * Player Ids
+       * @description List of player IDs to remove from the global player database.
        */
-      players: string[];
+      player_ids: number[];
     };
     /**
      * RemovePlayersResponse
@@ -8472,6 +8677,8 @@ export interface components {
     ServerSummary: {
       /** Epoch */
       epoch?: string | null;
+      /** Last Player Activity At */
+      last_player_activity_at?: string | null;
       /** Name */
       name: string;
       /**
@@ -8529,6 +8736,27 @@ export interface components {
        * @default success
        */
       status?: "success" | "partial" | "skipped" | "failed";
+    };
+    /**
+     * SetPlayerCustomValueResponse
+     * @description Response model for writing a player custom key.
+     */
+    SetPlayerCustomValueResponse: {
+      /** Custom */
+      custom?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      };
+      /** Key */
+      key: string;
+      /** Message */
+      message?: string | null;
+      /** Player Id */
+      player_id: number;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
     };
     /** SetPluginSettingResponse */
     SetPluginSettingResponse: {
@@ -8813,7 +9041,10 @@ export interface components {
        */
       status?: "success";
     };
-    /** StorageDiagnostics */
+    /**
+     * StorageDiagnostics
+     * @description Owned storage write and reload telemetry without querying the database.
+     */
     StorageDiagnostics: {
       /**
        * Active
@@ -9212,13 +9443,17 @@ export interface components {
     };
     /**
      * UpdatePlayerPayload
-     * @description Request model for updating an existing player's gamertag or XUID.
+     * @description Request model for updating an existing player's gamertag, XUID, alias, or notes.
      */
     UpdatePlayerPayload: {
+      /** Alias */
+      alias?: string | null;
       /** Name */
       name: string;
+      /** Notes */
+      notes?: string | null;
       /** Xuid */
-      xuid: string;
+      xuid?: string | null;
     };
     /**
      * UpdatePlayerResponse
@@ -9227,7 +9462,7 @@ export interface components {
     UpdatePlayerResponse: {
       /** Message */
       message?: string | null;
-      player: components["schemas"]["PlayerInfo"];
+      player: components["schemas"]["KnownPlayerInfo"];
       /**
        * Status
        * @default success
@@ -19563,12 +19798,115 @@ export interface operations {
       };
     };
   };
+  get_player: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        player_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetPlayerResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
   update_player: {
     parameters: {
       query?: never;
       header?: never;
       path: {
-        xuid: string;
+        player_id: number;
       };
       cookie?: never;
     };
@@ -19585,6 +19923,428 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["UpdatePlayerResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  set_player_custom_value: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        player_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlayerCustomValuePayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetPlayerCustomValueResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_player_custom_value: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        player_id: number;
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetPlayerCustomValueResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  delete_player_custom_value: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        player_id: number;
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeletePlayerCustomValueResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  link_player_user: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        player_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LinkPlayerUserPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LinkPlayerUserResponse"];
         };
       };
       /** @description Bad Request */

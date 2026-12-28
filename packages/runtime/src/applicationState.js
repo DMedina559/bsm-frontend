@@ -102,6 +102,9 @@ export function createApplicationStateModule({
               ...(typeof server.players_available === "boolean"
                 ? { players_available: server.players_available }
                 : {}),
+              ...(server.last_player_activity_at !== undefined
+                ? { last_player_activity_at: server.last_player_activity_at }
+                : {}),
             },
             options,
           );
@@ -278,6 +281,7 @@ export function createApplicationStateModule({
         players: data.players,
         player_count: data.player_count,
         players_available: true,
+        last_player_activity_at: new Date().toISOString(),
       };
       if (
         !stateReconciler.accept(["players", data.server_name], patch, {
