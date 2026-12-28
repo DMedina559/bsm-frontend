@@ -62,7 +62,7 @@ describe("ServerInstall", () => {
     mocks.refreshServers.mockResolvedValue();
     api.get.mockImplementation((url) =>
       Promise.resolve(
-        url === "/api/downloads/list"
+        url === "/api/v1/downloads/list"
           ? { status: "success", custom_zips: ["custom.zip"] }
           : { id: "install-task", status: "running" },
       ),
@@ -127,7 +127,7 @@ describe("ServerInstall", () => {
     );
     await submit();
     expect(api.post).toHaveBeenCalledWith(
-      "/api/server/install",
+      "/api/v1/server/install",
       expect.objectContaining({ server_name: "NewServer" }),
     );
   });
@@ -187,7 +187,7 @@ describe("ServerInstall", () => {
   it("reconciles completion via HTTP even with an active socket", async () => {
     api.get.mockImplementation((url) =>
       Promise.resolve(
-        url === "/api/downloads/list"
+        url === "/api/v1/downloads/list"
           ? { status: "success", custom_zips: [] }
           : { status: "completed", result: { status: "success" } },
       ),
@@ -236,7 +236,7 @@ describe("ServerInstall", () => {
     let zips = [];
     api.get.mockImplementation((url) =>
       Promise.resolve(
-        url === "/api/downloads/list"
+        url === "/api/v1/downloads/list"
           ? {
               status: "success",
               custom_zips: zips.map((z) => z.filename),
@@ -246,7 +246,7 @@ describe("ServerInstall", () => {
       ),
     );
     api.post.mockImplementation((url) => {
-      if (url === "/api/downloads/custom/upload") {
+      if (url === "/api/v1/downloads/custom/upload") {
         zips = [
           {
             filename: "bedrock-server-1.26.45.1.zip",
@@ -285,7 +285,7 @@ describe("ServerInstall", () => {
 
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/downloads/custom/upload",
+        "/api/v1/downloads/custom/upload",
         expect.any(FormData),
       ),
     );
@@ -334,7 +334,7 @@ describe("ServerInstall", () => {
     );
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/downloads/custom/upload?overwrite=true",
+        "/api/v1/downloads/custom/upload?overwrite=true",
         expect.any(FormData),
       ),
     );
@@ -351,7 +351,7 @@ describe("ServerInstall", () => {
     ];
     api.get.mockImplementation((url) =>
       Promise.resolve(
-        url === "/api/downloads/list"
+        url === "/api/v1/downloads/list"
           ? {
               status: "success",
               custom_zips: zips.map((z) => z.filename),
@@ -386,7 +386,9 @@ describe("ServerInstall", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Delete custom.zip" }));
     await waitFor(() =>
-      expect(api.del).toHaveBeenCalledWith("/api/downloads/custom/custom.zip"),
+      expect(api.del).toHaveBeenCalledWith(
+        "/api/v1/downloads/custom/custom.zip",
+      ),
     );
     await waitFor(() =>
       expect(screen.getByText(/No custom ZIP files found/)).toBeInTheDocument(),

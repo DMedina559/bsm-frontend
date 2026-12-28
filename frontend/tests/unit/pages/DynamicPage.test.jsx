@@ -15,13 +15,13 @@ describe("DynamicPage", () => {
     api.resolveApiUrl.mockImplementation((url) => url);
 
     vi.spyOn(window, "fetch").mockImplementation((url) => {
-      if (url === "/api/setup/status") {
+      if (url === "/api/v1/setup/status") {
         return Promise.resolve({
           ok: true,
           json: async () => ({ needs_setup: false }),
         });
       }
-      if (url === "/api/download/file.txt") {
+      if (url === "/api/v1/download/file.txt") {
         return Promise.resolve({
           ok: true,
           blob: () =>
@@ -39,7 +39,7 @@ describe("DynamicPage", () => {
     window.URL.revokeObjectURL = vi.fn();
 
     api.get.mockImplementation((url) => {
-      if (url === "/api/test/native") {
+      if (url === "/api/v1/test/native") {
         return Promise.resolve([
           {
             type: "Input",
@@ -55,14 +55,14 @@ describe("DynamicPage", () => {
               label: "Submit",
               onClickAction: {
                 type: "api_call",
-                endpoint: "/api/test/submit",
+                endpoint: "/api/v1/test/submit",
                 includeFormState: true,
               },
             },
           },
         ]);
       }
-      if (url === "/api/test/upload") {
+      if (url === "/api/v1/test/upload") {
         return Promise.resolve([
           {
             type: "FileUpload",
@@ -74,26 +74,26 @@ describe("DynamicPage", () => {
               label: "Upload",
               onClickAction: {
                 type: "api_call",
-                endpoint: "/api/upload",
+                endpoint: "/api/v1/upload",
                 includeFormState: true,
               },
             },
           },
         ]);
       }
-      if (url === "/api/test/download") {
+      if (url === "/api/v1/test/download") {
         return Promise.resolve([
           {
             type: "FileDownload",
             props: {
               label: "Download Me",
-              endpoint: "/api/download/file.txt",
+              endpoint: "/api/v1/download/file.txt",
               filename: "file.txt",
             },
           },
         ]);
       }
-      if (url === "/api/test/components") {
+      if (url === "/api/v1/test/components") {
         return Promise.resolve([
           {
             type: "Switch",
@@ -130,7 +130,7 @@ describe("DynamicPage", () => {
               label: "Submit Form",
               onClickAction: {
                 type: "api_call",
-                endpoint: "/api/submit-components",
+                endpoint: "/api/v1/submit-components",
                 includeFormState: true,
               },
             },
@@ -154,19 +154,20 @@ describe("DynamicPage", () => {
     window.history.pushState(
       {},
       "Test",
-      "/plugin-native-view?url=/api/test/native",
+      "/plugin-native-view?url=/api/v1/test/native",
     );
     render(<DynamicPage />);
     const input = await screen.findByPlaceholderText("Enter text");
     fireEvent.change(input, { target: { value: "unsaved draft" } });
     const before = api.get.mock.calls.filter(([url]) =>
-      url.startsWith("/api/test/native"),
+      url.startsWith("/api/v1/test/native"),
     ).length;
     await queryClient.invalidateQueries({ queryKey: ["plugin-page"] });
     await waitFor(() =>
       expect(
-        api.get.mock.calls.filter(([url]) => url.startsWith("/api/test/native"))
-          .length,
+        api.get.mock.calls.filter(([url]) =>
+          url.startsWith("/api/v1/test/native"),
+        ).length,
       ).toBeGreaterThan(before),
     );
     expect(screen.getByPlaceholderText("Enter text")).toHaveValue(
@@ -178,7 +179,7 @@ describe("DynamicPage", () => {
     window.history.pushState(
       {},
       "Test",
-      "/plugin-native-view?url=/api/test/native",
+      "/plugin-native-view?url=/api/v1/test/native",
     );
     render(<DynamicPage />);
 
@@ -201,7 +202,7 @@ describe("DynamicPage", () => {
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(
-        "/api/test/submit",
+        "/api/v1/test/submit",
         expect.objectContaining({ testInput: "test value" }),
       );
     });
@@ -211,7 +212,7 @@ describe("DynamicPage", () => {
     window.history.pushState(
       {},
       "Test",
-      "/plugin-native-view?url=/api/test/upload",
+      "/plugin-native-view?url=/api/v1/test/upload",
     );
     render(<DynamicPage />);
 
@@ -228,7 +229,7 @@ describe("DynamicPage", () => {
     await waitFor(() => {
       expect(api.post).toHaveBeenCalled();
       const [endpoint, body] = api.post.mock.calls[0];
-      expect(endpoint).toBe("/api/upload");
+      expect(endpoint).toBe("/api/v1/upload");
       expect(body).toBeInstanceOf(FormData);
       expect(body.get("fileInput")).toEqual(file);
     });
@@ -238,7 +239,7 @@ describe("DynamicPage", () => {
     window.history.pushState(
       {},
       "Test",
-      "/plugin-native-view?url=/api/test/download",
+      "/plugin-native-view?url=/api/v1/test/download",
     );
     render(<DynamicPage />);
 
@@ -250,7 +251,7 @@ describe("DynamicPage", () => {
 
     await waitFor(() => {
       expect(api.downloadFile).toHaveBeenCalledWith(
-        "/api/download/file.txt",
+        "/api/v1/download/file.txt",
         "file.txt",
         expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
@@ -261,7 +262,7 @@ describe("DynamicPage", () => {
     window.history.pushState(
       {},
       "Test Components",
-      "/plugin-native-view?url=/api/test/components",
+      "/plugin-native-view?url=/api/v1/test/components",
     );
     render(<DynamicPage />);
 
@@ -293,7 +294,7 @@ describe("DynamicPage", () => {
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(
-        "/api/submit-components",
+        "/api/v1/submit-components",
         expect.objectContaining({
           switchInput: true,
           checkboxInput: true,
@@ -391,7 +392,7 @@ describe("DynamicPage", () => {
             onClickAction: {
               type: "api_call",
               method: "PUT",
-              endpoint: "/api/plugins/demo/save",
+              endpoint: "/api/v1/plugins/demo/save",
               includeFormState: true,
             },
           },
@@ -421,7 +422,7 @@ describe("DynamicPage", () => {
 
     await waitFor(() => {
       expect(api.put).toHaveBeenCalledWith(
-        "/api/plugins/demo/save",
+        "/api/v1/plugins/demo/save",
         expect.objectContaining({
           enableFeature: true,
           presetName: "alpha",
@@ -442,7 +443,7 @@ describe("DynamicPage", () => {
           onChangeAction: {
             type: "api_call",
             method: "PATCH",
-            endpoint: "/api/plugins/demo/mode",
+            endpoint: "/api/v1/plugins/demo/mode",
             includeFormState: true,
           },
         },
@@ -454,7 +455,7 @@ describe("DynamicPage", () => {
 
     await waitFor(() => {
       expect(api.patch).toHaveBeenCalledWith(
-        "/api/plugins/demo/mode",
+        "/api/v1/plugins/demo/mode",
         expect.objectContaining({ mode: "b" }),
       );
     });
@@ -470,7 +471,7 @@ describe("DynamicPage", () => {
           onClickAction: {
             type: "api_call",
             method: "DELETE",
-            endpoint: "/api/plugins/demo/cache",
+            endpoint: "/api/v1/plugins/demo/cache",
             confirm: {
               title: "Purge Cache?",
               message: "Are you sure you want to clear all cached entries?",
@@ -491,7 +492,7 @@ describe("DynamicPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Yes, Purge" }));
 
     await waitFor(() => {
-      expect(api.del).toHaveBeenCalledWith("/api/plugins/demo/cache");
+      expect(api.del).toHaveBeenCalledWith("/api/v1/plugins/demo/cache");
     });
   });
 
@@ -549,7 +550,7 @@ describe("DynamicPage", () => {
             onClickAction: {
               type: "api_call",
               method: "POST",
-              endpoint: "/api/plugins/demo/echo",
+              endpoint: "/api/v1/plugins/demo/echo",
               includeFormState: true,
             },
           },
@@ -577,7 +578,7 @@ describe("DynamicPage", () => {
         expect.objectContaining({
           type: "api_call",
           method: "POST",
-          endpoint: "/api/plugins/demo/echo",
+          endpoint: "/api/v1/plugins/demo/echo",
           payload: expect.objectContaining({ greeting: "hi there" }),
         }),
       );
@@ -591,7 +592,7 @@ describe("DynamicPage", () => {
   it("shows a retry button when loading a remote plugin page fails", async () => {
     let attempts = 0;
     api.get.mockImplementation((url) => {
-      if (url === "/api/test/flaky") {
+      if (url === "/api/v1/test/flaky") {
         attempts += 1;
         if (attempts === 1) {
           return Promise.reject(
@@ -608,7 +609,7 @@ describe("DynamicPage", () => {
     window.history.pushState(
       {},
       "Flaky",
-      "/plugin-native-view?url=/api/test/flaky",
+      "/plugin-native-view?url=/api/v1/test/flaky",
     );
     render(<DynamicPage />);
 
@@ -649,7 +650,7 @@ describe("DynamicPage", () => {
           label: "Save Host",
           onClickAction: {
             type: "api_call",
-            endpoint: "/api/plugins/demo/host",
+            endpoint: "/api/v1/plugins/demo/host",
             includeFormState: true,
           },
         },
@@ -670,7 +671,7 @@ describe("DynamicPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save Host" }));
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(
-        "/api/plugins/demo/host",
+        "/api/v1/plugins/demo/host",
         expect.objectContaining({ pluginHost: "play.example.com" }),
       );
     });
@@ -701,7 +702,7 @@ describe("DynamicPage", () => {
     render(<DynamicPage schemaJson={mockSchema} />);
     await waitFor(() => {
       expect(api.request).toHaveBeenCalledWith(
-        "/api/account",
+        "/api/v1/account",
         expect.anything(),
       );
     });
@@ -753,7 +754,7 @@ describe("DynamicPage", () => {
             label: "Save Main",
             onClickAction: {
               type: "api_call",
-              endpoint: "/api/plugins/demo/save",
+              endpoint: "/api/v1/plugins/demo/save",
               includeFormState: true,
               confirm: { message: { invalidObject: true } },
             },
@@ -804,13 +805,13 @@ describe("DynamicPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save Main" }));
     fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
     expect(
-      await screen.findByText(/Dry run: POST \/api\/plugins\/demo\/save/i),
+      await screen.findByText(/Dry run: POST \/api\/v1\/plugins\/demo\/save/i),
     ).toBeInTheDocument();
   });
 
   it("does not fire a remote fetch when inline schemaJson is falsy", () => {
     api.get.mockClear();
-    window.history.pushState({}, "", "/playground?url=/api/test/native");
+    window.history.pushState({}, "", "/playground?url=/api/v1/test/native");
     render(<DynamicPage schemaJson={false} />);
     expect(screen.getByText("No schema loaded.")).toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalled();

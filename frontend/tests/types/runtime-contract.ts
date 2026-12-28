@@ -19,6 +19,6 @@ createApplicationRuntime({
   queryClient: new QueryClient(),
   platform,
   getBackendIdentity: () => "http://localhost:11325",
-  resolveWebSocketUrl: () => "ws://localhost:11325/ws",
+  resolveWebSocketUrl: () => "ws://localhost:11325/api/v1/ws",
   callOperation: async () => [],
 });

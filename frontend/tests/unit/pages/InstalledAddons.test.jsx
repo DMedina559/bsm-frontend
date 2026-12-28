@@ -16,12 +16,12 @@ describe("InstalledAddons", () => {
     localStorage.setItem("selectedServer", "TestServer");
 
     api.request.mockImplementation((url) => {
-      if (url === "/api/servers")
+      if (url === "/api/v1/servers")
         return Promise.resolve({
           status: "success",
           servers: [{ name: "TestServer" }],
         });
-      if (url === "/api/account")
+      if (url === "/api/v1/account")
         return Promise.resolve({ username: "admin", role: "admin" });
       return Promise.resolve({});
     });
@@ -77,7 +77,7 @@ describe("InstalledAddons", () => {
     fireEvent.change(select, { target: { value: "high" } });
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/server/TestServer/addon/subpack",
+        "/api/v1/server/TestServer/addon/subpack",
         { pack_uuid: "pack-1", pack_type: "behavior", subpack_name: "high" },
       ),
     );
@@ -233,7 +233,7 @@ describe("InstalledAddons", () => {
     fireEvent.click(saveButton);
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/server/TestServer/addon/reorder",
+        "/api/v1/server/TestServer/addon/reorder",
         {
           pack_type: "behavior",
           uuids: ["pack-c", "pack-a", "pack-b"],
@@ -326,7 +326,7 @@ describe("InstalledAddons", () => {
 
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/server/TestServer/addon/disable",
+        "/api/v1/server/TestServer/addon/disable",
         {
           addons: [{ pack_uuid: "pack-1", pack_type: "behavior" }],
           stop_start_server: false,
@@ -373,7 +373,7 @@ describe("InstalledAddons", () => {
 
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/server/TestServer/addon/enable",
+        "/api/v1/server/TestServer/addon/enable",
         {
           addons: [
             { pack_uuid: "pack-1", pack_type: "behavior" },
@@ -391,7 +391,7 @@ describe("InstalledAddons", () => {
 
     await waitFor(() =>
       expect(api.del).toHaveBeenCalledWith(
-        "/api/server/TestServer/addon/uninstall",
+        "/api/v1/server/TestServer/addon/uninstall",
         {
           body: {
             addons: [

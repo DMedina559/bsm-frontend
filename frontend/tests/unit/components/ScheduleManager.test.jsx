@@ -13,7 +13,7 @@ describe("Schedule manager", () => {
     vi.clearAllMocks();
     api.request.mockImplementation((url) =>
       Promise.resolve(
-        url === "/api/account" ? { username: "test", role: "admin" } : {},
+        url === "/api/v1/account" ? { username: "test", role: "admin" } : {},
       ),
     );
     api.get.mockResolvedValue({
@@ -73,7 +73,7 @@ describe("Schedule manager", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save", exact: true }));
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith(
-        "/api/scheduler/schedules/backup-schedule-test",
+        "/api/v1/scheduler/schedules/backup-schedule-test",
         expect.objectContaining({
           task: "backup:verify",
           enabled: false,
@@ -108,7 +108,7 @@ describe("Schedule manager", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save", exact: true }));
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith(
-        "/api/scheduler/schedules/announce",
+        "/api/v1/scheduler/schedules/announce",
         expect.objectContaining({
           task: "server:send_command",
           options: { command: "say Hello" },
@@ -163,7 +163,7 @@ describe("Schedule manager", () => {
     );
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/scheduler/schedules/nightly/action",
+        "/api/v1/scheduler/schedules/nightly/action",
         { action: "pause", revision: "current" },
       ),
     );
@@ -215,7 +215,7 @@ describe("Schedule manager", () => {
 it("offers Pacific Time as a regional timezone instead of PDT", async () => {
   api.request.mockImplementation((url) =>
     Promise.resolve(
-      url === "/api/account" ? { username: "test", role: "admin" } : {},
+      url === "/api/v1/account" ? { username: "test", role: "admin" } : {},
     ),
   );
   api.get.mockResolvedValue({
@@ -244,7 +244,7 @@ it("saves stop_start_server option for scheduled backup tasks", async () => {
   vi.clearAllMocks();
   api.request.mockImplementation((url) =>
     Promise.resolve(
-      url === "/api/account" ? { username: "test", role: "admin" } : {},
+      url === "/api/v1/account" ? { username: "test", role: "admin" } : {},
     ),
   );
   api.get.mockResolvedValue({
@@ -267,7 +267,7 @@ it("saves stop_start_server option for scheduled backup tasks", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Save", exact: true }));
   await waitFor(() =>
     expect(api.put).toHaveBeenCalledWith(
-      "/api/scheduler/schedules/nightly-offline-backup",
+      "/api/v1/scheduler/schedules/nightly-offline-backup",
       expect.objectContaining({
         task: "backup:create",
         options: expect.objectContaining({ stop_start_server: true }),

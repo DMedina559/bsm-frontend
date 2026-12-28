@@ -82,9 +82,9 @@ describe("Backups", () => {
   beforeEach(() => {
     localStorage.setItem("selectedServer", "TestServer");
     api.request.mockImplementation((url) => {
-      if (url === "/api/account")
+      if (url === "/api/v1/account")
         return Promise.resolve(accessUser("admin", { username: "testuser" }));
-      if (url === "/api/servers")
+      if (url === "/api/v1/servers")
         return Promise.resolve({
           status: "success",
           servers: [{ name: "TestServer" }],
@@ -96,7 +96,7 @@ describe("Backups", () => {
         return Promise.resolve({ recovery: { active: false } });
       if (url.endsWith("/backups"))
         return Promise.resolve({ backups: [archive] });
-      if (url.includes("/api/tasks/status/"))
+      if (url.includes("/api/v1/tasks/status/"))
         return Promise.resolve({
           status: "completed",
           message: "Completed",
@@ -191,15 +191,18 @@ describe("Backups", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Create backup" }));
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith("/api/server/TestServer/backups", {
-        encrypted: true,
-      }),
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/v1/server/TestServer/backups",
+        {
+          encrypted: true,
+        },
+      ),
     );
   });
   it("shows warnings from a compact creation result without a manifest", async () => {
     const get = api.get.getMockImplementation();
     api.get.mockImplementation((url, options) =>
-      url.endsWith("/api/tasks/status/create")
+      url.endsWith("/api/v1/tasks/status/create")
         ? Promise.resolve({
             status: "completed",
             result: {
@@ -230,10 +233,13 @@ describe("Backups", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Create backup" }));
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith("/api/server/TestServer/backups", {
-        encrypted: null,
-        mode: "world",
-      }),
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/v1/server/TestServer/backups",
+        {
+          encrypted: null,
+          mode: "world",
+        },
+      ),
     );
   });
   it("inspects contents, disables absent components, and restores a reviewed selection", async () => {
@@ -262,7 +268,7 @@ describe("Backups", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/server/TestServer/backups/snapshot.bsmbackup/restore",
+        "/api/v1/server/TestServer/backups/snapshot.bsmbackup/restore",
         expect.objectContaining({
           components: ["script_config"],
           token: "reviewed",
@@ -370,9 +376,9 @@ it("does not report an empty archive list when the initial request fails", async
   localStorage.setItem("selectedServer", "TestServer");
   api.request.mockImplementation((url) =>
     Promise.resolve(
-      url === "/api/account"
+      url === "/api/v1/account"
         ? accessUser("admin", { username: "testuser" })
-        : url === "/api/servers"
+        : url === "/api/v1/servers"
           ? { status: "success", servers: [{ name: "TestServer" }] }
           : {},
     ),
@@ -404,9 +410,9 @@ it("keeps read-only controls and inspector dismissal available during a drill", 
   localStorage.setItem("selectedServer", "TestServer");
   api.request.mockImplementation((url) =>
     Promise.resolve(
-      url === "/api/account"
+      url === "/api/v1/account"
         ? accessUser("admin", { username: "testuser" })
-        : url === "/api/servers"
+        : url === "/api/v1/servers"
           ? { status: "success", servers: [{ name: "TestServer" }] }
           : {},
     ),
@@ -425,7 +431,7 @@ it("keeps read-only controls and inspector dismissal available during a drill", 
         ),
       );
     }
-    if (url.includes("/api/tasks/status/"))
+    if (url.includes("/api/v1/tasks/status/"))
       return new Promise((resolve) => {
         finish = resolve;
         drillSignal = options.signal;
@@ -484,9 +490,9 @@ it("opens the prepared target archive for restore review after switching servers
   };
   api.request.mockImplementation((url) =>
     Promise.resolve(
-      url === "/api/account"
+      url === "/api/v1/account"
         ? accessUser("admin", { username: "testuser" })
-        : url === "/api/servers"
+        : url === "/api/v1/servers"
           ? {
               status: "success",
               servers: [
@@ -498,12 +504,12 @@ it("opens the prepared target archive for restore review after switching servers
     ),
   );
   api.get.mockImplementation((url) => {
-    if (url.includes("/api/tasks/status/") && !url.endsWith("/prepare"))
+    if (url.includes("/api/v1/tasks/status/") && !url.endsWith("/prepare"))
       return Promise.resolve({
         status: "completed",
         result: results[url.split("/").at(-1)],
       });
-    if (url.includes("/api/tasks/status/"))
+    if (url.includes("/api/v1/tasks/status/"))
       return Promise.resolve({
         status: "completed",
         result: {
@@ -576,14 +582,15 @@ it("opens the prepared target archive for restore review after switching servers
   await waitFor(() =>
     expect(
       api.post.mock.calls.some(
-        ([url]) => url === "/api/server/test_2/backups/copy.bsmbackup/restore",
+        ([url]) =>
+          url === "/api/v1/server/test_2/backups/copy.bsmbackup/restore",
       ),
     ).toBe(true),
   );
   expect(
     api.post.mock.calls.some(
       ([url]) =>
-        url === "/api/server/TestServer/backups/snapshot.bsmbackup/restore",
+        url === "/api/v1/server/TestServer/backups/snapshot.bsmbackup/restore",
     ),
   ).toBe(false);
 });
@@ -592,9 +599,9 @@ it("imports a backup file via drag-and-drop dropzone", async () => {
   localStorage.setItem("selectedServer", "TestServer");
   api.request.mockImplementation((url) =>
     Promise.resolve(
-      url === "/api/account"
+      url === "/api/v1/account"
         ? accessUser("admin", { username: "testuser" })
-        : url === "/api/servers"
+        : url === "/api/v1/servers"
           ? { status: "success", servers: [{ name: "TestServer" }] }
           : {},
     ),
@@ -604,7 +611,7 @@ it("imports a backup file via drag-and-drop dropzone", async () => {
       return Promise.resolve({ recovery: { active: false } });
     if (url.endsWith("/backups"))
       return Promise.resolve({ backups: [archive] });
-    if (url.includes("/api/tasks/status/"))
+    if (url.includes("/api/v1/tasks/status/"))
       return Promise.resolve({
         status: "completed",
         message: "Completed",
@@ -640,9 +647,9 @@ it("confirms and sends stop_start_server when the backup restart option is check
   localStorage.setItem("selectedServer", "TestServer");
   api.request.mockImplementation((url) =>
     Promise.resolve(
-      url === "/api/account"
+      url === "/api/v1/account"
         ? accessUser("admin", { username: "testuser" })
-        : url === "/api/servers"
+        : url === "/api/v1/servers"
           ? { status: "success", servers: [{ name: "TestServer" }] }
           : {},
     ),
@@ -652,7 +659,7 @@ it("confirms and sends stop_start_server when the backup restart option is check
       return Promise.resolve({ recovery: { active: false } });
     if (url.endsWith("/backups"))
       return Promise.resolve({ backups: [archive] });
-    if (url.includes("/api/tasks/status/"))
+    if (url.includes("/api/v1/tasks/status/"))
       return Promise.resolve({
         status: "completed",
         message: "Completed",
@@ -692,7 +699,7 @@ it("confirms and sends stop_start_server when the backup restart option is check
 
   await waitFor(() =>
     expect(api.post).toHaveBeenCalledWith(
-      "/api/server/TestServer/backups",
+      "/api/v1/server/TestServer/backups",
       expect.objectContaining({
         encrypted: null,
         stop_start_server: true,

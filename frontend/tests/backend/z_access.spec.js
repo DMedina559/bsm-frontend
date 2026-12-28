@@ -9,18 +9,22 @@ test("named credentials are shown once, usable as bearer, and revocable", async 
   await context.grantPermissions(["clipboard-read", "clipboard-write"], {
     origin,
   });
-  const schema = await (await request.get(`${origin}/api/openapi.json`)).json();
+  const schema = await (
+    await request.get(`${origin}/api/v1/openapi.json`)
+  ).json();
   test.skip(
-    !schema.paths?.["/api/account/tokens"],
+    !schema.paths?.["/api/v1/account/tokens"],
     "Backend predates named credentials",
   );
   const username = "smoke-admin";
   const password = "temporary-smoke-password";
-  const setup = await (await request.get(`${origin}/api/setup/status`)).json();
+  const setup = await (
+    await request.get(`${origin}/api/v1/setup/status`)
+  ).json();
   if (setup.needs_setup) {
     expect(
       (
-        await request.post(`${origin}/api/setup/create-first-user`, {
+        await request.post(`${origin}/api/v1/setup/create-first-user`, {
           data: { username, password },
         })
       ).ok(),
@@ -28,7 +32,7 @@ test("named credentials are shown once, usable as bearer, and revocable", async 
   }
   expect(
     (
-      await request.post(`${origin}/auth/token`, {
+      await request.post(`${origin}/api/v1/auth/token`, {
         form: { username, password },
         headers: { "X-BSM-Auth-Mode": "cookie" },
       })
@@ -39,7 +43,7 @@ test("named credentials are shown once, usable as bearer, and revocable", async 
     name: "Integrations",
     exact: true,
   });
-  if (schema.paths?.["/api/account/sessions"]) {
+  if (schema.paths?.["/api/v1/account/sessions"]) {
     await expect(integrations).toBeVisible();
     await integrations.click();
   }
@@ -84,17 +88,17 @@ test("named credentials are shown once, usable as bearer, and revocable", async 
   );
   expect(secret).toMatch(/^bsm_it_[a-f0-9]{32}\./);
   const bearer = { Authorization: `Bearer ${secret}` };
-  const account = await request.get(`${origin}/api/account`, {
+  const account = await request.get(`${origin}/api/v1/account`, {
     headers: bearer,
   });
   expect(account.status()).toBe(200);
   expect((await account.json()).credential_id).toBeTruthy();
   expect(
     (
-      await request.get(`${origin}/api/account/tokens`, { headers: bearer })
+      await request.get(`${origin}/api/v1/account/tokens`, { headers: bearer })
     ).status(),
   ).toBe(403);
-  const listing = await request.get(`${origin}/api/account/tokens`);
+  const listing = await request.get(`${origin}/api/v1/account/tokens`);
   const listingText = await listing.text();
   expect(listingText).not.toContain(secret);
   if (supportsNoExpiry) {
@@ -136,7 +140,7 @@ test("named credentials are shown once, usable as bearer, and revocable", async 
   await expect
     .poll(async () =>
       (
-        await request.get(`${origin}/api/account`, { headers: bearer })
+        await request.get(`${origin}/api/v1/account`, { headers: bearer })
       ).status(),
     )
     .toBe(401);

@@ -78,7 +78,7 @@ Invoke a same-origin backend API endpoint.
 {
   "type": "api_call",
   "method": "POST",
-  "endpoint": "/api/plugins/demo/save",
+  "endpoint": "/api/v1/ext/demo/save",
   "includeFormState": true,
   "refresh": true
 }
@@ -97,7 +97,7 @@ Download a file from a same-origin backend endpoint.
 ```json
 {
   "type": "download_file",
-  "endpoint": "/api/plugins/demo/export",
+  "endpoint": "/api/v1/ext/demo/export",
   "filename": "report.json"
 }
 ```
@@ -630,7 +630,7 @@ _Actions: `onReorderAction`_
     "onReorderAction": {
       "type": "api_call",
       "method": "PUT",
-      "endpoint": "/api/plugins/demo/order",
+      "endpoint": "/api/v1/ext/demo/order",
       "refresh": true
     }
   }
@@ -1448,7 +1448,7 @@ _Actions: `onClickAction`_
     "onClickAction": {
       "type": "api_call",
       "method": "POST",
-      "endpoint": "/api/plugins/demo/save",
+      "endpoint": "/api/v1/ext/demo/save",
       "includeFormState": true
     }
   }
@@ -1474,7 +1474,7 @@ Downloads a file from a validated same-origin endpoint with a Download icon and 
   "type": "FileDownload",
   "props": {
     "label": "Export Report",
-    "endpoint": "/api/plugins/demo/export",
+    "endpoint": "/api/v1/ext/demo/export",
     "filename": "report.json",
     "variant": "secondary"
   }

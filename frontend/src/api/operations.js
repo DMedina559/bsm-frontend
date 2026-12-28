@@ -6,6 +6,7 @@ import { request } from "./transport";
 const client = createApiClient({ request });
 export const {
   inspectBackendContract,
+  negotiateApiVersion,
   resolveOperationUrl,
   createOperationClient,
   discoverOperationClient,

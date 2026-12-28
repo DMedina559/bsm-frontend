@@ -4,7 +4,7 @@ it("tests BSM compatibility without credentials and identifies sign-in requireme
   const fetch = vi.fn(async (url, options) => {
     expect(options.credentials).toBe("omit");
     expect(new Headers(options.headers).has("Authorization")).toBe(false);
-    if (url.endsWith("/api/setup/status"))
+    if (url.endsWith("/api/v1/setup/status"))
       return Response.json({ needs_setup: false });
     return Response.json({ detail: "Sign in" }, { status: 401 });
   });
@@ -15,7 +15,7 @@ it("tests BSM compatibility without credentials and identifies sign-in requireme
     authenticationRequired: true,
   });
   expect(fetch.mock.calls[0][0]).toBe(
-    "https://bsm.test/prefix/api/setup/status",
+    "https://bsm.test/prefix/api/v1/setup/status",
   );
 });
 it("rejects incompatible servers and reports certificate/CORS troubleshooting honestly", async () => {

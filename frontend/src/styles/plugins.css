@@ -185,9 +185,32 @@
   background: color-mix(in srgb, var(--bsm-success) 10%, transparent);
   border-color: color-mix(in srgb, var(--bsm-success) 30%, transparent);
 }
-.plugin-runtime-error {
+.plugin-runtime-error,
+.plugin-runtime-incompatible {
   color: var(--bsm-danger);
   background: color-mix(in srgb, var(--bsm-danger) 10%, transparent);
+  border-color: color-mix(in srgb, var(--bsm-danger) 30%, transparent);
+}
+.plugin-compat-legacy {
+  color: var(--bsm-warning, #d97706);
+  background: color-mix(in srgb, var(--bsm-warning, #d97706) 12%, transparent);
+  border-color: color-mix(
+    in srgb,
+    var(--bsm-warning, #d97706) 35%,
+    transparent
+  );
+}
+.plugin-compat-notice {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--bsm-radius-sm);
+  border: 1px solid var(--bsm-border);
+  font-size: calc(12px * var(--bsm-type-scale));
+  line-height: 1.45;
+}
+.plugin-compat-notice-error {
+  color: var(--bsm-danger);
+  background: color-mix(in srgb, var(--bsm-danger) 8%, transparent);
   border-color: color-mix(in srgb, var(--bsm-danger) 30%, transparent);
 }
 .plugin-origin-override {

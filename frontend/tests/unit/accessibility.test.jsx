@@ -137,7 +137,7 @@ const DYNAMIC_PAGE_A11Y_SCHEMA = {
           type: "CopyField",
           props: {
             label: "API Endpoint",
-            value: "/api/plugins/demo/hook",
+            value: "/api/v1/plugins/demo/hook",
             secret: true,
           },
         },

@@ -2,42 +2,105 @@ import React from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { usePublicQuery } from "../app/publicRequests";
 import { getAppConfig } from "../app/config";
-import { inspectBackendContract } from "../api/operations";
+import { getBackendIdentity } from "../app/backendIdentity";
+import { inspectBackendContract, negotiateApiVersion } from "../api/operations";
+import {
+  getApiDeprecation,
+  subscribeApiDeprecation,
+} from "../api/apiVersionNotice";
 import { contractMetadata } from "@bedrock-server-manager/api-client/metadata";
+
 export default function BackendCompatibility() {
   const { user } = useAuth();
-  const query = usePublicQuery(
-    ["backend-capabilities"],
-    ({ signal }) => inspectBackendContract({ signal }),
+  const isStandalone = getAppConfig().mode === "standalone";
+  const backend = getBackendIdentity();
+
+  const headerDeprecation = React.useSyncExternalStore(
+    subscribeApiDeprecation,
+    () => getApiDeprecation(backend),
+    () => null,
+  );
+
+  const versionQuery = usePublicQuery(
+    ["backend-api-version"],
+    ({ signal }) => negotiateApiVersion({ signal }),
     {
-      enabled: Boolean(user) && getAppConfig().mode === "standalone",
+      enabled: Boolean(user),
       staleTime: Infinity,
       gcTime: 300000,
     },
   );
-  if (!user || getAppConfig().mode !== "standalone") return null;
-  if (query.error)
-    return (
-      <p role="status" className="message message-warning">
-        Backend compatibility could not be verified. {query.error.message}
-      </p>
-    );
-  if (!query.data?.missing.length) return null;
-  return (
-    <details className="message message-warning">
-      <summary>
-        This backend lacks {query.data.missing.length} operations used by this
-        UI.
-      </summary>
-      <p>
-        Some features may be unavailable. UI contract:{" "}
-        {contractMetadata.schemaHash.slice(0, 12)}.
-      </p>
-      <ul>
-        {query.data.missing.map((id) => (
-          <li key={id}>{id}</li>
-        ))}
-      </ul>
-    </details>
+
+  const capabilityQuery = usePublicQuery(
+    ["backend-capabilities"],
+    ({ signal }) => inspectBackendContract({ signal }),
+    {
+      enabled: Boolean(user) && isStandalone,
+      staleTime: Infinity,
+      gcTime: 300000,
+    },
   );
+
+  if (!user) return null;
+
+  const versionData = versionQuery.data;
+  const incompatible = versionData && versionData.compatible === false;
+  const deprecatedNotice = versionData?.deprecated
+    ? versionData.reason ||
+      `HTTP API ${versionData.expectedVersion} is deprecated${versionData.sunset ? ` (sunset ${versionData.sunset})` : ""}.`
+    : headerDeprecation
+      ? `HTTP API ${headerDeprecation.version} is deprecated${headerDeprecation.sunset ? ` (sunset ${headerDeprecation.sunset})` : ""}. Update the frontend to use the latest API version.`
+      : null;
+
+  const notices = [];
+
+  if (incompatible) {
+    notices.push(
+      <p key="api-incompatible" role="alert" className="message message-error">
+        Incompatible backend API. {versionData.reason}
+      </p>,
+    );
+  } else if (deprecatedNotice) {
+    notices.push(
+      <p key="api-deprecated" role="status" className="message message-warning">
+        {deprecatedNotice}
+      </p>,
+    );
+  }
+
+  if (isStandalone) {
+    if (capabilityQuery.error) {
+      notices.push(
+        <p
+          key="capability-error"
+          role="status"
+          className="message message-warning"
+        >
+          Backend compatibility could not be verified.{" "}
+          {capabilityQuery.error.message}
+        </p>,
+      );
+    } else if (capabilityQuery.data?.missing.length) {
+      notices.push(
+        <details key="capability-missing" className="message message-warning">
+          <summary>
+            This backend lacks {capabilityQuery.data.missing.length} operations
+            used by this UI.
+          </summary>
+          <p>
+            Some features may be unavailable. UI contract:{" "}
+            {contractMetadata.schemaHash.slice(0, 12)}.
+          </p>
+          <ul>
+            {capabilityQuery.data.missing.map((id) => (
+              <li key={id}>{id}</li>
+            ))}
+          </ul>
+        </details>,
+      );
+    }
+  }
+
+  if (!notices.length) return null;
+  return <>{notices}</>;
 }

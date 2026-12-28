@@ -49,13 +49,13 @@ for (const port of [4176, 4177]) {
     let data = { status: "success" };
     let status = 200;
     if (path === "/audit/requests") data = records;
-    else if (path === "/api/setup/status") data = { needs_setup: false };
-    else if (path === "/auth/token")
+    else if (path === "/api/v1/setup/status") data = { needs_setup: false };
+    else if (path === "/api/v1/auth/token")
       data = {
         access_token: `${port}-${new URLSearchParams(body).get("username")}`,
         token_type: "bearer",
       };
-    else if (path === "/api/account") {
+    else if (path === "/api/v1/account") {
       if (!token?.startsWith(`${port}-`)) {
         status = 401;
         data = { detail: "Sign in" };
@@ -66,10 +66,10 @@ for (const port of [4176, 4177]) {
           ...accessUser("admin"),
           theme: "default",
         };
-    } else if (path === "/api/servers")
+    } else if (path === "/api/v1/servers")
       data = { status: "success", servers: [] };
-    else if (path === "/api/tasks/list") data = [];
-    else if (path === "/api/openapi.json")
+    else if (path === "/api/v1/tasks/list") data = [];
+    else if (path === "/api/v1/openapi.json")
       data = JSON.parse(
         await readFile(
           new URL(
@@ -97,7 +97,7 @@ for (const port of [4176, 4177]) {
         if (message.action === "authenticate") {
           records.push({
             port,
-            path: "/ws",
+            path: "/api/v1/ws",
             token: message.token,
             origin: req.headers.origin,
           });

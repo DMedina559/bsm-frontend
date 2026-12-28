@@ -10,18 +10,20 @@ test("frontend preferences have a central home while Account stays focused on se
     username: "smoke-admin",
     password: "temporary-smoke-password",
   };
-  const setup = await (await request.get(`${origin}/api/setup/status`)).json();
+  const setup = await (
+    await request.get(`${origin}/api/v1/setup/status`)
+  ).json();
   if (setup.needs_setup)
     expect(
       (
-        await request.post(`${origin}/api/setup/create-first-user`, {
+        await request.post(`${origin}/api/v1/setup/create-first-user`, {
           data: form,
         })
       ).ok(),
     ).toBe(true);
   expect(
     (
-      await request.post(`${origin}/auth/token`, {
+      await request.post(`${origin}/api/v1/auth/token`, {
         form,
         headers: { "X-BSM-Auth-Mode": "cookie" },
       })

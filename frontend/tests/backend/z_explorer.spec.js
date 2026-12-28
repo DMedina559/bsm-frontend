@@ -8,17 +8,20 @@ test("Explorer presents access summaries and a searchable capability catalog at 
   const origin = "http://127.0.0.1:4180";
   const username = "smoke-admin";
   const password = "temporary-smoke-password";
-  const schema = await (await request.get(`${origin}/api/openapi.json`)).json();
+  const schema = await (
+    await request.get(`${origin}/api/v1/openapi.json`)
+  ).json();
   test.skip(
-    !schema.paths?.["/api/account/tokens"],
+    !schema.paths?.["/api/v1/account/tokens"],
     "Backend predates access management",
   );
   if (
-    (await (await request.get(`${origin}/api/setup/status`)).json()).needs_setup
+    (await (await request.get(`${origin}/api/v1/setup/status`)).json())
+      .needs_setup
   ) {
     expect(
       (
-        await request.post(`${origin}/api/setup/create-first-user`, {
+        await request.post(`${origin}/api/v1/setup/create-first-user`, {
           data: { username, password },
         })
       ).ok(),
@@ -26,7 +29,7 @@ test("Explorer presents access summaries and a searchable capability catalog at 
   }
   expect(
     (
-      await request.post(`${origin}/auth/token`, {
+      await request.post(`${origin}/api/v1/auth/token`, {
         form: { username, password },
         headers: { "X-BSM-Auth-Mode": "cookie" },
       })

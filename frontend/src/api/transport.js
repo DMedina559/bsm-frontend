@@ -2,6 +2,7 @@ import { createHttpTransport } from "@bedrock-server-manager/api-client/transpor
 export { ApiError } from "@bedrock-server-manager/api-client/transport";
 import { stateReconciler } from "../app/stateReconciler";
 import { getBackendIdentity } from "../app/backendIdentity";
+import { recordApiDeprecation } from "./apiVersionNotice";
 /**
  * @fileoverview Core API client for making HTTP requests.
  * Handles fetch logic, headers, authentication, and response parsing.
@@ -159,6 +160,15 @@ function sendRequest(url, options, verified = false) {
             generation,
             token: metadata.headers["x-bsm-csrf-token"],
           });
+        if (
+          (metadata.headers["deprecation"] || metadata.headers["sunset"]) &&
+          getBackendIdentity() === backend
+        )
+          recordApiDeprecation(backend, {
+            version: metadata.headers["x-bsm-api-version"] || "v1",
+            deprecation: metadata.headers["deprecation"] || null,
+            sunset: metadata.headers["sunset"] || null,
+          });
         options.onResponseMetadata?.(metadata);
       },
       credentials: authenticationMode === "bearer" ? "omit" : "same-origin",
@@ -206,10 +216,10 @@ function sendRequest(url, options, verified = false) {
         !verified &&
         !error.committed &&
         ![
-          "/api/account/security",
-          "/api/account/security/verify",
-          "/api/account/security/passkeys/verify/options",
-          "/api/account/security/passkeys/verify",
+          "/api/v1/account/security",
+          "/api/v1/account/security/verify",
+          "/api/v1/account/security/passkeys/verify/options",
+          "/api/v1/account/security/passkeys/verify",
         ].includes(url.split("?")[0]) &&
         sessionRuntime.isCurrent(session) &&
         getBackendIdentity() === backend

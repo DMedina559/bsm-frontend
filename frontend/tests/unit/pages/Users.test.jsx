@@ -17,7 +17,7 @@ describe("Users", () => {
     );
 
     api.get.mockImplementation((url) => {
-      if (url === "/api/users/list") {
+      if (url === "/api/v1/users/list") {
         return Promise.resolve([
           { id: 1, username: "admin", role: "admin", is_active: true },
           { id: 2, username: "user1", role: "user", is_active: true },
@@ -60,14 +60,14 @@ describe("Users", () => {
 
     // Mock invite response
     api.post.mockResolvedValueOnce({
-      redirect_url: "http://test/api/register/123",
+      redirect_url: "http://test/api/v1/register/123",
     });
 
     fireEvent.click(screen.getByText("Generate Link"));
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(
-        "/api/register/generate-token",
+        "/api/v1/register/generate-token",
         expect.anything(),
       );
     });
@@ -76,7 +76,7 @@ describe("Users", () => {
   it("auto-switches invite permissions to custom when toggling a permission", async () => {
     const previousGet = api.get.getMockImplementation();
     api.get.mockImplementation((url, ...args) => {
-      if (url === "/api/access/policy") {
+      if (url === "/api/v1/access/policy") {
         return Promise.resolve({
           revision: "rev-1",
           permissions: {
@@ -125,7 +125,7 @@ describe("Users", () => {
     fireEvent.click(screen.getByRole("button", { name: "Generate Link" }));
 
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith("/api/register/generate-token", {
+      expect(api.post).toHaveBeenCalledWith("/api/v1/register/generate-token", {
         role: "user",
         permission_mode: "custom",
         permissions: [
@@ -141,7 +141,7 @@ describe("Users", () => {
   it("edits account permissions for another user and auto-switches to custom", async () => {
     const previousGet = api.get.getMockImplementation();
     api.get.mockImplementation((url, ...args) => {
-      if (url === "/api/access/policy") {
+      if (url === "/api/v1/access/policy") {
         return Promise.resolve({
           revision: "rev-1",
           permissions: {
@@ -169,7 +169,7 @@ describe("Users", () => {
           },
         });
       }
-      if (url === "/api/access/users/2/permissions") {
+      if (url === "/api/v1/access/users/2/permissions") {
         return Promise.resolve({
           user_id: 2,
           role: "user",
@@ -183,7 +183,7 @@ describe("Users", () => {
           policy_revision: "rev-1",
         });
       }
-      if (url === "/api/access/users/2/servers") {
+      if (url === "/api/v1/access/users/2/servers") {
         return Promise.resolve({
           user_id: 2,
           mode: "all",
@@ -191,7 +191,7 @@ describe("Users", () => {
           policy_revision: "rev-1",
         });
       }
-      if (url === "/api/access/servers") {
+      if (url === "/api/v1/access/servers") {
         return Promise.resolve([]);
       }
       if (
@@ -233,22 +233,25 @@ describe("Users", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save permissions" }));
 
     await waitFor(() => {
-      expect(api.put).toHaveBeenCalledWith("/api/access/users/2/permissions", {
-        mode: "custom",
-        permissions: [
-          "account:manage",
-          "account:read",
-          "servers:lifecycle",
-          "servers:read",
-        ],
-      });
+      expect(api.put).toHaveBeenCalledWith(
+        "/api/v1/access/users/2/permissions",
+        {
+          mode: "custom",
+          permissions: [
+            "account:manage",
+            "account:read",
+            "servers:lifecycle",
+            "servers:read",
+          ],
+        },
+      );
     });
   });
 
   it("displays linked players and lets admins link/unlink players in Edit User modal", async () => {
     const previousGet = api.get.getMockImplementation();
     api.get.mockImplementation((url, ...args) => {
-      if (url === "/api/players/get") {
+      if (url === "/api/v1/players/get") {
         return Promise.resolve({
           status: "success",
           players: [
@@ -271,7 +274,7 @@ describe("Users", () => {
           ],
         });
       }
-      if (url === "/api/access/policy") {
+      if (url === "/api/v1/access/policy") {
         return Promise.resolve({
           revision: "rev-1",
           permissions: {},
@@ -280,7 +283,7 @@ describe("Users", () => {
           role_permissions: { user: [], moderator: [], admin: [] },
         });
       }
-      if (url === "/api/access/users/2/permissions") {
+      if (url === "/api/v1/access/users/2/permissions") {
         return Promise.resolve({
           user_id: 2,
           role: "user",
@@ -290,7 +293,7 @@ describe("Users", () => {
           policy_revision: "rev-1",
         });
       }
-      if (url === "/api/access/users/2/servers") {
+      if (url === "/api/v1/access/users/2/servers") {
         return Promise.resolve({
           user_id: 2,
           assigned_only: false,
@@ -320,14 +323,14 @@ describe("Users", () => {
     fireEvent.click(screen.getByRole("button", { name: "Link" }));
 
     await waitFor(() => {
-      expect(api.put).toHaveBeenCalledWith("/api/players/11/user", {
+      expect(api.put).toHaveBeenCalledWith("/api/v1/players/11/user", {
         user_id: 2,
       });
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Unlink BuilderOne" }));
     await waitFor(() => {
-      expect(api.put).toHaveBeenCalledWith("/api/players/10/user", {
+      expect(api.put).toHaveBeenCalledWith("/api/v1/players/10/user", {
         user_id: null,
       });
     });

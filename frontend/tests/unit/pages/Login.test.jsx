@@ -7,12 +7,12 @@ describe("Login", () => {
     vi.clearAllMocks();
     // Default fetch mock (success setup status)
     globalThis.fetch.mockImplementation((url) => {
-      if (url === "/api/setup/status")
+      if (url === "/api/v1/setup/status")
         return Promise.resolve({
           ok: true,
           json: async () => ({ needs_setup: false }),
         });
-      if (url === "/api/account") return Promise.reject({ status: 401 }); // Initially not logged in
+      if (url === "/api/v1/account") return Promise.reject({ status: 401 }); // Initially not logged in
       return Promise.resolve({ ok: true, json: async () => ({}) });
     });
   });
@@ -34,22 +34,22 @@ describe("Login", () => {
   it("handles successful login", async () => {
     // Mock successful login response
     globalThis.fetch.mockImplementation((url) => {
-      if (url === "/api/setup/status")
+      if (url === "/api/v1/setup/status")
         return Promise.resolve({
           ok: true,
           json: async () => ({ needs_setup: false }),
         });
-      // After login, checkUser is called which calls /api/account
-      if (url === "/api/account")
+      // After login, checkUser is called which calls /api/v1/account
+      if (url === "/api/v1/account")
         return Promise.resolve({
           ok: true,
           json: async () => ({ username: "testuser" }),
         }); // Use fetch response structure because request calls fetch? No request calls fetch.
       // Wait, api.js request calls fetch. If we mock global fetch, request uses it.
-      // But /api/account should return JSON matching backend.
+      // But /api/v1/account should return JSON matching backend.
       // api.js expects response.json().
 
-      if (url === "/auth/token")
+      if (url === "/api/v1/auth/token")
         return Promise.resolve({
           ok: true,
           json: async () => ({ access_token: "fake-token" }),
@@ -69,7 +69,7 @@ describe("Login", () => {
 
     await waitFor(() => {
       expect(globalThis.fetch).toHaveBeenCalledWith(
-        "/auth/token",
+        "/api/v1/auth/token",
         expect.anything(),
       );
     });
@@ -77,13 +77,13 @@ describe("Login", () => {
 
   it("handles login failure", async () => {
     globalThis.fetch.mockImplementation((url) => {
-      if (url === "/api/setup/status")
+      if (url === "/api/v1/setup/status")
         return Promise.resolve({
           ok: true,
           json: async () => ({ needs_setup: false }),
         });
-      if (url === "/api/account") return Promise.reject({ status: 401 });
-      if (url === "/auth/token")
+      if (url === "/api/v1/account") return Promise.reject({ status: 401 });
+      if (url === "/api/v1/auth/token")
         return Promise.resolve({
           ok: false,
           status: 401,
@@ -112,13 +112,13 @@ describe("Login", () => {
   it("asks for a factor only after valid credentials receive an MFA challenge", async () => {
     let attempts = 0;
     globalThis.fetch.mockImplementation((url) => {
-      if (url === "/api/setup/status")
+      if (url === "/api/v1/setup/status")
         return Promise.resolve({
           ok: true,
           json: async () => ({ needs_setup: false }),
         });
-      if (url === "/api/account") return Promise.reject({ status: 401 });
-      if (url === "/auth/token") {
+      if (url === "/api/v1/account") return Promise.reject({ status: 401 });
+      if (url === "/api/v1/auth/token") {
         attempts += 1;
         return Promise.resolve({
           ok: false,

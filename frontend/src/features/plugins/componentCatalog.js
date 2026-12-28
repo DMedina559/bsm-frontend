@@ -198,7 +198,7 @@ export const ACTION_SPECS = Object.freeze([
     example: {
       type: "api_call",
       method: "POST",
-      endpoint: "/api/plugins/demo/save",
+      endpoint: "/api/v1/ext/demo/save",
       includeFormState: true,
       refresh: true,
     },
@@ -221,7 +221,7 @@ export const ACTION_SPECS = Object.freeze([
     },
     example: {
       type: "download_file",
-      endpoint: "/api/plugins/demo/export",
+      endpoint: "/api/v1/ext/demo/export",
       filename: "report.json",
     },
   },
@@ -779,7 +779,7 @@ export const COMPONENT_CATALOG = Object.freeze([
         onReorderAction: {
           type: "api_call",
           method: "PUT",
-          endpoint: "/api/plugins/demo/order",
+          endpoint: "/api/v1/ext/demo/order",
           refresh: true,
         },
       },
@@ -1977,7 +1977,7 @@ export const COMPONENT_CATALOG = Object.freeze([
         onClickAction: {
           type: "api_call",
           method: "POST",
-          endpoint: "/api/plugins/demo/save",
+          endpoint: "/api/v1/ext/demo/save",
           includeFormState: true,
         },
       },
@@ -2015,7 +2015,7 @@ export const COMPONENT_CATALOG = Object.freeze([
       type: "FileDownload",
       props: {
         label: "Export Report",
-        endpoint: "/api/plugins/demo/export",
+        endpoint: "/api/v1/ext/demo/export",
         filename: "report.json",
         variant: "secondary",
       },

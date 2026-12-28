@@ -80,18 +80,18 @@ describe("OnlinePlayers", () => {
 
     // Mock user so ServerProvider will fetch servers
     api.request.mockImplementation((url) => {
-      if (url === "/api/setup/status") {
+      if (url === "/api/v1/setup/status") {
         return Promise.resolve({
           status: "success",
           data: { needs_setup: false },
         });
       }
-      if (url === "/api/account") {
+      if (url === "/api/v1/account") {
         return Promise.resolve({
           username: "testuser",
         });
       }
-      if (url === "/api/servers") {
+      if (url === "/api/v1/servers") {
         return Promise.resolve({
           status: "success",
           servers: [
@@ -143,9 +143,9 @@ it("updates joins, same-count replacements and the last departure", async () => 
   });
   api.request.mockImplementation((url) =>
     Promise.resolve(
-      url === "/api/account"
+      url === "/api/v1/account"
         ? { username: "admin", role: "admin" }
-        : url === "/api/servers"
+        : url === "/api/v1/servers"
           ? {
               status: "success",
               servers: [{ name: "TestServer", players: [] }],

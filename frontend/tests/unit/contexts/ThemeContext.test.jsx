@@ -95,7 +95,7 @@ describe("theme engine", () => {
     );
     expect(request).toHaveBeenCalledTimes(1);
     expect(request).toHaveBeenCalledWith(
-      "/api/account/theme",
+      "/api/v1/account/theme",
       expect.objectContaining({
         method: "POST",
         body: { theme: "blue" },
@@ -164,7 +164,7 @@ describe("theme engine", () => {
     );
     expect(
       document.documentElement.style.getPropertyValue("--bsm-panorama-image"),
-    ).toContain("/api/panorama");
+    ).toContain("/api/v1/panorama");
     expect(
       JSON.parse(
         localStorage.getItem(
@@ -271,7 +271,7 @@ describe("appearance reset", () => {
       expect(document.documentElement.dataset.theme).toBe("default"),
     );
     expect(request).toHaveBeenCalledWith(
-      "/api/account/theme",
+      "/api/v1/account/theme",
       expect.objectContaining({
         method: "POST",
         body: { theme: "default" },

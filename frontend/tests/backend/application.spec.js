@@ -15,7 +15,7 @@ test("the packaged app completes setup, authentication, socket connection, setti
   );
   page.on("response", (response) => {
     if (
-      new URL(response.url()).pathname === "/api/tasks/list" &&
+      new URL(response.url()).pathname === "/api/v1/tasks/list" &&
       response.status() === 200
     )
       taskListRead = true;
@@ -47,7 +47,7 @@ test("the packaged app completes setup, authentication, socket connection, setti
   await backups.fill(value);
   const saved = page.waitForResponse(
     (response) =>
-      new URL(response.url()).pathname === "/api/settings/set" &&
+      new URL(response.url()).pathname === "/api/v1/settings/set" &&
       response.request().method() === "POST",
   );
   await page.getByRole("button", { name: "Save Changes", exact: true }).click();

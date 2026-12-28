@@ -17,20 +17,20 @@ describe("Register", () => {
     // Mock validation via api.get
     const api = await import("../../support/httpFixtures");
     api.get.mockImplementation(async (url) => {
-      if (url.includes("/api/setup/status")) {
+      if (url.includes("/api/v1/setup/status")) {
         return { needs_setup: false };
       }
-      if (url.includes("/api/register/validate/valid-token")) {
+      if (url.includes("/api/v1/register/validate/valid-token")) {
         return { status: "success" };
       }
       throw new Error("Invalid route");
     });
 
-    window.history.pushState({}, "Test", "/api/register/valid-token");
+    window.history.pushState({}, "Test", "/api/v1/register/valid-token");
 
     render(
       <Routes>
-        <Route path="/api/register/:token" element={<Register />} />
+        <Route path="/api/v1/register/:token" element={<Register />} />
       </Routes>,
     );
 
@@ -49,20 +49,20 @@ describe("Register", () => {
   it("shows error for invalid token", async () => {
     const api = await import("../../support/httpFixtures");
     api.get.mockImplementation(async (url) => {
-      if (url.includes("/api/setup/status")) {
+      if (url.includes("/api/v1/setup/status")) {
         return { needs_setup: false };
       }
-      if (url.includes("/api/register/validate/invalid-token")) {
+      if (url.includes("/api/v1/register/validate/invalid-token")) {
         throw new Error("Invalid link");
       }
       return {};
     });
 
-    window.history.pushState({}, "Test", "/api/register/invalid-token");
+    window.history.pushState({}, "Test", "/api/v1/register/invalid-token");
 
     render(
       <Routes>
-        <Route path="/api/register/:token" element={<Register />} />
+        <Route path="/api/v1/register/:token" element={<Register />} />
       </Routes>,
     );
 

@@ -191,7 +191,7 @@
       "example": {
         "type": "api_call",
         "method": "POST",
-        "endpoint": "/api/plugins/demo/save",
+        "endpoint": "/api/v1/ext/demo/save",
         "includeFormState": true,
         "refresh": true
       }
@@ -217,7 +217,7 @@
       },
       "example": {
         "type": "download_file",
-        "endpoint": "/api/plugins/demo/export",
+        "endpoint": "/api/v1/ext/demo/export",
         "filename": "report.json"
       }
     },
@@ -1002,7 +1002,7 @@
           "onReorderAction": {
             "type": "api_call",
             "method": "PUT",
-            "endpoint": "/api/plugins/demo/order",
+            "endpoint": "/api/v1/ext/demo/order",
             "refresh": true
           }
         }
@@ -2854,7 +2854,7 @@
           "onClickAction": {
             "type": "api_call",
             "method": "POST",
-            "endpoint": "/api/plugins/demo/save",
+            "endpoint": "/api/v1/ext/demo/save",
             "includeFormState": true
           }
         }
@@ -2909,12 +2909,12 @@
         "type": "FileDownload",
         "props": {
           "label": "Export Report",
-          "endpoint": "/api/plugins/demo/export",
+          "endpoint": "/api/v1/ext/demo/export",
           "filename": "report.json",
           "variant": "secondary"
         }
       }
     }
   ],
-  "fingerprint": "487290c8dbd27ee078624c7d8713f5547b19a2c19e538dc61762a13c5c334a62"
+  "fingerprint": "27a7a06803a17bfb0c1929c9b9be12e2eb43ba36379807e1557565d7353ed1aa"
 }

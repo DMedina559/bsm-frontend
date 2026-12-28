@@ -281,7 +281,7 @@ it("rejects an old authentication response after logout", async () => {
   }
   api.get.mockResolvedValue({ needs_setup: false });
   api.request.mockImplementation((url) =>
-    url === "/api/account"
+    url === "/api/v1/account"
       ? new Promise((resolve) => {
           account = resolve;
         })

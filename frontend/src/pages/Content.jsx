@@ -86,7 +86,7 @@ const Content = () => {
   const upload = useResourceMutation(
     async (body, { session, signal }) => {
       const ticket = captureStateRequest(signal);
-      const result = await request("/api/content/upload", {
+      const result = await request("/api/v1/content/upload", {
         method: "POST",
         body,
         session,

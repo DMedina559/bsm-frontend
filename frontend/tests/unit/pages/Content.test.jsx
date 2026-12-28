@@ -15,18 +15,18 @@ describe("Content", () => {
     localStorage.setItem("selectedServer", "TestServer");
 
     api.request.mockImplementation((url) => {
-      if (url === "/api/servers")
+      if (url === "/api/v1/servers")
         return Promise.resolve({
           status: "success",
           servers: [{ name: "TestServer" }],
         });
-      if (url === "/api/account")
+      if (url === "/api/v1/account")
         return Promise.resolve({ username: "admin", role: "admin" });
       return Promise.resolve({});
     });
 
     api.get.mockImplementation((url) => {
-      if (url === "/api/plugins") {
+      if (url === "/api/v1/plugins") {
         return Promise.resolve({
           status: "success",
           plugins: {
@@ -134,7 +134,7 @@ describe("Content", () => {
 
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/content/upload",
+        "/api/v1/content/upload",
         expect.any(FormData),
       ),
     );
@@ -156,7 +156,7 @@ describe("Content", () => {
 
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/server/TestServer/addon/install",
+        "/api/v1/server/TestServer/addon/install",
         { files: ["addon.mcpack"], stop_start_server: false },
       ),
     );
@@ -190,7 +190,7 @@ describe("Content", () => {
 
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/server/TestServer/addon/install",
+        "/api/v1/server/TestServer/addon/install",
         {
           files: ["pack-a.mcpack", "pack-b.mcaddon"],
           stop_start_server: true,

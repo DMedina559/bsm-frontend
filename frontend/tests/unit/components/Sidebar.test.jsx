@@ -18,13 +18,13 @@ describe("Sidebar", () => {
 
     // Mock global fetch for setup status and auth
     globalThis.fetch.mockImplementation((url) => {
-      if (url === "/api/setup/status") {
+      if (url === "/api/v1/setup/status") {
         return Promise.resolve({
           ok: true,
           json: async () => ({ needs_setup: false }),
         });
       }
-      if (url === "/auth/logout") {
+      if (url === "/api/v1/auth/logout") {
         return Promise.resolve({
           ok: true,
         });
@@ -39,9 +39,9 @@ describe("Sidebar", () => {
 
     // Default mocks
     api.request.mockImplementation((url) => {
-      if (url === "/api/account")
+      if (url === "/api/v1/account")
         return Promise.resolve(accessUser("admin", { username: "testuser" }));
-      if (url === "/api/servers")
+      if (url === "/api/v1/servers")
         return Promise.resolve({
           status: "success",
           servers: [{ name: "TestServer", status: "stopped" }],
@@ -50,9 +50,9 @@ describe("Sidebar", () => {
     });
 
     api.get.mockImplementation((url) => {
-      if (url === "/api/plugins/pages")
+      if (url === "/api/v1/plugins/pages")
         return Promise.resolve({ status: "success", pages: [] });
-      if (url === "/api/info")
+      if (url === "/api/v1/info")
         return Promise.resolve({
           status: "success",
           os_type: "Linux",
@@ -60,9 +60,9 @@ describe("Sidebar", () => {
           app_version: "4.0.0b2.dev4",
         });
       // Fallback for context calls if they use get
-      if (url === "/api/account")
+      if (url === "/api/v1/account")
         return Promise.resolve(accessUser("admin", { username: "testuser" }));
-      if (url === "/api/servers")
+      if (url === "/api/v1/servers")
         return Promise.resolve({
           status: "success",
           servers: [{ name: "TestServer", status: "stopped" }],
@@ -235,7 +235,7 @@ describe("Sidebar", () => {
 
     const api = await import("../../../src/api/transport");
     expect(api.request).toHaveBeenCalledWith(
-      "/auth/logout",
+      "/api/v1/auth/logout",
       expect.objectContaining({ method: "POST" }),
     );
   });
@@ -243,7 +243,7 @@ describe("Sidebar", () => {
   it("highlights the active plugin page based on URL", async () => {
     // Override mock for this test
     api.get.mockImplementation((url) => {
-      if (url === "/api/plugins/pages")
+      if (url === "/api/v1/plugins/pages")
         return Promise.resolve({
           status: "success",
           pages: [
@@ -252,16 +252,16 @@ describe("Sidebar", () => {
           ],
         });
       // Existing fallback
-      if (url === "/api/info")
+      if (url === "/api/v1/info")
         return Promise.resolve({
           status: "success",
           os_type: "Linux",
           splash_text: "Splash!",
           app_version: "4.0.0b2.dev4",
         });
-      if (url === "/api/account")
+      if (url === "/api/v1/account")
         return Promise.resolve(accessUser("admin", { username: "testuser" }));
-      if (url === "/api/servers")
+      if (url === "/api/v1/servers")
         return Promise.resolve({
           status: "success",
           servers: [{ name: "TestServer", status: "stopped" }],
@@ -303,12 +303,12 @@ it("uses the settings operation's runtime scope rather than the process-read sco
     .spyOn(accessApi, "loadAccessSchema")
     .mockResolvedValue(schema);
   api.request.mockImplementation(async (url) =>
-    url === "/api/account"
+    url === "/api/v1/account"
       ? accessUser("admin", {
           username: "testuser",
           permissions: ["account:read", "future:settings"],
         })
-      : url === "/api/servers"
+      : url === "/api/v1/servers"
         ? {
             status: "success",
             servers: [{ name: "TestServer", status: "stopped" }],
