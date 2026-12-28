@@ -220,6 +220,64 @@
   font-weight: 650;
 }
 
+.global-players-alias-sublabel {
+  font-size: var(--bsm-small-size);
+  color: var(--bsm-muted);
+  font-weight: 500;
+}
+
+.global-players-notes-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(4px * var(--bsm-spacing-scale));
+  font-size: calc(11px * var(--bsm-type-scale));
+  color: var(--bsm-muted);
+  max-width: 280px;
+}
+
+.global-players-notes-preview span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.global-players-notes-input {
+  resize: vertical;
+  min-height: 76px;
+}
+
+.global-players-staged-alias {
+  color: var(--bsm-muted);
+  font-weight: 500;
+}
+
+.global-players-muted-text {
+  color: var(--bsm-muted);
+  font-size: var(--bsm-small-size);
+}
+
+.global-players-activity-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.global-players-activity-primary {
+  font-size: var(--bsm-small-size);
+  font-weight: 500;
+}
+
+.global-players-activity-secondary {
+  font-size: calc(11px * var(--bsm-type-scale));
+  color: var(--bsm-muted);
+}
+
+.global-players-badge-accent {
+  background: color-mix(in srgb, var(--bsm-accent) 14%, transparent);
+  color: var(--bsm-accent);
+  border: 1px solid color-mix(in srgb, var(--bsm-accent) 36%, transparent);
+}
+
 .global-players-xuid-text {
   font-family: var(--bsm-mono);
   font-size: var(--bsm-small-size);

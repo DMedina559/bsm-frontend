@@ -124,6 +124,14 @@
   overflow-wrap: anywhere;
 }
 
+.access-suggestion-alias,
+.access-player-alias {
+  font-size: var(--bsm-small-size);
+  color: var(--bsm-muted);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
 .access-suggestion-xuid {
   font-family: var(--bsm-mono);
   font-size: calc(11px * var(--bsm-type-scale));
@@ -396,6 +404,12 @@
   background: var(--bsm-surface-raised);
   color: var(--bsm-muted);
   border: 1px solid var(--bsm-border);
+}
+
+.access-badge-accent {
+  background: color-mix(in srgb, var(--bsm-accent) 14%, transparent);
+  color: var(--bsm-accent);
+  border: 1px solid color-mix(in srgb, var(--bsm-accent) 36%, transparent);
 }
 
 .access-badge-online-dot {

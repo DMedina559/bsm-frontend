@@ -10,6 +10,7 @@ import { useDialog } from "../contexts/DialogContext";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
 import { isValidXuid, XUID_ERROR_MESSAGE } from "../utils/xuid";
+import { formatRelativeTime, timestampDetails } from "../utils/time";
 import {
   PLAYER_JSON_KINDS,
   exportPlayersJson,
@@ -18,12 +19,13 @@ import {
 import React, { useMemo, useRef, useState } from "react";
 import {
   Download,
+  FileText,
+  Link2,
   Pencil,
   Plus,
   RefreshCw,
   Save,
   Scan,
-  Search,
   Trash2,
   Upload,
   X,
@@ -31,6 +33,9 @@ import {
 import "./GlobalPlayers.css";
 
 const normalizeName = (value) => (value || "").trim().toLowerCase();
+
+const getStagedKey = (entry) =>
+  entry.xuid ? `xuid:${entry.xuid}` : `name:${normalizeName(entry.name)}`;
 
 const GlobalPlayers = () => {
   const { confirmAction } = useDialog();
@@ -42,6 +47,8 @@ const GlobalPlayers = () => {
   const canAddPlayers = access("add_players").state !== "denied";
   const canEditPlayers = access("update_player").state !== "denied";
   const canRemovePlayers = access("remove_players").state !== "denied";
+  const canLinkUsers = access("link_player_user").state !== "denied";
+  const canListUsers = access("list_users").state !== "denied";
   const hasRowActions = canEditPlayers || canRemovePlayers;
 
   const resourceQuery = useResourceQuery("globalPlayers");
@@ -49,29 +56,39 @@ const GlobalPlayers = () => {
   const initialLoading = resourceQuery.isPending;
   const loading = resourceQuery.isFetching;
 
+  const usersQuery = useResourceQuery("users", undefined, {
+    enabled: canLinkUsers && canListUsers,
+  });
+  const users = useMemo(() => usersQuery.data ?? [], [usersQuery.data]);
+
   // Single-entry add form state
   const [playerName, setPlayerName] = useState("");
   const [playerXuid, setPlayerXuid] = useState("");
+  const [playerAlias, setPlayerAlias] = useState("");
+  const [playerNotes, setPlayerNotes] = useState("");
   const nameInputRef = useRef(null);
   const importInputRef = useRef(null);
 
   // Edit player modal state
   const [editingPlayer, setEditingPlayer] = useState(
-    /** @type {{name: string, xuid: string} | null} */ (null),
+    /** @type {{id: number, name: string, xuid: string, alias: string, notes: string, user_id: number | null} | null} */ (
+      null
+    ),
   );
   const [editName, setEditName] = useState("");
   const [editXuid, setEditXuid] = useState("");
+  const [editAlias, setEditAlias] = useState("");
+  const [editNotes, setEditNotes] = useState("");
+  const [editUserId, setEditUserId] = useState("");
   const [editError, setEditError] = useState("");
 
   // Staged batch additions state
   const [stagedEntries, setStagedEntries] = useState(
-    /** @type {Array<{xuid: string, name: string}>} */ ([]),
+    /** @type {Array<{key: string, xuid: string, name: string, alias: string, notes: string}>} */ ([]),
   );
 
-  // Multi-select bulk removal state
-  const [selectedXuids, setSelectedXuids] = useState(
-    /** @type {string[]} */ ([]),
-  );
+  // Multi-select bulk removal state (keyed by DB player ID)
+  const [selectedIds, setSelectedIds] = useState(/** @type {number[]} */ ([]));
 
   // Search filter state
   const [searchQuery, setSearchQuery] = useState("");
@@ -92,18 +109,24 @@ const GlobalPlayers = () => {
     (variables) => variables?.id === "add_players",
   );
   const updateLoading = write.pendingVariables.some(
-    (variables) => variables?.id === "update_player",
+    (variables) =>
+      variables?.id === "update_player" || variables?.id === "link_player_user",
   );
   const actionLoading = write.isPending;
 
-  const existingByXuid = useMemo(() => {
-    const map = new Map();
+  const existingIndex = useMemo(() => {
+    const byXuid = new Map();
+    const byName = new Map();
     for (const player of players) {
       if (player.xuid) {
-        map.set(String(player.xuid).trim(), player);
+        byXuid.set(String(player.xuid).trim(), player);
+      }
+      const nameKey = normalizeName(player.name);
+      if (nameKey) {
+        byName.set(nameKey, player);
       }
     }
-    return map;
+    return { byXuid, byName };
   }, [players]);
 
   const onlineIndex = useMemo(() => {
@@ -137,22 +160,36 @@ const GlobalPlayers = () => {
     const list = players.map((player) => {
       const xuid = player.xuid ? String(player.xuid).trim() : "";
       const name = (player.name || "").trim();
-      const onlineServers =
+      const alias = (player.alias || "").trim();
+      const notes = (player.notes || "").trim();
+      const linkedUsername = (player.linked_username || "").trim();
+      const backendOnlineServers = Array.isArray(player.online_servers)
+        ? player.online_servers
+        : [];
+      const liveOnlineServers =
         (xuid && onlineIndex.byXuid.get(xuid)) ||
         (name && onlineIndex.byName.get(normalizeName(name))) ||
         [];
+      const onlineServers = Array.from(
+        new Set([...backendOnlineServers, ...liveOnlineServers]),
+      ).sort();
       return {
         ...player,
         name,
         xuid,
+        alias,
+        notes,
+        linkedUsername,
         onlineServers,
-        isOnline: onlineServers.length > 0,
+        isOnline: Boolean(player.is_online) || onlineServers.length > 0,
       };
     });
 
     list.sort((a, b) => {
       if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
-      return (a.name || a.xuid).localeCompare(b.name || b.xuid);
+      return (a.name || a.alias || a.xuid).localeCompare(
+        b.name || b.alias || b.xuid,
+      );
     });
 
     return list;
@@ -164,41 +201,43 @@ const GlobalPlayers = () => {
     return enrichedPlayers.filter(
       (player) =>
         player.name.toLowerCase().includes(query) ||
-        player.xuid.toLowerCase().includes(query),
+        player.xuid.toLowerCase().includes(query) ||
+        player.alias.toLowerCase().includes(query) ||
+        player.notes.toLowerCase().includes(query) ||
+        player.linkedUsername.toLowerCase().includes(query) ||
+        (player.last_server || "").toLowerCase().includes(query) ||
+        player.onlineServers.some((srv) => srv.toLowerCase().includes(query)),
     );
   }, [enrichedPlayers, searchQuery]);
 
-  const visibleXuids = useMemo(
-    () => filteredPlayers.map((player) => player.xuid).filter(Boolean),
+  const visibleIds = useMemo(
+    () =>
+      filteredPlayers
+        .map((player) => player.id)
+        .filter((id) => typeof id === "number"),
     [filteredPlayers],
   );
-  const selectedXuidSet = useMemo(
-    () => new Set(selectedXuids),
-    [selectedXuids],
-  );
+  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const selectedPlayers = useMemo(
-    () => enrichedPlayers.filter((player) => selectedXuidSet.has(player.xuid)),
-    [enrichedPlayers, selectedXuidSet],
+    () => enrichedPlayers.filter((player) => selectedIdSet.has(player.id)),
+    [enrichedPlayers, selectedIdSet],
   );
   const allVisibleSelected =
-    visibleXuids.length > 0 &&
-    visibleXuids.every((xuid) => selectedXuidSet.has(xuid));
+    visibleIds.length > 0 && visibleIds.every((id) => selectedIdSet.has(id));
 
-  const toggleSelectRow = (xuid) => {
-    if (!xuid) return;
-    setSelectedXuids((prev) =>
-      prev.includes(xuid) ? prev.filter((id) => id !== xuid) : [...prev, xuid],
+  const toggleSelectRow = (id) => {
+    if (typeof id !== "number") return;
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
   const toggleSelectAll = () => {
     if (allVisibleSelected) {
-      const visibleSet = new Set(visibleXuids);
-      setSelectedXuids((prev) => prev.filter((id) => !visibleSet.has(id)));
+      const visibleSet = new Set(visibleIds);
+      setSelectedIds((prev) => prev.filter((id) => !visibleSet.has(id)));
     } else {
-      setSelectedXuids((prev) =>
-        Array.from(new Set([...prev, ...visibleXuids])),
-      );
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
     }
   };
 
@@ -275,12 +314,26 @@ const GlobalPlayers = () => {
       for (const raw of entries) {
         const name = (raw.name || "").trim();
         const xuid = (raw.xuid || "").trim();
-        if (!name || !xuid) continue;
-        const existingIndex = next.findIndex((item) => item.xuid === xuid);
-        if (existingIndex >= 0) {
-          next[existingIndex] = { name, xuid };
+        const alias = (raw.alias || "").trim();
+        const notes = (raw.notes || "").trim();
+        if (!name) continue;
+        const entry = {
+          key: getStagedKey({ name, xuid }),
+          name,
+          xuid,
+          alias,
+          notes,
+        };
+        const existingIdx = next.findIndex(
+          (item) =>
+            item.key === entry.key ||
+            (entry.xuid && item.xuid === entry.xuid) ||
+            normalizeName(item.name) === normalizeName(entry.name),
+        );
+        if (existingIdx >= 0) {
+          next[existingIdx] = entry;
         } else {
-          next.push({ name, xuid });
+          next.push(entry);
         }
       }
       return next;
@@ -291,19 +344,30 @@ const GlobalPlayers = () => {
     e.preventDefault();
     const trimmedName = playerName.trim();
     const trimmedXuid = playerXuid.trim();
-    if (!trimmedName || !trimmedXuid) return;
-    if (!isValidXuid(trimmedXuid)) {
+    const trimmedAlias = playerAlias.trim();
+    const trimmedNotes = playerNotes.trim();
+    if (!trimmedName) return;
+    if (trimmedXuid && !isValidXuid(trimmedXuid)) {
       addToast(XUID_ERROR_MESSAGE, "error");
       return;
     }
 
-    stagePlayers([{ name: trimmedName, xuid: trimmedXuid }]);
+    stagePlayers([
+      {
+        name: trimmedName,
+        xuid: trimmedXuid,
+        alias: trimmedAlias,
+        notes: trimmedNotes,
+      },
+    ]);
     setPlayerName("");
     setPlayerXuid("");
+    setPlayerAlias("");
+    setPlayerNotes("");
   };
 
-  const handleRemoveStaged = (xuid) => {
-    setStagedEntries((prev) => prev.filter((item) => item.xuid !== xuid));
+  const handleRemoveStaged = (key) => {
+    setStagedEntries((prev) => prev.filter((item) => item.key !== key));
   };
 
   const handleSaveStaged = async () => {
@@ -314,7 +378,9 @@ const GlobalPlayers = () => {
         body: {
           players: stagedEntries.map((entry) => ({
             name: entry.name,
-            xuid: entry.xuid,
+            ...(entry.xuid ? { xuid: entry.xuid } : {}),
+            ...(entry.alias ? { alias: entry.alias } : {}),
+            ...(entry.notes ? { notes: entry.notes } : {}),
           })),
         },
       });
@@ -329,9 +395,19 @@ const GlobalPlayers = () => {
   };
 
   const handleEditPlayer = (player) => {
-    setEditingPlayer({ name: player.name || "", xuid: player.xuid || "" });
+    setEditingPlayer({
+      id: player.id,
+      name: player.name || "",
+      xuid: player.xuid || "",
+      alias: player.alias || "",
+      notes: player.notes || "",
+      user_id: player.user_id ?? null,
+    });
     setEditName(player.name || "");
     setEditXuid(player.xuid || "");
+    setEditAlias(player.alias || "");
+    setEditNotes(player.notes || "");
+    setEditUserId(player.user_id != null ? String(player.user_id) : "");
     setEditError("");
   };
 
@@ -340,6 +416,9 @@ const GlobalPlayers = () => {
     setEditingPlayer(null);
     setEditName("");
     setEditXuid("");
+    setEditAlias("");
+    setEditNotes("");
+    setEditUserId("");
     setEditError("");
   };
 
@@ -348,11 +427,13 @@ const GlobalPlayers = () => {
     if (!editingPlayer) return;
     const trimmedName = editName.trim();
     const trimmedXuid = editXuid.trim();
+    const trimmedAlias = editAlias.trim();
+    const trimmedNotes = editNotes.trim();
     if (!trimmedName) {
       setEditError("Gamertag is required.");
       return;
     }
-    if (!isValidXuid(trimmedXuid)) {
+    if (trimmedXuid && !isValidXuid(trimmedXuid)) {
       setEditError(XUID_ERROR_MESSAGE);
       return;
     }
@@ -360,12 +441,23 @@ const GlobalPlayers = () => {
     setEditError("");
     try {
       const response = await writeOperation("update_player", {
-        path: { xuid: editingPlayer.xuid },
+        path: { player_id: editingPlayer.id },
         body: {
           name: trimmedName,
-          xuid: trimmedXuid,
+          xuid: trimmedXuid || null,
+          alias: trimmedAlias || null,
+          notes: trimmedNotes || null,
         },
       });
+
+      const nextUserId = editUserId ? Number(editUserId) : null;
+      if (canLinkUsers && nextUserId !== editingPlayer.user_id) {
+        await writeOperation("link_player_user", {
+          path: { player_id: editingPlayer.id },
+          body: { user_id: nextUserId },
+        });
+      }
+
       addToast(
         response?.message || `Updated player ${trimmedName}.`,
         "success",
@@ -373,6 +465,9 @@ const GlobalPlayers = () => {
       setEditingPlayer(null);
       setEditName("");
       setEditXuid("");
+      setEditAlias("");
+      setEditNotes("");
+      setEditUserId("");
     } catch (error) {
       const message = error.message || "Failed to update player.";
       setEditError(message);
@@ -381,12 +476,14 @@ const GlobalPlayers = () => {
   };
 
   const handleRemovePlayer = async (player) => {
-    if (!player?.xuid) return;
-    const label = player.name || player.xuid;
+    if (typeof player?.id !== "number") return;
+    const label = player.alias
+      ? `${player.name} (${player.alias})`
+      : player.name || player.xuid;
     if (
       !(await confirmAction({
         title: "Remove player",
-        message: `Remove ${label} (${player.xuid}) from the global player database?`,
+        message: `Remove ${label}${player.xuid ? ` (${player.xuid})` : ""} from the global player database?`,
         confirmLabel: "Remove player",
         variant: "danger",
       }))
@@ -396,10 +493,10 @@ const GlobalPlayers = () => {
 
     try {
       const response = await writeOperation("remove_players", {
-        body: { players: [player.xuid] },
+        body: { player_ids: [player.id] },
       });
       reportBatchResult(response, `Removed ${label} from global database.`);
-      setSelectedXuids((prev) => prev.filter((id) => id !== player.xuid));
+      setSelectedIds((prev) => prev.filter((id) => id !== player.id));
     } catch (error) {
       addToast(error.message || "Failed to remove player.", "error");
     }
@@ -407,13 +504,15 @@ const GlobalPlayers = () => {
 
   const handleBulkRemove = async () => {
     if (selectedPlayers.length === 0) return;
-    const xuids = selectedPlayers.map((player) => player.xuid).filter(Boolean);
-    if (xuids.length === 0) return;
+    const ids = selectedPlayers
+      .map((player) => player.id)
+      .filter((id) => typeof id === "number");
+    if (ids.length === 0) return;
     if (
       !(await confirmAction({
         title: "Remove selected players",
-        message: `Remove ${xuids.length} selected player(s) from the global player database?`,
-        confirmLabel: `Remove ${xuids.length}`,
+        message: `Remove ${ids.length} selected player(s) from the global player database?`,
+        confirmLabel: `Remove ${ids.length}`,
         variant: "danger",
       }))
     ) {
@@ -422,13 +521,13 @@ const GlobalPlayers = () => {
 
     try {
       const response = await writeOperation("remove_players", {
-        body: { players: xuids },
+        body: { player_ids: ids },
       });
       reportBatchResult(
         response,
-        `Removed ${xuids.length} player(s) from global database.`,
+        `Removed ${ids.length} player(s) from global database.`,
       );
-      setSelectedXuids([]);
+      setSelectedIds([]);
     } catch (error) {
       addToast(error.message || "Bulk removal failed.", "error");
     }
@@ -465,14 +564,15 @@ const GlobalPlayers = () => {
         return;
       }
 
-      const existingKeys = new Set(stagedEntries.map((item) => item.xuid));
+      const existingKeys = new Set(stagedEntries.map((item) => item.key));
       let addedCount = 0;
       let updatedCount = 0;
       for (const entry of valid) {
-        if (existingKeys.has(entry.xuid)) {
+        const key = getStagedKey(entry);
+        if (existingKeys.has(key)) {
           updatedCount += 1;
         } else {
-          existingKeys.add(entry.xuid);
+          existingKeys.add(key);
           addedCount += 1;
         }
       }
@@ -490,6 +590,8 @@ const GlobalPlayers = () => {
       addToast(error.message || "Failed to import JSON file.", "error");
     }
   };
+
+  const totalColumns = 4 + (canRemovePlayers ? 1 : 0) + (hasRowActions ? 1 : 0);
 
   return (
     <div className="container global-players-page">
@@ -588,7 +690,7 @@ const GlobalPlayers = () => {
 
               <div className="global-players-form-field">
                 <label className="form-label" htmlFor="globalplayers-xuid">
-                  XUID
+                  XUID (Optional)
                 </label>
                 <input
                   type="text"
@@ -597,21 +699,45 @@ const GlobalPlayers = () => {
                   className="form-input"
                   value={playerXuid}
                   onChange={(e) => setPlayerXuid(e.target.value)}
-                  placeholder="Enter XUID..."
-                  required
+                  placeholder="Pending until first join..."
                   id="globalplayers-xuid"
+                />
+              </div>
+
+              <div className="global-players-form-field">
+                <label className="form-label" htmlFor="globalplayers-alias">
+                  Alias (Optional)
+                </label>
+                <input
+                  type="text"
+                  maxLength={80}
+                  className="form-input"
+                  value={playerAlias}
+                  onChange={(e) => setPlayerAlias(e.target.value)}
+                  placeholder="Nickname or real name..."
+                  id="globalplayers-alias"
+                />
+              </div>
+
+              <div className="global-players-form-field global-players-form-field-wide">
+                <label className="form-label" htmlFor="globalplayers-notes">
+                  Admin Notes (Optional)
+                </label>
+                <input
+                  type="text"
+                  maxLength={2000}
+                  className="form-input"
+                  value={playerNotes}
+                  onChange={(e) => setPlayerNotes(e.target.value)}
+                  placeholder="Internal administrative notes..."
+                  id="globalplayers-notes"
                 />
               </div>
 
               <button
                 type="submit"
                 className="action-button primary-button global-players-submit-btn"
-                disabled={
-                  loading ||
-                  actionLoading ||
-                  !playerName.trim() ||
-                  !playerXuid.trim()
-                }
+                disabled={loading || actionLoading || !playerName.trim()}
               >
                 <Plus size={16} aria-hidden="true" /> Add
               </button>
@@ -653,23 +779,34 @@ const GlobalPlayers = () => {
                 </div>
                 <ul className="global-players-staged-list">
                   {stagedEntries.map((entry) => {
-                    const existing = existingByXuid.get(entry.xuid);
-                    const isRename = existing && existing.name !== entry.name;
+                    const existing =
+                      (entry.xuid && existingIndex.byXuid.get(entry.xuid)) ||
+                      existingIndex.byName.get(normalizeName(entry.name));
                     const isUnchanged =
-                      existing && existing.name === entry.name;
+                      existing &&
+                      existing.name === entry.name &&
+                      (!entry.alias || existing.alias === entry.alias) &&
+                      (!entry.notes || existing.notes === entry.notes);
+                    const isUpdate = existing && !isUnchanged;
                     return (
                       <li
-                        key={entry.xuid}
+                        key={entry.key}
                         className="global-players-staged-item"
                       >
                         <span>
                           <strong>{entry.name}</strong>
+                          {entry.alias ? (
+                            <span className="global-players-staged-alias">
+                              {" "}
+                              ({entry.alias})
+                            </span>
+                          ) : null}
                           <span className="global-players-staged-item-meta">
                             {" "}
-                            · {entry.xuid}
+                            · {entry.xuid || "Pending XUID"}
                           </span>
                         </span>
-                        {isRename && (
+                        {isUpdate && (
                           <span className="global-players-badge global-players-badge-success">
                             Update
                           </span>
@@ -682,7 +819,7 @@ const GlobalPlayers = () => {
                         <button
                           type="button"
                           className="global-players-staged-remove"
-                          onClick={() => handleRemoveStaged(entry.xuid)}
+                          onClick={() => handleRemoveStaged(entry.key)}
                           disabled={addLoading}
                           aria-label={`Remove ${entry.name} from staged`}
                           title={`Remove ${entry.name}`}
@@ -703,7 +840,7 @@ const GlobalPlayers = () => {
           <SearchInput
             value={searchQuery}
             onChange={setSearchQuery}
-            placeholder="Search players by gamertag or XUID…"
+            placeholder="Search by gamertag, alias, XUID, user, or notes…"
             ariaLabel="Filter global players"
             clearLabel="Clear player search"
           />
@@ -735,7 +872,7 @@ const GlobalPlayers = () => {
               <button
                 type="button"
                 className="action-button secondary compact"
-                onClick={() => setSelectedXuids([])}
+                onClick={() => setSelectedIds([])}
                 disabled={actionLoading}
               >
                 Clear
@@ -758,22 +895,24 @@ const GlobalPlayers = () => {
                         type="checkbox"
                         checked={allVisibleSelected}
                         onChange={toggleSelectAll}
-                        disabled={visibleXuids.length === 0 || actionLoading}
+                        disabled={visibleIds.length === 0 || actionLoading}
                         aria-label="Select all players"
                       />
                     </th>
                   )}
-                  <th>Name</th>
+                  <th>Player</th>
                   <th>XUID</th>
+                  <th>Linked User</th>
+                  <th>Activity</th>
                   {hasRowActions && <th className="actions-column">Actions</th>}
                 </tr>
               </thead>
               <tbody>
                 {filteredPlayers.length > 0 ? (
                   filteredPlayers.map((player) => {
-                    const isSelected = selectedXuidSet.has(player.xuid);
+                    const isSelected = selectedIdSet.has(player.id);
                     return (
-                      <tr key={player.xuid || player.uuid || player.name}>
+                      <tr key={player.id ?? player.xuid ?? player.name}>
                         {canRemovePlayers && (
                           <td
                             className="global-players-select-col"
@@ -782,13 +921,15 @@ const GlobalPlayers = () => {
                             <input
                               type="checkbox"
                               checked={isSelected}
-                              onChange={() => toggleSelectRow(player.xuid)}
-                              disabled={!player.xuid || actionLoading}
+                              onChange={() => toggleSelectRow(player.id)}
+                              disabled={
+                                typeof player.id !== "number" || actionLoading
+                              }
                               aria-label={`Select ${player.name || player.xuid}`}
                             />
                           </td>
                         )}
-                        <td data-label="Name">
+                        <td data-label="Player">
                           <div className="global-players-player-cell">
                             <div className="global-players-name-row">
                               <span className="global-players-name">
@@ -803,16 +944,82 @@ const GlobalPlayers = () => {
                                     className="global-players-badge-online-dot"
                                     aria-hidden="true"
                                   />
-                                  Online
+                                  {player.onlineServers.length > 0
+                                    ? `Online · ${player.onlineServers.join(", ")}`
+                                    : "Online"}
+                                </span>
+                              )}
+                              {!player.xuid && (
+                                <span
+                                  className="global-players-badge global-players-badge-muted"
+                                  title="XUID will be populated automatically when this player joins a server"
+                                >
+                                  Pending
                                 </span>
                               )}
                             </div>
+                            {player.alias && (
+                              <span className="global-players-alias-sublabel">
+                                {player.alias}
+                              </span>
+                            )}
+                            {player.notes && (
+                              <span
+                                className="global-players-notes-preview"
+                                title={player.notes}
+                              >
+                                <FileText size={12} aria-hidden="true" />
+                                <span>{player.notes}</span>
+                              </span>
+                            )}
                           </div>
                         </td>
                         <td data-label="XUID">
                           <span className="global-players-xuid-text">
-                            {player.xuid || "N/A"}
+                            {player.xuid || "Pending"}
                           </span>
+                        </td>
+                        <td data-label="Linked User">
+                          {player.linkedUsername ? (
+                            <span className="global-players-badge global-players-badge-accent">
+                              <Link2 size={11} aria-hidden="true" />@
+                              {player.linkedUsername}
+                            </span>
+                          ) : (
+                            <span className="global-players-muted-text">—</span>
+                          )}
+                        </td>
+                        <td data-label="Activity">
+                          <div className="global-players-activity-cell">
+                            {player.isOnline ? (
+                              <span className="global-players-activity-primary">
+                                Active on{" "}
+                                {player.onlineServers.join(", ") || "server"}
+                              </span>
+                            ) : player.last_seen_at ? (
+                              <>
+                                <span
+                                  className="global-players-activity-primary"
+                                  title={timestampDetails(player.last_seen_at)}
+                                >
+                                  {formatRelativeTime(player.last_seen_at)}
+                                </span>
+                                {player.last_server && (
+                                  <span className="global-players-activity-secondary">
+                                    on {player.last_server}
+                                  </span>
+                                )}
+                              </>
+                            ) : player.last_server ? (
+                              <span className="global-players-activity-secondary">
+                                Seen on {player.last_server}
+                              </span>
+                            ) : (
+                              <span className="global-players-muted-text">
+                                Never seen
+                              </span>
+                            )}
+                          </div>
                         </td>
                         {hasRowActions && (
                           <td className="actions-column" data-label="Actions">
@@ -834,7 +1041,10 @@ const GlobalPlayers = () => {
                                   type="button"
                                   className="action-button danger-button compact"
                                   onClick={() => handleRemovePlayer(player)}
-                                  disabled={!player.xuid || actionLoading}
+                                  disabled={
+                                    typeof player.id !== "number" ||
+                                    actionLoading
+                                  }
                                   title={`Remove ${player.name || player.xuid}`}
                                   aria-label={`Remove ${player.name || player.xuid}`}
                                 >
@@ -850,9 +1060,7 @@ const GlobalPlayers = () => {
                 ) : (
                   <tr className="no-servers-row">
                     <td
-                      colSpan={
-                        2 + (canRemovePlayers ? 1 : 0) + (hasRowActions ? 1 : 0)
-                      }
+                      colSpan={totalColumns}
                       className="global-players-empty-cell"
                     >
                       {searchQuery.trim()
@@ -894,7 +1102,7 @@ const GlobalPlayers = () => {
 
           <div className="global-players-form-field">
             <label className="form-label" htmlFor="globalplayers-edit-xuid">
-              XUID
+              XUID (Optional)
             </label>
             <input
               type="text"
@@ -906,11 +1114,68 @@ const GlobalPlayers = () => {
                 setEditXuid(e.target.value);
                 if (editError) setEditError("");
               }}
-              placeholder="Enter XUID..."
-              required
+              placeholder="Leave blank if pending..."
               id="globalplayers-edit-xuid"
             />
           </div>
+
+          <div className="global-players-form-field">
+            <label className="form-label" htmlFor="globalplayers-edit-alias">
+              Alias (Optional)
+            </label>
+            <input
+              type="text"
+              maxLength={80}
+              className="form-input"
+              value={editAlias}
+              onChange={(e) => {
+                setEditAlias(e.target.value);
+                if (editError) setEditError("");
+              }}
+              placeholder="Preferred name or nickname..."
+              id="globalplayers-edit-alias"
+            />
+          </div>
+
+          <div className="global-players-form-field">
+            <label className="form-label" htmlFor="globalplayers-edit-notes">
+              Administrative Notes (Optional)
+            </label>
+            <textarea
+              rows={3}
+              maxLength={2000}
+              className="form-input global-players-notes-input"
+              value={editNotes}
+              onChange={(e) => {
+                setEditNotes(e.target.value);
+                if (editError) setEditError("");
+              }}
+              placeholder="Private administrative notes (not visible in-game)..."
+              id="globalplayers-edit-notes"
+            />
+          </div>
+
+          {canLinkUsers && (
+            <div className="global-players-form-field">
+              <label className="form-label" htmlFor="globalplayers-edit-user">
+                Linked BSM User Account
+              </label>
+              <select
+                className="form-input"
+                id="globalplayers-edit-user"
+                value={editUserId}
+                onChange={(e) => setEditUserId(e.target.value)}
+                disabled={updateLoading}
+              >
+                <option value="">Not linked</option>
+                {users.map((user) => (
+                  <option key={user.id} value={String(user.id)}>
+                    {user.username} ({user.role})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {editError && (
             <p className="global-players-form-error" role="alert">
@@ -930,7 +1195,7 @@ const GlobalPlayers = () => {
             <button
               type="submit"
               className="action-button primary-button"
-              disabled={updateLoading || !editName.trim() || !editXuid.trim()}
+              disabled={updateLoading || !editName.trim()}
             >
               <Save size={14} aria-hidden="true" />{" "}
               {updateLoading ? "Saving..." : "Save Changes"}

@@ -73,16 +73,41 @@
 
 .online-player-identity {
   display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.online-player-primary {
+  display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--bsm-space-2) var(--bsm-space-3);
-  min-width: 0;
+  gap: var(--bsm-space-2);
 }
 
 .online-player-name {
   font-weight: 600;
   font-size: var(--bsm-body-size);
   overflow-wrap: anywhere;
+}
+
+.online-player-alias {
+  font-size: var(--bsm-small-size);
+  color: var(--bsm-muted);
+  font-weight: 500;
+}
+
+.online-player-linked {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(4px * var(--bsm-spacing-scale));
+  padding: 2px calc(7px * var(--bsm-spacing-scale));
+  border-radius: 999px;
+  font-size: calc(11px * var(--bsm-type-scale));
+  font-weight: 600;
+  background: color-mix(in srgb, var(--bsm-accent) 14%, transparent);
+  color: var(--bsm-accent);
+  border: 1px solid color-mix(in srgb, var(--bsm-accent) 36%, transparent);
 }
 
 .online-player-actions {

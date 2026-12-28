@@ -12,9 +12,11 @@ import {
   Users,
   Download,
   Terminal,
+  Clock,
 } from "lucide-react";
 import ResourceIcon from "../ResourceIcon";
 import { resolveAppAssetUrl } from "../../utils/basePath";
+import { formatRelativeTime, timestampDetails } from "../../utils/time";
 
 const actionDefinitions = {
   start: {
@@ -162,6 +164,26 @@ function ServerCard({
             {server.players_available === false
               ? "Unavailable"
               : (server.player_count ?? "—")}
+          </strong>
+        </div>
+        <div className="overview-detail-row">
+          <span className="overview-player-label">
+            <Clock size={15} aria-hidden="true" /> Last Player
+          </span>
+          <strong
+            title={
+              (server.player_count ?? 0) > 0
+                ? "Players are currently online"
+                : server.last_player_activity_at
+                  ? timestampDetails(server.last_player_activity_at)
+                  : "No recorded player activity"
+            }
+          >
+            {(server.player_count ?? 0) > 0
+              ? "Active now"
+              : formatRelativeTime(server.last_player_activity_at, {
+                  fallback: "Never",
+                })}
           </strong>
         </div>
       </div>

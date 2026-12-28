@@ -12,7 +12,7 @@ import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
 import { LoadingState } from "../components/ui";
 import { useDialog } from "../contexts/DialogContext";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useToast } from "../contexts/ToastContext";
 
 import {
@@ -26,6 +26,8 @@ import {
   Ban,
   Lock,
   Unlock,
+  Link2,
+  Unlink,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { logger } from "../utils/logger";
@@ -60,11 +62,12 @@ const Users = () => {
     /** @type {"admin" | "moderator" | "user"} */ ("user"),
   );
   const [editActive, setEditActive] = useState(true);
+  const [playerToLinkId, setPlayerToLinkId] = useState("");
   const { addToast } = useToast();
   const write = useResourceMutation(
     ({ id, options }, { session }) =>
       callOperation(id, { ...options, session }),
-    [queryKeys.users()],
+    [queryKeys.users(), queryKeys.globalPlayers()],
   );
   /** @type {typeof callOperation} */
   const writeOperation = (id, ...args) =>
@@ -76,6 +79,26 @@ const Users = () => {
   const resourceQuery = useResourceQuery("users", undefined);
   const users = resourceQuery.data ?? [];
   const loading = resourceQuery.isFetching;
+  const canListPlayers = can("list_players");
+  const canLinkPlayers = can("link_player_user") && canListPlayers;
+  const globalPlayersQuery = useResourceQuery("globalPlayers", undefined, {
+    enabled: canListPlayers,
+  });
+  const globalPlayers = useMemo(
+    () => globalPlayersQuery.data ?? [],
+    [globalPlayersQuery.data],
+  );
+  const linkedPlayersByUserId = useMemo(() => {
+    const map = new Map();
+    for (const player of globalPlayers) {
+      if (player.user_id != null) {
+        const list = map.get(player.user_id) ?? [];
+        list.push(player);
+        map.set(player.user_id, list);
+      }
+    }
+    return map;
+  }, [globalPlayers]);
   const fetchUsers = async () => {
     const result = await resourceQuery.refetch();
     if (result.error) addToast(result.error.message, "error");
@@ -174,7 +197,42 @@ const Users = () => {
     setEditingUser(user);
     setEditRole(user.role);
     setEditActive(user.is_active);
+    setPlayerToLinkId("");
     setShowEditModal(true);
+  };
+  const handleLinkPlayer = async () => {
+    if (!editingUser || !playerToLinkId) return;
+    const playerId = Number(playerToLinkId);
+    if (!Number.isInteger(playerId)) return;
+    try {
+      const response = await writeOperation("link_player_user", {
+        path: { player_id: playerId },
+        body: { user_id: editingUser.id },
+      });
+      setPlayerToLinkId("");
+      addToast(
+        response?.message || `Linked player to ${editingUser.username}.`,
+        "success",
+      );
+    } catch (error) {
+      addToast(error.message || "Failed to link player.", "error");
+    }
+  };
+  const handleUnlinkPlayer = async (player) => {
+    if (!editingUser || typeof player?.id !== "number") return;
+    try {
+      const response = await writeOperation("link_player_user", {
+        path: { player_id: player.id },
+        body: { user_id: null },
+      });
+      addToast(
+        response?.message ||
+          `Unlinked ${player.name} from ${editingUser.username}.`,
+        "success",
+      );
+    } catch (error) {
+      addToast(error.message || "Failed to unlink player.", "error");
+    }
   };
   const saveUserChanges = async () => {
     if (!editingUser) return;
@@ -314,83 +372,117 @@ const Users = () => {
               <tr>
                 <th>Username</th>
                 <th>Role</th>
+                {canListPlayers && <th>Linked Players</th>}
                 <th>Status</th>
                 <th className="actions-column">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {users.map((user) => (
-                <tr
-                  key={user.id}
-                  className={user.is_active ? undefined : "users-row-inactive"}
-                >
-                  <td data-label="Username">
-                    <span>
-                      <span className="users-name">{user.username}</span>
-                      {currentUser && currentUser.id === user.id && (
-                        <span className="users-self-tag">(You)</span>
-                      )}
-                    </span>
-                  </td>
-                  <td data-label="Role">
-                    <span
-                      className={`badge badge-${user.role} users-role-badge`}
-                    >
-                      <Shield size={12} aria-hidden="true" />
-                      {user.role}
-                    </span>
-                    {user.permission_mode === "custom" && (
-                      <span className="badge users-role-badge">Custom</span>
-                    )}
-                  </td>
-                  <td data-label="Status">
-                    {user.is_active ? (
-                      <span className="status-indicator status-running users-status-indicator">
-                        <Check size={14} aria-hidden="true" /> Active
+              {users.map((user) => {
+                const linkedPlayers = linkedPlayersByUserId.get(user.id) ?? [];
+                return (
+                  <tr
+                    key={user.id}
+                    className={
+                      user.is_active ? undefined : "users-row-inactive"
+                    }
+                  >
+                    <td data-label="Username">
+                      <span>
+                        <span className="users-name">{user.username}</span>
+                        {currentUser && currentUser.id === user.id && (
+                          <span className="users-self-tag">(You)</span>
+                        )}
                       </span>
-                    ) : (
-                      <span className="status-indicator status-stopped users-status-indicator">
-                        <Ban size={14} aria-hidden="true" /> Disabled
+                    </td>
+                    <td data-label="Role">
+                      <span
+                        className={`badge badge-${user.role} users-role-badge`}
+                      >
+                        <Shield size={12} aria-hidden="true" />
+                        {user.role}
                       </span>
-                    )}
-                  </td>
-                  <td className="actions-column" data-label="Actions">
-                    <div className="table-actions table-actions-right">
-                      {canManageUsers && (
-                        <>
-                          <button
-                            className="action-button secondary compact"
-                            onClick={() => openEditModal(user)}
-                            title="Edit User"
-                            disabled={
-                              actionLoading || user.id === currentUser?.id
-                            }
-                            type="button"
-                            aria-label={`Edit ${user.username}`}
-                          >
-                            <UserCog size={14} aria-hidden="true" /> Edit
-                          </button>
-                          <button
-                            className="action-button danger-button compact"
-                            onClick={() => handleDelete(user)}
-                            title="Delete User"
-                            disabled={
-                              actionLoading || user.id === currentUser?.id
-                            }
-                            type="button"
-                            aria-label={`Delete ${user.username}`}
-                          >
-                            <Trash2 size={14} aria-hidden="true" /> Delete
-                          </button>
-                        </>
+                      {user.permission_mode === "custom" && (
+                        <span className="badge users-role-badge">Custom</span>
                       )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    {canListPlayers && (
+                      <td data-label="Linked Players">
+                        {linkedPlayers.length > 0 ? (
+                          <div className="users-linked-players">
+                            {linkedPlayers.map((player) => (
+                              <span
+                                key={player.id}
+                                className="users-linked-player-pill"
+                                title={
+                                  player.alias
+                                    ? `${player.name} (${player.alias})`
+                                    : player.name
+                                }
+                              >
+                                <Link2 size={11} aria-hidden="true" />
+                                {player.name}
+                                {player.alias ? ` (${player.alias})` : ""}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="users-muted-text">—</span>
+                        )}
+                      </td>
+                    )}
+                    <td data-label="Status">
+                      {user.is_active ? (
+                        <span className="status-indicator status-running users-status-indicator">
+                          <Check size={14} aria-hidden="true" /> Active
+                        </span>
+                      ) : (
+                        <span className="status-indicator status-stopped users-status-indicator">
+                          <Ban size={14} aria-hidden="true" /> Disabled
+                        </span>
+                      )}
+                    </td>
+                    <td className="actions-column" data-label="Actions">
+                      <div className="table-actions table-actions-right">
+                        {canManageUsers && (
+                          <>
+                            <button
+                              className="action-button secondary compact"
+                              onClick={() => openEditModal(user)}
+                              title="Edit User"
+                              disabled={
+                                actionLoading || user.id === currentUser?.id
+                              }
+                              type="button"
+                              aria-label={`Edit ${user.username}`}
+                            >
+                              <UserCog size={14} aria-hidden="true" /> Edit
+                            </button>
+                            <button
+                              className="action-button danger-button compact"
+                              onClick={() => handleDelete(user)}
+                              title="Delete User"
+                              disabled={
+                                actionLoading || user.id === currentUser?.id
+                              }
+                              type="button"
+                              aria-label={`Delete ${user.username}`}
+                            >
+                              <Trash2 size={14} aria-hidden="true" /> Delete
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
               {users.length === 0 && (
                 <tr className="no-servers-row">
-                  <td colSpan={4} className="empty-state-box">
+                  <td
+                    colSpan={canListPlayers ? 5 : 4}
+                    className="empty-state-box"
+                  >
                     No users found.
                   </td>
                 </tr>
@@ -628,6 +720,78 @@ const Users = () => {
                 {editActive ? "User can log in." : "User cannot log in."}
               </small>
             </div>
+
+            {canLinkPlayers && (
+              <div className="users-modal-field">
+                <label
+                  className="form-label"
+                  htmlFor="users-link-player-select"
+                >
+                  Linked Minecraft Players
+                </label>
+                <div className="users-linked-editor-list">
+                  {(linkedPlayersByUserId.get(editingUser.id) ?? []).length >
+                  0 ? (
+                    (linkedPlayersByUserId.get(editingUser.id) ?? []).map(
+                      (player) => (
+                        <div
+                          key={player.id}
+                          className="users-linked-editor-item"
+                        >
+                          <span>
+                            <strong>{player.name}</strong>
+                            {player.alias ? ` (${player.alias})` : ""}
+                          </span>
+                          <button
+                            type="button"
+                            className="action-button secondary compact"
+                            onClick={() => handleUnlinkPlayer(player)}
+                            disabled={actionLoading}
+                            aria-label={`Unlink ${player.name}`}
+                          >
+                            <Unlink size={12} aria-hidden="true" /> Unlink
+                          </button>
+                        </div>
+                      ),
+                    )
+                  ) : (
+                    <small className="users-status-help">
+                      No Minecraft players linked to this user.
+                    </small>
+                  )}
+                </div>
+                <div className="users-linked-editor-add">
+                  <select
+                    id="users-link-player-select"
+                    className="form-input"
+                    value={playerToLinkId}
+                    onChange={(e) => setPlayerToLinkId(e.target.value)}
+                    disabled={actionLoading}
+                  >
+                    <option value="">Select player to link…</option>
+                    {globalPlayers
+                      .filter((player) => player.user_id !== editingUser.id)
+                      .map((player) => (
+                        <option key={player.id} value={String(player.id)}>
+                          {player.name}
+                          {player.alias ? ` (${player.alias})` : ""}
+                          {player.linked_username
+                            ? ` · linked to @${player.linked_username}`
+                            : ""}
+                        </option>
+                      ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="action-button secondary compact"
+                    onClick={handleLinkPlayer}
+                    disabled={actionLoading || !playerToLinkId}
+                  >
+                    <Link2 size={14} aria-hidden="true" /> Link
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
           <div className="modal-actions">
             <button
