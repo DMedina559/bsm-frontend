@@ -1082,59 +1082,83 @@ const GlobalPlayers = () => {
         closeDisabled={updateLoading}
       >
         <form onSubmit={handleSaveEdit} className="global-players-edit-form">
-          <div className="global-players-form-field">
-            <label className="form-label" htmlFor="globalplayers-edit-name">
-              Player Name (Gamertag)
-            </label>
-            <input
-              type="text"
-              className="form-input"
-              value={editName}
-              onChange={(e) => {
-                setEditName(e.target.value);
-                if (editError) setEditError("");
-              }}
-              placeholder="Enter Gamertag..."
-              required
-              id="globalplayers-edit-name"
-            />
-          </div>
+          <div className="global-players-edit-grid">
+            <div className="global-players-form-field">
+              <label className="form-label" htmlFor="globalplayers-edit-name">
+                Player Name (Gamertag)
+              </label>
+              <input
+                type="text"
+                className="form-input"
+                value={editName}
+                onChange={(e) => {
+                  setEditName(e.target.value);
+                  if (editError) setEditError("");
+                }}
+                placeholder="Enter Gamertag..."
+                required
+                id="globalplayers-edit-name"
+              />
+            </div>
 
-          <div className="global-players-form-field">
-            <label className="form-label" htmlFor="globalplayers-edit-xuid">
-              XUID (Optional)
-            </label>
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={20}
-              className="form-input"
-              value={editXuid}
-              onChange={(e) => {
-                setEditXuid(e.target.value);
-                if (editError) setEditError("");
-              }}
-              placeholder="Leave blank if pending..."
-              id="globalplayers-edit-xuid"
-            />
-          </div>
+            <div className="global-players-form-field">
+              <label className="form-label" htmlFor="globalplayers-edit-xuid">
+                XUID (Optional)
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={20}
+                className="form-input"
+                value={editXuid}
+                onChange={(e) => {
+                  setEditXuid(e.target.value);
+                  if (editError) setEditError("");
+                }}
+                placeholder="Leave blank if pending..."
+                id="globalplayers-edit-xuid"
+              />
+            </div>
 
-          <div className="global-players-form-field">
-            <label className="form-label" htmlFor="globalplayers-edit-alias">
-              Alias (Optional)
-            </label>
-            <input
-              type="text"
-              maxLength={80}
-              className="form-input"
-              value={editAlias}
-              onChange={(e) => {
-                setEditAlias(e.target.value);
-                if (editError) setEditError("");
-              }}
-              placeholder="Preferred name or nickname..."
-              id="globalplayers-edit-alias"
-            />
+            <div className="global-players-form-field">
+              <label className="form-label" htmlFor="globalplayers-edit-alias">
+                Alias (Optional)
+              </label>
+              <input
+                type="text"
+                maxLength={80}
+                className="form-input"
+                value={editAlias}
+                onChange={(e) => {
+                  setEditAlias(e.target.value);
+                  if (editError) setEditError("");
+                }}
+                placeholder="Preferred name or nickname..."
+                id="globalplayers-edit-alias"
+              />
+            </div>
+
+            {canLinkUsers && (
+              <div className="global-players-form-field">
+                <label className="form-label" htmlFor="globalplayers-edit-user">
+                  Linked BSM User Account
+                </label>
+                <select
+                  className="form-input"
+                  id="globalplayers-edit-user"
+                  value={editUserId}
+                  onChange={(e) => setEditUserId(e.target.value)}
+                  disabled={updateLoading}
+                >
+                  <option value="">Not linked</option>
+                  {users.map((user) => (
+                    <option key={user.id} value={String(user.id)}>
+                      {user.username} ({user.role})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           <div className="global-players-form-field">
@@ -1154,28 +1178,6 @@ const GlobalPlayers = () => {
               id="globalplayers-edit-notes"
             />
           </div>
-
-          {canLinkUsers && (
-            <div className="global-players-form-field">
-              <label className="form-label" htmlFor="globalplayers-edit-user">
-                Linked BSM User Account
-              </label>
-              <select
-                className="form-input"
-                id="globalplayers-edit-user"
-                value={editUserId}
-                onChange={(e) => setEditUserId(e.target.value)}
-                disabled={updateLoading}
-              >
-                <option value="">Not linked</option>
-                {users.map((user) => (
-                  <option key={user.id} value={String(user.id)}>
-                    {user.username} ({user.role})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
 
           {editError && (
             <p className="global-players-form-error" role="alert">

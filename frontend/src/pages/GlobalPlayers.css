@@ -340,7 +340,17 @@
 .global-players-edit-form {
   display: flex;
   flex-direction: column;
-  gap: calc(14px * var(--bsm-spacing-scale));
+  gap: calc(12px * var(--bsm-spacing-scale));
+}
+
+.global-players-edit-form .global-players-form-field {
+  flex: 0 0 auto;
+}
+
+.global-players-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(12px * var(--bsm-spacing-scale));
 }
 
 .global-players-edit-actions {
@@ -422,5 +432,9 @@
   .global-players-search-box {
     max-width: none;
     width: 100%;
+  }
+
+  .global-players-edit-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
