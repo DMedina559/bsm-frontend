@@ -73,6 +73,7 @@ it("edits the existing account-scoped display preferences instead of creating an
     target: { value: "status" },
   });
   fireEvent.click(screen.getByLabelText("Collapse sidebar"));
+  fireEvent.click(screen.getByLabelText(/Last Player Activity/));
   await waitFor(() => {
     expect(preferenceStore.read(identity(), "overviewLayout")).toBe("compact");
     expect(preferenceStore.read(identity(), "serverSort")).toEqual({
@@ -80,6 +81,13 @@ it("edits the existing account-scoped display preferences instead of creating an
       direction: "asc",
     });
     expect(preferenceStore.read(identity(), "sidebarCollapsed")).toBe(true);
+    expect(preferenceStore.read(identity(), "serverCardFields")).toEqual({
+      version: true,
+      port: true,
+      lastPlayer: false,
+      worldIcon: true,
+      quickActions: true,
+    });
   });
 });
 it("places frontend recording controls in the central settings page", () => {

@@ -17,6 +17,10 @@ import {
 import ResourceIcon from "../ResourceIcon";
 import { resolveAppAssetUrl } from "../../utils/basePath";
 import { formatRelativeTime, timestampDetails } from "../../utils/time";
+import {
+  DEFAULT_SERVER_CARD_FIELDS,
+  normalizeServerCardFields,
+} from "../../utils/serverCardFields";
 
 const actionDefinitions = {
   start: {
@@ -59,18 +63,22 @@ function ServerCard({
   canRestart = true,
   canCommand = true,
   canUpdate = true,
+  cardFields = DEFAULT_SERVER_CARD_FIELDS,
   busy,
   onOpen,
   onAction,
   onUpdate,
   onCommand,
 }) {
+  const fields = normalizeServerCardFields(cardFields);
   const online = useOnline();
   const {
     data: propertyData,
     isPending: portsPending,
     isError: portsError,
-  } = useResourceQuery("properties", server.name, { enabled: isAdmin });
+  } = useResourceQuery("properties", server.name, {
+    enabled: isAdmin && fields.port,
+  });
   const properties = propertyData?.properties;
   const rawPort = properties?.["server-port"];
   const port =
@@ -111,14 +119,16 @@ function ServerCard({
         aria-label={`Open ${server.name} monitor`}
       />
       <div className="card-header overview-card-header">
-        <ResourceIcon
-          world
-          serverName={server.name}
-          className="overview-world-icon"
-          fallback={resolveAppAssetUrl(
-            "image/icon/web-app-manifest-192x192.png",
-          )}
-        />
+        {fields.worldIcon && (
+          <ResourceIcon
+            world
+            serverName={server.name}
+            className="overview-world-icon"
+            fallback={resolveAppAssetUrl(
+              "image/icon/web-app-manifest-192x192.png",
+            )}
+          />
+        )}
         <div className="overview-server-identity">
           <h3>{server.name}</h3>
           <div className={`overview-server-status overview-status-${status}`}>
@@ -129,11 +139,13 @@ function ServerCard({
         <ServerCardMenu serverName={server.name} onNavigate={onOpen} />
       </div>
       <div className="card-body overview-card-body">
-        <div className="overview-detail-row">
-          <span>Version</span>
-          <strong>{server.version || "N/A"}</strong>
-        </div>
-        {isAdmin && (
+        {fields.version && (
+          <div className="overview-detail-row">
+            <span>Version</span>
+            <strong>{server.version || "N/A"}</strong>
+          </div>
+        )}
+        {isAdmin && fields.port && (
           <div
             className="overview-detail-row"
             aria-label={`${server.name} port`}
@@ -166,64 +178,68 @@ function ServerCard({
               : (server.player_count ?? "—")}
           </strong>
         </div>
-        <div className="overview-detail-row">
-          <span className="overview-player-label">
-            <Clock size={15} aria-hidden="true" /> Last Player
-          </span>
-          <strong
-            title={
-              (server.player_count ?? 0) > 0
-                ? "Players are currently online"
-                : server.last_player_activity_at
-                  ? timestampDetails(server.last_player_activity_at)
-                  : "No recorded player activity"
-            }
-          >
-            {(server.player_count ?? 0) > 0
-              ? "Active now"
-              : formatRelativeTime(server.last_player_activity_at, {
-                  fallback: "Never",
-                })}
-          </strong>
-        </div>
-      </div>
-      <div
-        className="card-actions overview-card-actions"
-        aria-label={`${server.name} quick actions`}
-      >
-        {actions.map((action) => {
-          const { Icon, label, title, className } = actionDefinitions[action];
-          const lifecycleAllowed = {
-            start: canStart,
-            stop: canStop,
-            restart: canRestart,
-          };
-          const disabled =
-            !online ||
-            busy ||
-            (Object.hasOwn(lifecycleAllowed, action) &&
-              !lifecycleAllowed[action]) ||
-            (action === "command" && (!canCommand || !running)) ||
-            (action === "update" && (!canUpdate || !stable));
-          return (
-            <button
-              key={action}
-              type="button"
-              className={`action-button ${className}`}
-              title={title}
-              aria-label={
-                action === "command"
-                  ? `Send command to ${server.name}`
-                  : `${label} ${server.name}`
+        {fields.lastPlayer && (
+          <div className="overview-detail-row">
+            <span className="overview-player-label">
+              <Clock size={15} aria-hidden="true" /> Last Player
+            </span>
+            <strong
+              title={
+                (server.player_count ?? 0) > 0
+                  ? "Players are currently online"
+                  : server.last_player_activity_at
+                    ? timestampDetails(server.last_player_activity_at)
+                    : "No recorded player activity"
               }
-              disabled={disabled}
-              onClick={(event) => performAction(event, action)}
             >
-              <Icon size={14} aria-hidden="true" /> <span>{label}</span>
-            </button>
-          );
-        })}
+              {(server.player_count ?? 0) > 0
+                ? "Active now"
+                : formatRelativeTime(server.last_player_activity_at, {
+                    fallback: "Never",
+                  })}
+            </strong>
+          </div>
+        )}
       </div>
+      {fields.quickActions && (
+        <div
+          className="card-actions overview-card-actions"
+          aria-label={`${server.name} quick actions`}
+        >
+          {actions.map((action) => {
+            const { Icon, label, title, className } = actionDefinitions[action];
+            const lifecycleAllowed = {
+              start: canStart,
+              stop: canStop,
+              restart: canRestart,
+            };
+            const disabled =
+              !online ||
+              busy ||
+              (Object.hasOwn(lifecycleAllowed, action) &&
+                !lifecycleAllowed[action]) ||
+              (action === "command" && (!canCommand || !running)) ||
+              (action === "update" && (!canUpdate || !stable));
+            return (
+              <button
+                key={action}
+                type="button"
+                className={`action-button ${className}`}
+                title={title}
+                aria-label={
+                  action === "command"
+                    ? `Send command to ${server.name}`
+                    : `${label} ${server.name}`
+                }
+                disabled={disabled}
+                onClick={(event) => performAction(event, action)}
+              >
+                <Icon size={14} aria-hidden="true" /> <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </article>
   );
 }

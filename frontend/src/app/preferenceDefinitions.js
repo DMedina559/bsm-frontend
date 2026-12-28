@@ -1,6 +1,7 @@
 import { validMetricUnits } from "../utils/metricUnits";
 import { normalizeAppearance } from "../utils/theme";
 import { validatePalette } from "../utils/palettes";
+import { validateServerCardFields } from "../utils/serverCardFields";
 
 export const preferenceDefinitions = {
   runtimeDiagnostics: {
@@ -66,6 +67,10 @@ export const preferenceDefinitions = {
     validate: (value) =>
       ["name", "status", "version", "players"].includes(value?.key) &&
       ["asc", "desc"].includes(value?.direction),
+  },
+  serverCardFields: {
+    version: 1,
+    validate: validateServerCardFields,
   },
   logsWorkspace: {
     version: 1,

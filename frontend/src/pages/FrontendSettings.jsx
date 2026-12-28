@@ -11,6 +11,11 @@ import { getApiBaseUrl, getConnectionIdentity } from "../app/connection";
 import { getAppConfig } from "../app/config";
 import { sessionSettings } from "../app/browserStorage";
 import { SERVER_SORTS } from "../utils/serverSort";
+import {
+  DEFAULT_SERVER_CARD_FIELDS,
+  SERVER_CARD_FIELD_ITEMS,
+  normalizeServerCardFields,
+} from "../utils/serverCardFields";
 import "../styles/frontend-settings.css";
 
 const categories = [
@@ -32,6 +37,11 @@ function WorkspaceDisplay() {
     direction: "asc",
   });
   const [collapsed, setCollapsed] = usePreference("sidebarCollapsed", false);
+  const [rawCardFields, setCardFields] = usePreference(
+    "serverCardFields",
+    DEFAULT_SERVER_CARD_FIELDS,
+  );
+  const cardFields = normalizeServerCardFields(rawCardFields);
   return (
     <section
       className="settings-panel"
@@ -94,6 +104,56 @@ function WorkspaceDisplay() {
         label="Collapse sidebar"
         onChange={(checked) => setCollapsed(checked)}
       />
+      <div className="frontend-card-fields-section">
+        <div className="frontend-card-fields-header">
+          <div>
+            <h3>Server card fields</h3>
+            <p className="form-help-text">
+              Choose which details appear on server cards in the Overview.
+              Required fields stay visible so core status is always clear.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="action-button secondary compact"
+            onClick={() => setCardFields(DEFAULT_SERVER_CARD_FIELDS)}
+          >
+            Reset defaults
+          </button>
+        </div>
+        <div className="frontend-card-fields-grid">
+          {SERVER_CARD_FIELD_ITEMS.map((item) => {
+            const checked = item.mandatory
+              ? true
+              : Boolean(cardFields[item.key]);
+            return (
+              <div
+                key={item.key}
+                className={`frontend-card-field-item ${item.mandatory ? "is-mandatory" : ""}`.trim()}
+              >
+                <ToggleSwitch
+                  checked={checked}
+                  disabled={item.mandatory}
+                  label={
+                    <span className="frontend-card-field-label">
+                      <strong>{item.label}</strong>
+                      {item.mandatory && (
+                        <span className="frontend-card-field-badge">
+                          Required
+                        </span>
+                      )}
+                      <small>{item.description}</small>
+                    </span>
+                  }
+                  onChange={(nextChecked) =>
+                    setCardFields({ ...cardFields, [item.key]: nextChecked })
+                  }
+                />
+              </div>
+            );
+          })}
+        </div>
+      </div>
       <p className="form-help-text">
         The fleet view and sidebar also provide quick controls for these
         preferences.

@@ -10,7 +10,7 @@ import ApplicationMetricsSummary from "../components/metrics/ApplicationMetricsS
 import { ConnectedServerCard as ServerCard } from "../components/server/ServerCard";
 import OverviewFleetMetrics from "./OverviewFleetMetrics";
 import { useDialog } from "../contexts/DialogContext";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
 import { getApiProxyBasePath } from "../utils/basePath";
@@ -20,6 +20,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { logger } from "../utils/logger";
 import { sortServers, SERVER_SORTS } from "../utils/serverSort";
 import {
+  DEFAULT_SERVER_CARD_FIELDS,
+  SERVER_CARD_FIELD_ITEMS,
+  normalizeServerCardFields,
+} from "../utils/serverCardFields";
+import {
   Activity,
   RefreshCw,
   LayoutGrid,
@@ -27,6 +32,7 @@ import {
   Grid2X2,
   Server,
   Plus,
+  SlidersHorizontal,
 } from "lucide-react";
 import { CardGridSkeleton, EmptyState } from "../components/ui";
 const LAYOUTS = [
@@ -55,8 +61,38 @@ const Overview = () => {
     key: "name",
     direction: "asc",
   });
+  const [rawCardFields, setCardFields] = usePreference(
+    "serverCardFields",
+    DEFAULT_SERVER_CARD_FIELDS,
+  );
+  const cardFields = normalizeServerCardFields(rawCardFields);
+  const [showCardFieldsMenu, setShowCardFieldsMenu] = useState(false);
+  const cardFieldsMenuRef = useRef(null);
   const sortedServers = sortServers(servers, sort.key, sort.direction);
   const updateSort = (patch) => setSort({ ...sort, ...patch });
+  const toggleCardField = (key) =>
+    setCardFields({ ...cardFields, [key]: !cardFields[key] });
+
+  useEffect(() => {
+    if (!showCardFieldsMenu) return undefined;
+    const handlePointerDown = (event) => {
+      if (
+        cardFieldsMenuRef.current &&
+        !cardFieldsMenuRef.current.contains(event.target)
+      ) {
+        setShowCardFieldsMenu(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setShowCardFieldsMenu(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [showCardFieldsMenu]);
 
   const write = useResourceMutation(
     ({ id, options }, { session }) =>
@@ -291,6 +327,63 @@ const Overview = () => {
               </button>
             ))}
           </div>
+          <div className="overview-card-fields-menu" ref={cardFieldsMenuRef}>
+            <button
+              type="button"
+              className="action-button secondary compact overview-card-fields-trigger"
+              aria-haspopup="true"
+              aria-expanded={showCardFieldsMenu}
+              onClick={() => setShowCardFieldsMenu((open) => !open)}
+              title="Choose which fields appear on server cards"
+            >
+              <SlidersHorizontal size={14} aria-hidden="true" />
+              <span>Fields</span>
+            </button>
+            {showCardFieldsMenu && (
+              <div
+                className="overview-card-fields-popover"
+                role="region"
+                aria-label="Server card fields"
+              >
+                <div className="overview-card-fields-header">
+                  <strong>Card fields</strong>
+                  <button
+                    type="button"
+                    className="overview-card-fields-reset"
+                    onClick={() => setCardFields(DEFAULT_SERVER_CARD_FIELDS)}
+                  >
+                    Reset
+                  </button>
+                </div>
+                <div className="overview-card-fields-list">
+                  {SERVER_CARD_FIELD_ITEMS.map((item) => {
+                    const checked = item.mandatory
+                      ? true
+                      : Boolean(cardFields[item.key]);
+                    return (
+                      <label
+                        key={item.key}
+                        className={`overview-card-fields-option ${item.mandatory ? "is-locked" : ""}`.trim()}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={item.mandatory}
+                          onChange={() => toggleCardField(item.key)}
+                        />
+                        <span>{item.label}</span>
+                        {item.mandatory && (
+                          <span className="overview-card-fields-required">
+                            Required
+                          </span>
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
           <span className="overview-server-count">
             {servers.length} servers
           </span>
@@ -362,6 +455,7 @@ const Overview = () => {
             <ServerCard
               key={server.name}
               serverName={server.name}
+              cardFields={cardFields}
               busy={Boolean(offlineSnapshot) || isServerPending(server.name)}
               onOpen={handleServerClick}
               onAction={handleAction}
