@@ -126,7 +126,9 @@ async function backend(context, role = "admin") {
         state.writes.push({ path, body: JSON.parse(request.postData()) });
       else if (path.endsWith("/properties/get"))
         data = {
-          properties: { "server-name": decodeURIComponent(path.split("/")[3]) },
+          properties: {
+            "server-name": decodeURIComponent(path.split("/").at(-3) || ""),
+          },
           raw_content: "server-name=NewServer",
         };
       else if (path.includes("themes")) data = { themes: [] };
