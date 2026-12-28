@@ -40,6 +40,7 @@ import {
   Save,
   Scan,
   Server,
+  Tag,
   Trash2,
   Upload,
   UserPlus,
@@ -1570,6 +1571,31 @@ const GlobalPlayers = () => {
                     </strong>
                   </div>
                 </div>
+
+                {Array.isArray(historyData?.name_history) &&
+                  historyData.name_history.length > 0 && (
+                    <div className="global-players-history-section">
+                      <h3 className="global-players-history-section-title">
+                        <Tag size={14} aria-hidden="true" /> Previous Gamertags
+                      </h3>
+                      <div className="global-players-history-server-grid">
+                        {historyData.name_history.map((entry) => (
+                          <div
+                            key={`${entry.name}:${entry.replaced_by}:${entry.changed_at}`}
+                            className="global-players-history-server-chip"
+                          >
+                            <span className="global-players-history-server-name">
+                              {entry.name}
+                            </span>
+                            <span className="global-players-history-server-meta">
+                              Changed{" "}
+                              <Timestamp value={entry.changed_at} kind="date" />
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                 {Array.isArray(historyData?.per_server) &&
                   historyData.per_server.length > 0 && (

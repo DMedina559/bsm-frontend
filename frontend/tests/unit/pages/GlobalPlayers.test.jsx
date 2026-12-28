@@ -96,6 +96,13 @@ describe("GlobalPlayers", () => {
               last_seen_at: "2026-12-26T10:30:00+00:00",
             },
           ],
+          name_history: [
+            {
+              name: "OldGlobalTag",
+              replaced_by: "GlobalPlayer1",
+              changed_at: "2026-12-20T09:00:00+00:00",
+            },
+          ],
           sessions: [
             {
               id: 10,
@@ -181,6 +188,8 @@ describe("GlobalPlayers", () => {
       expect(screen.getByText("1h 30m")).toBeInTheDocument();
     });
     expect(screen.getByText("Playtime by Server")).toBeInTheDocument();
+    expect(screen.getByText("Previous Gamertags")).toBeInTheDocument();
+    expect(screen.getByText("OldGlobalTag")).toBeInTheDocument();
     expect(screen.getByText("1h · 1 session")).toBeInTheDocument();
     expect(screen.getByText("30m · 1 session")).toBeInTheDocument();
     expect(screen.getByText("Server stopped")).toBeInTheDocument();

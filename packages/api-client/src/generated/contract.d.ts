@@ -5782,11 +5782,13 @@ export interface components {
     };
     /**
      * GetPlayerHistoryResponse
-     * @description Response model for a player's session history and playtime totals.
+     * @description Response model for a player's session history, playtime totals, and past gamertags.
      */
     GetPlayerHistoryResponse: {
       /** Message */
       message?: string | null;
+      /** Name History */
+      name_history?: components["schemas"]["PlayerNameHistoryEntry"][];
       /** Per Server */
       per_server?: components["schemas"]["PlayerServerPlaytime"][];
       /** Player Id */
@@ -7226,6 +7228,18 @@ export interface components {
       name: string;
       /** Xuid */
       xuid: string;
+    };
+    /**
+     * PlayerNameHistoryEntry
+     * @description Previously observed gamertag for a player XUID.
+     */
+    PlayerNameHistoryEntry: {
+      /** Changed At */
+      changed_at: string;
+      /** Name */
+      name: string;
+      /** Replaced By */
+      replaced_by: string;
     };
     /**
      * PlayerPayload
