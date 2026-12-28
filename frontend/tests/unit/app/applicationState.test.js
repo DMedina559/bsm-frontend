@@ -40,6 +40,7 @@ describe("server WebSocket query synchronization", () => {
         player_count: 1,
         players: [{ name: "Steve", xuid: "123" }],
         players_available: true,
+        last_player_activity_at: expect.any(String),
       },
       { name: "beta", player_count: 2, players: [] },
     ]);

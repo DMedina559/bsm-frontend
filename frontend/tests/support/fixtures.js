@@ -151,8 +151,8 @@ export function fixtureResponse(url) {
     return {
       status: "success",
       players: [
-        { name: "Steve", xuid: "1234567890123456" },
-        { name: "Alex", xuid: "1234567890123457" },
+        { id: 1, name: "Steve", xuid: "1234567890123456" },
+        { id: 2, name: "Alex", xuid: "1234567890123457" },
       ],
     };
   if (p === "/api/users/list")
