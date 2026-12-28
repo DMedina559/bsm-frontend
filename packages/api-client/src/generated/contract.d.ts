@@ -6675,6 +6675,14 @@ export interface components {
      */
     MarketplaceItemInfo: {
       /**
+       * Api Compatibility
+       * @default unknown
+       */
+      api_compatibility?:
+        "compatible" | "legacy_deprecated" | "incompatible" | "unknown";
+      /** Api Compatibility Message */
+      api_compatibility_message?: string | null;
+      /**
        * Artifact Type
        * @default py
        */
@@ -6740,6 +6748,8 @@ export interface components {
       name: string;
       /** Permissions */
       permissions?: string[];
+      /** Plugin Api Version */
+      plugin_api_version?: string | null;
       /** Plugin Id */
       plugin_id: string;
       /** Preview Colors */
@@ -7540,9 +7550,10 @@ export interface components {
     PluginInfo: {
       /**
        * Api Compatibility
-       * @default compatible
+       * @default unknown
        */
-      api_compatibility?: "compatible" | "legacy_deprecated" | "incompatible";
+      api_compatibility?:
+        "compatible" | "legacy_deprecated" | "incompatible" | "unknown";
       /** Api Compatibility Message */
       api_compatibility_message?: string | null;
       /**

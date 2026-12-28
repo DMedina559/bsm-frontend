@@ -7169,6 +7169,28 @@
         "additionalProperties": false,
         "description": "BSM Marketplace item from a configured source enriched with local install state.",
         "properties": {
+          "api_compatibility": {
+            "default": "unknown",
+            "enum": [
+              "compatible",
+              "legacy_deprecated",
+              "incompatible",
+              "unknown"
+            ],
+            "title": "Api Compatibility",
+            "type": "string"
+          },
+          "api_compatibility_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Compatibility Message"
+          },
           "artifact_type": {
             "default": "py",
             "enum": ["py", "zip", "directory", "css"],
@@ -7293,6 +7315,17 @@
             },
             "title": "Permissions",
             "type": "array"
+          },
+          "plugin_api_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plugin Api Version"
           },
           "plugin_id": {
             "title": "Plugin Id",
@@ -9159,8 +9192,13 @@
         "additionalProperties": false,
         "properties": {
           "api_compatibility": {
-            "default": "compatible",
-            "enum": ["compatible", "legacy_deprecated", "incompatible"],
+            "default": "unknown",
+            "enum": [
+              "compatible",
+              "legacy_deprecated",
+              "incompatible",
+              "unknown"
+            ],
             "title": "Api Compatibility",
             "type": "string"
           },

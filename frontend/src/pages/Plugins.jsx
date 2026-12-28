@@ -362,6 +362,15 @@ const Plugins = () => {
                   Legacy Plugin API
                 </span>
               )}
+              {plugin.api_compatibility === "unknown" &&
+                plugin.status === "ERROR" && (
+                  <span
+                    className="plugin-state plugin-compat-legacy"
+                    title="Plugin failed before its Plugin API compatibility could be inspected."
+                  >
+                    Compatibility Unknown
+                  </span>
+                )}
             </div>
             {(plugin.status === "INCOMPATIBLE" ||
               plugin.api_compatibility === "incompatible") && (
@@ -374,6 +383,16 @@ const Plugins = () => {
                   "This plugin is incompatible with the installed Plugin API version."}
               </p>
             )}
+            {plugin.status === "ERROR" &&
+              plugin.api_compatibility !== "incompatible" &&
+              plugin.error_message && (
+                <p
+                  className="plugin-compat-notice plugin-compat-notice-error"
+                  role="alert"
+                >
+                  {plugin.error_message}
+                </p>
+              )}
             <p className="plugin-card-description">
               {plugin.description || "No description provided."}
             </p>
