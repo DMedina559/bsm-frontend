@@ -10,10 +10,11 @@ import {
 } from "../api/apiVersionNotice";
 import { contractMetadata } from "@bedrock-server-manager/api-client/metadata";
 
-export default function BackendCompatibility() {
+export default function BackendCompatibility({ allowAnonymous = false } = {}) {
   const { user } = useAuth();
   const isStandalone = getAppConfig().mode === "standalone";
   const backend = getBackendIdentity();
+  const versionCheckEnabled = Boolean(user) || allowAnonymous;
 
   const headerDeprecation = React.useSyncExternalStore(
     subscribeApiDeprecation,
@@ -25,7 +26,7 @@ export default function BackendCompatibility() {
     ["backend-api-version"],
     ({ signal }) => negotiateApiVersion({ signal }),
     {
-      enabled: Boolean(user),
+      enabled: versionCheckEnabled,
       staleTime: Infinity,
       gcTime: 300000,
     },
@@ -41,7 +42,7 @@ export default function BackendCompatibility() {
     },
   );
 
-  if (!user) return null;
+  if (!versionCheckEnabled) return null;
 
   const versionData = versionQuery.data;
   const incompatible = versionData && versionData.compatible === false;
@@ -68,7 +69,7 @@ export default function BackendCompatibility() {
     );
   }
 
-  if (isStandalone) {
+  if (user && isStandalone) {
     if (capabilityQuery.error) {
       notices.push(
         <p

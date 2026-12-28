@@ -548,3 +548,24 @@ it("rediscovers operation requirements when an instance policy revision changes"
     fetch.mock.calls.filter(([url]) => url.endsWith("/api/v1/openapi.json")),
   ).toHaveLength(2);
 });
+
+it("re-negotiates /api/versions on retry after an initial incompatible response", async () => {
+  let upgraded = false;
+  const requests = [];
+  const baseFetch = responder(requests);
+  const fetch = vi.fn(async (url, options) => {
+    if (url.endsWith("/api/versions") && !upgraded) {
+      return Response.json({ detail: "Not Found" }, { status: 404 });
+    }
+    return baseFetch(url, options);
+  });
+  const session = create("https://upgrade.test", fetch);
+  await session.start();
+  expect(session.getSnapshot().status).toBe("error");
+  expect(session.getSnapshot().error).toMatch(/\/api\/versions/);
+
+  upgraded = true;
+  await session.refresh();
+  expect(session.getSnapshot().status).toBe("online");
+  expect(session.getSnapshot().apiCompatibility?.compatible).toBe(true);
+});

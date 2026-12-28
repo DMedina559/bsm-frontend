@@ -186,6 +186,12 @@ function InstanceCard({
           {error || snapshot.error}
         </p>
       )}
+      {!error && !snapshot.error && snapshot.apiCompatibility?.deprecated && (
+        <p className="instance-stale" role="status">
+          {snapshot.apiCompatibility.reason ||
+            `HTTP API ${snapshot.apiCompatibility.expectedVersion} is deprecated.`}
+        </p>
+      )}
       {!profile.paused && (
         <ConnectionProbe key={profile.url} url={profile.url} />
       )}

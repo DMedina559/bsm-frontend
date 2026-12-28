@@ -151,7 +151,7 @@ export function createInstanceConnection(
     const previousPolicyRevision = state.user?.policy_revision;
     try {
       validateBackendUrl(profile.url);
-      if (!state.apiCompatibility) {
+      if (!state.apiCompatibility?.compatible) {
         const versionCheck = await client.negotiateApiVersion();
         if (disposed) return;
         publish({ apiCompatibility: versionCheck });
