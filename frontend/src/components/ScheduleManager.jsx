@@ -905,191 +905,252 @@ export default function ScheduleManager({
               setEditing(false);
           }}
         >
-          <fieldset disabled={busy}>
-            <legend>{existing ? "Edit schedule" : "New schedule"}</legend>
-            <div className="settings-grid">
-              <label>
-                Name
-                <input
-                  className="form-input"
-                  value={scheduleId}
-                  readOnly={existing}
-                  required
-                  pattern={"[a-zA-Z0-9_.\\- ]{1,100}"}
-                  title="Letters, numbers, dots, underscores, hyphens, and spaces. Spaces become hyphens in the schedule ID."
-                  maxLength={100}
-                  onChange={(event) => setScheduleId(event.target.value)}
-                />
-              </label>
+          <fieldset className="schedule-editor" disabled={busy}>
+            <div className="schedule-editor-header">
               <div>
-                <label htmlFor={`${fieldId}-task`}>Task</label>
-                <select
-                  id={`${fieldId}-task`}
-                  className="form-input"
-                  value={config.task}
-                  onChange={(event) => handleTaskChange(event.target.value)}
-                >
-                  {[
-                    ...new Set([
-                      ...(query.data?.task_types?.length
-                        ? query.data.task_types
-                        : ["backup:create", "backup:verify"]),
-                      ...Object.keys(query.data?.task_definitions ?? {}),
-                      ...(config.task ? [config.task] : []),
-                    ]),
-                  ].map((task) => (
-                    <option key={task} value={task}>
-                      {formatTaskLabel(task)}
-                    </option>
-                  ))}
-                </select>
-                {activeTaskDef?.description && (
-                  <small className="form-help-text">
-                    {activeTaskDef.description}
-                  </small>
+                <legend className="schedule-editor-title">
+                  {existing ? "Edit schedule" : "New schedule"}
+                </legend>
+                <p className="schedule-muted">
+                  Times follow the selected timezone, including daylight-saving
+                  changes.
+                </p>
+              </div>
+              <ToggleSwitch
+                checked={config.enabled}
+                label="Enabled"
+                onChange={(checked) => change("enabled", checked)}
+              />
+            </div>
+
+            <div className="schedule-section">
+              <div className="schedule-grid-2">
+                <label className="schedule-field">
+                  <span>Name</span>
+                  <input
+                    className="form-input"
+                    value={scheduleId}
+                    readOnly={existing}
+                    required
+                    placeholder="e.g. nightly-backup"
+                    pattern={"[a-zA-Z0-9_.\\- ]{1,100}"}
+                    title="Letters, numbers, dots, underscores, hyphens, and spaces. Spaces become hyphens in the schedule ID."
+                    maxLength={100}
+                    onChange={(event) => setScheduleId(event.target.value)}
+                  />
+                </label>
+                <div className="schedule-field">
+                  <label htmlFor={`${fieldId}-task`}>Task</label>
+                  <select
+                    id={`${fieldId}-task`}
+                    className="form-input"
+                    value={config.task}
+                    onChange={(event) => handleTaskChange(event.target.value)}
+                  >
+                    {[
+                      ...new Set([
+                        ...(query.data?.task_types?.length
+                          ? query.data.task_types
+                          : ["backup:create", "backup:verify"]),
+                        ...Object.keys(query.data?.task_definitions ?? {}),
+                        ...(config.task ? [config.task] : []),
+                      ]),
+                    ].map((task) => (
+                      <option key={task} value={task}>
+                        {formatTaskLabel(task)}
+                      </option>
+                    ))}
+                  </select>
+                  {activeTaskDef?.description && (
+                    <small className="form-help-text">
+                      {activeTaskDef.description}
+                    </small>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {activeTaskResources.length > 0 && (
+              <div className="schedule-section">
+                {activeTaskResources.map(
+                  ({ field, resourceType, title, description }) => {
+                    const fetched = targetOptionsByType[resourceType];
+                    const fallbackServerOpts =
+                      resourceType === "servers"
+                        ? [
+                            ...new Set([
+                              ...serverNames,
+                              ...(serverName ? [serverName] : []),
+                              ...(defaultServer ? [defaultServer] : []),
+                            ]),
+                          ]
+                            .filter(Boolean)
+                            .map((id) => ({ id, label: id }))
+                        : [];
+                    const baseOptions =
+                      fetched && fetched.length > 0
+                        ? fetched
+                        : fallbackServerOpts;
+                    const selected = Array.isArray(config.targets?.[field])
+                      ? config.targets[field]
+                      : [];
+                    const knownIds = new Set(baseOptions.map((o) => o.id));
+                    const allOptions = [
+                      ...baseOptions,
+                      ...selected
+                        .filter((id) => !knownIds.has(id))
+                        .map((id) => ({ id, label: `${id} (missing)` })),
+                    ];
+                    return (
+                      <div
+                        key={`${field}:${resourceType}`}
+                        className="schedule-target-picker"
+                      >
+                        <div className="schedule-target-picker-header">
+                          <div className="schedule-target-picker-title">
+                            <span className="schedule-section-label">
+                              {title}
+                            </span>
+                            <span className="schedule-count-pill">
+                              {selected.length} selected
+                            </span>
+                          </div>
+                          <div className="schedule-target-actions">
+                            <button
+                              type="button"
+                              className="schedule-link-button"
+                              disabled={!baseOptions.length}
+                              onClick={() =>
+                                setResourceSelection(
+                                  field,
+                                  baseOptions.map((o) => o.id),
+                                )
+                              }
+                            >
+                              Select all
+                            </button>
+                            <button
+                              type="button"
+                              className="schedule-link-button"
+                              disabled={!selected.length}
+                              onClick={() => setResourceSelection(field, [])}
+                            >
+                              Clear
+                            </button>
+                          </div>
+                        </div>
+                        {description && (
+                          <p className="schedule-muted schedule-target-desc">
+                            {description}
+                          </p>
+                        )}
+                        {allOptions.length === 0 ? (
+                          <p className="schedule-muted">
+                            No {title.toLowerCase()} available.
+                          </p>
+                        ) : (
+                          <div className="schedule-target-options">
+                            {allOptions.map((opt) => (
+                              <label
+                                key={opt.id}
+                                className="schedule-target-option"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={selected.includes(opt.id)}
+                                  onChange={(event) => {
+                                    const next = event.target.checked
+                                      ? [...selected, opt.id]
+                                      : selected.filter((v) => v !== opt.id);
+                                    setResourceSelection(field, next);
+                                  }}
+                                />
+                                <span>
+                                  <strong>{opt.label}</strong>
+                                  {opt.description && (
+                                    <small className="schedule-muted">
+                                      {" "}
+                                      — {opt.description}
+                                    </small>
+                                  )}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  },
                 )}
               </div>
+            )}
 
-              {activeTaskResources.map(
-                ({ field, resourceType, title, description }) => {
-                  const fetched = targetOptionsByType[resourceType];
-                  const fallbackServerOpts =
-                    resourceType === "servers"
-                      ? [
-                          ...new Set([
-                            ...serverNames,
-                            ...(serverName ? [serverName] : []),
-                            ...(defaultServer ? [defaultServer] : []),
-                          ]),
-                        ]
-                          .filter(Boolean)
-                          .map((id) => ({ id, label: id }))
-                      : [];
-                  const baseOptions =
-                    fetched && fetched.length > 0
-                      ? fetched
-                      : fallbackServerOpts;
-                  const selected = Array.isArray(config.targets?.[field])
-                    ? config.targets[field]
-                    : [];
-                  const knownIds = new Set(baseOptions.map((o) => o.id));
-                  const allOptions = [
-                    ...baseOptions,
-                    ...selected
-                      .filter((id) => !knownIds.has(id))
-                      .map((id) => ({ id, label: `${id} (missing)` })),
-                  ];
-                  return (
-                    <fieldset
-                      key={`${field}:${resourceType}`}
-                      className="schedule-target-picker"
-                    >
-                      <legend>{title}</legend>
-                      <div className="schedule-target-picker-header">
-                        <span className="schedule-muted">
-                          {description ||
-                            `Select explicit ${title.toLowerCase()}.`}{" "}
-                          ({selected.length} selected)
-                        </span>
-                        <div className="button-group">
-                          <button
-                            type="button"
-                            className="action-button secondary"
-                            disabled={!baseOptions.length}
-                            onClick={() =>
-                              setResourceSelection(
-                                field,
-                                baseOptions.map((o) => o.id),
-                              )
-                            }
-                          >
-                            Select all
-                          </button>
-                          <button
-                            type="button"
-                            className="action-button secondary"
-                            disabled={!selected.length}
-                            onClick={() => setResourceSelection(field, [])}
-                          >
-                            Clear
-                          </button>
-                        </div>
-                      </div>
-                      {allOptions.length === 0 ? (
-                        <p className="schedule-muted">
-                          No {title.toLowerCase()} available.
-                        </p>
-                      ) : (
-                        <div className="schedule-target-options">
-                          {allOptions.map((opt) => (
-                            <label
-                              key={opt.id}
-                              className="schedule-target-option"
-                            >
-                              <input
-                                type="checkbox"
-                                checked={selected.includes(opt.id)}
-                                onChange={(event) => {
-                                  const next = event.target.checked
-                                    ? [...selected, opt.id]
-                                    : selected.filter((v) => v !== opt.id);
-                                  setResourceSelection(field, next);
-                                }}
-                              />
-                              <span>
-                                <strong>{opt.label}</strong>
-                                {opt.description && (
-                                  <small className="schedule-muted">
-                                    {" "}
-                                    — {opt.description}
-                                  </small>
-                                )}
-                              </span>
-                            </label>
-                          ))}
-                        </div>
-                      )}
-                    </fieldset>
-                  );
-                },
-              )}
-
-              <label>
-                Time in selected timezone
-                <input
-                  className="form-input"
-                  type="time"
-                  required
-                  value={config.time}
-                  onChange={(event) => change("time", event.target.value)}
-                />
-              </label>
-              <div>
-                <label htmlFor={`${fieldId}-timezone`}>Timezone</label>
-                <select
-                  id={`${fieldId}-timezone`}
-                  className="form-input"
-                  required
-                  value={config.timezone}
-                  onChange={(event) => change("timezone", event.target.value)}
-                >
-                  {[...new Set([...zones, config.timezone])].map((zone) => (
-                    <option
-                      key={zone}
-                      value={zone}
-                      disabled={!zones.includes(zone)}
-                    >
-                      {zone === "America/Los_Angeles"
-                        ? "Pacific Time (America/Los_Angeles)"
-                        : zone.replaceAll("_", " ")}
-                    </option>
-                  ))}
-                </select>
+            <div className="schedule-section">
+              <div className="schedule-grid-2">
+                <label className="schedule-field">
+                  <span>Time in selected timezone</span>
+                  <input
+                    className="form-input"
+                    type="time"
+                    required
+                    value={config.time}
+                    onChange={(event) => change("time", event.target.value)}
+                  />
+                </label>
+                <div className="schedule-field">
+                  <label htmlFor={`${fieldId}-timezone`}>Timezone</label>
+                  <select
+                    id={`${fieldId}-timezone`}
+                    className="form-input"
+                    required
+                    value={config.timezone}
+                    onChange={(event) => change("timezone", event.target.value)}
+                  >
+                    {[...new Set([...zones, config.timezone])].map((zone) => (
+                      <option
+                        key={zone}
+                        value={zone}
+                        disabled={!zones.includes(zone)}
+                      >
+                        {zone === "America/Los_Angeles"
+                          ? "Pacific Time (America/Los_Angeles)"
+                          : zone.replaceAll("_", " ")}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
-              {activeTaskResources.length > 0 && (
-                <>
-                  <div>
+              <fieldset className="schedule-days">
+                <legend className="schedule-section-label">Days</legend>
+                <div className="schedule-days-pills">
+                  {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
+                    (day, index) => (
+                      <label key={day} className="schedule-day-pill">
+                        <input
+                          type="checkbox"
+                          checked={config.weekdays.includes(index)}
+                          onChange={(event) =>
+                            change(
+                              "weekdays",
+                              event.target.checked
+                                ? [...config.weekdays, index].sort()
+                                : config.weekdays.filter((v) => v !== index),
+                            )
+                          }
+                        />
+                        <span>{day}</span>
+                      </label>
+                    ),
+                  )}
+                </div>
+              </fieldset>
+            </div>
+
+            {activeTaskResources.length > 0 && (
+              <div className="schedule-section">
+                <div className="schedule-grid-2">
+                  <div className="schedule-field">
                     <label htmlFor={`${fieldId}-mode`}>Execution mode</label>
                     <select
                       id={`${fieldId}-mode`}
@@ -1107,10 +1168,12 @@ export default function ScheduleManager({
                     </select>
                   </div>
                   {execution.mode !== "parallel" && (
-                    <label>
-                      {execution.mode === "sequential"
-                        ? "Pause between targets (seconds)"
-                        : "Stagger launch interval (seconds)"}
+                    <label className="schedule-field">
+                      <span>
+                        {execution.mode === "sequential"
+                          ? "Pause between targets (seconds)"
+                          : "Stagger launch interval (seconds)"}
+                      </span>
                       <input
                         className="form-input"
                         type="number"
@@ -1128,132 +1191,100 @@ export default function ScheduleManager({
                       />
                     </label>
                   )}
-                  {execution.mode !== "sequential" && (
-                    <label>
-                      Max concurrency (optional)
-                      <input
-                        className="form-input"
-                        type="number"
-                        min="1"
-                        max="32"
-                        placeholder="Global default"
-                        value={execution.max_concurrency ?? ""}
-                        onChange={(event) =>
-                          changeExecution(
-                            "max_concurrency",
-                            event.target.value === ""
-                              ? null
-                              : Number(event.target.value),
-                          )
-                        }
-                      />
-                    </label>
-                  )}
-                </>
-              )}
-
-              <div>
-                <label htmlFor={`${fieldId}-overlap`}>Overlap policy</label>
-                <select
-                  id={`${fieldId}-overlap`}
-                  className="form-input"
-                  value={execution.overlap_policy}
-                  onChange={(event) =>
-                    changeExecution("overlap_policy", event.target.value)
-                  }
-                >
-                  <option value="skip">Skip overlapping run</option>
-                  <option value="queue">Queue one pending run</option>
-                  <option value="allow">Allow concurrent runs</option>
-                </select>
-              </div>
-
-              {previewUnits.length > 0 && (
-                <div
-                  className="schedule-timeline-preview"
-                  aria-label="Execution timeline preview"
-                >
-                  <strong>
-                    Execution preview ({previewUnits.length}{" "}
-                    {previewUnits.length === 1 ? "target" : "targets"} ·{" "}
-                    {execution.mode})
-                  </strong>
-                  <ul className="schedule-timeline-list">
-                    {previewUnits.slice(0, 8).map((unit, idx) => {
-                      const delay = Number(execution.delay_seconds || 0);
-                      let timing = `${config.time || "03:00"}:00 (parallel)`;
-                      if (execution.mode === "staggered") {
-                        timing = addSecondsToTime(config.time, idx * delay);
-                      } else if (execution.mode === "sequential") {
-                        timing =
-                          idx === 0
-                            ? `${config.time || "03:00"}:00 (step 1)`
-                            : `Step ${idx + 1}${delay > 0 ? ` (+${delay}s after prior finishes)` : " (after prior finishes)"}`;
-                      }
-                      return (
-                        <li key={unit}>
-                          <code>{timing}</code> → {unit}
-                        </li>
-                      );
-                    })}
-                    {previewUnits.length > 8 && (
-                      <li className="schedule-muted">
-                        +{previewUnits.length - 8} more target(s)
-                      </li>
-                    )}
-                  </ul>
                 </div>
-              )}
 
-              {isBackupTask(config.task) && (
-                <>
-                  <BackupContents
-                    mode={config.options?.mode ?? "default"}
-                    components={
-                      config.options?.components ?? defaultBackupComponents
-                    }
-                    allowDefault
-                    disabled={busy}
-                    onChange={(mode, components) =>
-                      change("options", {
-                        ...(config.options ?? {}),
-                        mode: mode === "default" ? null : mode,
-                        components: mode === "selected" ? components : null,
-                      })
-                    }
-                  />
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={Boolean(config.options?.stop_start_server)}
+                {previewUnits.length > 0 && (
+                  <div
+                    className="schedule-timeline-preview"
+                    aria-label="Execution timeline preview"
+                  >
+                    <div className="schedule-timeline-heading">
+                      Execution preview ({previewUnits.length}{" "}
+                      {previewUnits.length === 1 ? "target" : "targets"} ·{" "}
+                      {execution.mode})
+                    </div>
+                    <ul className="schedule-timeline-list">
+                      {previewUnits.slice(0, 6).map((unit, idx) => {
+                        const delay = Number(execution.delay_seconds || 0);
+                        let timing = `${config.time || "03:00"}:00 (parallel)`;
+                        if (execution.mode === "staggered") {
+                          timing = addSecondsToTime(config.time, idx * delay);
+                        } else if (execution.mode === "sequential") {
+                          timing =
+                            idx === 0
+                              ? `${config.time || "03:00"}:00 (step 1)`
+                              : `Step ${idx + 1}${delay > 0 ? ` (+${delay}s after prior finishes)` : " (after prior finishes)"}`;
+                        }
+                        return (
+                          <li key={unit}>
+                            <code>{timing}</code>
+                            <span className="schedule-timeline-arrow">→</span>
+                            <span>{unit}</span>
+                          </li>
+                        );
+                      })}
+                      {previewUnits.length > 6 && (
+                        <li className="schedule-muted">
+                          +{previewUnits.length - 6} more target(s)
+                        </li>
+                      )}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {(isBackupTask(config.task) ||
+              isVerifyTask(config.task) ||
+              (config.task.includes(":") &&
+                !(
+                  query.data?.task_definitions?.[config.task]?.options_schema
+                    ?.properties &&
+                  Object.keys(
+                    query.data.task_definitions[config.task].options_schema
+                      .properties,
+                  ).length === 0
+                ))) && (
+              <div className="schedule-section">
+                {isBackupTask(config.task) && (
+                  <div className="schedule-task-options">
+                    <BackupContents
+                      mode={config.options?.mode ?? "default"}
+                      components={
+                        config.options?.components ?? defaultBackupComponents
+                      }
+                      allowDefault
                       disabled={busy}
-                      onChange={(event) =>
+                      onChange={(mode, components) =>
                         change("options", {
                           ...(config.options ?? {}),
-                          stop_start_server: event.target.checked,
+                          mode: mode === "default" ? null : mode,
+                          components: mode === "selected" ? components : null,
                         })
                       }
-                    />{" "}
-                    Stop and restart server during backup
-                  </label>
-                </>
-              )}
-              {!isBackupTask(config.task) &&
-                !isVerifyTask(config.task) &&
-                config.task.includes(":") &&
-                (() => {
-                  const schema =
-                    query.data?.task_definitions?.[config.task]?.options_schema;
-                  if (
-                    schema?.properties &&
-                    Object.keys(schema.properties).length === 0
-                  )
-                    return null;
-                  return (
+                    />
+                    <ToggleSwitch
+                      checked={Boolean(config.options?.stop_start_server)}
+                      label="Stop and restart server during backup"
+                      onChange={(checked) =>
+                        change("options", {
+                          ...(config.options ?? {}),
+                          stop_start_server: checked,
+                        })
+                      }
+                    />
+                  </div>
+                )}
+                {!isBackupTask(config.task) &&
+                  !isVerifyTask(config.task) &&
+                  config.task.includes(":") && (
                     <PluginSettingsFields
                       key={config.task}
                       values={config.options ?? {}}
-                      schema={schema}
+                      schema={
+                        query.data?.task_definitions?.[config.task]
+                          ?.options_schema
+                      }
                       onChange={(path, value) =>
                         change(
                           "options",
@@ -1263,89 +1294,105 @@ export default function ScheduleManager({
                         )
                       }
                     />
-                  );
-                })()}
-              {isVerifyTask(config.task) && (
-                <label>
-                  Recheck after (hours)
-                  <input
-                    className="form-input"
-                    type="number"
-                    min="0"
-                    max="8760"
-                    value={config.options?.minimum_age_hours ?? 168}
-                    onChange={(event) =>
-                      change("options", {
-                        ...(config.options ?? {}),
-                        minimum_age_hours:
-                          event.target.value === ""
-                            ? ""
-                            : Number(event.target.value),
-                      })
-                    }
-                  />
-                  <small>Unverified archives are always eligible.</small>
-                </label>
-              )}
-            </div>
-            <p className="schedule-muted">
-              Times follow the selected timezone, including daylight-saving
-              changes. New schedules begin at their next occurrence.
-            </p>
-            <details className="schedule-help">
-              <summary>Clock information</summary>
-              <p>
-                Your timezone: {browserZone}. BSM host clock:{" "}
-                {query.data?.host_timezone ?? "Unknown"}. BSM converts each
-                occurrence to UTC automatically.
-              </p>
-              <p>
-                Tasks run according to their schedule and respect per-target
-                locks and concurrency caps.
-              </p>
-            </details>
-            <fieldset className="schedule-days">
-              <legend>Days</legend>
-              {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
-                (day, index) => (
-                  <label key={day}>
-                    <input
-                      type="checkbox"
-                      checked={config.weekdays.includes(index)}
+                  )}
+                {isVerifyTask(config.task) && (
+                  <div className="schedule-grid-2">
+                    <label className="schedule-field">
+                      <span>Recheck after (hours)</span>
+                      <input
+                        className="form-input"
+                        type="number"
+                        min="0"
+                        max="8760"
+                        value={config.options?.minimum_age_hours ?? 168}
+                        onChange={(event) =>
+                          change("options", {
+                            ...(config.options ?? {}),
+                            minimum_age_hours:
+                              event.target.value === ""
+                                ? ""
+                                : Number(event.target.value),
+                          })
+                        }
+                      />
+                      <small className="form-help-text">
+                        Unverified archives are always eligible.
+                      </small>
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <details className="schedule-advanced">
+              <summary>Advanced options</summary>
+              <div className="schedule-advanced-body">
+                <div className="schedule-grid-2">
+                  {activeTaskResources.length > 0 &&
+                    execution.mode !== "sequential" && (
+                      <label className="schedule-field">
+                        <span>Max concurrency (optional)</span>
+                        <input
+                          className="form-input"
+                          type="number"
+                          min="1"
+                          max="32"
+                          placeholder="Global default"
+                          value={execution.max_concurrency ?? ""}
+                          onChange={(event) =>
+                            changeExecution(
+                              "max_concurrency",
+                              event.target.value === ""
+                                ? null
+                                : Number(event.target.value),
+                            )
+                          }
+                        />
+                      </label>
+                    )}
+                  <div className="schedule-field">
+                    <label htmlFor={`${fieldId}-overlap`}>Overlap policy</label>
+                    <select
+                      id={`${fieldId}-overlap`}
+                      className="form-input"
+                      value={execution.overlap_policy}
                       onChange={(event) =>
-                        change(
-                          "weekdays",
-                          event.target.checked
-                            ? [...config.weekdays, index].sort()
-                            : config.weekdays.filter((v) => v !== index),
-                        )
+                        changeExecution("overlap_policy", event.target.value)
+                      }
+                    >
+                      <option value="skip">Skip overlapping run</option>
+                      <option value="queue">Queue one pending run</option>
+                      <option value="allow">Allow concurrent runs</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="schedule-toggles">
+                  {activeTaskResources.length > 0 && (
+                    <ToggleSwitch
+                      checked={Boolean(execution.continue_on_failure)}
+                      label="Continue remaining targets if one target fails"
+                      onChange={(checked) =>
+                        changeExecution("continue_on_failure", checked)
                       }
                     />
-                    {day}
-                  </label>
-                ),
-              )}
-            </fieldset>
-            {activeTaskResources.length > 0 && (
-              <ToggleSwitch
-                checked={Boolean(execution.continue_on_failure)}
-                label="Continue remaining targets if one target fails"
-                onChange={(checked) =>
-                  changeExecution("continue_on_failure", checked)
-                }
-              />
-            )}
-            <ToggleSwitch
-              checked={config.enabled}
-              label="Enabled"
-              onChange={(checked) => change("enabled", checked)}
-            />
-            <ToggleSwitch
-              checked={config.catch_up}
-              label="Run the latest missed occurrence after downtime"
-              onChange={(checked) => change("catch_up", checked)}
-            />
-            <div className="button-group">
+                  )}
+                  <ToggleSwitch
+                    checked={config.catch_up}
+                    label="Run the latest missed occurrence after downtime"
+                    onChange={(checked) => change("catch_up", checked)}
+                  />
+                </div>
+
+                <p className="schedule-muted schedule-clock-note">
+                  Your timezone: {browserZone} · BSM host clock:{" "}
+                  {query.data?.host_timezone ?? "Unknown"}. New schedules begin
+                  at their next occurrence and convert automatically to UTC.
+                </p>
+              </div>
+            </details>
+
+            <div className="schedule-editor-footer">
               <button
                 type="submit"
                 className="action-button"
