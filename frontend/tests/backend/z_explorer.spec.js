@@ -39,6 +39,9 @@ test("Explorer presents access summaries and a searchable capability catalog at 
   await page
     .getByRole("button", { name: "Load connected backend", exact: true })
     .click();
+  await page
+    .getByRole("button", { name: "GET get_access_policy", exact: true })
+    .click();
   const policy = page.getByRole("region", {
     name: "Operation access",
     exact: true,
