@@ -202,7 +202,29 @@ test("scheduler is an administrator page with independent verification jobs", as
   await recoveryBackend(context);
   await context.route("**/api/v1/scheduler/schedules*", (route) =>
     route.fulfill({
-      json: { schedules: [], task_types: ["backup:create", "backup:verify"] },
+      json: {
+        schedules: [],
+        task_types: ["backup:create", "backup:verify"],
+        task_definitions: {
+          "backup:create": {
+            target_resources: { servers: "servers" },
+            execution_modes: ["parallel", "sequential", "staggered"],
+          },
+          "backup:verify": {
+            target_resources: { servers: "servers" },
+            execution_modes: ["parallel", "sequential", "staggered"],
+          },
+        },
+      },
+    }),
+  );
+  await context.route("**/api/v1/scheduler/targets/servers*", (route) =>
+    route.fulfill({
+      json: {
+        resource_type: "servers",
+        label: "Servers",
+        options: [{ id: "alpha", label: "alpha" }],
+      },
     }),
   );
   await page.goto("scheduler");
@@ -216,7 +238,7 @@ test("scheduler is an administrator page with independent verification jobs", as
   const name = page.getByLabel("Name", { exact: true });
   await name.fill("backup schedule test");
   expect(await name.evaluate((input) => input.checkValidity())).toBe(true);
-  await page.getByLabel("Server", { exact: true }).selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Select all", exact: true }).click();
   await context.route(
     "**/api/v1/scheduler/schedules/backup-schedule-test",
     (route) => route.fulfill({ json: { status: "success", message: "Saved" } }),
