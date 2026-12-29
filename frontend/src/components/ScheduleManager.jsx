@@ -6,7 +6,7 @@ import { browserTimezone } from "../utils/time";
 import { useTimeFormat } from "../app/useTimeFormat";
 import Timestamp from "./Timestamp";
 import { ToggleSwitch } from "./ui";
-import React, { useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useState } from "react";
 import { callOperation } from "../api/operations";
 import { useResourceQuery } from "../app/resourceQueries";
 import QueryStatus from "./QueryStatus";
@@ -28,22 +28,140 @@ const TASK_LABELS = {
   "world:reset": "Reset world",
   "player:scan": "Scan player logs",
   "system:prune_downloads": "Prune download cache",
+  "system:sync_marketplace_sources": "Sync marketplace sources",
 };
+const TARGETLESS_FALLBACK_TASKS = new Set([
+  "player:scan",
+  "system:prune_downloads",
+  "system:sync_marketplace_sources",
+]);
 const isBackupTask = (task) => task === "backup" || task === "backup:create";
 const isVerifyTask = (task) => task === "verify" || task === "backup:verify";
 const formatTaskLabel = (task) => TASK_LABELS[task] ?? task;
 
-const initial = (serverName, timezone = "UTC", task = "backup:create") => ({
-  task,
-  server_name: serverName,
-  enabled: false,
-  time: "03:00",
-  timezone,
-  weekdays: [0, 1, 2, 3, 4, 5, 6],
-  catch_up: false,
-  stagger_minutes: 15,
-  options: {},
-});
+const DEFAULT_EXECUTION = {
+  mode: "parallel",
+  delay_seconds: 0,
+  max_concurrency: null,
+  continue_on_failure: true,
+  overlap_policy: "skip",
+};
+
+const extractTaskResources = (task, taskDefinitions) => {
+  const def = taskDefinitions?.[task];
+  if (def && "target_schema" in def) {
+    if (def.target_schema === null) return [];
+    const fromMeta = def.target_resources;
+    if (fromMeta && typeof fromMeta === "object") {
+      return Object.entries(fromMeta).map(([field, resourceType]) => ({
+        field,
+        resourceType,
+        title:
+          def.target_schema?.properties?.[field]?.title ||
+          field.replaceAll("_", " "),
+        description: def.target_schema?.properties?.[field]?.description || "",
+      }));
+    }
+    const props = def.target_schema?.properties ?? {};
+    return Object.entries(props)
+      .filter(([, prop]) => typeof prop?.["x-bsm-resource"] === "string")
+      .map(([field, prop]) => ({
+        field,
+        resourceType: prop["x-bsm-resource"],
+        title: prop.title || field.replaceAll("_", " "),
+        description: prop.description || "",
+      }));
+  }
+  if (TARGETLESS_FALLBACK_TASKS.has(task)) return [];
+  return [
+    {
+      field: "servers",
+      resourceType: "servers",
+      title: "Servers",
+      description: "Bedrock servers to target.",
+    },
+  ];
+};
+
+const formatTargetsSummary = (targets) => {
+  if (!targets || typeof targets !== "object") return "Global (no targets)";
+  const entries = Object.entries(targets).filter(
+    ([, val]) => Array.isArray(val) && val.length > 0,
+  );
+  if (!entries.length) return "Global (no targets)";
+  return entries
+    .map(([key, list]) => {
+      if (list.length <= 3) return `${key}: ${list.join(", ")}`;
+      return `${key}: ${list.slice(0, 2).join(", ")} (+${list.length - 2})`;
+    })
+    .join(" × ");
+};
+
+const formatDuration = (startedAt, finishedAt) => {
+  if (!startedAt || !finishedAt) return "-";
+  const ms = new Date(finishedAt).getTime() - new Date(startedAt).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return "-";
+  if (ms < 1000) return `${ms}ms`;
+  const secs = Math.round(ms / 100) / 10;
+  return `${secs}s`;
+};
+
+const addSecondsToTime = (hhmm, offsetSeconds) => {
+  const [hStr, mStr] = (hhmm || "03:00").split(":");
+  const baseSeconds = Number(hStr || 0) * 3600 + Number(mStr || 0) * 60;
+  const total = (((baseSeconds + offsetSeconds) % 86400) + 86400) % 86400;
+  const hh = String(Math.floor(total / 3600)).padStart(2, "0");
+  const mm = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+  const ss = String(total % 60).padStart(2, "0");
+  return `${hh}:${mm}:${ss}`;
+};
+
+const expandPreviewUnits = (resources, targets) => {
+  if (!resources.length || !targets) return [];
+  const lists = resources.map(({ field }) =>
+    Array.isArray(targets[field]) ? targets[field] : [],
+  );
+  if (lists.some((list) => list.length === 0)) return [];
+  let combos = [[]];
+  for (let i = 0; i < lists.length; i += 1) {
+    const next = [];
+    for (const prefix of combos) {
+      for (const item of lists[i]) {
+        next.push([...prefix, item]);
+      }
+    }
+    combos = next;
+  }
+  return combos.map((combo) => combo.join(" / "));
+};
+
+const initial = (
+  defaultServer,
+  timezone = "UTC",
+  task = "backup:create",
+  taskDefinitions = undefined,
+) => {
+  const resources = extractTaskResources(task, taskDefinitions);
+  let targets = null;
+  if (resources.length > 0) {
+    targets = {};
+    for (const { field, resourceType } of resources) {
+      targets[field] =
+        resourceType === "servers" && defaultServer ? [defaultServer] : [];
+    }
+  }
+  return {
+    task,
+    targets,
+    execution: { ...DEFAULT_EXECUTION },
+    enabled: false,
+    time: "03:00",
+    timezone,
+    weekdays: [0, 1, 2, 3, 4, 5, 6],
+    catch_up: false,
+    options: {},
+  };
+};
 
 export default function ScheduleManager({
   serverName,
@@ -85,14 +203,96 @@ export default function ScheduleManager({
     initial(serverName || defaultServer || ""),
   );
   const [busy, setBusy] = useState(false);
-  const change = (key, value) => setConfig({ ...config, [key]: value });
-  const perform = async (id, options) => {
+  const [targetOptionsByType, setTargetOptionsByType] = useState({});
+  const [groupDetails, setGroupDetails] = useState({});
+  const [loadingGroups, setLoadingGroups] = useState({});
+
+  const taskDefinitions = query.data?.task_definitions;
+  const activeTaskResources = useMemo(
+    () => extractTaskResources(config.task, taskDefinitions),
+    [config.task, taskDefinitions],
+  );
+  const activeTaskDef = taskDefinitions?.[config.task];
+  const allowedModes = activeTaskDef?.execution_modes?.length
+    ? activeTaskDef.execution_modes
+    : activeTaskResources.length
+      ? ["parallel", "sequential", "staggered"]
+      : ["parallel"];
+
+  useEffect(() => {
+    if (!editing || !activeTaskResources.length) return;
+    let cancelled = false;
+    for (const { resourceType } of activeTaskResources) {
+      if (targetOptionsByType[resourceType]) continue;
+      callOperation("list_scheduler_targets", {
+        path: { resource_type: resourceType },
+      })
+        .then((res) => {
+          if (cancelled) return;
+          const opts = Array.isArray(res?.options) ? res.options : [];
+          setTargetOptionsByType((prev) => ({ ...prev, [resourceType]: opts }));
+        })
+        .catch(() => {
+          if (cancelled) return;
+          if (resourceType === "servers") {
+            const fallback = [
+              ...new Set([
+                ...serverNames,
+                ...(serverName ? [serverName] : []),
+                ...(defaultServer ? [defaultServer] : []),
+              ]),
+            ]
+              .filter(Boolean)
+              .map((id) => ({ id, label: id }));
+            setTargetOptionsByType((prev) => ({
+              ...prev,
+              servers: fallback,
+            }));
+          } else {
+            setTargetOptionsByType((prev) => ({
+              ...prev,
+              [resourceType]: [],
+            }));
+          }
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    editing,
+    activeTaskResources,
+    targetOptionsByType,
+    serverNames,
+    serverName,
+    defaultServer,
+  ]);
+
+  const change = (key, value) =>
+    setConfig((prev) => ({ ...prev, [key]: value }));
+  const changeExecution = (key, value) =>
+    setConfig((prev) => ({
+      ...prev,
+      execution: {
+        ...DEFAULT_EXECUTION,
+        ...(prev.execution ?? {}),
+        [key]: value,
+      },
+    }));
+
+  const setResourceSelection = (field, values) =>
+    setConfig((prev) => ({
+      ...prev,
+      targets: { ...(prev.targets ?? {}), [field]: values },
+    }));
+
+  const perform = async (id, options, successMessage = "Schedule updated.") => {
     setBusy(true);
     try {
-      await callOperation(id, options);
+      const result = await callOperation(id, options);
       await query.refetch();
-      addToast("Schedule updated.", "success");
-      return true;
+      addToast(successMessage, "success");
+      return result || true;
     } catch (error) {
       const rejected = error.details?.errors;
       const fields = Array.isArray(rejected)
@@ -110,13 +310,94 @@ export default function ScheduleManager({
       setBusy(false);
     }
   };
+
+  const loadGroupDetail = async (groupId) => {
+    setLoadingGroups((prev) => ({ ...prev, [groupId]: true }));
+    try {
+      const detail = await callOperation("get_execution_group", {
+        path: { group_id: groupId },
+      });
+      setGroupDetails((prev) => ({ ...prev, [groupId]: detail }));
+    } catch (error) {
+      addToast(
+        error.message || "Failed to load execution group details.",
+        "error",
+      );
+    } finally {
+      setLoadingGroups((prev) => ({ ...prev, [groupId]: false }));
+    }
+  };
+
+  const handleRetryGroup = async (groupId) => {
+    const res = await perform(
+      "retry_execution_group",
+      { path: { group_id: groupId } },
+      "Failed targets queued for retry.",
+    );
+    if (res && typeof res === "object" && res.group_id) {
+      setGroupDetails((prev) => ({ ...prev, [groupId]: res }));
+    }
+  };
+
+  const handleTaskChange = (nextTask) => {
+    const nextResources = extractTaskResources(nextTask, taskDefinitions);
+    const nextDef = taskDefinitions?.[nextTask];
+    const nextModes = nextDef?.execution_modes?.length
+      ? nextDef.execution_modes
+      : nextResources.length
+        ? ["parallel", "sequential", "staggered"]
+        : ["parallel"];
+    let nextTargets = null;
+    if (nextResources.length > 0) {
+      nextTargets = {};
+      const preferredServer = serverName || defaultServer || "";
+      for (const { field, resourceType } of nextResources) {
+        const existingValues = config.targets?.[field];
+        if (Array.isArray(existingValues) && existingValues.length > 0) {
+          nextTargets[field] = existingValues;
+        } else {
+          nextTargets[field] =
+            resourceType === "servers" && preferredServer
+              ? [preferredServer]
+              : [];
+        }
+      }
+    }
+    const currentMode = config.execution?.mode ?? "parallel";
+    setConfig((prev) => ({
+      ...prev,
+      task: nextTask,
+      targets: nextTargets,
+      execution: {
+        ...DEFAULT_EXECUTION,
+        ...(prev.execution ?? {}),
+        mode: nextModes.includes(currentMode) ? currentMode : nextModes[0],
+      },
+      options: {},
+    }));
+  };
+
+  const previewUnits = useMemo(
+    () => expandPreviewUnits(activeTaskResources, config.targets),
+    [activeTaskResources, config.targets],
+  );
+  const execution = { ...DEFAULT_EXECUTION, ...(config.execution ?? {}) };
+  const hasAllRequiredTargets =
+    activeTaskResources.length === 0 ||
+    activeTaskResources.every(
+      ({ field }) =>
+        Array.isArray(config.targets?.[field]) &&
+        config.targets[field].length > 0,
+    );
+
   return (
     <section className="card schedule-manager" aria-label="Schedules">
       <div className="schedule-toolbar">
         <div>
           <h2>Schedules</h2>
           <p className="schedule-muted">
-            Automate backups, server maintenance, commands, and scheduled tasks.
+            Automate multi-target backups, server maintenance, commands, and
+            scheduled tasks.
           </p>
         </div>
         {!editing && (
@@ -137,6 +418,7 @@ export default function ScheduleManager({
                   serverName || defaultServer || "",
                   defaultZone,
                   defaultTask,
+                  taskDefinitions,
                 ),
               );
               setEditing(true);
@@ -157,162 +439,308 @@ export default function ScheduleManager({
       )}
       <QueryStatus query={query} />
       <div className="schedule-list">
-        {(query.data?.schedules ?? []).map((entry) => (
-          <article key={entry.schedule_id}>
-            <div className="schedule-entry-header">
-              <div>
-                <h3>{entry.schedule_id}</h3>
-                <span className="schedule-muted">
-                  {entry.configuration.server_name} ·{" "}
-                  {formatTaskLabel(entry.configuration.task)}
+        {(query.data?.schedules ?? []).map((entry) => {
+          const entryExec = {
+            ...DEFAULT_EXECUTION,
+            ...(entry.configuration.execution ?? {}),
+          };
+          const recentGroups = entry.recent_groups ?? [];
+          return (
+            <article key={entry.schedule_id}>
+              <div className="schedule-entry-header">
+                <div>
+                  <h3>{entry.schedule_id}</h3>
+                  <span className="schedule-muted">
+                    {formatTargetsSummary(entry.configuration.targets)} ·{" "}
+                    {formatTaskLabel(entry.configuration.task)} ·{" "}
+                    {entryExec.mode}
+                    {entryExec.delay_seconds > 0
+                      ? ` (${entryExec.delay_seconds}s)`
+                      : ""}
+                  </span>
+                </div>
+                <span
+                  className={`schedule-status ${entry.configuration.enabled && entry.available ? "is-enabled" : ""}`}
+                >
+                  {!entry.available
+                    ? "Unavailable"
+                    : entry.configuration.enabled
+                      ? "Enabled"
+                      : "Paused"}
                 </span>
               </div>
-              <span
-                className={`schedule-status ${entry.configuration.enabled && entry.available ? "is-enabled" : ""}`}
-              >
-                {!entry.available
-                  ? "Unavailable"
-                  : entry.configuration.enabled
-                    ? "Enabled"
-                    : "Paused"}
-              </span>
-            </div>
-            <dl className="schedule-facts">
-              <div>
-                <dt>Time</dt>
-                <dd>
-                  {entry.configuration.time}{" "}
-                  <span className="schedule-muted">
-                    {entry.configuration.timezone.replaceAll("_", " ")}
-                  </span>
-                </dd>
-              </div>
-              <div>
-                <dt>Next run</dt>
-                <dd>
-                  {entry.next_run_at ? (
-                    <Timestamp value={entry.next_run_at} />
-                  ) : (
-                    "None"
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt>Last result</dt>
-                <dd>{entry.last_status ?? "Not run"}</dd>
-              </div>
-            </dl>
-            {entry.next_attempt_at && (
-              <p className="schedule-muted">
-                Next attempt: <Timestamp value={entry.next_attempt_at} />
-              </p>
-            )}
-            {entry.retry_exhausted && (
-              <p role="alert">
-                Automatic retries exhausted. Review the failure before retrying.
-              </p>
-            )}
-            {entry.blocked_reason && (
-              <p className="schedule-muted">
-                Waiting: {entry.blocked_reason.replaceAll("_", " ")}
-              </p>
-            )}
-            {entry.last_error && <p role="alert">{entry.last_error}</p>}
-            <div className="button-group">
-              {[
-                ["run_now", "Run now"],
-                [
-                  entry.configuration.enabled ? "pause" : "resume",
-                  entry.configuration.enabled ? "Pause" : "Resume",
-                ],
-                ...(["failed", "interrupted", "deferred"].includes(
-                  entry.last_status,
-                )
-                  ? [["retry", "Retry now"]]
-                  : []),
-              ].map(([action, label]) => (
+              {entry.missing_targets?.length > 0 && (
+                <p className="schedule-warning" role="alert">
+                  Missing target(s): {entry.missing_targets.join(", ")}
+                </p>
+              )}
+              <dl className="schedule-facts">
+                <div>
+                  <dt>Time</dt>
+                  <dd>
+                    {entry.configuration.time}{" "}
+                    <span className="schedule-muted">
+                      {entry.configuration.timezone.replaceAll("_", " ")}
+                    </span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Next run</dt>
+                  <dd>
+                    {entry.next_run_at ? (
+                      <Timestamp value={entry.next_run_at} />
+                    ) : (
+                      "None"
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Last result</dt>
+                  <dd>{entry.last_status ?? "Not run"}</dd>
+                </div>
+              </dl>
+              {entry.next_attempt_at && (
+                <p className="schedule-muted">
+                  Next attempt: <Timestamp value={entry.next_attempt_at} />
+                </p>
+              )}
+              {entry.retry_exhausted && (
+                <p role="alert">
+                  Automatic retries exhausted. Review the failure before
+                  retrying.
+                </p>
+              )}
+              {entry.blocked_reason && (
+                <p className="schedule-muted">
+                  Waiting: {entry.blocked_reason.replaceAll("_", " ")}
+                </p>
+              )}
+              {entry.last_error && <p role="alert">{entry.last_error}</p>}
+              <div className="button-group">
+                {[
+                  ["run_now", "Run now"],
+                  [
+                    entry.configuration.enabled ? "pause" : "resume",
+                    entry.configuration.enabled ? "Pause" : "Resume",
+                  ],
+                  ...(["failed", "partial", "interrupted", "deferred"].includes(
+                    entry.last_status,
+                  )
+                    ? [["retry", "Retry now"]]
+                    : []),
+                ].map(([action, label]) => (
+                  <button
+                    key={action}
+                    type="button"
+                    className="action-button secondary"
+                    disabled={
+                      busy ||
+                      (["run_now", "retry"].includes(action) &&
+                        !entry.available)
+                    }
+                    onClick={async () => {
+                      if (
+                        (action === "run_now" || action === "retry") &&
+                        !(await confirmAction(
+                          `${label} for ${entry.schedule_id}?`,
+                        ))
+                      )
+                        return;
+                      await perform("control_schedule", {
+                        path: { schedule_id: entry.schedule_id },
+                        body: {
+                          action:
+                            /** @type {"run_now" | "pause" | "resume" | "retry"} */ (
+                              action
+                            ),
+                          revision: entry.revision,
+                        },
+                      });
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
                 <button
-                  key={action}
                   type="button"
                   className="action-button secondary"
-                  disabled={
-                    busy ||
-                    (["run_now", "retry"].includes(action) && !entry.available)
-                  }
-                  onClick={async () => {
-                    if (
-                      (action === "run_now" || action === "retry") &&
-                      !(await confirmAction(
-                        `${label} for ${entry.schedule_id}?`,
-                      ))
-                    )
-                      return;
-                    await perform("control_schedule", {
-                      path: { schedule_id: entry.schedule_id },
-                      body: {
-                        action:
-                          /** @type {"run_now" | "pause" | "resume" | "retry"} */ (
-                            action
-                          ),
-                        revision: entry.revision,
+                  disabled={busy || editing}
+                  onClick={() => {
+                    setScheduleId(entry.schedule_id);
+                    setExisting(true);
+                    setConfig({
+                      ...entry.configuration,
+                      targets: entry.configuration.targets ?? null,
+                      execution: {
+                        ...DEFAULT_EXECUTION,
+                        ...(entry.configuration.execution ?? {}),
                       },
+                      options: entry.configuration.options ?? {},
                     });
+                    setEditing(true);
                   }}
                 >
-                  {label}
+                  Edit
                 </button>
-              ))}
-              <button
-                type="button"
-                className="action-button secondary"
-                disabled={busy || editing}
-                onClick={() => {
-                  setScheduleId(entry.schedule_id);
-                  setExisting(true);
-                  setConfig({
-                    ...entry.configuration,
-                    options: entry.configuration.options ?? {},
-                  });
-                  setEditing(true);
-                }}
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                className="action-button secondary"
-                disabled={busy}
-                onClick={async () => {
-                  if (
-                    await confirmAction({
-                      title: "Remove schedule",
-                      message: `Remove schedule ${entry.schedule_id}?`,
-                      confirmLabel: "Remove schedule",
-                      variant: "danger",
-                    })
-                  )
-                    await perform("delete_schedule", {
-                      path: { schedule_id: entry.schedule_id },
-                    });
-                }}
-              >
-                Remove
-              </button>
-            </div>
-            <details>
-              <summary>Recent runs</summary>
-              <ul>
-                {(entry.runs ?? []).map((run) => (
-                  <li key={run.run_id}>
-                    <Timestamp value={run.started_at} /> · {run.status}
-                    {run.error && ` · ${run.error}`}
-                    {run.correlation_id && ` · Trace ${run.correlation_id}`}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          </article>
-        ))}
+                <button
+                  type="button"
+                  className="action-button secondary"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (
+                      await confirmAction({
+                        title: "Remove schedule",
+                        message: `Remove schedule ${entry.schedule_id}?`,
+                        confirmLabel: "Remove schedule",
+                        variant: "danger",
+                      })
+                    )
+                      await perform("delete_schedule", {
+                        path: { schedule_id: entry.schedule_id },
+                      });
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
+              <details>
+                <summary>Execution history ({recentGroups.length})</summary>
+                {recentGroups.length === 0 ? (
+                  <p className="schedule-muted">No execution groups yet.</p>
+                ) : (
+                  <div className="schedule-group-list">
+                    {recentGroups.map((group) => {
+                      const detail = groupDetails[group.group_id];
+                      const canRetry =
+                        group.failed_targets > 0 ||
+                        group.skipped_targets > 0 ||
+                        ["partial", "failed", "interrupted"].includes(
+                          group.status,
+                        );
+                      return (
+                        <details
+                          key={group.group_id}
+                          className="schedule-group-item"
+                          onToggle={(event) => {
+                            if (
+                              event.currentTarget.open &&
+                              !detail &&
+                              !loadingGroups[group.group_id]
+                            ) {
+                              loadGroupDetail(group.group_id);
+                            }
+                          }}
+                        >
+                          <summary className="schedule-group-summary">
+                            <span>
+                              <Timestamp
+                                value={group.started_at || group.created_at}
+                              />{" "}
+                              ·{" "}
+                              <span
+                                className={`schedule-badge is-${group.status}`}
+                              >
+                                {group.status}
+                              </span>{" "}
+                              <span className="schedule-badge">
+                                {group.completed_targets}/{group.total_targets}{" "}
+                                completed
+                              </span>
+                              {group.failed_targets > 0 && (
+                                <>
+                                  {" "}
+                                  <span className="schedule-badge is-failed">
+                                    {group.failed_targets} failed
+                                  </span>
+                                </>
+                              )}
+                              {group.skipped_targets > 0 && (
+                                <>
+                                  {" "}
+                                  <span className="schedule-badge">
+                                    {group.skipped_targets} skipped
+                                  </span>
+                                </>
+                              )}{" "}
+                              <span className="schedule-muted">
+                                ({group.execution_mode} · {group.trigger_type} ·{" "}
+                                {formatDuration(
+                                  group.started_at,
+                                  group.finished_at,
+                                )}
+                                )
+                              </span>
+                            </span>
+                            {canRetry && (
+                              <button
+                                type="button"
+                                className="action-button secondary"
+                                disabled={busy}
+                                onClick={(event) => {
+                                  event.preventDefault();
+                                  event.stopPropagation();
+                                  handleRetryGroup(group.group_id);
+                                }}
+                              >
+                                Retry Failed
+                              </button>
+                            )}
+                          </summary>
+                          {group.error && <p role="alert">{group.error}</p>}
+                          {loadingGroups[group.group_id] && (
+                            <p className="schedule-muted">
+                              Loading target details…
+                            </p>
+                          )}
+                          {detail?.targets?.length > 0 && (
+                            <table className="schedule-target-table">
+                              <thead>
+                                <tr>
+                                  <th>Target</th>
+                                  <th>Status</th>
+                                  <th>Duration</th>
+                                  <th>Attempts</th>
+                                  <th>Error</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {detail.targets.map((t) => (
+                                  <tr key={t.execution_id}>
+                                    <td>{t.target_key}</td>
+                                    <td>
+                                      <span
+                                        className={`schedule-badge is-${t.status}`}
+                                      >
+                                        {t.status}
+                                      </span>
+                                    </td>
+                                    <td>
+                                      {formatDuration(
+                                        t.started_at,
+                                        t.finished_at,
+                                      )}
+                                    </td>
+                                    <td>
+                                      {t.attempts}
+                                      {t.retry_count > 0
+                                        ? ` (+${t.retry_count} retry)`
+                                        : ""}
+                                    </td>
+                                    <td>{t.error || "—"}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          )}
+                        </details>
+                      );
+                    })}
+                  </div>
+                )}
+              </details>
+            </article>
+          );
+        })}
       </div>
       {!editing &&
         !query.isLoading &&
@@ -355,6 +783,13 @@ export default function ScheduleManager({
               );
               return;
             }
+            if (!hasAllRequiredTargets) {
+              addToast(
+                "Select at least one target for each required target group.",
+                "error",
+              );
+              return;
+            }
             const configOptions = config.options ?? {};
             const normalizedOptions = isVerifyTask(config.task)
               ? {
@@ -365,12 +800,31 @@ export default function ScheduleManager({
                       : Number(configOptions.minimum_age_hours ?? 168),
                 }
               : configOptions;
+            const normalizedTargets =
+              activeTaskResources.length === 0 ? null : config.targets;
             const payload = {
-              ...config,
-              stagger_minutes:
-                config.stagger_minutes === ""
-                  ? 0
-                  : Number(config.stagger_minutes),
+              task: config.task,
+              targets: normalizedTargets,
+              execution: {
+                mode: execution.mode,
+                delay_seconds:
+                  execution.delay_seconds === ""
+                    ? 0
+                    : Number(execution.delay_seconds || 0),
+                max_concurrency:
+                  execution.max_concurrency === "" ||
+                  execution.max_concurrency === null ||
+                  execution.max_concurrency === undefined
+                    ? null
+                    : Number(execution.max_concurrency),
+                continue_on_failure: Boolean(execution.continue_on_failure),
+                overlap_policy: execution.overlap_policy || "skip",
+              },
+              enabled: Boolean(config.enabled),
+              time: config.time,
+              timezone: config.timezone,
+              weekdays: config.weekdays,
+              catch_up: Boolean(config.catch_up),
               options: normalizedOptions,
             };
             if (
@@ -399,42 +853,12 @@ export default function ScheduleManager({
                 />
               </label>
               <div>
-                <label htmlFor={`${fieldId}-server`}>Server</label>
-                <select
-                  id={`${fieldId}-server`}
-                  className="form-input"
-                  required
-                  value={config.server_name}
-                  onChange={(event) =>
-                    change("server_name", event.target.value)
-                  }
-                >
-                  <option value="" disabled>
-                    Select a server
-                  </option>
-                  {[
-                    ...new Set([
-                      ...serverNames,
-                      ...(config.server_name ? [config.server_name] : []),
-                    ]),
-                  ].map((name) => (
-                    <option key={name}>{name}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
                 <label htmlFor={`${fieldId}-task`}>Task</label>
                 <select
                   id={`${fieldId}-task`}
                   className="form-input"
                   value={config.task}
-                  onChange={(event) =>
-                    setConfig({
-                      ...config,
-                      task: event.target.value,
-                      options: {},
-                    })
-                  }
+                  onChange={(event) => handleTaskChange(event.target.value)}
                 >
                   {[
                     ...new Set([
@@ -450,12 +874,117 @@ export default function ScheduleManager({
                     </option>
                   ))}
                 </select>
-                {query.data?.task_definitions?.[config.task]?.description && (
+                {activeTaskDef?.description && (
                   <small className="form-help-text">
-                    {query.data.task_definitions[config.task].description}
+                    {activeTaskDef.description}
                   </small>
                 )}
               </div>
+
+              {activeTaskResources.map(
+                ({ field, resourceType, title, description }) => {
+                  const fetched = targetOptionsByType[resourceType];
+                  const fallbackServerOpts =
+                    resourceType === "servers"
+                      ? [
+                          ...new Set([
+                            ...serverNames,
+                            ...(serverName ? [serverName] : []),
+                            ...(defaultServer ? [defaultServer] : []),
+                          ]),
+                        ]
+                          .filter(Boolean)
+                          .map((id) => ({ id, label: id }))
+                      : [];
+                  const baseOptions =
+                    fetched && fetched.length > 0
+                      ? fetched
+                      : fallbackServerOpts;
+                  const selected = Array.isArray(config.targets?.[field])
+                    ? config.targets[field]
+                    : [];
+                  const knownIds = new Set(baseOptions.map((o) => o.id));
+                  const allOptions = [
+                    ...baseOptions,
+                    ...selected
+                      .filter((id) => !knownIds.has(id))
+                      .map((id) => ({ id, label: `${id} (missing)` })),
+                  ];
+                  return (
+                    <fieldset
+                      key={`${field}:${resourceType}`}
+                      className="schedule-target-picker"
+                    >
+                      <legend>{title}</legend>
+                      <div className="schedule-target-picker-header">
+                        <span className="schedule-muted">
+                          {description ||
+                            `Select explicit ${title.toLowerCase()}.`}{" "}
+                          ({selected.length} selected)
+                        </span>
+                        <div className="button-group">
+                          <button
+                            type="button"
+                            className="action-button secondary"
+                            disabled={!baseOptions.length}
+                            onClick={() =>
+                              setResourceSelection(
+                                field,
+                                baseOptions.map((o) => o.id),
+                              )
+                            }
+                          >
+                            Select all
+                          </button>
+                          <button
+                            type="button"
+                            className="action-button secondary"
+                            disabled={!selected.length}
+                            onClick={() => setResourceSelection(field, [])}
+                          >
+                            Clear
+                          </button>
+                        </div>
+                      </div>
+                      {allOptions.length === 0 ? (
+                        <p className="schedule-muted">
+                          No {title.toLowerCase()} available.
+                        </p>
+                      ) : (
+                        <div className="schedule-target-options">
+                          {allOptions.map((opt) => (
+                            <label
+                              key={opt.id}
+                              className="schedule-target-option"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={selected.includes(opt.id)}
+                                onChange={(event) => {
+                                  const next = event.target.checked
+                                    ? [...selected, opt.id]
+                                    : selected.filter((v) => v !== opt.id);
+                                  setResourceSelection(field, next);
+                                }}
+                              />
+                              <span>
+                                <strong>{opt.label}</strong>
+                                {opt.description && (
+                                  <small className="schedule-muted">
+                                    {" "}
+                                    — {opt.description}
+                                  </small>
+                                )}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                    </fieldset>
+                  );
+                },
+              )}
+
               <label>
                 Time in selected timezone
                 <input
@@ -488,24 +1017,125 @@ export default function ScheduleManager({
                   ))}
                 </select>
               </div>
-              <label>
-                Stagger (minutes)
-                <input
+
+              {activeTaskResources.length > 0 && (
+                <>
+                  <div>
+                    <label htmlFor={`${fieldId}-mode`}>Execution mode</label>
+                    <select
+                      id={`${fieldId}-mode`}
+                      className="form-input"
+                      value={execution.mode}
+                      onChange={(event) =>
+                        changeExecution("mode", event.target.value)
+                      }
+                    >
+                      {allowedModes.map((mode) => (
+                        <option key={mode} value={mode}>
+                          {mode[0].toUpperCase() + mode.slice(1)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {execution.mode !== "parallel" && (
+                    <label>
+                      {execution.mode === "sequential"
+                        ? "Pause between targets (seconds)"
+                        : "Stagger launch interval (seconds)"}
+                      <input
+                        className="form-input"
+                        type="number"
+                        min="0"
+                        max="86400"
+                        value={execution.delay_seconds ?? 0}
+                        onChange={(event) =>
+                          changeExecution(
+                            "delay_seconds",
+                            event.target.value === ""
+                              ? ""
+                              : Number(event.target.value),
+                          )
+                        }
+                      />
+                    </label>
+                  )}
+                  {execution.mode !== "sequential" && (
+                    <label>
+                      Max concurrency (optional)
+                      <input
+                        className="form-input"
+                        type="number"
+                        min="1"
+                        max="32"
+                        placeholder="Global default"
+                        value={execution.max_concurrency ?? ""}
+                        onChange={(event) =>
+                          changeExecution(
+                            "max_concurrency",
+                            event.target.value === ""
+                              ? null
+                              : Number(event.target.value),
+                          )
+                        }
+                      />
+                    </label>
+                  )}
+                </>
+              )}
+
+              <div>
+                <label htmlFor={`${fieldId}-overlap`}>Overlap policy</label>
+                <select
+                  id={`${fieldId}-overlap`}
                   className="form-input"
-                  type="number"
-                  min="0"
-                  max="120"
-                  value={config.stagger_minutes}
+                  value={execution.overlap_policy}
                   onChange={(event) =>
-                    change(
-                      "stagger_minutes",
-                      event.target.value === ""
-                        ? ""
-                        : Number(event.target.value),
-                    )
+                    changeExecution("overlap_policy", event.target.value)
                   }
-                />
-              </label>
+                >
+                  <option value="skip">Skip overlapping run</option>
+                  <option value="queue">Queue one pending run</option>
+                  <option value="allow">Allow concurrent runs</option>
+                </select>
+              </div>
+
+              {previewUnits.length > 0 && (
+                <div
+                  className="schedule-timeline-preview"
+                  aria-label="Execution timeline preview"
+                >
+                  <strong>
+                    Execution preview ({previewUnits.length}{" "}
+                    {previewUnits.length === 1 ? "target" : "targets"} ·{" "}
+                    {execution.mode})
+                  </strong>
+                  <ul className="schedule-timeline-list">
+                    {previewUnits.slice(0, 8).map((unit, idx) => {
+                      const delay = Number(execution.delay_seconds || 0);
+                      let timing = `${config.time || "03:00"}:00 (parallel)`;
+                      if (execution.mode === "staggered") {
+                        timing = addSecondsToTime(config.time, idx * delay);
+                      } else if (execution.mode === "sequential") {
+                        timing =
+                          idx === 0
+                            ? `${config.time || "03:00"}:00 (step 1)`
+                            : `Step ${idx + 1}${delay > 0 ? ` (+${delay}s after prior finishes)` : " (after prior finishes)"}`;
+                      }
+                      return (
+                        <li key={unit}>
+                          <code>{timing}</code> → {unit}
+                        </li>
+                      );
+                    })}
+                    {previewUnits.length > 8 && (
+                      <li className="schedule-muted">
+                        +{previewUnits.length - 8} more target(s)
+                      </li>
+                    )}
+                  </ul>
+                </div>
+              )}
+
               {isBackupTask(config.task) && (
                 <>
                   <BackupContents
@@ -601,8 +1231,8 @@ export default function ScheduleManager({
                 occurrence to UTC automatically.
               </p>
               <p>
-                Tasks run according to their schedule and respect server lock
-                requirements.
+                Tasks run according to their schedule and respect per-target
+                locks and concurrency caps.
               </p>
             </details>
             <fieldset className="schedule-days">
@@ -627,6 +1257,15 @@ export default function ScheduleManager({
                 ),
               )}
             </fieldset>
+            {activeTaskResources.length > 0 && (
+              <ToggleSwitch
+                checked={Boolean(execution.continue_on_failure)}
+                label="Continue remaining targets if one target fails"
+                onChange={(checked) =>
+                  changeExecution("continue_on_failure", checked)
+                }
+              />
+            )}
             <ToggleSwitch
               checked={config.enabled}
               label="Enabled"
@@ -641,7 +1280,7 @@ export default function ScheduleManager({
               <button
                 type="submit"
                 className="action-button"
-                disabled={!config.weekdays.length}
+                disabled={!config.weekdays.length || !hasAllRequiredTargets}
               >
                 Save
               </button>

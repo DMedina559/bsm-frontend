@@ -8,7 +8,25 @@ async function contracts() {
   );
   await callOperation("save_schedule", {
     path: { schedule_id: "weekly" },
-    body: { task: "verify", server_name: "example", enabled: false },
+    body: {
+      task: "backup:verify",
+      targets: { servers: ["example"] },
+      execution: { mode: "staggered", delay_seconds: 60 },
+      enabled: false,
+    },
+  });
+  await callOperation("list_schedule_groups", {
+    path: { schedule_id: "weekly" },
+    query: { limit: 10 },
+  });
+  await callOperation("get_execution_group", {
+    path: { group_id: "g1" },
+  });
+  await callOperation("retry_execution_group", {
+    path: { group_id: "g1" },
+  });
+  await callOperation("list_scheduler_targets", {
+    path: { resource_type: "servers" },
   });
   await callOperation("delete_schedule", { path: { schedule_id: "weekly" } });
   const globalActivity = await callOperation("get_diagnostic_activity", {
