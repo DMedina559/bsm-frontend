@@ -100,7 +100,7 @@ describe("ServerProperties", () => {
     await user.click(screen.getAllByTitle("View Properties File")[0]);
     await screen.findByText("# Raw document");
     expect(api.get).toHaveBeenCalledWith(
-      "/api/server/TestServer/properties/raw",
+      "/api/v1/server/TestServer/properties/raw",
       expect.anything(),
     );
     expect(

@@ -14,11 +14,15 @@ export default function ConnectionProbe({ url }) {
     setResult(null);
     try {
       const value = await probeInstance(url, { signal: current.signal });
-      if (!current.signal.aborted)
+      if (!current.signal.aborted) {
+        const deprecationSuffix = value.apiCompatibility?.deprecated
+          ? ` Warning: ${value.apiCompatibility.reason || "HTTP API version is deprecated."}`
+          : "";
         setResult({
           success: true,
-          message: `BSM responded${value.version ? ` · ${value.version}` : ""}. ${value.needsSetup ? "Initial setup is required." : value.authenticationRequired ? "Sign in to verify backend version and access." : "Connection test passed; account access is checked at sign-in."}`,
+          message: `BSM responded${value.version ? ` · ${value.version}` : ""}. ${value.needsSetup ? "Initial setup is required." : value.authenticationRequired ? "Sign in to verify backend version and access." : "Connection test passed; account access is checked at sign-in."}${deprecationSuffix}`,
         });
+      }
     } catch (error) {
       if (!current.signal.aborted)
         setResult({ success: false, message: error.message });

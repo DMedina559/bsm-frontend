@@ -30,7 +30,7 @@ describe("Overview", () => {
 
     // Mock servers fetch
     api.request.mockImplementation((url) => {
-      if (url === "/api/servers") {
+      if (url === "/api/v1/servers") {
         return Promise.resolve({
           status: "success",
           servers: [
@@ -49,7 +49,7 @@ describe("Overview", () => {
           ],
         });
       }
-      if (url === "/api/account")
+      if (url === "/api/v1/account")
         return Promise.resolve(accessUser("admin", { username: "admin" }));
       return Promise.resolve({});
     });
@@ -119,12 +119,12 @@ describe("Overview", () => {
     fireEvent.click(btn);
 
     // api.post params: url, body, options
-    // handleAction calls post(`/api/server/${serverName}/${action}`)
+    // handleAction calls post(`/api/v1/server/${serverName}/${action}`)
     // post helper: post(url, body, options)
     // If body is undefined, it might pass undefined.
     // Overview.jsx calls post with 1 argument.
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith("/api/server/Server1/start"),
+      expect(api.post).toHaveBeenCalledWith("/api/v1/server/Server1/start"),
     );
   });
   it("shows only actions appropriate to each server state", async () => {
@@ -192,7 +192,7 @@ describe("Overview", () => {
       outcome: "already_running",
       message: "Server is already running.",
     };
-    assertApiResponse("POST", "/api/server/Server1/start", response);
+    assertApiResponse("POST", "/api/v1/server/Server1/start", response);
     api.post.mockResolvedValue(response);
     render(<Overview />);
     await screen.findByText("Server1");

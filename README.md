@@ -108,11 +108,12 @@ backend install alone does not make the frontend package editable.
 ## OpenAPI contract
 
 The backend is the source of truth for API paths, operation IDs, and models.
+`@bedrock-server-manager/api-client` targets versioned HTTP API `v1` (`/api/v1/*`, `/api/v1/ws`, `/api/v1/openapi.json`) and negotiates backend compatibility via `GET /api/versions`.
 Install `bedrock-server-manager` from the intended backend checkout in your Python
 environment. From this repository's root, export and regenerate the contract:
 
 ```sh
-python -m bedrock_server_manager.web.contract --output packages/api-client/src/generated/openapi.json
+python -m bedrock_server_manager.web.contract --version v1 --output packages/api-client/src/generated/openapi.json
 npm run api:generate
 npm run check
 ```

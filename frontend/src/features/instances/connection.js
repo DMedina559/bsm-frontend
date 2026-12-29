@@ -39,7 +39,7 @@ export function createInstanceConnection(
     defaultOptions: { queries: { retry: false } },
   });
   const resolveUrl = createUrlResolver(profile.url);
-  const wsUrl = new URL(resolveUrl("/ws"));
+  const wsUrl = new URL(resolveUrl("/api/v1/ws"));
   wsUrl.protocol = wsUrl.protocol === "https:" ? "wss:" : "ws:";
   let client;
   const runtime = createApplicationRuntime({
@@ -151,6 +151,23 @@ export function createInstanceConnection(
     const previousPolicyRevision = state.user?.policy_revision;
     try {
       validateBackendUrl(profile.url);
+      if (!state.apiCompatibility?.compatible) {
+        const versionCheck = await client.negotiateApiVersion();
+        if (disposed) return;
+        publish({ apiCompatibility: versionCheck });
+        if (!versionCheck.compatible) {
+          teardownConnection();
+          publish({
+            status: "error",
+            socket: "disconnected",
+            servers: [],
+            nextRefreshAt: null,
+            error:
+              versionCheck.reason || "Backend API version is incompatible.",
+          });
+          return;
+        }
+      }
       const user = await client.callOperation("get_account");
       if (!user?.username && user?.id == null)
         throw new Error("Invalid account response from this instance.");
@@ -193,7 +210,7 @@ export function createInstanceConnection(
           user.policy_revision === previousPolicyRevision
             ? state.accessOperations
             : runtimeOperations(
-                await transport.request("/api/openapi.json", {
+                await transport.request("/api/v1/openapi.json", {
                   method: "GET",
                   credentials: "omit",
                 }),

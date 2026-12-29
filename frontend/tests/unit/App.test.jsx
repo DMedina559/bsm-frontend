@@ -60,7 +60,7 @@ describe("App", () => {
     // Mock setup status via the api.get mock
     const api = await import("../support/httpFixtures");
     api.get.mockImplementation(async (url) => {
-      if (url === "/api/setup/status") {
+      if (url === "/api/v1/setup/status") {
         return { needs_setup: true };
       }
       return {};
@@ -88,7 +88,7 @@ it("routes setup correctly through the data router under a proxy basename", asyn
     await import("react-router-dom");
   const api = await import("../support/httpFixtures");
   api.get.mockImplementation(async (url) =>
-    url === "/api/setup/status" ? { needs_setup: true } : {},
+    url === "/api/v1/setup/status" ? { needs_setup: true } : {},
   );
   const router = createMemoryRouter([{ path: "*", element: <App /> }], {
     basename: "/ingress/app",

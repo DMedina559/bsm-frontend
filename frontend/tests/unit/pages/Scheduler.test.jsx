@@ -16,7 +16,9 @@ describe("Scheduler page", () => {
     vi.clearAllMocks();
     api.request.mockImplementation((url) =>
       Promise.resolve(
-        url === "/api/account" ? accessUser("admin", { username: "test" }) : {},
+        url === "/api/v1/account"
+          ? accessUser("admin", { username: "test" })
+          : {},
       ),
     );
     api.get.mockImplementation((url) =>

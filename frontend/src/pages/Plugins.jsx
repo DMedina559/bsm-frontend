@@ -189,6 +189,9 @@ const Plugins = () => {
         (filter === "disabled" && !plugin.enabled) ||
         (filter === "loaded" && plugin.status === "LOADED") ||
         (filter === "unloaded" && plugin.status === "UNLOADED") ||
+        (filter === "incompatible" &&
+          (plugin.status === "INCOMPATIBLE" ||
+            plugin.api_compatibility === "incompatible")) ||
         (filter === "error" && plugin.status === "ERROR")),
   );
   return (
@@ -259,6 +262,7 @@ const Plugins = () => {
           <option value="disabled">Disabled</option>
           <option value="loaded">Loaded</option>
           <option value="unloaded">Unloaded</option>
+          <option value="incompatible">Incompatible</option>
           <option value="error">Errors</option>
         </select>
       </div>
@@ -347,7 +351,48 @@ const Plugins = () => {
                   Source: {plugin.installed_source_name}
                 </span>
               )}
+              {plugin.api_compatibility === "legacy_deprecated" && (
+                <span
+                  className="plugin-state plugin-compat-legacy"
+                  title={
+                    plugin.api_compatibility_message ||
+                    "Plugin omits plugin_api_version and is running in legacy 1.x compatibility mode."
+                  }
+                >
+                  Legacy Plugin API
+                </span>
+              )}
+              {plugin.api_compatibility === "unknown" &&
+                plugin.status === "ERROR" && (
+                  <span
+                    className="plugin-state plugin-compat-legacy"
+                    title="Plugin failed before its Plugin API compatibility could be inspected."
+                  >
+                    Compatibility Unknown
+                  </span>
+                )}
             </div>
+            {(plugin.status === "INCOMPATIBLE" ||
+              plugin.api_compatibility === "incompatible") && (
+              <p
+                className="plugin-compat-notice plugin-compat-notice-error"
+                role="alert"
+              >
+                {plugin.api_compatibility_message ||
+                  plugin.error_message ||
+                  "This plugin is incompatible with the installed Plugin API version."}
+              </p>
+            )}
+            {plugin.status === "ERROR" &&
+              plugin.api_compatibility !== "incompatible" &&
+              plugin.error_message && (
+                <p
+                  className="plugin-compat-notice plugin-compat-notice-error"
+                  role="alert"
+                >
+                  {plugin.error_message}
+                </p>
+              )}
             <p className="plugin-card-description">
               {plugin.description || "No description provided."}
             </p>
@@ -402,6 +447,11 @@ const Plugins = () => {
             </details>
             <div className="plugin-card-footer">
               <span>v{plugin.version || "N/A"}</span>
+              {plugin.plugin_api_version && (
+                <span title="Declared Plugin API compatibility">
+                  API {plugin.plugin_api_version}
+                </span>
+              )}
               <span>{plugin.author || "Unknown Author"}</span>
             </div>
             <div className="plugin-card-actions">
@@ -446,9 +496,23 @@ const Plugins = () => {
                 )}
                 <button
                   className="action-button secondary"
-                  disabled={loading}
+                  disabled={
+                    loading ||
+                    (!plugin.enabled &&
+                      (plugin.status === "INCOMPATIBLE" ||
+                        plugin.api_compatibility === "incompatible"))
+                  }
                   onClick={() => handleToggle(plugin.name, plugin.enabled)}
-                  title={plugin.enabled ? "Disable" : "Enable"}
+                  title={
+                    !plugin.enabled &&
+                    (plugin.status === "INCOMPATIBLE" ||
+                      plugin.api_compatibility === "incompatible")
+                      ? plugin.api_compatibility_message ||
+                        "Incompatible with this Plugin API version"
+                      : plugin.enabled
+                        ? "Disable"
+                        : "Enable"
+                  }
                   type="button"
                 >
                   {plugin.enabled ? (

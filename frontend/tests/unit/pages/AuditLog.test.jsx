@@ -51,10 +51,10 @@ describe("AuditLog and BackgroundTasksPanel", () => {
         },
       },
     ];
-    assertApiResponse("GET", "/api/tasks/list", tasks);
+    assertApiResponse("GET", "/api/v1/tasks/list", tasks);
     api.get.mockImplementation((url) =>
       Promise.resolve(
-        url === "/api/tasks/list"
+        url === "/api/v1/tasks/list"
           ? tasks
           : fixtureResponse(new URL(url, "http://bsm.test")),
       ),
@@ -69,7 +69,7 @@ describe("AuditLog and BackgroundTasksPanel", () => {
 it("pages through bounded audit requests and returns to the newest page", async () => {
   api.get.mockImplementation((url) => {
     const parsed = new URL(url, "http://bsm.test");
-    if (parsed.pathname === "/audit-log/list") {
+    if (parsed.pathname === "/api/v1/audit-log/list") {
       const offset = Number(parsed.searchParams.get("offset") ?? 0);
       const length = offset === 0 ? 101 : 2;
       return Promise.resolve(
@@ -97,7 +97,7 @@ it("pages through bounded audit requests and returns to the newest page", async 
   ).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Older events" })).toBeDisabled();
   expect(api.get).toHaveBeenCalledWith(
-    "/audit-log/list?limit=101&offset=100",
+    "/api/v1/audit-log/list?limit=101&offset=100",
     expect.anything(),
   );
   fireEvent.click(screen.getByRole("button", { name: "Newer events" }));

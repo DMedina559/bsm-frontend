@@ -21,11 +21,11 @@ import { validatePluginSchema } from "../../../../src/features/plugins/pluginVal
 describe("pluginSchema utilities", () => {
   describe("normalizePluginEndpoint", () => {
     it("accepts safe same-origin paths and rejects external, backslash, or protocol-relative URLs", () => {
-      expect(normalizePluginEndpoint("/api/plugins/demo/page")).toBe(
-        "/api/plugins/demo/page",
+      expect(normalizePluginEndpoint("/api/v1/plugins/demo/page")).toBe(
+        "/api/v1/plugins/demo/page",
       );
-      expect(normalizePluginEndpoint("  /api/test?a=1  ")).toBe(
-        "/api/test?a=1",
+      expect(normalizePluginEndpoint("  /api/v1/test?a=1  ")).toBe(
+        "/api/v1/test?a=1",
       );
       expect(normalizePluginEndpoint("api/relative")).toBe("/api/relative");
       expect(normalizePluginEndpoint("https://evil.example/steal")).toBeNull();
@@ -273,7 +273,7 @@ describe("pluginSchema utilities", () => {
                 onClickAction: {
                   type: "api_call",
                   method: "POST",
-                  endpoint: "/api/plugins/demo/run",
+                  endpoint: "/api/v1/plugins/demo/run",
                 },
               },
             },

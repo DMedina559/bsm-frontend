@@ -15,7 +15,7 @@ describe("Marketplace page", () => {
 
   it("navigates Plugins, Themes, Installed, and Updates tabs, installs/upgrades items, and adds a source", async () => {
     api.get.mockImplementation((url) => {
-      if (url === "/api/marketplace/sources") {
+      if (url === "/api/v1/marketplace/sources") {
         return Promise.resolve({
           status: "success",
           sources: [
@@ -32,7 +32,7 @@ describe("Marketplace page", () => {
           ],
         });
       }
-      if (url === "/api/marketplace/catalog") {
+      if (url === "/api/v1/marketplace/catalog") {
         return Promise.resolve({
           status: "success",
           bsm_version: "4.2.0",
@@ -114,7 +114,7 @@ describe("Marketplace page", () => {
     });
 
     api.post.mockImplementation((url) => {
-      if (url === "/api/marketplace/sources") {
+      if (url === "/api/v1/marketplace/sources") {
         return Promise.resolve({
           status: "success",
           source: {
@@ -130,7 +130,7 @@ describe("Marketplace page", () => {
           message: "Plugin source 'Private Repo' created.",
         });
       }
-      if (url === "/api/marketplace/install") {
+      if (url === "/api/v1/marketplace/install") {
         return Promise.resolve({
           status: "success",
           plugin_name: "new_plugin",
@@ -138,7 +138,7 @@ describe("Marketplace page", () => {
           enabled: false,
         });
       }
-      if (url === "/api/marketplace/market_sample/upgrade") {
+      if (url === "/api/v1/marketplace/market_sample/upgrade") {
         return Promise.resolve({
           status: "success",
           plugin_name: "market_sample",
@@ -177,7 +177,7 @@ describe("Marketplace page", () => {
     // Install theme
     fireEvent.click(screen.getByRole("button", { name: /^Install$/i }));
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith("/api/marketplace/install", {
+      expect(api.post).toHaveBeenCalledWith("/api/v1/marketplace/install", {
         source_id: "src-1",
         plugin_id: "dark_theme",
         kind: "theme",
@@ -196,7 +196,7 @@ describe("Marketplace page", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Upgrade$/i }));
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(
-        "/api/marketplace/market_sample/upgrade",
+        "/api/v1/marketplace/market_sample/upgrade",
         { kind: "plugin", force: false },
       );
     });
@@ -208,7 +208,7 @@ describe("Marketplace page", () => {
       screen.getByRole("button", { name: /^Install & Enable$/i }),
     );
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith("/api/marketplace/install", {
+      expect(api.post).toHaveBeenCalledWith("/api/v1/marketplace/install", {
         source_id: "src-1",
         plugin_id: "new_plugin",
         kind: "plugin",
@@ -242,7 +242,7 @@ describe("Marketplace page", () => {
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(
-        "/api/marketplace/sources",
+        "/api/v1/marketplace/sources",
         expect.objectContaining({
           name: "Private Repo",
           source_type: "github",
@@ -256,10 +256,10 @@ describe("Marketplace page", () => {
 
   it("blocks unsafe license_url schemes and renders valid HTTPS license links", async () => {
     api.get.mockImplementation((url) => {
-      if (url === "/api/marketplace/sources") {
+      if (url === "/api/v1/marketplace/sources") {
         return Promise.resolve({ status: "success", sources: [] });
       }
-      if (url === "/api/marketplace/catalog") {
+      if (url === "/api/v1/marketplace/catalog") {
         return Promise.resolve({
           status: "success",
           bsm_version: "4.2.0",

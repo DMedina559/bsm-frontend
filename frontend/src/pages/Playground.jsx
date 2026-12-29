@@ -148,7 +148,7 @@ const PLAYGROUND_TEMPLATES = [
                         {
                           type: "api_call",
                           method: "PUT",
-                          endpoint: "/api/plugins/demo/settings",
+                          endpoint: "/api/v1/ext/demo/settings",
                           includeFormState: true,
                           confirm: {
                             title: "Apply settings?",

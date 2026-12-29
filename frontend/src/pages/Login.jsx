@@ -4,6 +4,7 @@ import { getAuthenticationMode } from "../app/connection";
 import { sessionSettings } from "../app/browserStorage";
 import { getAppConfig } from "../app/config";
 import AuthBrand from "../components/AuthBrand";
+import BackendCompatibility from "../components/BackendCompatibility";
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -47,6 +48,7 @@ const Login = () => {
   return (
     <div className="container auth-page">
       <AuthBrand />
+      <BackendCompatibility allowAnonymous />
       <div className="header auth-header">
         <h1 className="auth-title">
           {challenge ? "Verify your sign-in" : "Welcome back"}

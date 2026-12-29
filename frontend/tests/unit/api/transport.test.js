@@ -35,7 +35,7 @@ describe("authenticated API URL routing", () => {
     setCredentials("sensitive-token", true);
     globalThis.fetch = vi.fn();
     await expect(
-      request("https://untrusted.example/api/action"),
+      request("https://untrusted.example/api/v1/action"),
     ).rejects.toThrow("configured backend");
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
@@ -53,7 +53,7 @@ it("binary downloads reject stale sessions after reading the response body", asy
         finish = resolve;
       }),
   });
-  const promise = getBlob("/api/download/test");
+  const promise = getBlob("/api/v1/download/test");
   const assertion = expect(promise).rejects.toMatchObject({
     name: "AbortError",
   });
@@ -72,7 +72,7 @@ it("binary requests normalize backend validation failures", async () => {
       detail: [{ loc: ["query", "file"], msg: "Required" }],
     }),
   });
-  await expect(getBlob("/api/download/test")).rejects.toMatchObject({
+  await expect(getBlob("/api/v1/download/test")).rejects.toMatchObject({
     category: "validation",
     message: "query.file: Required",
   });
@@ -93,7 +93,7 @@ it("downloads revoke object URLs even if clicking the link fails", async () => {
     .mockImplementation(() => {
       throw new Error("click failed");
     });
-  await expect(downloadFile("/api/download/test")).rejects.toThrow(
+  await expect(downloadFile("/api/v1/download/test")).rejects.toThrow(
     "click failed",
   );
   expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:test");
@@ -106,7 +106,7 @@ it("bound session transport refuses later requests after logout before fetch", a
   sessionRuntime.reset();
   globalThis.fetch = vi.fn();
   await expect(
-    request("/api/settings/set", {
+    request("/api/v1/settings/set", {
       method: "POST",
       body: { key: "name", value: "second step" },
       session,
@@ -118,13 +118,13 @@ it("serializes explicit JSON objects and scalar zero without losing the request 
   globalThis.fetch = vi
     .fn()
     .mockResolvedValue(new Response(null, { status: 204 }));
-  await request("/api/example", {
+  await request("/api/v1/example", {
     method: "POST",
     body: { value: 1 },
     headers: { "Content-Type": "application/json" },
   });
   expect(fetch.mock.calls[0][1].body).toBe('{"value":1}');
-  await request("/api/example", { method: "POST", body: 0 });
+  await request("/api/v1/example", { method: "POST", body: 0 });
   expect(fetch.mock.calls[1][1].body).toBe("0");
 });
 
@@ -145,7 +145,7 @@ it.each([400, 403, 404, 409, 422, 500])(
       json: async () => ({ error }),
     });
     await expect(
-      request("/api/server/Survival/addon/subpack"),
+      request("/api/v1/server/Survival/addon/subpack"),
     ).rejects.toMatchObject({
       message: error.message,
       code: error.code,
@@ -168,7 +168,7 @@ it("keeps embedded login and reauthentication cookie-only", async () => {
     body: { username: "alice", password: "a&b", remember_me: true },
   });
   const [loginUrl, loginRequest] = fetch.mock.calls[0];
-  expect(loginUrl).toBe("/auth/token");
+  expect(loginUrl).toBe("/api/v1/auth/token");
   expect(loginRequest.method).toBe("POST");
   expect(loginRequest.body.get("password")).toBe("a&b");
   expect(loginRequest.headers["Content-Type"]).toBe(
@@ -177,7 +177,7 @@ it("keeps embedded login and reauthentication cookie-only", async () => {
   setCredentials("current-token");
   await callOperation("reauthenticate", { query: { remember_me: false } });
   const [reauthUrl, reauthRequest] = fetch.mock.calls[1];
-  expect(reauthUrl).toBe("/auth/reauth?remember_me=false");
+  expect(reauthUrl).toBe("/api/v1/auth/reauth?remember_me=false");
   expect(reauthRequest.body).toBeUndefined();
   expect(reauthRequest.headers.Authorization).toBeUndefined();
   expect(new Headers(reauthRequest.headers).get("X-BSM-Auth-Mode")).toBe(
@@ -202,7 +202,7 @@ it("encodes server parameters and preserves task tracking for generated backup c
     body,
   });
   const [url, options] = fetch.mock.calls[0];
-  expect(url).toBe("/api/server/my%20server%2Fone/backups");
+  expect(url).toBe("/api/v1/server/my%20server%2Fone/backups");
   expect(options.method).toBe("POST");
   expect(JSON.parse(options.body)).toEqual(body);
   expect(operationCoordinator.get("backup-123")).toMatchObject({
@@ -275,7 +275,7 @@ it("omits cookies on configured connections even on the same origin", async () =
   sessionStorage.clear();
   setApiBaseUrl(window.location.origin);
   globalThis.fetch = vi.fn().mockResolvedValue(Response.json({}));
-  await request("/api/account", { credentials: "include" });
+  await request("/api/v1/account", { credentials: "include" });
   expect(fetch.mock.calls[0][1].credentials).toBe("omit");
   setApiBaseUrl("");
 });
@@ -283,7 +283,7 @@ it("omits cookies on configured connections even on the same origin", async () =
 it("accepts caller-captured sessions while retaining authentication mode checks", async () => {
   const { sessionRuntime } = await import("../../../src/app/sessionRuntime");
   globalThis.fetch = vi.fn().mockResolvedValue(Response.json({}));
-  await request("/api/account", { session: sessionRuntime.capture() });
+  await request("/api/v1/account", { session: sessionRuntime.capture() });
   expect(fetch).toHaveBeenCalledOnce();
 });
 
@@ -308,8 +308,8 @@ it("publishes policy revision changes after the response has been delivered", as
           { headers: { "X-BSM-Policy-Revision": "second" } },
         ),
       );
-    await request("/api/example");
-    received = await request("/api/example");
+    await request("/api/v1/example");
+    received = await request("/api/v1/example");
     await vi.waitFor(() => expect(changed).toHaveBeenCalledOnce());
   } finally {
     window.removeEventListener("bsm:access-changed", changed);
@@ -337,8 +337,8 @@ it("adds a session-bound CSRF header only to embedded cookie requests", async ()
           headers: { "content-type": "application/json" },
         }),
     );
-  await request("/api/account");
-  await request("/api/account/theme", {
+  await request("/api/v1/account");
+  await request("/api/v1/account/theme", {
     method: "POST",
     body: { theme: "default" },
   });
@@ -348,7 +348,7 @@ it("adds a session-bound CSRF header only to embedded cookie requests", async ()
   expect(fetch.mock.calls[1][1].headers.Authorization).toBeUndefined();
   setApiBaseUrl("https://remote.example");
   setCredentials("explicit-bearer");
-  await request("/api/account/theme", {
+  await request("/api/v1/account/theme", {
     method: "POST",
     body: { theme: "default" },
   });
@@ -385,7 +385,7 @@ it.each([true, false])(
     );
     try {
       await expect(
-        request("/api/account/security/mfa/enroll", { method: "POST" }),
+        request("/api/v1/account/security/mfa/enroll", { method: "POST" }),
       ).rejects.toMatchObject({ status: 403 });
       expect(prompt).toHaveBeenCalledTimes(required ? 1 : 0);
     } finally {
@@ -427,13 +427,13 @@ it("continues the original sensitive action once after verification with refresh
   window.addEventListener("bsm:security-verification-required", prompt);
   try {
     const body = { otp: "123456" };
-    const result = request("/api/account/security/recovery-codes", {
+    const result = request("/api/v1/account/security/recovery-codes", {
       method: "POST",
       body,
     });
     await vi.waitFor(() => expect(pending).toBeDefined());
     expect(fetch).toHaveBeenCalledTimes(1);
-    await request("/api/account/security/verify", {
+    await request("/api/v1/account/security/verify", {
       method: "POST",
       body: { password: "proof" },
     });
@@ -473,7 +473,7 @@ it.each(["dismiss", "abort", "logout", "backend"])(
     const controller = new AbortController();
     window.addEventListener("bsm:security-verification-required", prompt);
     try {
-      const result = request("/api/sensitive", {
+      const result = request("/api/v1/sensitive", {
         method: "DELETE",
         signal: controller.signal,
       });
@@ -515,7 +515,7 @@ it("does not loop verification when the retried action is challenged again", asy
   window.addEventListener("bsm:security-verification-required", prompt);
   try {
     await expect(
-      request("/api/sensitive", { method: "POST" }),
+      request("/api/v1/sensitive", { method: "POST" }),
     ).rejects.toMatchObject({ status: 403 });
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(prompt).toHaveBeenCalledTimes(1);
@@ -547,9 +547,9 @@ it("clears cached CSRF tokens when the session runtime resets", async () => {
           headers: { "content-type": "application/json" },
         }),
     );
-  await request("/api/account");
+  await request("/api/v1/account");
   sessionRuntime.reset();
-  await request("/api/account/theme", {
+  await request("/api/v1/account/theme", {
     method: "POST",
     body: { theme: "default" },
   });

@@ -64,7 +64,7 @@ Invoke a same-origin backend API endpoint.
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `endpoint` * | `string` | — | Safe same-origin path (e.g. /api/plugins/demo/save). |
+| `endpoint` * | `string` | — | Safe same-origin path (e.g. /api/v1/ext/demo/save). |
 | `method` | `GET` \| `POST` \| `PUT` \| `PATCH` \| `DELETE` | `"POST"` | HTTP method used for the request. |
 | `payload` | `object` | — | Static payload merged with formState when submitted. |
 | `includeFormState` | `boolean` | `false` | Merge current formState into the request body (auto-switches to FormData when Files are present). |
@@ -78,7 +78,7 @@ Invoke a same-origin backend API endpoint.
 {
   "type": "api_call",
   "method": "POST",
-  "endpoint": "/api/plugins/demo/save",
+  "endpoint": "/api/v1/ext/demo/save",
   "includeFormState": true,
   "refresh": true
 }
@@ -97,7 +97,7 @@ Download a file from a same-origin backend endpoint.
 ```json
 {
   "type": "download_file",
-  "endpoint": "/api/plugins/demo/export",
+  "endpoint": "/api/v1/ext/demo/export",
   "filename": "report.json"
 }
 ```
@@ -630,7 +630,7 @@ _Actions: `onReorderAction`_
     "onReorderAction": {
       "type": "api_call",
       "method": "PUT",
-      "endpoint": "/api/plugins/demo/order",
+      "endpoint": "/api/v1/ext/demo/order",
       "refresh": true
     }
   }
@@ -1017,7 +1017,7 @@ Ideal for displaying tokens, invite codes, connection URLs, or CLI snippets with
   "type": "CopyField",
   "props": {
     "label": "Webhook Endpoint",
-    "value": "https://example.local/api/plugins/demo/hook",
+    "value": "https://example.local/api/v1/ext/demo/hook",
     "helpText": "Click Copy to place this URL on your clipboard."
   }
 }
@@ -1448,7 +1448,7 @@ _Actions: `onClickAction`_
     "onClickAction": {
       "type": "api_call",
       "method": "POST",
-      "endpoint": "/api/plugins/demo/save",
+      "endpoint": "/api/v1/ext/demo/save",
       "includeFormState": true
     }
   }
@@ -1474,7 +1474,7 @@ Downloads a file from a validated same-origin endpoint with a Download icon and 
   "type": "FileDownload",
   "props": {
     "label": "Export Report",
-    "endpoint": "/api/plugins/demo/export",
+    "endpoint": "/api/v1/ext/demo/export",
     "filename": "report.json",
     "variant": "secondary"
   }

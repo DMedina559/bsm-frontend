@@ -14,7 +14,7 @@ describe("AccessControl", () => {
     localStorage.setItem("selectedServer", "TestServer");
 
     api.request.mockImplementation((url) => {
-      if (url === "/api/servers")
+      if (url === "/api/v1/servers")
         return Promise.resolve({
           status: "success",
           servers: [
@@ -24,7 +24,7 @@ describe("AccessControl", () => {
             },
           ],
         });
-      if (url === "/api/account")
+      if (url === "/api/v1/account")
         return Promise.resolve({ username: "admin", role: "admin" });
       return Promise.resolve({});
     });
@@ -99,9 +99,9 @@ describe("AccessControl", () => {
       screen.getByRole("menuitem", { name: "Scan logs for players" }),
     );
     await waitFor(() =>
-      expect(api.put).toHaveBeenCalledWith("/api/players/scan"),
+      expect(api.put).toHaveBeenCalledWith("/api/v1/players/scan"),
     );
-    expect(api.post).not.toHaveBeenCalledWith("/api/players/scan");
+    expect(api.post).not.toHaveBeenCalledWith("/api/v1/players/scan");
   });
 
   it("renders allowlist enriched with global player XUID", async () => {
@@ -145,7 +145,7 @@ describe("AccessControl", () => {
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(
-        "/api/server/TestServer/allowlist/add",
+        "/api/v1/server/TestServer/allowlist/add",
         {
           players: [
             { name: "NewPlayer", ignoresPlayerLimit: false },
@@ -181,7 +181,7 @@ describe("AccessControl", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save (1)" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/server/TestServer/permissions/set",
+        "/api/v1/server/TestServer/permissions/set",
         {
           players: [
             {
@@ -222,7 +222,7 @@ describe("AccessControl", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save (1)" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/server/TestServer/allowlist/add",
+        "/api/v1/server/TestServer/allowlist/add",
         {
           players: [
             {
@@ -256,13 +256,13 @@ describe("AccessControl", () => {
     fireEvent.click(screen.getByLabelText("Ignore player limit for Player1"));
     await waitFor(() =>
       expect(api.del).toHaveBeenCalledWith(
-        "/api/server/TestServer/allowlist/remove",
+        "/api/v1/server/TestServer/allowlist/remove",
         { body: { players: ["Player1"] } },
       ),
     );
     await waitFor(() =>
       expect(api.post).toHaveBeenLastCalledWith(
-        "/api/server/TestServer/allowlist/add",
+        "/api/v1/server/TestServer/allowlist/add",
         {
           players: [
             {
@@ -323,7 +323,7 @@ describe("AccessControl", () => {
 
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/server/TestServer/permissions/set",
+        "/api/v1/server/TestServer/permissions/set",
         {
           players: [
             { xuid: "123", name: "AdminPlayer", permission: "visitor" },
@@ -402,7 +402,7 @@ describe("AccessControl", () => {
     fireEvent.click(screen.getByRole("button", { name: /Save \(2\)/ }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/server/TestServer/allowlist/add",
+        "/api/v1/server/TestServer/allowlist/add",
         {
           players: [
             { name: "ManualAllow", ignoresPlayerLimit: false },
@@ -442,7 +442,7 @@ describe("AccessControl", () => {
 
     await waitFor(() =>
       expect(api.del).toHaveBeenCalledWith(
-        "/api/server/TestServer/permissions/remove",
+        "/api/v1/server/TestServer/permissions/remove",
         {
           body: { players: ["123"] },
         },
@@ -467,7 +467,7 @@ describe("AccessControl", () => {
 
     await waitFor(() =>
       expect(api.del).toHaveBeenCalledWith(
-        "/api/server/TestServer/permissions/remove",
+        "/api/v1/server/TestServer/permissions/remove",
         {
           body: { players: ["123", "3333333333333333"] },
         },
@@ -552,7 +552,7 @@ describe("AccessControl", () => {
     fireEvent.click(screen.getByRole("button", { name: /Save Note/ }));
 
     await waitFor(() =>
-      expect(api.put).toHaveBeenCalledWith("/api/players/1", {
+      expect(api.put).toHaveBeenCalledWith("/api/v1/players/1", {
         name: "Player1",
         xuid: "1111111111111111",
         alias: "Sam",
@@ -587,7 +587,7 @@ describe("AccessControl", () => {
 
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/server/TestServer/allowlist/add",
+        "/api/v1/server/TestServer/allowlist/add",
         {
           players: [
             {

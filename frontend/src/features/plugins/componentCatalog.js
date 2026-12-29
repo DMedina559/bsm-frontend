@@ -154,7 +154,7 @@ export const ACTION_SPECS = Object.freeze([
       endpoint: {
         type: "string",
         required: true,
-        description: "Safe same-origin path (e.g. /api/plugins/demo/save).",
+        description: "Safe same-origin path (e.g. /api/v1/ext/demo/save).",
       },
       method: {
         type: "string",
@@ -198,7 +198,7 @@ export const ACTION_SPECS = Object.freeze([
     example: {
       type: "api_call",
       method: "POST",
-      endpoint: "/api/plugins/demo/save",
+      endpoint: "/api/v1/ext/demo/save",
       includeFormState: true,
       refresh: true,
     },
@@ -221,7 +221,7 @@ export const ACTION_SPECS = Object.freeze([
     },
     example: {
       type: "download_file",
-      endpoint: "/api/plugins/demo/export",
+      endpoint: "/api/v1/ext/demo/export",
       filename: "report.json",
     },
   },
@@ -779,7 +779,7 @@ export const COMPONENT_CATALOG = Object.freeze([
         onReorderAction: {
           type: "api_call",
           method: "PUT",
-          endpoint: "/api/plugins/demo/order",
+          endpoint: "/api/v1/ext/demo/order",
           refresh: true,
         },
       },
@@ -1402,7 +1402,7 @@ export const COMPONENT_CATALOG = Object.freeze([
       type: "CopyField",
       props: {
         label: "Webhook Endpoint",
-        value: "https://example.local/api/plugins/demo/hook",
+        value: "https://example.local/api/v1/ext/demo/hook",
         helpText: "Click Copy to place this URL on your clipboard.",
       },
     },
@@ -1977,7 +1977,7 @@ export const COMPONENT_CATALOG = Object.freeze([
         onClickAction: {
           type: "api_call",
           method: "POST",
-          endpoint: "/api/plugins/demo/save",
+          endpoint: "/api/v1/ext/demo/save",
           includeFormState: true,
         },
       },
@@ -2015,7 +2015,7 @@ export const COMPONENT_CATALOG = Object.freeze([
       type: "FileDownload",
       props: {
         label: "Export Report",
-        endpoint: "/api/plugins/demo/export",
+        endpoint: "/api/v1/ext/demo/export",
         filename: "report.json",
         variant: "secondary",
       },

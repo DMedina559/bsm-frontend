@@ -14,7 +14,7 @@ describe("BSMSettings", () => {
     window.history.replaceState({}, "", "/app/bsm-settings");
 
     api.get.mockImplementation((url) => {
-      if (url === "/api/settings/get") {
+      if (url === "/api/v1/settings/get") {
         return Promise.resolve({
           status: "success",
           settings: {
@@ -70,7 +70,7 @@ describe("BSMSettings", () => {
 
     await waitFor(() => {
       expect(api.request).toHaveBeenCalledWith(
-        "/api/settings/set",
+        "/api/v1/settings/set",
         expect.objectContaining({
           method: "POST",
           body: expect.objectContaining({
@@ -82,7 +82,7 @@ describe("BSMSettings", () => {
     });
     expect(
       api.request.mock.calls
-        .filter(([url]) => url === "/api/settings/set")
+        .filter(([url]) => url === "/api/v1/settings/set")
         .map(([, options]) => options.body),
     ).toEqual([{ key: "server.name", value: "New Name" }]);
   });
@@ -104,7 +104,7 @@ describe("BSMSettings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
     await waitFor(() =>
       expect(api.request).toHaveBeenCalledWith(
-        "/api/settings/set",
+        "/api/v1/settings/set",
         expect.objectContaining({
           body: {
             key: "backups",
@@ -125,7 +125,7 @@ describe("BSMSettings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
     await waitFor(() =>
       expect(api.request).toHaveBeenCalledWith(
-        "/api/settings/set",
+        "/api/v1/settings/set",
         expect.objectContaining({
           body: {
             key: "backups",
@@ -150,7 +150,7 @@ describe("BSMSettings", () => {
   it("saves removals from backup destinations as a complete policy", async () => {
     api.get.mockImplementation((url) =>
       Promise.resolve(
-        url === "/api/settings/get"
+        url === "/api/v1/settings/get"
           ? {
               status: "success",
               settings: {
@@ -175,7 +175,7 @@ describe("BSMSettings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
     await waitFor(() =>
       expect(api.request).toHaveBeenCalledWith(
-        "/api/settings/set",
+        "/api/v1/settings/set",
         expect.objectContaining({
           body: {
             key: "backups",

@@ -6,7 +6,7 @@ it("requires explicit command composition before starting any session work", () 
   const app = createFrontendApplication({
     queryClient: { clear: vi.fn() },
     getBackendIdentity: () => "https://bsm.example",
-    resolveWebSocketUrl: () => "wss://bsm.example/ws",
+    resolveWebSocketUrl: () => "wss://bsm.example/api/v1/ws",
     platform: { createWebSocket: socket },
   });
   expect(() => app.start({ identity: "admin" })).toThrow("operation caller");

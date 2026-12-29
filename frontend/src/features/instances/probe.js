@@ -34,6 +34,11 @@ export async function probeInstance(url, { fetch, signal } = {}) {
       }),
   });
   try {
+    const apiCompatibility = await client.negotiateApiVersion();
+    if (!apiCompatibility.compatible)
+      throw new Error(
+        apiCompatibility.reason || "Backend HTTP API version is incompatible.",
+      );
     const setup = await client.callOperation("get_setup_status");
     if (typeof setup?.needs_setup !== "boolean")
       throw new Error(
@@ -45,6 +50,7 @@ export async function probeInstance(url, { fetch, signal } = {}) {
         version: null,
         needsSetup: true,
         authenticationRequired: false,
+        apiCompatibility,
       };
     try {
       const result = await client.callOperation("get_system_info");
@@ -58,6 +64,7 @@ export async function probeInstance(url, { fetch, signal } = {}) {
         version,
         needsSetup: setup.needs_setup,
         authenticationRequired: false,
+        apiCompatibility,
       };
     } catch (error) {
       if ([401, 403].includes(error.status))
@@ -66,6 +73,7 @@ export async function probeInstance(url, { fetch, signal } = {}) {
           version: null,
           needsSetup: setup.needs_setup,
           authenticationRequired: true,
+          apiCompatibility,
         };
       throw error;
     }

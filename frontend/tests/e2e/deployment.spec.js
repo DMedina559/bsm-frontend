@@ -31,7 +31,8 @@ test("production standalone UI authenticates across origins and isolates credent
         await request.get("http://127.0.0.1:4176/audit/requests")
       ).json();
       return records.some(
-        (record) => record.path === "/ws" && record.token === "4176-alice",
+        (record) =>
+          record.path === "/api/v1/ws" && record.token === "4176-alice",
       );
     })
     .toBe(true);
@@ -91,24 +92,27 @@ test("production backend enforces HTTP and WebSocket origins", async ({
 }) => {
   expect(
     (
-      await request.get("http://127.0.0.1:4176/api/account", {
+      await request.get("http://127.0.0.1:4176/api/v1/account", {
         headers: { Origin: "https://untrusted.example" },
       })
     ).status(),
   ).toBe(403);
-  const preflight = await request.fetch("http://127.0.0.1:4176/api/account", {
-    method: "OPTIONS",
-    headers: {
-      Origin: "http://127.0.0.1:4174",
-      "Access-Control-Request-Headers": "authorization",
+  const preflight = await request.fetch(
+    "http://127.0.0.1:4176/api/v1/account",
+    {
+      method: "OPTIONS",
+      headers: {
+        Origin: "http://127.0.0.1:4174",
+        "Access-Control-Request-Headers": "authorization",
+      },
     },
-  });
+  );
   expect(preflight.status()).toBe(204);
   expect(preflight.headers()["access-control-allow-origin"]).toBe(
     "http://127.0.0.1:4174",
   );
   const status = await new Promise((resolve) => {
-    const socket = new WebSocket("ws://127.0.0.1:4176/ws", {
+    const socket = new WebSocket("ws://127.0.0.1:4176/api/v1/ws", {
       origin: "https://untrusted.example",
     });
     socket.on("unexpected-response", (_request, response) => {
@@ -130,9 +134,9 @@ test("production login opens and reloads on a non-secure HTTP origin", async ({
   page.on("pageerror", (error) => errors.push(error.message));
   await page.route(`${origin}/**`, async (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname === "/api/setup/status")
+    if (url.pathname === "/api/v1/setup/status")
       return route.fulfill({ json: { needs_setup: false } });
-    if (url.pathname === "/api/account")
+    if (url.pathname === "/api/v1/account")
       return route.fulfill({ status: 401, json: { detail: "Sign in" } });
     const response = await route.fetch({
       url: `http://127.0.0.1:4173${url.pathname}${url.search}`,

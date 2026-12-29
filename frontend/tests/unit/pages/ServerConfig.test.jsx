@@ -15,9 +15,9 @@ describe("ServerConfig", () => {
     localStorage.setItem("selectedServer", "TestServer");
 
     api.request.mockImplementation((url) => {
-      if (url === "/api/account")
+      if (url === "/api/v1/account")
         return Promise.resolve({ username: "testuser", role: "admin" });
-      if (url === "/api/servers")
+      if (url === "/api/v1/servers")
         return Promise.resolve({
           status: "success",
           servers: [{ name: "TestServer" }],
@@ -74,7 +74,7 @@ describe("ServerConfig", () => {
 
     await waitFor(() => {
       expect(api.request).toHaveBeenCalledWith(
-        "/api/server/TestServer/settings/set",
+        "/api/v1/server/TestServer/settings/set",
         expect.objectContaining({ method: "POST" }),
       );
     });
@@ -107,7 +107,7 @@ describe("ServerConfig", () => {
 
     // Wait for the API call
     await waitFor(() => {
-      expect(api.del).toHaveBeenCalledWith("/api/server/TestServer/delete");
+      expect(api.del).toHaveBeenCalledWith("/api/v1/server/TestServer/delete");
     });
   });
   it.each([false, true])(

@@ -19,7 +19,7 @@ beforeEach(() => {
 
 test("renders host keys tab with rotation and emergency kit download", async () => {
   api.get.mockImplementation((url) => {
-    if (url === "/api/credentials/host") {
+    if (url === "/api/v1/credentials/host") {
       return Promise.resolve({
         status: "success",
         jwt: {
@@ -46,17 +46,17 @@ test("renders host keys tab with rotation and emergency kit download", async () 
         },
       });
     }
-    if (url === "/api/credentials/plugins") {
+    if (url === "/api/v1/credentials/plugins") {
       return Promise.resolve({ status: "success", plugins: [] });
     }
-    if (url === "/api/credentials/host/backup/bk-key-001/emergency-kit") {
+    if (url === "/api/v1/credentials/host/backup/bk-key-001/emergency-kit") {
       return Promise.resolve(new Blob(["Recovery key: test"]));
     }
     return Promise.resolve({});
   });
 
   api.post.mockImplementation((url) => {
-    if (url === "/api/credentials/host/mfa/rotate") {
+    if (url === "/api/v1/credentials/host/mfa/rotate") {
       return Promise.resolve({
         status: "success",
         message: "Host 'mfa' credential rotated successfully.",
@@ -79,7 +79,9 @@ test("renders host keys tab with rotation and emergency kit download", async () 
   const dialog = await screen.findByRole("dialog");
   fireEvent.click(dialog.querySelector('button[type="submit"]'));
   await waitFor(() =>
-    expect(api.post).toHaveBeenCalledWith("/api/credentials/host/mfa/rotate"),
+    expect(api.post).toHaveBeenCalledWith(
+      "/api/v1/credentials/host/mfa/rotate",
+    ),
   );
 
   // Download emergency kit
@@ -88,7 +90,7 @@ test("renders host keys tab with rotation and emergency kit download", async () 
   );
   await waitFor(() =>
     expect(api.get).toHaveBeenCalledWith(
-      "/api/credentials/host/backup/bk-key-001/emergency-kit",
+      "/api/v1/credentials/host/backup/bk-key-001/emergency-kit",
       expect.anything(),
     ),
   );
@@ -146,7 +148,7 @@ test("renders plugin credentials tab with write-only save, generate with reveal-
   };
 
   api.get.mockImplementation((url) => {
-    if (url === "/api/credentials/host") {
+    if (url === "/api/v1/credentials/host") {
       return Promise.resolve({
         status: "success",
         jwt: { configured: true, active_sessions_count: 1 },
@@ -154,7 +156,7 @@ test("renders plugin credentials tab with write-only save, generate with reveal-
         backup: { configured: false, key_count: 0, keys: [] },
       });
     }
-    if (url === "/api/credentials/plugins") {
+    if (url === "/api/v1/credentials/plugins") {
       return Promise.resolve({
         status: "success",
         plugins: [
@@ -168,14 +170,14 @@ test("renders plugin credentials tab with write-only save, generate with reveal-
         ],
       });
     }
-    if (url === "/api/credentials/plugins/secure_plugin") {
+    if (url === "/api/v1/credentials/plugins/secure_plugin") {
       return Promise.resolve(credsState);
     }
     return Promise.resolve({});
   });
 
   api.put.mockImplementation((url) => {
-    if (url === "/api/credentials/plugins/secure_plugin") {
+    if (url === "/api/v1/credentials/plugins/secure_plugin") {
       credsState = {
         ...credsState,
         readiness: "configured",
@@ -199,7 +201,7 @@ test("renders plugin credentials tab with write-only save, generate with reveal-
   });
 
   api.post.mockImplementation((url) => {
-    if (url === "/api/credentials/plugins/secure_plugin/generate") {
+    if (url === "/api/v1/credentials/plugins/secure_plugin/generate") {
       credsState = {
         ...credsState,
         fields: {
@@ -244,7 +246,7 @@ test("renders plugin credentials tab with write-only save, generate with reveal-
   fireEvent.click(screen.getByRole("button", { name: /Save Credentials/i }));
   await waitFor(() =>
     expect(api.put).toHaveBeenCalledWith(
-      "/api/credentials/plugins/secure_plugin",
+      "/api/v1/credentials/plugins/secure_plugin",
       {
         credentials: { api_token: "tok-secret-1234" },
         replace: false,
@@ -258,7 +260,7 @@ test("renders plugin credentials tab with write-only save, generate with reveal-
   );
   await waitFor(() =>
     expect(api.post).toHaveBeenCalledWith(
-      "/api/credentials/plugins/secure_plugin/generate",
+      "/api/v1/credentials/plugins/secure_plugin/generate",
       { fields: ["webhook_secret"], force: false },
     ),
   );
@@ -273,7 +275,7 @@ test("renders plugin credentials tab with write-only save, generate with reveal-
   fireEvent.click(dialog.querySelector('button[type="submit"]'));
   await waitFor(() =>
     expect(api.del).toHaveBeenCalledWith(
-      "/api/credentials/plugins/secure_plugin",
+      "/api/v1/credentials/plugins/secure_plugin",
     ),
   );
 });

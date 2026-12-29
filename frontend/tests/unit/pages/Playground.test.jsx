@@ -18,7 +18,7 @@ vi.mock("../../../src/pages/DynamicPage", () => {
             onDryRunAction?.({
               type: "api_call",
               method: "POST",
-              endpoint: "/api/plugins/demo/test",
+              endpoint: "/api/v1/plugins/demo/test",
               payload: { ok: true },
             })
           }
@@ -177,7 +177,7 @@ describe("Playground", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Trigger Dry Action" }));
     expect(screen.getByText("Intercepted Actions (1)")).toBeInTheDocument();
-    expect(screen.getByText("/api/plugins/demo/test")).toBeInTheDocument();
+    expect(screen.getByText("/api/v1/plugins/demo/test")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Clear/i }));
     expect(screen.queryByText(/Intercepted Actions/i)).not.toBeInTheDocument();

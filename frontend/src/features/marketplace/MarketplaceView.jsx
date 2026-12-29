@@ -725,7 +725,18 @@ const MarketplaceView = () => {
                   </div>
                 </div>
 
-                {!entry.compatible ? (
+                {!isTheme && entry.api_compatibility === "incompatible" ? (
+                  <span
+                    className="marketplace-card-badge plugin-runtime-error"
+                    title={
+                      entry.api_compatibility_message ||
+                      `Incompatible Plugin API (${entry.plugin_api_version || "unsupported"})`
+                    }
+                  >
+                    <AlertTriangle size={11} aria-hidden="true" /> Plugin API{" "}
+                    {entry.plugin_api_version || "Incompatible"}
+                  </span>
+                ) : !entry.compatible ? (
                   <span
                     className="marketplace-card-badge plugin-runtime-error"
                     title={`Current BSM version: ${bsmVersion}`}
@@ -790,6 +801,17 @@ const MarketplaceView = () => {
               >
                 {entry.description || "No description provided."}
               </p>
+
+              {!isTheme &&
+                entry.api_compatibility === "incompatible" &&
+                entry.api_compatibility_message && (
+                  <p
+                    className="plugin-compat-notice plugin-compat-notice-error"
+                    role="alert"
+                  >
+                    {entry.api_compatibility_message}
+                  </p>
+                )}
 
               {(visibleCategories.length > 0 || visibleTags.length > 0) && (
                 <div className="marketplace-card-tags">
@@ -861,7 +883,17 @@ const MarketplaceView = () => {
                       <button
                         type="button"
                         className="action-button"
-                        disabled={busy}
+                        disabled={
+                          busy ||
+                          (!isTheme &&
+                            entry.api_compatibility === "incompatible")
+                        }
+                        title={
+                          !isTheme && entry.api_compatibility === "incompatible"
+                            ? entry.api_compatibility_message ||
+                              "Incompatible with this Plugin API version"
+                            : undefined
+                        }
                         onClick={() =>
                           handleInstallOrUpgrade(entry, {
                             force: !entry.compatible,
@@ -871,15 +903,28 @@ const MarketplaceView = () => {
                         <ArrowUpCircle size={14} aria-hidden="true" />{" "}
                         {isInstallingThis
                           ? "Upgrading…"
-                          : !entry.compatible
-                            ? "Upgrade Anyway"
-                            : "Upgrade"}
+                          : !isTheme &&
+                              entry.api_compatibility === "incompatible"
+                            ? "Incompatible"
+                            : !entry.compatible
+                              ? "Upgrade Anyway"
+                              : "Upgrade"}
                       </button>
                     ) : entry.installed ? (
                       <button
                         type="button"
                         className="action-button secondary"
-                        disabled={busy}
+                        disabled={
+                          busy ||
+                          (!isTheme &&
+                            entry.api_compatibility === "incompatible")
+                        }
+                        title={
+                          !isTheme && entry.api_compatibility === "incompatible"
+                            ? entry.api_compatibility_message ||
+                              "Incompatible with this Plugin API version"
+                            : undefined
+                        }
                         onClick={() =>
                           handleInstallOrUpgrade(entry, {
                             force: !entry.compatible,
@@ -893,7 +938,17 @@ const MarketplaceView = () => {
                       <button
                         type="button"
                         className="action-button"
-                        disabled={busy}
+                        disabled={
+                          busy ||
+                          (!isTheme &&
+                            entry.api_compatibility === "incompatible")
+                        }
+                        title={
+                          !isTheme && entry.api_compatibility === "incompatible"
+                            ? entry.api_compatibility_message ||
+                              "Incompatible with this Plugin API version"
+                            : undefined
+                        }
                         onClick={() =>
                           handleInstallOrUpgrade(entry, {
                             force: !entry.compatible,
@@ -903,11 +958,14 @@ const MarketplaceView = () => {
                         <Download size={14} aria-hidden="true" />{" "}
                         {isInstallingThis
                           ? "Installing…"
-                          : !entry.compatible
-                            ? "Install Anyway"
-                            : !isTheme && enableOnInstall
-                              ? "Install & Enable"
-                              : "Install"}
+                          : !isTheme &&
+                              entry.api_compatibility === "incompatible"
+                            ? "Incompatible"
+                            : !entry.compatible
+                              ? "Install Anyway"
+                              : !isTheme && enableOnInstall
+                                ? "Install & Enable"
+                                : "Install"}
                       </button>
                     )}
                   </div>

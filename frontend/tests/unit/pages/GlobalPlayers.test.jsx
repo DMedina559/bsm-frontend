@@ -14,7 +14,7 @@ describe("GlobalPlayers", () => {
     vi.clearAllMocks();
 
     api.request.mockImplementation((url) => {
-      if (url === "/api/servers") {
+      if (url === "/api/v1/servers") {
         return Promise.resolve({
           status: "success",
           servers: [
@@ -28,14 +28,14 @@ describe("GlobalPlayers", () => {
           ],
         });
       }
-      if (url === "/api/account") {
+      if (url === "/api/v1/account") {
         return Promise.resolve(accessUser("admin", { username: "admin" }));
       }
       return Promise.resolve({});
     });
 
     api.get.mockImplementation((url) => {
-      if (url === "/api/players/get") {
+      if (url === "/api/v1/players/get") {
         return Promise.resolve({
           status: "success",
           players: [
@@ -70,13 +70,13 @@ describe("GlobalPlayers", () => {
           ],
         });
       }
-      if (url === "/api/users/list") {
+      if (url === "/api/v1/users/list") {
         return Promise.resolve([
           { id: 1, username: "admin", role: "admin", is_active: true },
           { id: 2, username: "casey_user", role: "user", is_active: true },
         ]);
       }
-      if (url.startsWith("/api/players/1/history")) {
+      if (url.startsWith("/api/v1/players/1/history")) {
         return Promise.resolve({
           status: "success",
           player_id: 1,
@@ -195,12 +195,12 @@ describe("GlobalPlayers", () => {
     expect(screen.getByText("Server stopped")).toBeInTheDocument();
     expect(
       api.get.mock.calls.some(([url]) =>
-        url.startsWith("/api/players/1/history"),
+        url.startsWith("/api/v1/players/1/history"),
       ),
     ).toBe(true);
   });
 
-  it("stages verified and pending players with alias/notes and saves via POST /api/players/add", async () => {
+  it("stages verified and pending players with alias/notes and saves via POST /api/v1/players/add", async () => {
     api.post.mockResolvedValue({
       status: "success",
       message: "Saved/updated 2 player(s).",
@@ -241,7 +241,7 @@ describe("GlobalPlayers", () => {
     fireEvent.click(screen.getByRole("button", { name: /Save \(2\)/ }));
 
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith("/api/players/add", {
+      expect(api.post).toHaveBeenCalledWith("/api/v1/players/add", {
         players: [
           {
             name: "Steve",
@@ -334,13 +334,13 @@ describe("GlobalPlayers", () => {
     fireEvent.click(screen.getByRole("button", { name: /Save Changes/i }));
 
     await waitFor(() => {
-      expect(api.put).toHaveBeenCalledWith("/api/players/1", {
+      expect(api.put).toHaveBeenCalledWith("/api/v1/players/1", {
         name: "RenamedPlayer1",
         xuid: "2535412345678901",
         alias: "Jordy",
         notes: "Updated note",
       });
-      expect(api.put).toHaveBeenCalledWith("/api/players/1/user", {
+      expect(api.put).toHaveBeenCalledWith("/api/v1/players/1/user", {
         user_id: 2,
       });
     });
@@ -355,7 +355,7 @@ describe("GlobalPlayers", () => {
     expect(screen.queryByText("ONLINE SERVERS")).not.toBeInTheDocument();
   });
 
-  it("removes single and multiple players by ID via DELETE /api/players/remove", async () => {
+  it("removes single and multiple players by ID via DELETE /api/v1/players/remove", async () => {
     api.del.mockResolvedValue({
       status: "success",
       message: "Removed player(s).",
@@ -379,7 +379,7 @@ describe("GlobalPlayers", () => {
     );
 
     await waitFor(() => {
-      expect(api.del).toHaveBeenCalledWith("/api/players/remove", {
+      expect(api.del).toHaveBeenCalledWith("/api/v1/players/remove", {
         body: { player_ids: [1] },
       });
     });
@@ -402,7 +402,7 @@ describe("GlobalPlayers", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Remove 2" }));
 
     await waitFor(() => {
-      expect(api.del).toHaveBeenCalledWith("/api/players/remove", {
+      expect(api.del).toHaveBeenCalledWith("/api/v1/players/remove", {
         body: { player_ids: [2, 1] },
       });
     });
@@ -456,16 +456,16 @@ describe("GlobalPlayers", () => {
 
   it("hides management controls when user lacks player manage permissions", async () => {
     api.request.mockImplementation((url) => {
-      if (url === "/api/account") {
+      if (url === "/api/v1/account") {
         return Promise.resolve(accessUser("user", { username: "viewer" }));
       }
-      if (url === "/api/servers") {
+      if (url === "/api/v1/servers") {
         return Promise.resolve({ status: "success", servers: [] });
       }
       return Promise.resolve({});
     });
     api.get.mockImplementation((url) => {
-      if (url === "/api/players/get") {
+      if (url === "/api/v1/players/get") {
         return Promise.resolve({
           status: "success",
           players: [{ id: 1, xuid: "111", name: "GlobalPlayer1" }],
@@ -492,10 +492,10 @@ describe("GlobalPlayers", () => {
 
   it("shows partial scan results and per-server failures", async () => {
     api.get.mockImplementation((url) => {
-      if (url === "/api/players/get") {
+      if (url === "/api/v1/players/get") {
         return Promise.resolve({ status: "success", players: [] });
       }
-      if (url === "/api/account") {
+      if (url === "/api/v1/account") {
         return Promise.resolve(accessUser("admin", { username: "admin" }));
       }
       return Promise.resolve({ status: "success", servers: [] });
@@ -515,7 +515,7 @@ describe("GlobalPlayers", () => {
     render(<GlobalPlayers />);
     await waitFor(() =>
       expect(
-        api.get.mock.calls.some(([url]) => url === "/api/players/get"),
+        api.get.mock.calls.some(([url]) => url === "/api/v1/players/get"),
       ).toBe(true),
     );
     fireEvent.click(
