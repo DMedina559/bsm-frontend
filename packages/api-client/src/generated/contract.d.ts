@@ -2177,6 +2177,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/scheduler/groups/{group_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Execution Group
+     * @description Get detailed per-target execution state for a single execution group.
+     */
+    get: operations["get_execution_group"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/scheduler/groups/{group_id}/retry": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Retry Execution Group
+     * @description Retry failed, interrupted, or skipped targets in an execution group in-place.
+     */
+    post: operations["retry_execution_group"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/scheduler/schedules": {
     parameters: {
       query?: never;
@@ -2229,6 +2269,46 @@ export interface paths {
     put?: never;
     /** Control Schedule */
     post: operations["control_schedule"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/scheduler/schedules/{schedule_id}/groups": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Schedule Groups
+     * @description List execution groups for a schedule.
+     */
+    get: operations["list_schedule_groups"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/scheduler/targets/{resource_type}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Scheduler Targets
+     * @description Enumerate selectable options for a registered target resource adapter.
+     */
+    get: operations["list_scheduler_targets"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -5473,6 +5553,168 @@ export interface components {
        */
       truncated?: boolean;
     };
+    /**
+     * ExecutionGroupDetail
+     * @description Detailed execution group including all child per-target executions.
+     */
+    ExecutionGroupDetail: {
+      /**
+       * Completed Targets
+       * @default 0
+       */
+      completed_targets?: number;
+      /**
+       * Continue On Failure
+       * @default true
+       */
+      continue_on_failure?: boolean;
+      /** Correlation Id */
+      correlation_id?: string | null;
+      /** Created At */
+      created_at: string;
+      /**
+       * Delay Seconds
+       * @default 0
+       */
+      delay_seconds?: number;
+      /** Error */
+      error?: string | null;
+      /**
+       * Execution Mode
+       * @default parallel
+       */
+      execution_mode?: string;
+      /**
+       * Failed Targets
+       * @default 0
+       */
+      failed_targets?: number;
+      /** Finished At */
+      finished_at?: string | null;
+      /** Group Id */
+      group_id: string;
+      /** Max Concurrency */
+      max_concurrency?: number | null;
+      /** Schedule Id */
+      schedule_id: string;
+      /**
+       * Skipped Targets
+       * @default 0
+       */
+      skipped_targets?: number;
+      /** Slot */
+      slot: string;
+      /** Started At */
+      started_at?: string | null;
+      /** Status */
+      status: string;
+      /** Targets */
+      targets?: components["schemas"]["TargetExecutionEntry"][];
+      /**
+       * Total Targets
+       * @default 0
+       */
+      total_targets?: number;
+      /**
+       * Trigger Type
+       * @default scheduled
+       */
+      trigger_type?: string;
+    };
+    /**
+     * ExecutionGroupSummary
+     * @description Aggregate summary of a single multi-target schedule occurrence.
+     */
+    ExecutionGroupSummary: {
+      /**
+       * Completed Targets
+       * @default 0
+       */
+      completed_targets?: number;
+      /**
+       * Continue On Failure
+       * @default true
+       */
+      continue_on_failure?: boolean;
+      /** Correlation Id */
+      correlation_id?: string | null;
+      /** Created At */
+      created_at: string;
+      /**
+       * Delay Seconds
+       * @default 0
+       */
+      delay_seconds?: number;
+      /** Error */
+      error?: string | null;
+      /**
+       * Execution Mode
+       * @default parallel
+       */
+      execution_mode?: string;
+      /**
+       * Failed Targets
+       * @default 0
+       */
+      failed_targets?: number;
+      /** Finished At */
+      finished_at?: string | null;
+      /** Group Id */
+      group_id: string;
+      /** Max Concurrency */
+      max_concurrency?: number | null;
+      /** Schedule Id */
+      schedule_id: string;
+      /**
+       * Skipped Targets
+       * @default 0
+       */
+      skipped_targets?: number;
+      /** Slot */
+      slot: string;
+      /** Started At */
+      started_at?: string | null;
+      /** Status */
+      status: string;
+      /**
+       * Total Targets
+       * @default 0
+       */
+      total_targets?: number;
+      /**
+       * Trigger Type
+       * @default scheduled
+       */
+      trigger_type?: string;
+    };
+    /**
+     * ExecutionPolicy
+     * @description Per-schedule multi-target execution strategy and concurrency policy.
+     */
+    ExecutionPolicy: {
+      /**
+       * Continue On Failure
+       * @default true
+       */
+      continue_on_failure?: boolean;
+      /**
+       * Delay Seconds
+       * @default 0
+       */
+      delay_seconds?: number;
+      /** Max Concurrency */
+      max_concurrency?: number | null;
+      /**
+       * Mode
+       * @default parallel
+       */
+      mode?: "parallel" | "sequential" | "staggered";
+      /**
+       * Overlap Policy
+       * @default skip
+       */
+      overlap_policy?: "skip" | "queue" | "allow";
+    };
     /** FactorCode */
     FactorCode: {
       /** Code */
@@ -6251,6 +6493,13 @@ export interface components {
        */
       status?: "success";
     };
+    /** ListExecutionGroupsResponse */
+    ListExecutionGroupsResponse: {
+      /** Groups */
+      groups?: components["schemas"]["ExecutionGroupSummary"][];
+      /** Schedule Id */
+      schedule_id: string;
+    };
     /**
      * ListHostCredentialsResponse
      * @description Response model containing non-secret host credential status metadata.
@@ -6311,6 +6560,12 @@ export interface components {
       schedules?: components["schemas"]["ScheduleEntry"][];
       /** Server Time */
       server_time?: string | null;
+      /** Target Adapters */
+      target_adapters?: {
+        [key: string]: {
+          [key: string]: components["schemas"]["JsonValue"];
+        };
+      };
       /** Task Definitions */
       task_definitions?: {
         [key: string]: {
@@ -6338,6 +6593,20 @@ export interface components {
        * @default success
        */
       status?: "success";
+    };
+    /** ListTargetOptionsResponse */
+    ListTargetOptionsResponse: {
+      /**
+       * Description
+       * @default
+       */
+      description?: string;
+      /** Label */
+      label: string;
+      /** Options */
+      options?: components["schemas"]["TargetOption"][];
+      /** Resource Type */
+      resource_type: string;
     };
     /** ListenerFailure */
     ListenerFailure: {
@@ -8654,17 +8923,15 @@ export interface components {
        * @default true
        */
       enabled?: boolean;
+      execution?: components["schemas"]["ExecutionPolicy"];
       /** Options */
       options?: {
         [key: string]: components["schemas"]["JsonValue"];
       };
-      /** Server Name */
-      server_name: string;
-      /**
-       * Stagger Minutes
-       * @default 15
-       */
-      stagger_minutes?: number;
+      /** Targets */
+      targets?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      } | null;
       /** Task */
       task: string;
       /**
@@ -8700,10 +8967,14 @@ export interface components {
       last_status?: string | null;
       /** Last Success At */
       last_success_at?: string | null;
+      /** Missing Targets */
+      missing_targets?: string[];
       /** Next Attempt At */
       next_attempt_at?: string | null;
       /** Next Run At */
       next_run_at?: string | null;
+      /** Recent Groups */
+      recent_groups?: components["schemas"]["ExecutionGroupSummary"][];
       /**
        * Retry Exhausted
        * @default false
@@ -8711,10 +8982,6 @@ export interface components {
       retry_exhausted?: boolean;
       /** Revision */
       revision?: string | null;
-      /** Runs */
-      runs?: {
-        [key: string]: components["schemas"]["JsonValue"];
-      }[];
       /** Schedule Id */
       schedule_id: string;
     };
@@ -8730,17 +8997,15 @@ export interface components {
        * @default true
        */
       enabled?: boolean;
+      execution?: components["schemas"]["ExecutionPolicy"];
       /** Options */
       options?: {
         [key: string]: components["schemas"]["JsonValue"];
       };
-      /** Server Name */
-      server_name: string;
-      /**
-       * Stagger Minutes
-       * @default 15
-       */
-      stagger_minutes?: number;
+      /** Targets */
+      targets?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      } | null;
       /** Task */
       task: string;
       /**
@@ -9339,6 +9604,71 @@ export interface components {
        * @default success
        */
       status?: "success";
+    };
+    /**
+     * TargetExecutionEntry
+     * @description Per-target execution state inside an :class:`ExecutionGroupDetail`.
+     */
+    TargetExecutionEntry: {
+      /**
+       * Attempts
+       * @default 0
+       */
+      attempts?: number;
+      /** Correlation Id */
+      correlation_id?: string | null;
+      /** Error */
+      error?: string | null;
+      /** Execution Id */
+      execution_id: string;
+      /** Finished At */
+      finished_at?: string | null;
+      /** Group Id */
+      group_id: string;
+      /** Idempotency Key */
+      idempotency_key: string;
+      /** Next Retry At */
+      next_retry_at?: string | null;
+      /** Not Before */
+      not_before?: string | null;
+      /**
+       * Retry Count
+       * @default 0
+       */
+      retry_count?: number;
+      /** Schedule Id */
+      schedule_id: string;
+      /**
+       * Sequence Index
+       * @default 0
+       */
+      sequence_index?: number;
+      /** Started At */
+      started_at?: string | null;
+      /** Status */
+      status: string;
+      /** Target Key */
+      target_key: string;
+      /** Target Payload */
+      target_payload?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      } | null;
+    };
+    /**
+     * TargetOption
+     * @description Selectable resource item returned by a target adapter enumerator.
+     */
+    TargetOption: {
+      /** Description */
+      description?: string | null;
+      /** Id */
+      id: string;
+      /** Label */
+      label: string;
+      /** Metadata */
+      metadata?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      };
     };
     /** TaskAcceptedResponse */
     TaskAcceptedResponse: {
@@ -23030,6 +23360,212 @@ export interface operations {
       };
     };
   };
+  get_execution_group: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        group_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExecutionGroupDetail"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  retry_execution_group: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        group_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExecutionGroupDetail"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
   list_schedules: {
     parameters: {
       query?: {
@@ -23365,6 +23901,215 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SuccessResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  list_schedule_groups: {
+    parameters: {
+      query?: {
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        schedule_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListExecutionGroupsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  list_scheduler_targets: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        resource_type: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListTargetOptionsResponse"];
         };
       };
       /** @description Bad Request */
