@@ -4658,6 +4658,111 @@
     "bodyTypes": ["application/json"],
     "responseType": "json"
   },
+  "get_execution_group": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["scheduler:read"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["scheduler:read"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/v1/scheduler/groups/{group_id}",
+    "parameters": [
+      {
+        "name": "group_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "control_execution_group": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["scheduler:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["scheduler:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/v1/scheduler/groups/{group_id}/action",
+    "parameters": [
+      {
+        "name": "group_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
+  "retry_execution_group": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["scheduler:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["scheduler:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/v1/scheduler/groups/{group_id}/retry",
+    "parameters": [
+      {
+        "name": "group_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
   "list_schedules": {
     "security": [
       {
@@ -4796,6 +4901,86 @@
     ],
     "bodyRequired": true,
     "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
+  "list_schedule_groups": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["scheduler:read"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["scheduler:read"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/v1/scheduler/schedules/{schedule_id}/groups",
+    "parameters": [
+      {
+        "name": "schedule_id",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "offset",
+        "in": "query",
+        "required": false
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "list_scheduler_targets": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["scheduler:read"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["scheduler:read"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/v1/scheduler/targets/{resource_type}",
+    "parameters": [
+      {
+        "name": "resource_type",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
     "responseType": "json"
   },
   "install_server": {
