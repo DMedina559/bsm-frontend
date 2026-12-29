@@ -2275,6 +2275,19 @@
         "title": "ContentUploadResponse",
         "type": "object"
       },
+      "ControlExecutionGroupPayload": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": ["pause", "resume", "cancel"],
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": ["action"],
+        "title": "ControlExecutionGroupPayload",
+        "type": "object"
+      },
       "ControlSchedulePayload": {
         "additionalProperties": false,
         "properties": {
@@ -4264,6 +4277,17 @@
             "title": "Completed Targets",
             "type": "integer"
           },
+          "config_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config Revision"
+          },
           "continue_on_failure": {
             "default": true,
             "title": "Continue On Failure",
@@ -4335,6 +4359,20 @@
               }
             ],
             "title": "Max Concurrency"
+          },
+          "options_snapshot": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options Snapshot"
           },
           "schedule_id": {
             "title": "Schedule Id",
@@ -4371,6 +4409,17 @@
             "title": "Targets",
             "type": "array"
           },
+          "task_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Name"
+          },
           "total_targets": {
             "default": 0,
             "title": "Total Targets",
@@ -4394,6 +4443,17 @@
             "default": 0,
             "title": "Completed Targets",
             "type": "integer"
+          },
+          "config_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config Revision"
           },
           "continue_on_failure": {
             "default": true,
@@ -4467,6 +4527,20 @@
             ],
             "title": "Max Concurrency"
           },
+          "options_snapshot": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options Snapshot"
+          },
           "schedule_id": {
             "title": "Schedule Id",
             "type": "string"
@@ -4494,6 +4568,17 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "task_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Name"
           },
           "total_targets": {
             "default": 0,
@@ -13563,6 +13648,17 @@
             "title": "Attempts",
             "type": "integer"
           },
+          "config_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config Revision"
+          },
           "correlation_id": {
             "anyOf": [
               {
@@ -13630,6 +13726,20 @@
             ],
             "title": "Not Before"
           },
+          "options_snapshot": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options Snapshot"
+          },
           "retry_count": {
             "default": 0,
             "title": "Retry Count",
@@ -13676,6 +13786,17 @@
               }
             ],
             "title": "Target Payload"
+          },
+          "task_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Name"
           }
         },
         "required": [
@@ -34147,9 +34268,161 @@
         }
       }
     },
+    "/api/v1/scheduler/groups/{group_id}/action": {
+      "post": {
+        "description": "Pause, resume, or cancel an active or paused execution group.",
+        "operationId": "control_execution_group",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlExecutionGroupPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionGroupDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["scheduler:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Control Execution Group",
+        "tags": ["Scheduler"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["scheduler:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
     "/api/v1/scheduler/groups/{group_id}/retry": {
       "post": {
-        "description": "Retry failed, interrupted, or skipped targets in an execution group in-place.",
+        "description": "Retry failed, interrupted, skipped, or cancelled targets in an execution group in-place.",
         "operationId": "retry_execution_group",
         "parameters": [
           {

@@ -339,6 +339,22 @@ export default function ScheduleManager({
     }
   };
 
+  const handleControlGroup = async (groupId, action) => {
+    const messages = {
+      pause: "Execution group paused.",
+      resume: "Execution group resumed.",
+      cancel: "Execution group cancelled.",
+    };
+    const res = await perform(
+      "control_execution_group",
+      { path: { group_id: groupId }, body: { action } },
+      messages[action] || "Execution group updated.",
+    );
+    if (res && typeof res === "object" && res.group_id) {
+      setGroupDetails((prev) => ({ ...prev, [groupId]: res }));
+    }
+  };
+
   const handleTaskChange = (nextTask) => {
     const nextResources = extractTaskResources(nextTask, taskDefinitions);
     const nextDef = taskDefinitions?.[nextTask];
@@ -671,20 +687,73 @@ export default function ScheduleManager({
                                 )
                               </span>
                             </span>
-                            {canRetry && (
-                              <button
-                                type="button"
-                                className="action-button secondary"
-                                disabled={busy}
-                                onClick={(event) => {
-                                  event.preventDefault();
-                                  event.stopPropagation();
-                                  handleRetryGroup(group.group_id);
-                                }}
-                              >
-                                Retry Failed
-                              </button>
-                            )}
+                            <span className="schedule-group-actions">
+                              {(group.status === "pending" ||
+                                group.status === "running") && (
+                                <button
+                                  type="button"
+                                  className="action-button secondary"
+                                  disabled={busy}
+                                  onClick={(event) => {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    handleControlGroup(group.group_id, "pause");
+                                  }}
+                                >
+                                  Pause
+                                </button>
+                              )}
+                              {group.status === "paused" && (
+                                <button
+                                  type="button"
+                                  className="action-button secondary"
+                                  disabled={busy}
+                                  onClick={(event) => {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    handleControlGroup(
+                                      group.group_id,
+                                      "resume",
+                                    );
+                                  }}
+                                >
+                                  Resume
+                                </button>
+                              )}
+                              {(group.status === "pending" ||
+                                group.status === "running" ||
+                                group.status === "paused") && (
+                                <button
+                                  type="button"
+                                  className="action-button danger"
+                                  disabled={busy}
+                                  onClick={(event) => {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    handleControlGroup(
+                                      group.group_id,
+                                      "cancel",
+                                    );
+                                  }}
+                                >
+                                  Cancel
+                                </button>
+                              )}
+                              {canRetry && (
+                                <button
+                                  type="button"
+                                  className="action-button secondary"
+                                  disabled={busy}
+                                  onClick={(event) => {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    handleRetryGroup(group.group_id);
+                                  }}
+                                >
+                                  Retry Failed
+                                </button>
+                              )}
+                            </span>
                           </summary>
                           {group.error && <p role="alert">{group.error}</p>}
                           {loadingGroups[group.group_id] && (

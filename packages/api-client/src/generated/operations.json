@@ -4693,6 +4693,41 @@
     "bodyTypes": [],
     "responseType": "json"
   },
+  "control_execution_group": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["scheduler:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["scheduler:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/v1/scheduler/groups/{group_id}/action",
+    "parameters": [
+      {
+        "name": "group_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
   "retry_execution_group": {
     "security": [
       {

@@ -25,6 +25,10 @@ async function contracts() {
   await callOperation("retry_execution_group", {
     path: { group_id: "g1" },
   });
+  await callOperation("control_execution_group", {
+    path: { group_id: "g1" },
+    body: { action: "pause" },
+  });
   await callOperation("list_scheduler_targets", {
     path: { resource_type: "servers" },
   });

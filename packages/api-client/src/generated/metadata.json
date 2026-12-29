@@ -28,7 +28,7 @@
       "bsm_settings"
     ]
   },
-  "schemaHash": "dfecc0c767f2fe2f624e0bf658cc0e6facc3677ab3e773945ddf8e937a3c3790",
+  "schemaHash": "dad1115fdf13373579c35c1272456a0091d66559140f31e9faa9ac77461793b5",
   "openapiVersion": "3.1.0",
   "title": "Bedrock Server Manager",
   "source": "DMedina559/bedrock-server-manager: bedrock_server_manager.web.contract",
@@ -45,6 +45,7 @@
     "complete_passkey_login",
     "complete_passkey_registration",
     "confirm_account_mfa",
+    "control_execution_group",
     "control_schedule",
     "create_first_user",
     "create_integration_token",

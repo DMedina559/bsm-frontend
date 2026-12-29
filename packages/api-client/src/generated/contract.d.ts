@@ -2197,6 +2197,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/scheduler/groups/{group_id}/action": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Control Execution Group
+     * @description Pause, resume, or cancel an active or paused execution group.
+     */
+    post: operations["control_execution_group"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/scheduler/groups/{group_id}/retry": {
     parameters: {
       query?: never;
@@ -2208,7 +2228,7 @@ export interface paths {
     put?: never;
     /**
      * Retry Execution Group
-     * @description Retry failed, interrupted, or skipped targets in an execution group in-place.
+     * @description Retry failed, interrupted, skipped, or cancelled targets in an execution group in-place.
      */
     post: operations["retry_execution_group"];
     delete?: never;
@@ -4763,6 +4783,11 @@ export interface components {
        */
       status?: "success";
     };
+    /** ControlExecutionGroupPayload */
+    ControlExecutionGroupPayload: {
+      /** Action */
+      action: "pause" | "resume" | "cancel";
+    };
     /** ControlSchedulePayload */
     ControlSchedulePayload: {
       /** Action */
@@ -5563,6 +5588,8 @@ export interface components {
        * @default 0
        */
       completed_targets?: number;
+      /** Config Revision */
+      config_revision?: string | null;
       /**
        * Continue On Failure
        * @default true
@@ -5595,6 +5622,10 @@ export interface components {
       group_id: string;
       /** Max Concurrency */
       max_concurrency?: number | null;
+      /** Options Snapshot */
+      options_snapshot?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      } | null;
       /** Schedule Id */
       schedule_id: string;
       /**
@@ -5610,6 +5641,8 @@ export interface components {
       status: string;
       /** Targets */
       targets?: components["schemas"]["TargetExecutionEntry"][];
+      /** Task Name */
+      task_name?: string | null;
       /**
        * Total Targets
        * @default 0
@@ -5631,6 +5664,8 @@ export interface components {
        * @default 0
        */
       completed_targets?: number;
+      /** Config Revision */
+      config_revision?: string | null;
       /**
        * Continue On Failure
        * @default true
@@ -5663,6 +5698,10 @@ export interface components {
       group_id: string;
       /** Max Concurrency */
       max_concurrency?: number | null;
+      /** Options Snapshot */
+      options_snapshot?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      } | null;
       /** Schedule Id */
       schedule_id: string;
       /**
@@ -5676,6 +5715,8 @@ export interface components {
       started_at?: string | null;
       /** Status */
       status: string;
+      /** Task Name */
+      task_name?: string | null;
       /**
        * Total Targets
        * @default 0
@@ -9615,6 +9656,8 @@ export interface components {
        * @default 0
        */
       attempts?: number;
+      /** Config Revision */
+      config_revision?: string | null;
       /** Correlation Id */
       correlation_id?: string | null;
       /** Error */
@@ -9631,6 +9674,10 @@ export interface components {
       next_retry_at?: string | null;
       /** Not Before */
       not_before?: string | null;
+      /** Options Snapshot */
+      options_snapshot?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      } | null;
       /**
        * Retry Count
        * @default 0
@@ -9653,6 +9700,8 @@ export interface components {
       target_payload?: {
         [key: string]: components["schemas"]["JsonValue"];
       } | null;
+      /** Task Name */
+      task_name?: string | null;
     };
     /**
      * TargetOption
@@ -23370,6 +23419,113 @@ export interface operations {
       cookie?: never;
     };
     requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExecutionGroupDetail"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  control_execution_group: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        group_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ControlExecutionGroupPayload"];
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
