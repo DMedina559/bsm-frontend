@@ -18,6 +18,8 @@ import {
   Search,
   ChevronDown,
   ChevronUp,
+  Eye,
+  EyeOff,
   FileText,
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -45,14 +47,21 @@ const PROPERTY_GROUPS = {
     "texturepack-required",
     "view-distance",
     "tick-distance",
+    "persistent-ticking-area-max-count",
+    "persistent-ticking-area-max-chunks",
+    "transient-ticking-area-max-chunks",
     "client-side-chunk-generation-enabled",
     "server-build-radius-ratio",
     "disable-player-interaction",
   ],
   Network: [
     "server-port",
-    "transport",
+    "server-udp-ports",
+    "server-ip",
+    "server-public-ip",
     "enable-lan-visibility",
+    "enable-packet-rate-limiter",
+    "transport",
     "compression-threshold",
     "compression-algorithm",
     "block-network-ids-are-hashes",
@@ -61,9 +70,13 @@ const PROPERTY_GROUPS = {
     "server-authoritative-movement-strict",
     "server-authoritative-dismount-strict",
     "server-authoritative-entity-interactions-strict",
+    "server-authoritative-block-breaking",
+    "server-authoritative-block-breaking-pick-range-scalar",
+    "server-authoritative-entity-attack-request-validation",
+    "server-authoritative-entity-attack-range-validation",
+    "server-authoritative-entity-attack-range-tolerance",
     "player-position-acceptance-threshold",
     "player-movement-action-direction-threshold",
-    "server-authoritative-block-breaking-pick-range-scalar",
   ],
   Advanced: [
     "content-log-file-enabled",
@@ -75,13 +88,68 @@ const PROPERTY_GROUPS = {
     "chat-restriction",
     "disable-persona",
     "disable-custom-skins",
+    "disable-client-vibrant-visuals",
     "allow-outbound-script-debugging",
     "allow-inbound-script-debugging",
+    "force-inbound-debug-port",
+    "script-debugger-listen-address",
     "script-debugger-auto-attach",
+    "script-debugger-auto-attach-connect-address",
+    "script-debugger-auto-attach-timeout",
+    "script-debugger-passcode",
+    "script-watchdog-enable",
+    "script-watchdog-enable-exception-handling",
+    "script-watchdog-enable-shutdown",
+    "script-watchdog-hang-exception",
+    "script-watchdog-hang-threshold",
+    "script-watchdog-spike-threshold",
+    "script-watchdog-slow-threshold",
+    "script-watchdog-memory-warning",
+    "script-watchdog-memory-limit",
+    "diagnostics-capture-auto-start",
+    "diagnostics-capture-max-files",
+    "diagnostics-capture-max-file-size",
+    "sentry-rate-limit-window",
+    "sentry-max-events-per-window",
     "enable-profiler",
+    "enable-editor-network-metrics",
+    "convert-world-to-editor-project",
+    "allow-player-joining",
   ],
 };
 const EMPTY_PROPERTIES = [];
+const BOOLEAN_PROPERTIES = new Set([
+  "allow-cheats",
+  "online-mode",
+  "allow-list",
+  "enable-packet-rate-limiter",
+  "texturepack-required",
+  "content-log-file-enabled",
+  "content-log-console-output-enabled",
+  "force-gamemode",
+  "enable-lan-visibility",
+  "server-authoritative-movement-strict",
+  "server-authoritative-dismount-strict",
+  "server-authoritative-entity-interactions-strict",
+  "server-authoritative-block-breaking",
+  "disable-player-interaction",
+  "client-side-chunk-generation-enabled",
+  "block-network-ids-are-hashes",
+  "disable-persona",
+  "disable-custom-skins",
+  "disable-client-vibrant-visuals",
+  "allow-outbound-script-debugging",
+  "allow-inbound-script-debugging",
+  "script-watchdog-enable",
+  "script-watchdog-enable-exception-handling",
+  "script-watchdog-enable-shutdown",
+  "script-watchdog-hang-exception",
+  "diagnostics-capture-auto-start",
+  "enable-profiler",
+  "enable-editor-network-metrics",
+  "convert-world-to-editor-project",
+  "allow-player-joining",
+]);
 const ENUM_OPTIONS = {
   transport: ["raknet", "nethernet"],
   "content-log-level": ["error", "warning", "info", "verbose"],
@@ -91,7 +159,35 @@ const ENUM_OPTIONS = {
   gamemode: ["survival", "creative", "adventure"],
   difficulty: ["peaceful", "easy", "normal", "hard"],
   "default-player-permission-level": ["visitor", "member", "operator"],
+  "server-authoritative-entity-attack-request-validation": [
+    "disabled",
+    "observe",
+    "enforce",
+  ],
+  "server-authoritative-entity-attack-range-validation": [
+    "disabled",
+    "observe",
+    "enforce",
+  ],
 };
+
+const COMMENTED_PROPERTY_RE = /^#\s*([a-z][a-z0-9-]*)=(.*)$/;
+
+function parseCommentedProperties(rawContent, activeKeys) {
+  if (!rawContent) return [];
+  const seen = new Set(activeKeys);
+  const found = [];
+  for (const line of rawContent.split(/\r?\n/)) {
+    const match = COMMENTED_PROPERTY_RE.exec(line.trim());
+    if (!match) continue;
+    const key = match[1];
+    const value = match[2].trim();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    found.push({ key, value, hidden: true });
+  }
+  return found.sort((a, b) => a.key.localeCompare(b.key));
+}
 const ServerProperties = () => {
   const { selectedServer } = useServer();
   const resourceQuery = useResourceQuery("properties", selectedServer);
@@ -119,10 +215,18 @@ const ServerProperties = () => {
   const loadError = Boolean(resourceQuery.error);
   const [searchTerm, setSearchTerm] = useState("");
   const [showRawModal, setShowRawModal] = useState(false);
+  const [showHiddenProperties, setShowHiddenProperties] = useState(false);
   const rawQuery = useResourceQuery("rawProperties", selectedServer, {
-    enabled: showRawModal,
+    enabled: showRawModal || showHiddenProperties,
   });
   const rawContent = rawQuery.data?.raw_content ?? "";
+  const hiddenProperties = useMemo(() => {
+    if (!showHiddenProperties || !rawContent) return EMPTY_PROPERTIES;
+    return parseCommentedProperties(
+      rawContent,
+      properties.map((p) => p.key),
+    );
+  }, [showHiddenProperties, rawContent, properties]);
   const { addToast } = useToast();
   const write = useResourceMutation(
     ({ id, options }, { session }) =>
@@ -193,16 +297,22 @@ const ServerProperties = () => {
     }
   };
   const handleChange = (key, newValue) => {
-    setProperties((prev) =>
-      prev.map((p) =>
-        p.key === key
-          ? {
-              ...p,
-              value: newValue,
-            }
-          : p,
-      ),
-    );
+    setProperties((prev) => {
+      const exists = prev.some((p) => p.key === key);
+      if (exists) {
+        return prev.map((p) =>
+          p.key === key
+            ? {
+                ...p,
+                value: newValue,
+              }
+            : p,
+        );
+      }
+      return [...prev, { key, value: newValue }].sort((a, b) =>
+        a.key.localeCompare(b.key),
+      );
+    });
   };
   const toggleSection = (section) => {
     setCollapsedSections((prev) => ({
@@ -243,7 +353,10 @@ const ServerProperties = () => {
       groups[key] = [];
     });
     const lowerSearch = searchTerm.toLowerCase();
-    properties.forEach((prop) => {
+    const visibleProperties = showHiddenProperties
+      ? [...properties, ...hiddenProperties]
+      : properties;
+    visibleProperties.forEach((prop) => {
       if (!prop.key.toLowerCase().includes(lowerSearch)) return;
       let placed = false;
       for (const [groupName, keys] of Object.entries(PROPERTY_GROUPS)) {
@@ -259,36 +372,14 @@ const ServerProperties = () => {
       }
     });
     return groups;
-  }, [properties, searchTerm]);
+  }, [properties, hiddenProperties, showHiddenProperties, searchTerm]);
   const renderInput = (prop) => {
     const key = prop.key;
     const value = prop.value;
 
     // Determine field type based on key or value
     const isBoolean =
-      [
-        "allow-cheats",
-        "online-mode",
-        "allow-list",
-        "texturepack-required",
-        "content-log-file-enabled",
-        "content-log-console-output-enabled",
-        "force-gamemode",
-        "enable-lan-visibility",
-        "server-authoritative-movement-strict",
-        "server-authoritative-dismount-strict",
-        "server-authoritative-entity-interactions-strict",
-        "disable-player-interaction",
-        "client-side-chunk-generation-enabled",
-        "block-network-ids-are-hashes",
-        "disable-persona",
-        "disable-custom-skins",
-        "allow-outbound-script-debugging",
-        "allow-inbound-script-debugging",
-        "enable-profiler",
-      ].includes(key) ||
-      value === "true" ||
-      value === "false";
+      BOOLEAN_PROPERTIES.has(key) || value === "true" || value === "false";
     if (isBoolean) {
       const isChecked = value === "true";
       return (
@@ -425,6 +516,24 @@ const ServerProperties = () => {
         <button
           type="button"
           className="action-button secondary"
+          aria-pressed={showHiddenProperties}
+          onClick={() => setShowHiddenProperties((prev) => !prev)}
+          title="Show commented-out optional properties from server.properties"
+        >
+          {showHiddenProperties ? (
+            <EyeOff size={16} aria-hidden="true" />
+          ) : (
+            <Eye size={16} aria-hidden="true" />
+          )}
+          {showHiddenProperties
+            ? rawQuery.isFetching && !rawContent
+              ? "Loading hidden…"
+              : `Hide hidden (${hiddenProperties.length})`
+            : "Show hidden properties"}
+        </button>
+        <button
+          type="button"
+          className="action-button secondary"
           onClick={() => {
             const groupNames = Object.keys(groupedProperties).filter(
               (name) => groupedProperties[name].length > 0,
@@ -485,14 +594,36 @@ const ServerProperties = () => {
                     {!isCollapsed && (
                       <div className="property-section-grid">
                         {groupProps.map((prop) => (
-                          <div key={prop.key} className="property-field">
-                            <label
-                              htmlFor={prop.key}
-                              className="form-label"
-                              title={prop.key}
-                            >
-                              {prop.key.replace(/-/g, " ")}
-                            </label>
+                          <div
+                            key={prop.key}
+                            className={`property-field${prop.hidden ? " is-hidden-property" : ""}`}
+                          >
+                            <div className="property-label-row">
+                              <label
+                                htmlFor={prop.key}
+                                className="form-label"
+                                title={prop.key}
+                              >
+                                {prop.key.replace(/-/g, " ")}
+                              </label>
+                              {prop.hidden && (
+                                <span className="property-hidden-actions">
+                                  <span className="property-hidden-badge">
+                                    Commented
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="property-enable-button"
+                                    onClick={() =>
+                                      handleChange(prop.key, prop.value)
+                                    }
+                                    title={`Uncomment ${prop.key} with default value`}
+                                  >
+                                    Enable
+                                  </button>
+                                </span>
+                              )}
+                            </div>
                             {renderInput(prop)}
                           </div>
                         ))}
