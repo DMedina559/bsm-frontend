@@ -145,4 +145,92 @@ describe("ServerProperties", () => {
       );
     });
   });
+
+  it("loads commented-out properties only when toggled and saves only enabled ones", async () => {
+    const user = userEvent.setup();
+    api.get.mockImplementation((url) => {
+      if (url.endsWith("/properties/raw")) {
+        return Promise.resolve({
+          raw_content: [
+            "# General prose comment",
+            "server-name=My Server",
+            "#server-name=Ignored Duplicate",
+            "#enable-profiler=true",
+            "#server-udp-ports=19400-19500",
+            "#   indented-example-prop=999 (example)",
+            "# Allowed values: true or false",
+          ].join("\n"),
+        });
+      }
+      return Promise.resolve({
+        status: "success",
+        properties: {
+          "server-name": "My Server",
+        },
+      });
+    });
+
+    renderWithProviders(<ServerProperties />);
+    await screen.findByDisplayValue("My Server");
+    expect(
+      api.get.mock.calls.some(([url]) => url.endsWith("/properties/raw")),
+    ).toBe(false);
+
+    await user.click(
+      screen.getByRole("button", { name: /Show hidden properties/i }),
+    );
+    await screen.findByDisplayValue("19400-19500");
+
+    // Viewing commented properties must not mark the form dirty
+    expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Commented")).toHaveLength(2);
+
+    // Enable enable-profiler with its commented default value
+    await user.click(
+      screen.getByTitle("Uncomment enable-profiler with default value"),
+    );
+    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+
+    await user.click(screen.getAllByText("Save Changes")[0]);
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith(
+        expect.stringContaining("/properties/set"),
+        expect.objectContaining({
+          properties: {
+            "server-name": "My Server",
+            "enable-profiler": "true",
+          },
+        }),
+      );
+    });
+  });
+
+  it("renders modern BDS network and anti-cheat properties with proper controls", async () => {
+    api.get.mockImplementation((url) => {
+      if (url.includes("/properties/get")) {
+        return Promise.resolve({
+          status: "success",
+          properties: {
+            "server-udp-ports": "29489:19489",
+            "enable-packet-rate-limiter": "true",
+            "server-authoritative-entity-attack-request-validation": "enforce",
+          },
+        });
+      }
+      return Promise.resolve({});
+    });
+
+    renderWithProviders(<ServerProperties />);
+    await screen.findByDisplayValue("29489:19489");
+
+    expect(screen.getByLabelText("enable packet rate limiter")).toHaveAttribute(
+      "role",
+      "switch",
+    );
+    expect(
+      screen.getByLabelText(
+        "server authoritative entity attack request validation",
+      ).tagName,
+    ).toBe("SELECT");
+  });
 });

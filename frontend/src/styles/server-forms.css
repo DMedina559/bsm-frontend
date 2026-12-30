@@ -147,6 +147,54 @@
   flex-direction: column;
 }
 
+.property-field.is-hidden-property {
+  padding: var(--bsm-space-2);
+  border: 1px dashed var(--bsm-border);
+  border-radius: var(--bsm-radius-sm, 4px);
+  background: color-mix(in srgb, var(--bsm-surface-raised) 50%, transparent);
+}
+
+.property-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bsm-space-2);
+  margin-bottom: var(--bsm-space-1);
+}
+
+.property-label-row .form-label {
+  margin-bottom: 0;
+}
+
+.property-hidden-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bsm-space-1);
+  flex-shrink: 0;
+}
+
+.property-hidden-badge {
+  font-size: calc(10px * var(--bsm-type-scale));
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--bsm-border);
+  color: var(--bsm-muted);
+}
+
+.property-enable-button {
+  font-size: calc(11px * var(--bsm-type-scale));
+  padding: 1px 6px;
+  border-radius: var(--bsm-radius-sm, 4px);
+  border: 1px solid var(--bsm-border);
+  background: var(--bsm-surface-raised);
+  color: var(--bsm-text);
+  cursor: pointer;
+}
+
+.property-enable-button:hover {
+  border-color: var(--bsm-accent, var(--bsm-text));
+}
+
 .property-field .form-label {
   margin-bottom: var(--bsm-space-1);
   font-size: calc(12px * var(--bsm-type-scale));
