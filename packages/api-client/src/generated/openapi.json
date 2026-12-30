@@ -2762,6 +2762,38 @@
         "title": "DeletePluginResponse",
         "type": "object"
       },
+      "DeleteServerIdentityCredentialResponse": {
+        "additionalProperties": false,
+        "description": "Response model returned after deleting a server's saved identity key.",
+        "properties": {
+          "deleted": {
+            "default": false,
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "identity": {
+            "$ref": "#/components/schemas/ServerIdentityCredentialStatus"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "restart_required": {
+            "default": false,
+            "title": "Restart Required",
+            "type": "boolean"
+          },
+          "status": {
+            "default": "success",
+            "enum": ["success", "skipped", "partial"],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["message", "identity"],
+        "title": "DeleteServerIdentityCredentialResponse",
+        "type": "object"
+      },
       "DestinationCleanupPayload": {
         "additionalProperties": false,
         "properties": {
@@ -4801,6 +4833,33 @@
         "title": "GeneratePluginCredentialsResponse",
         "type": "object"
       },
+      "GenerateServerIdentityCredentialResponse": {
+        "additionalProperties": false,
+        "description": "Response model returned after generating or rotating a server identity key.",
+        "properties": {
+          "identity": {
+            "$ref": "#/components/schemas/ServerIdentityCredentialStatus"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "restart_required": {
+            "default": false,
+            "title": "Restart Required",
+            "type": "boolean"
+          },
+          "status": {
+            "default": "success",
+            "enum": ["success", "skipped", "partial"],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["message", "identity"],
+        "title": "GenerateServerIdentityCredentialResponse",
+        "type": "object"
+      },
       "GenerateTokenPayload": {
         "additionalProperties": false,
         "description": "Request payload for generating a registration token.\n\n:ivar role: The role to assign to the user registering with this token.\n:ivar permission_mode: Whether the invited account inherits role grants or uses custom permissions.\n:ivar permissions: Explicit permissions granted when ``permission_mode`` is ``\"custom\"``.",
@@ -5923,6 +5982,35 @@
         "title": "GetServerBansResponse",
         "type": "object"
       },
+      "GetServerIdentityCredentialResponse": {
+        "additionalProperties": false,
+        "description": "Response model containing one server's identity key status.",
+        "properties": {
+          "identity": {
+            "$ref": "#/components/schemas/ServerIdentityCredentialStatus"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["identity"],
+        "title": "GetServerIdentityCredentialResponse",
+        "type": "object"
+      },
       "GetServerProcessResponse": {
         "additionalProperties": false,
         "properties": {
@@ -6073,6 +6161,33 @@
         },
         "required": ["message", "healthy"],
         "title": "HealthCheck",
+        "type": "object"
+      },
+      "ImportServerIdentityCredentialResponse": {
+        "additionalProperties": false,
+        "description": "Response model returned after importing a server identity PEM key.",
+        "properties": {
+          "identity": {
+            "$ref": "#/components/schemas/ServerIdentityCredentialStatus"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "restart_required": {
+            "default": false,
+            "title": "Restart Required",
+            "type": "boolean"
+          },
+          "status": {
+            "default": "success",
+            "enum": ["success", "skipped", "partial"],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["message", "identity"],
+        "title": "ImportServerIdentityCredentialResponse",
         "type": "object"
       },
       "InstallConfirmationResponse": {
@@ -6845,6 +6960,38 @@
           }
         },
         "title": "ListSchedulesResponse",
+        "type": "object"
+      },
+      "ListServerIdentityCredentialsResponse": {
+        "additionalProperties": false,
+        "description": "Response model listing non-secret server identity key metadata.",
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "servers": {
+            "items": {
+              "$ref": "#/components/schemas/ServerIdentityCredentialStatus"
+            },
+            "title": "Servers",
+            "type": "array"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "ListServerIdentityCredentialsResponse",
         "type": "object"
       },
       "ListSnapshotsResponse": {
@@ -11987,6 +12134,28 @@
         "title": "RuntimeStatus",
         "type": "object"
       },
+      "SaveServerIdentityCredentialResponse": {
+        "additionalProperties": false,
+        "description": "Response model returned after saving a running server's identity key.",
+        "properties": {
+          "identity": {
+            "$ref": "#/components/schemas/ServerIdentityCredentialStatus"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "default": "success",
+            "enum": ["success", "skipped", "partial"],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["message", "identity"],
+        "title": "SaveServerIdentityCredentialResponse",
+        "type": "object"
+      },
       "ScanAndUpdatePlayerDbResponse": {
         "additionalProperties": false,
         "properties": {
@@ -12429,6 +12598,117 @@
         },
         "required": ["server_id", "permissions"],
         "title": "ServerGrant",
+        "type": "object"
+      },
+      "ServerIdentityCredentialStatus": {
+        "description": "Non-secret status metadata for one Bedrock server's ``server_identity_key.pem``.",
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "curve": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curve"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fingerprint"
+          },
+          "readiness": {
+            "enum": [
+              "unconfigured",
+              "incomplete",
+              "invalid",
+              "configured",
+              "corrupt"
+            ],
+            "title": "Readiness",
+            "type": "string"
+          },
+          "server_name": {
+            "title": "Server Name",
+            "type": "string"
+          },
+          "server_running": {
+            "title": "Server Running",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "server_name",
+          "readiness",
+          "configured",
+          "server_running"
+        ],
+        "title": "ServerIdentityCredentialStatus",
+        "type": "object"
+      },
+      "ServerIdentityGeneratePayload": {
+        "additionalProperties": false,
+        "description": "HTTP payload for generating or rotating a server's P-384 identity PEM key.",
+        "properties": {
+          "overwrite": {
+            "default": false,
+            "description": "When true, replace an existing saved identity key.",
+            "title": "Overwrite",
+            "type": "boolean"
+          }
+        },
+        "title": "ServerIdentityGeneratePayload",
+        "type": "object"
+      },
+      "ServerIdentityImportPayload": {
+        "additionalProperties": false,
+        "description": "HTTP payload for importing an unencrypted P-384 PEM identity key.",
+        "properties": {
+          "pem": {
+            "description": "Unencrypted P-384 (secp384r1) private-key PEM content.",
+            "minLength": 1,
+            "pattern": ".*\\S.*",
+            "title": "Pem",
+            "type": "string"
+          }
+        },
+        "required": ["pem"],
+        "title": "ServerIdentityImportPayload",
         "type": "object"
       },
       "ServerMetrics": {
@@ -24085,6 +24365,991 @@
           "integration_tokens": "unsupported",
           "required_permissions": ["credentials:manage"],
           "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/credentials/servers": {
+      "get": {
+        "description": "List non-secret ``server_identity_key.pem`` status across all servers.",
+        "operationId": "list_server_identity_credentials",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListServerIdentityCredentialsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["credentials:read"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get All Server Identity Credentials",
+        "tags": ["Credentials"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "unsupported",
+          "required_permissions": ["credentials:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/credentials/servers/{server_name}": {
+      "delete": {
+        "description": "Delete a server's saved ``keys/server_identity_key.pem`` file.",
+        "operationId": "delete_server_identity_credential",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_name",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "The name of the server",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteServerIdentityCredentialResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["credentials:delete"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Delete Server Identity Credential",
+        "tags": ["Credentials"],
+        "x-bsm-access": {
+          "additional_checks": ["recent-interactive-verification"],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "unsupported",
+          "required_permissions": ["credentials:delete"],
+          "resource_scope": "server",
+          "version": 1
+        }
+      },
+      "get": {
+        "description": "Return non-secret ``server_identity_key.pem`` status for one server.",
+        "operationId": "get_server_identity_credential",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_name",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "The name of the server",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetServerIdentityCredentialResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["credentials:read"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Server Identity Credential",
+        "tags": ["Credentials"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "unsupported",
+          "required_permissions": ["credentials:read"],
+          "resource_scope": "server",
+          "version": 1
+        }
+      },
+      "put": {
+        "description": "Validate and install an unencrypted P-384 PEM identity key for a server.",
+        "operationId": "import_server_identity_credential",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_name",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "The name of the server",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerIdentityImportPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportServerIdentityCredentialResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["credentials:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Put Import Server Identity Credential",
+        "tags": ["Credentials"],
+        "x-bsm-access": {
+          "additional_checks": ["recent-interactive-verification"],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "unsupported",
+          "required_permissions": ["credentials:manage"],
+          "resource_scope": "server",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/credentials/servers/{server_name}/export": {
+      "get": {
+        "description": "Export a server's ``server_identity_key.pem`` with step-up verification.",
+        "operationId": "export_server_identity_credential",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_name",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "The name of the server",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/x-pem-file": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["credentials:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Export Server Identity Credential",
+        "tags": ["Credentials"],
+        "x-bsm-access": {
+          "additional_checks": ["recent-interactive-verification"],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "credential_alternatives": [],
+          "integration_tokens": "unsupported",
+          "required_permissions": ["credentials:manage"],
+          "resource_scope": "server",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/credentials/servers/{server_name}/generate": {
+      "post": {
+        "description": "Generate or rotate a server's unencrypted P-384 ``server_identity_key.pem``.",
+        "operationId": "generate_server_identity_credential",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_name",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "The name of the server",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerIdentityGeneratePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerateServerIdentityCredentialResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["credentials:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Post Generate Server Identity Credential",
+        "tags": ["Credentials"],
+        "x-bsm-access": {
+          "additional_checks": ["recent-interactive-verification"],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "unsupported",
+          "required_permissions": ["credentials:manage"],
+          "resource_scope": "server",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/credentials/servers/{server_name}/save": {
+      "post": {
+        "description": "Persist a running server's generated identity key via BDS ``serveridentity save``.",
+        "operationId": "save_server_identity_credential",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_name",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "The name of the server",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveServerIdentityCredentialResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["credentials:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Post Save Server Identity Credential",
+        "tags": ["Credentials"],
+        "x-bsm-access": {
+          "additional_checks": ["recent-interactive-verification"],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "unsupported",
+          "required_permissions": ["credentials:manage"],
+          "resource_scope": "server",
           "version": 1
         }
       }
