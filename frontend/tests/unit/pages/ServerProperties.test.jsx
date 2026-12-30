@@ -157,6 +157,7 @@ describe("ServerProperties", () => {
             "#server-name=Ignored Duplicate",
             "#enable-profiler=true",
             "#server-udp-ports=19400-19500",
+            "#   indented-example-prop=999 (example)",
             "# Allowed values: true or false",
           ].join("\n"),
         });

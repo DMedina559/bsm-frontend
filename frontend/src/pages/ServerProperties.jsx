@@ -111,6 +111,8 @@ const PROPERTY_GROUPS = {
     "diagnostics-capture-max-file-size",
     "sentry-rate-limit-window",
     "sentry-max-events-per-window",
+    "server-performance-warning-threshold-ms",
+    "server-performance-warning-cooldown-minutes",
     "enable-profiler",
     "enable-editor-network-metrics",
     "convert-world-to-editor-project",
@@ -171,7 +173,7 @@ const ENUM_OPTIONS = {
   ],
 };
 
-const COMMENTED_PROPERTY_RE = /^#\s*([a-z][a-z0-9-]*)=(.*)$/;
+const COMMENTED_PROPERTY_RE = /^#\s?([a-z][a-z0-9-]*)=(.*)$/;
 
 function parseCommentedProperties(rawContent, activeKeys) {
   if (!rawContent) return [];
