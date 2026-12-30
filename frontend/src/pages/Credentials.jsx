@@ -9,15 +9,19 @@ import {
   Lock,
   Plug,
   RefreshCw,
+  Save,
+  Server,
   Shield,
   Store,
   Trash2,
+  Upload,
 } from "lucide-react";
 import { callOperation } from "../api/operations";
 import { draftRegistry } from "../app/draftRegistry";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceMutation, useResourceQuery } from "../app/resourceQueries";
 import { useTimeFormat } from "../app/useTimeFormat";
+import Modal from "../components/Modal";
 import { Tabs } from "../components/ui";
 import QueryStatus from "../components/QueryStatus";
 import { useAuth } from "../contexts/AuthContext";
@@ -38,11 +42,13 @@ export default function Credentials() {
   const [params, setParams] = useSearchParams();
   const tabParam = params.get("tab");
   const activeTab =
-    tabParam === "plugins"
-      ? "plugins"
-      : tabParam === "sources"
-        ? "sources"
-        : "host";
+    tabParam === "servers"
+      ? "servers"
+      : tabParam === "plugins"
+        ? "plugins"
+        : tabParam === "sources"
+          ? "sources"
+          : "host";
   const selectedPluginParam = params.get("plugin") || "";
 
   const { access } = useAuth();
@@ -51,6 +57,7 @@ export default function Credentials() {
   const time = useTimeFormat();
 
   const hostQuery = useResourceQuery("hostCredentials");
+  const serverIdentitiesQuery = useResourceQuery("serverIdentityCredentials");
   const pluginsQuery = useResourceQuery("pluginCredentialsList");
   const listSourcesAccess = access?.("list_marketplace_sources")?.state;
   const manageSourcesAccess = access?.("update_marketplace_source")?.state;
@@ -64,11 +71,32 @@ export default function Credentials() {
   const [downloadingKeyId, setDownloadingKeyId] = useState(null);
   const [sourceTokens, setSourceTokens] = useState({});
   const [savingSourceId, setSavingSourceId] = useState(null);
+  const [busyServerIdentity, setBusyServerIdentity] = useState(null);
+  const [importModalServer, setImportModalServer] = useState(null);
+  const [importPemText, setImportPemText] = useState("");
 
   const rotateAccess = access?.("rotate_host_credential")?.state;
   const kitAccess = access?.("download_credential_backup_emergency_kit")?.state;
   const canRotate = rotateAccess !== "denied" && rotateAccess !== "unsupported";
   const canDownloadKit = kitAccess !== "denied" && kitAccess !== "unsupported";
+  const manageServerIdentityAccess = access?.(
+    "generate_server_identity_credential",
+  )?.state;
+  const deleteServerIdentityAccess = access?.(
+    "delete_server_identity_credential",
+  )?.state;
+  const exportServerIdentityAccess = access?.(
+    "export_server_identity_credential",
+  )?.state;
+  const canManageServerIdentity =
+    manageServerIdentityAccess !== "denied" &&
+    manageServerIdentityAccess !== "unsupported";
+  const canDeleteServerIdentity =
+    deleteServerIdentityAccess !== "denied" &&
+    deleteServerIdentityAccess !== "unsupported";
+  const canExportServerIdentity =
+    exportServerIdentityAccess !== "denied" &&
+    exportServerIdentityAccess !== "unsupported";
 
   const rotateMutation = useResourceMutation(
     (credentialKind, { session }) =>
@@ -77,6 +105,40 @@ export default function Credentials() {
         session,
       }),
     [queryKeys.hostCredentials()],
+  );
+  const generateServerIdentityMutation = useResourceMutation(
+    ({ serverName, overwrite }, { session }) =>
+      callOperation("generate_server_identity_credential", {
+        path: { server_name: serverName },
+        body: { overwrite },
+        session,
+      }),
+    [queryKeys.serverIdentityCredentials()],
+  );
+  const saveServerIdentityMutation = useResourceMutation(
+    (serverName, { session }) =>
+      callOperation("save_server_identity_credential", {
+        path: { server_name: serverName },
+        session,
+      }),
+    [queryKeys.serverIdentityCredentials()],
+  );
+  const importServerIdentityMutation = useResourceMutation(
+    ({ serverName, pem }, { session }) =>
+      callOperation("import_server_identity_credential", {
+        path: { server_name: serverName },
+        body: { pem },
+        session,
+      }),
+    [queryKeys.serverIdentityCredentials()],
+  );
+  const deleteServerIdentityMutation = useResourceMutation(
+    (serverName, { session }) =>
+      callOperation("delete_server_identity_credential", {
+        path: { server_name: serverName },
+        session,
+      }),
+    [queryKeys.serverIdentityCredentials()],
   );
   const updateSourceTokenMutation = useResourceMutation(
     ({ sourceId, body }, { session, signal }) =>
@@ -94,6 +156,7 @@ export default function Credentials() {
   );
   const showSourcesTab = canReadSources;
 
+  const serverIdentityItems = serverIdentitiesQuery.data ?? [];
   const pluginItems = pluginsQuery.data ?? [];
   const selectedPlugin =
     pluginItems.find((item) => item.plugin_id === selectedPluginParam)
@@ -105,7 +168,9 @@ export default function Credentials() {
     if (nextTab !== activeTab && draftRegistry.dirty()) {
       if (!(await confirmAction("Discard unsaved credential changes?"))) return;
     }
-    if (nextTab === "plugins") {
+    if (nextTab === "servers") {
+      setParams({ tab: "servers" });
+    } else if (nextTab === "plugins") {
       setParams(
         selectedPlugin
           ? { tab: "plugins", plugin: selectedPlugin }
@@ -241,6 +306,147 @@ export default function Credentials() {
     }
   }
 
+  async function handleGenerateServerIdentity(srv, overwrite) {
+    if (!canManageServerIdentity || busyServerIdentity) return;
+    if (overwrite) {
+      const confirmed = await confirmAction({
+        title: `Rotate Identity Key for "${srv.server_name}"`,
+        message:
+          "Generating a new P-384 server identity key replaces keys/server_identity_key.pem. Players will need to re-accept server trust after the server restarts.",
+        confirmLabel: "Rotate Key",
+        variant: "danger",
+      });
+      if (!confirmed) return;
+    }
+    setBusyServerIdentity(srv.server_name);
+    try {
+      const result = await generateServerIdentityMutation.mutateAsync({
+        serverName: srv.server_name,
+        overwrite,
+      });
+      addToast(
+        result?.message ||
+          `Server identity key updated for "${srv.server_name}".`,
+        "success",
+      );
+    } catch (error) {
+      addToast(
+        error.message ||
+          `Could not generate identity key for "${srv.server_name}".`,
+        "error",
+      );
+    } finally {
+      setBusyServerIdentity(null);
+    }
+  }
+
+  async function handleSaveRunningIdentity(srv) {
+    if (!canManageServerIdentity || busyServerIdentity) return;
+    setBusyServerIdentity(srv.server_name);
+    try {
+      const result = await saveServerIdentityMutation.mutateAsync(
+        srv.server_name,
+      );
+      addToast(
+        result?.message ||
+          `Saved running identity key for "${srv.server_name}".`,
+        "success",
+      );
+    } catch (error) {
+      addToast(
+        error.message ||
+          `Could not save running identity key for "${srv.server_name}".`,
+        "error",
+      );
+    } finally {
+      setBusyServerIdentity(null);
+    }
+  }
+
+  async function handleImportServerIdentity(e) {
+    e.preventDefault();
+    if (!importModalServer || !importPemText.trim() || busyServerIdentity)
+      return;
+    setBusyServerIdentity(importModalServer);
+    try {
+      const result = await importServerIdentityMutation.mutateAsync({
+        serverName: importModalServer,
+        pem: importPemText,
+      });
+      addToast(
+        result?.message ||
+          `Imported server identity key for "${importModalServer}".`,
+        "success",
+      );
+      setImportModalServer(null);
+      setImportPemText("");
+    } catch (error) {
+      addToast(
+        error.message ||
+          `Could not import identity key for "${importModalServer}".`,
+        "error",
+      );
+    } finally {
+      setBusyServerIdentity(null);
+    }
+  }
+
+  async function handleExportServerIdentity(srv) {
+    if (!canExportServerIdentity || busyServerIdentity) return;
+    setBusyServerIdentity(srv.server_name);
+    try {
+      const blob = await callOperation("export_server_identity_credential", {
+        path: { server_name: srv.server_name },
+        responseType: "blob",
+      });
+      triggerBlobDownload(blob, `${srv.server_name}-server_identity_key.pem`);
+      addToast(
+        `Server identity PEM downloaded for "${srv.server_name}".`,
+        "success",
+      );
+    } catch (error) {
+      addToast(
+        error.message ||
+          `Could not export identity key for "${srv.server_name}".`,
+        "error",
+      );
+    } finally {
+      setBusyServerIdentity(null);
+    }
+  }
+
+  async function handleDeleteServerIdentity(srv) {
+    if (!canDeleteServerIdentity || busyServerIdentity) return;
+    const confirmed = await confirmAction({
+      title: `Delete Identity Key for "${srv.server_name}"`,
+      message: srv.server_running
+        ? "Remove keys/server_identity_key.pem? Deleting the saved key does not change the running identity until the server is restarted, after which players will need to re-accept server trust."
+        : "Remove keys/server_identity_key.pem? Without a saved key, Bedrock generates a new ephemeral identity on every restart.",
+      confirmLabel: "Delete Key",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+    setBusyServerIdentity(srv.server_name);
+    try {
+      const result = await deleteServerIdentityMutation.mutateAsync(
+        srv.server_name,
+      );
+      addToast(
+        result?.message ||
+          `Deleted server identity key for "${srv.server_name}".`,
+        "success",
+      );
+    } catch (error) {
+      addToast(
+        error.message ||
+          `Could not delete identity key for "${srv.server_name}".`,
+        "error",
+      );
+    } finally {
+      setBusyServerIdentity(null);
+    }
+  }
+
   const jwt = hostQuery.data?.jwt;
   const mfa = hostQuery.data?.mfa;
   const backup = hostQuery.data?.backup;
@@ -254,11 +460,13 @@ export default function Credentials() {
           className="action-button secondary"
           disabled={
             hostQuery.isFetching ||
+            serverIdentitiesQuery.isFetching ||
             pluginsQuery.isFetching ||
             sourcesQuery.isFetching
           }
           onClick={() => {
             void hostQuery.refetch();
+            void serverIdentitiesQuery.refetch();
             void pluginsQuery.refetch();
             if (showSourcesTab) void sourcesQuery.refetch();
           }}
@@ -275,6 +483,11 @@ export default function Credentials() {
         onChange={(nextTab) => void selectTab(nextTab)}
         tabs={[
           { id: "host", label: "Host Keys", icon: <Shield size={16} /> },
+          {
+            id: "servers",
+            label: `Server Identity (${serverIdentityItems.length})`,
+            icon: <Server size={16} />,
+          },
           {
             id: "plugins",
             label: `Plugin Credentials (${pluginItems.length})`,
@@ -520,6 +733,146 @@ export default function Credentials() {
         </div>
       )}
 
+      {activeTab === "servers" && (
+        <div role="tabpanel" aria-label="Server Identity">
+          <QueryStatus query={serverIdentitiesQuery} />
+          <p className="form-help-text">
+            Each Bedrock server loads an unencrypted P-384 (
+            <code>secp384r1</code>) identity key from{" "}
+            <code>keys/server_identity_key.pem</code>. New servers automatically
+            generate one during setup so players do not have to re-accept server
+            trust after restarts.
+          </p>
+          {serverIdentityItems.length > 0
+            ? serverIdentityItems.map((srv) => {
+                const isBusy = busyServerIdentity === srv.server_name;
+                return (
+                  <section className="settings-group" key={srv.server_name}>
+                    <div className="plugin-editor-heading">
+                      <div className="plugin-credentials-title">
+                        <h3>
+                          <Server size={18} aria-hidden="true" />
+                          {srv.server_name}
+                        </h3>
+                        <span
+                          className={`plugin-credential-badge ${
+                            srv.error
+                              ? "plugin-credential-error"
+                              : srv.configured
+                                ? "plugin-credential-configured"
+                                : "plugin-credential-unset"
+                          }`}
+                        >
+                          {READINESS_LABELS[srv.readiness] ?? srv.readiness}
+                        </span>
+                        {srv.server_running && (
+                          <span className="plugin-credential-badge plugin-credential-configured">
+                            Running
+                          </span>
+                        )}
+                      </div>
+                      <div className="header-actions">
+                        {canManageServerIdentity && (
+                          <button
+                            type="button"
+                            className={`action-button ${srv.configured ? "secondary danger-button" : ""}`.trim()}
+                            disabled={isBusy}
+                            onClick={() =>
+                              void handleGenerateServerIdentity(
+                                srv,
+                                srv.configured,
+                              )
+                            }
+                          >
+                            <RefreshCw size={15} aria-hidden="true" />
+                            {srv.configured ? "Rotate Key" : "Generate Key"}
+                          </button>
+                        )}
+                        {canManageServerIdentity &&
+                          srv.server_running &&
+                          !srv.configured && (
+                            <button
+                              type="button"
+                              className="action-button secondary"
+                              disabled={isBusy}
+                              onClick={() =>
+                                void handleSaveRunningIdentity(srv)
+                              }
+                            >
+                              <Save size={15} aria-hidden="true" />
+                              Save Running Key
+                            </button>
+                          )}
+                        {canManageServerIdentity && (
+                          <button
+                            type="button"
+                            className="action-button secondary"
+                            disabled={isBusy}
+                            onClick={() => {
+                              setImportModalServer(srv.server_name);
+                              setImportPemText("");
+                            }}
+                          >
+                            <Upload size={15} aria-hidden="true" />
+                            Import PEM
+                          </button>
+                        )}
+                        {canExportServerIdentity && srv.configured && (
+                          <button
+                            type="button"
+                            className="action-button secondary"
+                            disabled={isBusy}
+                            onClick={() => void handleExportServerIdentity(srv)}
+                          >
+                            <Download size={15} aria-hidden="true" />
+                            Export PEM
+                          </button>
+                        )}
+                        {canDeleteServerIdentity &&
+                          (srv.configured || Boolean(srv.error)) && (
+                            <button
+                              type="button"
+                              className="action-button secondary danger-button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                void handleDeleteServerIdentity(srv)
+                              }
+                            >
+                              <Trash2 size={15} aria-hidden="true" />
+                              Delete Key
+                            </button>
+                          )}
+                      </div>
+                    </div>
+                    {srv.error ? (
+                      <div className="message-box message-error">
+                        <AlertTriangle size={16} aria-hidden="true" />
+                        <span>{srv.error}</span>
+                      </div>
+                    ) : srv.configured ? (
+                      <p className="form-help-text">
+                        Curve: <code>{srv.curve ?? "secp384r1"}</code> ·
+                        Fingerprint: <code>{srv.fingerprint}</code>
+                        {srv.updated_at && (
+                          <> · Updated {time.format(srv.updated_at)}</>
+                        )}
+                      </p>
+                    ) : (
+                      <p className="form-help-text">
+                        No saved <code>keys/server_identity_key.pem</code>.
+                        Generate a key, import an existing P-384 PEM, or save
+                        the running server&apos;s generated identity.
+                      </p>
+                    )}
+                  </section>
+                );
+              })
+            : !serverIdentitiesQuery.isFetching && (
+                <p className="form-help-text">No Bedrock servers detected.</p>
+              )}
+        </div>
+      )}
+
       {activeTab === "plugins" && (
         <div role="tabpanel" aria-label="Plugin Credentials">
           <QueryStatus query={pluginsQuery} />
@@ -650,6 +1003,84 @@ export default function Credentials() {
                 </p>
               )}
         </div>
+      )}
+
+      {importModalServer && (
+        <Modal
+          title={
+            <>
+              <KeyRound size={18} aria-hidden="true" />
+              Import Identity PEM — {importModalServer}
+            </>
+          }
+          onClose={() => {
+            if (!busyServerIdentity) {
+              setImportModalServer(null);
+              setImportPemText("");
+            }
+          }}
+          closeDisabled={Boolean(busyServerIdentity)}
+        >
+          <form onSubmit={(e) => void handleImportServerIdentity(e)}>
+            <p className="form-help-text">
+              Paste or load an unencrypted P-384 (<code>secp384r1</code>) EC
+              private-key PEM file. Do not encrypt the PEM with a passphrase.
+            </p>
+            <div className="form-group">
+              <label className="form-label" htmlFor="server-identity-pem-file">
+                Load from .pem file (optional)
+              </label>
+              <input
+                id="server-identity-pem-file"
+                type="file"
+                accept=".pem,.key,text/plain"
+                className="form-input"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  void file.text().then((text) => setImportPemText(text));
+                }}
+              />
+            </div>
+            <div className="form-group">
+              <label
+                className="form-label"
+                htmlFor="server-identity-pem-textarea"
+              >
+                PEM Private Key
+              </label>
+              <textarea
+                id="server-identity-pem-textarea"
+                className="form-input"
+                rows={8}
+                placeholder="-----BEGIN EC PRIVATE KEY-----"
+                value={importPemText}
+                onChange={(e) => setImportPemText(e.target.value)}
+                required
+              />
+            </div>
+            <div className="server-form-footer">
+              <button
+                type="button"
+                className="action-button secondary"
+                disabled={Boolean(busyServerIdentity)}
+                onClick={() => {
+                  setImportModalServer(null);
+                  setImportPemText("");
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="action-button"
+                disabled={Boolean(busyServerIdentity) || !importPemText.trim()}
+              >
+                {busyServerIdentity ? "Importing…" : "Import PEM"}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
     </div>
   );
