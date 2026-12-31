@@ -3082,6 +3082,50 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/server/{server_name}/packet-limit-config": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Packet Limit Config
+     * @description Return parsed and raw ``packetlimitconfig.json`` for a server.
+     */
+    get: operations["get_packet_limit_config"];
+    /**
+     * Put Packet Limit Config
+     * @description Validate and update ``packetlimitconfig.json`` for a server.
+     */
+    put: operations["set_packet_limit_config"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/server/{server_name}/packet-limit-config/reload": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Reload Packet Limit Config
+     * @description Hot-reload ``packetlimitconfig.json`` on a running Bedrock server.
+     */
+    post: operations["reload_packet_limit_config"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/server/{server_name}/permissions/get": {
     parameters: {
       query?: never;
@@ -4728,6 +4772,22 @@ export interface components {
       file: string;
     };
     /**
+     * BucketPacketLimitParams
+     * @description Parameters for Bedrock's ``BucketPacketLimitAlgorithm``.
+     */
+    BucketPacketLimitParams: {
+      /**
+       * Drainratepersec
+       * @description Bucket drain rate per second in [0.0, 10000.0].
+       */
+      drainRatePerSec: number;
+      /**
+       * Maxbucketsize
+       * @description Maximum bucket size in [1, 10000].
+       */
+      maxBucketSize: number;
+    };
+    /**
      * ChangePasswordPayload
      * @description Request payload for changing the user's password.
      * :ivar current_password: The current password for verification.
@@ -6248,6 +6308,29 @@ export interface components {
        */
       truncated?: boolean;
     };
+    /**
+     * GetPacketLimitConfigResponse
+     * @description Response model containing parsed and raw ``packetlimitconfig.json``.
+     */
+    GetPacketLimitConfigResponse: {
+      config: components["schemas"]["PacketLimitConfig"];
+      /** Exists */
+      exists: boolean;
+      /** Message */
+      message?: string | null;
+      /**
+       * Raw Content
+       * @default
+       */
+      raw_content?: string;
+      /** Server Name */
+      server_name: string;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
     /** GetPermissionsResponse */
     GetPermissionsResponse: {
       /** Message */
@@ -7682,6 +7765,46 @@ export interface components {
        */
       status?: "running" | "finished" | "failed" | "cancelled";
     };
+    /**
+     * PacketLimitAlgorithm
+     * @description Algorithm entry in ``packetlimitconfig.json``.
+     */
+    PacketLimitAlgorithm: {
+      /**
+       * Name
+       * @default BucketPacketLimitAlgorithm
+       */
+      name?: "BucketPacketLimitAlgorithm";
+      params: components["schemas"]["BucketPacketLimitParams"];
+    };
+    /**
+     * PacketLimitConfig
+     * @description Structured representation of Bedrock's ``packetlimitconfig.json``.
+     */
+    PacketLimitConfig: {
+      defaultAlgorithm?: components["schemas"]["PacketLimitAlgorithm"] | null;
+      /** Limitgroups */
+      limitGroups?: components["schemas"]["PacketLimitGroup"][];
+    };
+    /**
+     * PacketLimitConfigPayload
+     * @description HTTP payload for updating ``packetlimitconfig.json``.
+     */
+    PacketLimitConfigPayload: {
+      config: components["schemas"]["PacketLimitConfig"];
+    };
+    /**
+     * PacketLimitGroup
+     * @description Rate limit group targeting one or more Minecraft packet IDs.
+     */
+    PacketLimitGroup: {
+      algorithm: components["schemas"]["PacketLimitAlgorithm"];
+      /**
+       * Minecraftpacketids
+       * @description List of non-negative Minecraft packet IDs.
+       */
+      minecraftPacketIds: number[];
+    };
     /** PasskeyInfo */
     PasskeyInfo: {
       /** Aaguid */
@@ -8768,6 +8891,26 @@ export interface components {
        */
       status?: "success" | "skipped" | "partial";
     };
+    /**
+     * ReloadPacketLimitConfigResponse
+     * @description Response model returned after triggering ``reloadpacketlimitconfig``.
+     */
+    ReloadPacketLimitConfigResponse: {
+      /** Message */
+      message: string;
+      /**
+       * Reloaded
+       * @default false
+       */
+      reloaded?: boolean;
+      /** Server Name */
+      server_name: string;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "skipped" | "partial";
+    };
     /** ReloadPluginsResponse */
     ReloadPluginsResponse: {
       /** Message */
@@ -9476,6 +9619,22 @@ export interface components {
     SetGlobalSettingResponse: {
       /** Message */
       message: string;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "skipped" | "partial";
+    };
+    /**
+     * SetPacketLimitConfigResponse
+     * @description Response model returned after updating ``packetlimitconfig.json``.
+     */
+    SetPacketLimitConfigResponse: {
+      config: components["schemas"]["PacketLimitConfig"];
+      /** Message */
+      message: string;
+      /** Server Name */
+      server_name: string;
       /**
        * Status
        * @default success
@@ -28853,6 +29012,319 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["TaskAcceptedResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_packet_limit_config: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetPacketLimitConfigResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  set_packet_limit_config: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PacketLimitConfigPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetPacketLimitConfigResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  reload_packet_limit_config: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReloadPacketLimitConfigResponse"];
         };
       };
       /** @description Bad Request */

@@ -290,4 +290,83 @@ describe("ServerProperties", () => {
       );
     });
   });
+
+  it("edits, saves, and live-reloads packetlimitconfig.json from the Packet Rate Limiter tab", async () => {
+    const user = userEvent.setup();
+    api.get.mockImplementation((url) => {
+      if (url.endsWith("/packet-limit-config")) {
+        return Promise.resolve({
+          status: "success",
+          server_name: "TestServer",
+          exists: true,
+          config: {
+            limitGroups: [
+              {
+                minecraftPacketIds: [193, 4],
+                algorithm: {
+                  name: "BucketPacketLimitAlgorithm",
+                  params: { drainRatePerSec: 0.0013, maxBucketSize: 1 },
+                },
+              },
+            ],
+            defaultAlgorithm: null,
+          },
+          raw_content: "{}",
+        });
+      }
+      if (url.includes("/properties/get")) {
+        return Promise.resolve({
+          status: "success",
+          properties: { "server-name": "My Server" },
+        });
+      }
+      return Promise.resolve({});
+    });
+    api.put.mockResolvedValue({
+      status: "success",
+      message: "Packet rate limit configuration updated successfully.",
+    });
+    api.post.mockResolvedValue({
+      status: "success",
+      reloaded: true,
+      message: "Reloaded packet rate limit configuration on running server.",
+    });
+
+    renderWithProviders(<ServerProperties />);
+    await screen.findByDisplayValue("My Server");
+
+    await user.click(screen.getByRole("tab", { name: /Packet Rate Limiter/i }));
+    const idsInput = await screen.findByDisplayValue("193, 4");
+    await user.clear(idsInput);
+    await user.type(idsInput, "9, 97");
+
+    await user.click(
+      screen.getByRole("button", { name: /Save Packet Limits/i }),
+    );
+    await waitFor(() => {
+      expect(api.put).toHaveBeenCalledWith(
+        "/api/v1/server/TestServer/packet-limit-config",
+        {
+          config: {
+            limitGroups: [
+              {
+                minecraftPacketIds: [9, 97],
+                algorithm: {
+                  name: "BucketPacketLimitAlgorithm",
+                  params: { drainRatePerSec: 0.0013, maxBucketSize: 1 },
+                },
+              },
+            ],
+          },
+        },
+      );
+    });
+
+    await user.click(screen.getByRole("button", { name: /Reload Live/i }));
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/v1/server/TestServer/packet-limit-config/reload",
+      );
+    });
+  });
 });
