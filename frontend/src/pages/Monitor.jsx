@@ -5,6 +5,7 @@ import { useMetricFormat } from "../app/useMetricFormat";
 import { callOperation } from "../api/operations";
 import LogFileExplorer from "../components/LogFileExplorer";
 import EmptyServerState from "../components/EmptyServerState";
+import ServerStoragePanel from "../components/server/ServerStoragePanel";
 import "../styles/monitor.css";
 import { queryKeys } from "../app/queryKeys";
 import QueryStatus from "../components/QueryStatus";
@@ -544,6 +545,7 @@ const Monitor = () => {
           </form>
         </section>
       </div>
+      <ServerStoragePanel serverName={selectedServer} />
     </div>
   );
 };

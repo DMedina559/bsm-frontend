@@ -30,6 +30,12 @@ export const SERVER_CARD_FIELD_ITEMS = [
     mandatory: false,
   },
   {
+    key: "storage",
+    label: "Storage",
+    description: "Server and active world disk usage",
+    mandatory: false,
+  },
+  {
     key: "worldIcon",
     label: "World Icon",
     description: "Server world thumbnail in the card header",
@@ -51,6 +57,7 @@ export const DEFAULT_SERVER_CARD_FIELDS = Object.freeze({
   version: true,
   port: true,
   lastPlayer: true,
+  storage: true,
   worldIcon: true,
   quickActions: true,
 });

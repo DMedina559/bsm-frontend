@@ -7078,6 +7078,46 @@
     "bodyTypes": [],
     "responseType": "json"
   },
+  "get_server_storage": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["servers:read"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["user", "moderator", "admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["servers:read"],
+      "resource_scope": "server",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/v1/server/{server_name}/storage",
+    "parameters": [
+      {
+        "name": "server_name",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "refresh",
+        "in": "query",
+        "required": false
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
   "get_server_summary": {
     "security": [
       {
@@ -7476,6 +7516,139 @@
     "method": "GET",
     "path": "/api/v1/setup/status",
     "parameters": [],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "get_application_storage": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["diagnostics:read"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["diagnostics:read"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/v1/storage",
+    "parameters": [
+      {
+        "name": "refresh",
+        "in": "query",
+        "required": false
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "maintain_database_storage": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["settings:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["settings:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/v1/storage/database/maintenance",
+    "parameters": [],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
+  "prune_storage_logs": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["settings:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["settings:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/v1/storage/logs/prune",
+    "parameters": [],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
+  "purge_plugin_data": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["settings:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["settings:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "DELETE",
+    "path": "/api/v1/storage/plugins/{plugin_name}/data",
+    "parameters": [
+      {
+        "name": "plugin_name",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "dry_run",
+        "in": "query",
+        "required": false
+      }
+    ],
     "bodyRequired": false,
     "bodyTypes": [],
     "responseType": "json"

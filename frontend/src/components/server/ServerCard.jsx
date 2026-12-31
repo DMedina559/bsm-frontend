@@ -13,7 +13,9 @@ import {
   Download,
   Terminal,
   Clock,
+  HardDrive,
 } from "lucide-react";
+import { formatByteValue } from "../../utils/metricUnits";
 import ResourceIcon from "../ResourceIcon";
 import { resolveAppAssetUrl } from "../../utils/basePath";
 import { formatRelativeTime, timestampDetails } from "../../utils/time";
@@ -64,6 +66,7 @@ function ServerCard({
   canCommand = true,
   canUpdate = true,
   cardFields = DEFAULT_SERVER_CARD_FIELDS,
+  storage = null,
   busy,
   onOpen,
   onAction,
@@ -208,6 +211,18 @@ function ServerCard({
                 : formatRelativeTime(server.last_player_activity_at, {
                     fallback: "Never",
                   })}
+            </strong>
+          </div>
+        )}
+        {fields.storage && storage && (
+          <div className="overview-detail-row">
+            <span className="overview-player-label">
+              <HardDrive size={15} aria-hidden="true" /> Storage
+            </span>
+            <strong
+              title={`World: ${formatByteValue(storage.active_world_bytes ?? 0)} · Addons: ${formatByteValue(storage.addons_bytes ?? 0)} · Backups: ${formatByteValue(storage.backups_bytes ?? 0)}`}
+            >
+              {formatByteValue(storage.total_bytes ?? 0)}
             </strong>
           </div>
         )}

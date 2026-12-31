@@ -206,7 +206,16 @@ const resources = {
         kind === "worlds" ? "list_available_worlds" : "list_available_addons",
         { ...options },
       ),
-    select: (data) => array(data?.files, "content").map((name) => ({ name })),
+    select: (data) => {
+      if (Array.isArray(data?.items) && data.items.length > 0) {
+        return data.items.map((item) => ({
+          name: item.filename,
+          size_bytes: item.size_bytes,
+          modified_at: item.modified_at,
+        }));
+      }
+      return array(data?.files, "content").map((name) => ({ name }));
+    },
   },
   downloads: {
     key: queryKeys.downloads,
@@ -418,6 +427,21 @@ const resources = {
       raw_content:
         typeof data?.raw_content === "string" ? data.raw_content : "",
     }),
+  },
+  applicationStorage: {
+    key: queryKeys.applicationStorage,
+    load: (_target, options) =>
+      callOperation("get_application_storage", { ...options }),
+    select: (data) => object(data, "application storage"),
+  },
+  serverStorage: {
+    key: queryKeys.serverStorage,
+    load: (name, options) =>
+      callOperation("get_server_storage", {
+        path: { server_name: name },
+        ...options,
+      }),
+    select: (data) => object(data?.storage, "server storage"),
   },
 };
 const memoizeSelect = (select) => {

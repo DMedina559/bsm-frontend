@@ -2258,6 +2258,36 @@
         "title": "CompletePasskeyRegistration",
         "type": "object"
       },
+      "ContentFileInfo": {
+        "additionalProperties": false,
+        "description": "Metadata for a content library archive file.",
+        "properties": {
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "modified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modified At"
+          },
+          "size_bytes": {
+            "minimum": 0.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": ["filename", "size_bytes"],
+        "title": "ContentFileInfo",
+        "type": "object"
+      },
       "ContentUploadResponse": {
         "additionalProperties": false,
         "description": "Response model for uploading a world or addon archive to the content library.",
@@ -2646,6 +2676,189 @@
         },
         "required": ["status", "custom_zips"],
         "title": "CustomZipsResponse",
+        "type": "object"
+      },
+      "DatabaseMaintenancePayload": {
+        "additionalProperties": false,
+        "description": "Options for previewing or executing database history purging and SQLite compaction.",
+        "properties": {
+          "dry_run": {
+            "default": true,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "older_than_days": {
+            "default": 30,
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Older Than Days",
+            "type": "integer"
+          },
+          "purge_audit_logs": {
+            "default": false,
+            "title": "Purge Audit Logs",
+            "type": "boolean"
+          },
+          "purge_auth_events": {
+            "default": false,
+            "title": "Purge Auth Events",
+            "type": "boolean"
+          },
+          "purge_diagnostic_history": {
+            "default": false,
+            "title": "Purge Diagnostic History",
+            "type": "boolean"
+          },
+          "purge_expired_sessions": {
+            "default": false,
+            "title": "Purge Expired Sessions",
+            "type": "boolean"
+          },
+          "purge_scheduler_history": {
+            "default": false,
+            "title": "Purge Scheduler History",
+            "type": "boolean"
+          },
+          "vacuum": {
+            "default": false,
+            "title": "Vacuum",
+            "type": "boolean"
+          }
+        },
+        "title": "DatabaseMaintenancePayload",
+        "type": "object"
+      },
+      "DatabaseMaintenanceResponse": {
+        "additionalProperties": false,
+        "description": "Result of a database maintenance dry-run preview or execution.",
+        "properties": {
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "reclaimed_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Reclaimed Bytes",
+            "type": "integer"
+          },
+          "rows_affected": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Rows Affected",
+            "type": "object"
+          },
+          "size_after_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Size After Bytes",
+            "type": "integer"
+          },
+          "size_before_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Size Before Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          },
+          "total_rows_affected": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Total Rows Affected",
+            "type": "integer"
+          },
+          "vacuumed": {
+            "default": false,
+            "title": "Vacuumed",
+            "type": "boolean"
+          }
+        },
+        "required": ["dry_run"],
+        "title": "DatabaseMaintenanceResponse",
+        "type": "object"
+      },
+      "DatabaseStorageInfo": {
+        "additionalProperties": false,
+        "description": "Database storage footprint and table row counts.",
+        "properties": {
+          "db_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Db Bytes",
+            "type": "integer"
+          },
+          "dialect": {
+            "default": "sqlite",
+            "title": "Dialect",
+            "type": "string"
+          },
+          "is_sqlite": {
+            "default": true,
+            "title": "Is Sqlite",
+            "type": "boolean"
+          },
+          "shm_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Shm Bytes",
+            "type": "integer"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/DatabaseTableStats"
+            },
+            "title": "Tables",
+            "type": "array"
+          },
+          "total_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Total Bytes",
+            "type": "integer"
+          },
+          "wal_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Wal Bytes",
+            "type": "integer"
+          }
+        },
+        "title": "DatabaseStorageInfo",
+        "type": "object"
+      },
+      "DatabaseTableStats": {
+        "additionalProperties": false,
+        "description": "Row count for a single database table.",
+        "properties": {
+          "row_count": {
+            "minimum": 0.0,
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "table_name": {
+            "title": "Table Name",
+            "type": "string"
+          }
+        },
+        "required": ["table_name", "row_count"],
+        "title": "DatabaseTableStats",
         "type": "object"
       },
       "DeletePlayerCustomValueResponse": {
@@ -3581,6 +3794,46 @@
         },
         "required": ["status", "ready", "counts_by_status"],
         "title": "DiagnosticSummary",
+        "type": "object"
+      },
+      "DiskUsageInfo": {
+        "additionalProperties": false,
+        "description": "Host filesystem free and total capacity for a storage volume.",
+        "properties": {
+          "free_bytes": {
+            "minimum": 0.0,
+            "title": "Free Bytes",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "total_bytes": {
+            "minimum": 0.0,
+            "title": "Total Bytes",
+            "type": "integer"
+          },
+          "used_bytes": {
+            "minimum": 0.0,
+            "title": "Used Bytes",
+            "type": "integer"
+          },
+          "used_percent": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Used Percent",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "total_bytes",
+          "used_bytes",
+          "free_bytes",
+          "used_percent"
+        ],
+        "title": "DiskUsageInfo",
         "type": "object"
       },
       "ErrorEnvelope": {
@@ -5321,6 +5574,146 @@
         "title": "GetApplicationMetricsResponse",
         "type": "object"
       },
+      "GetApplicationStorageResponse": {
+        "additionalProperties": false,
+        "description": "Response containing BSM storage totals, per-server/plugin/DB breakdowns, and host disk space.",
+        "properties": {
+          "app_logs_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "App Logs Bytes",
+            "type": "integer"
+          },
+          "backups_total_bytes": {
+            "minimum": 0.0,
+            "title": "Backups Total Bytes",
+            "type": "integer"
+          },
+          "bsm_total_bytes": {
+            "minimum": 0.0,
+            "title": "Bsm Total Bytes",
+            "type": "integer"
+          },
+          "cached": {
+            "default": false,
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "computed_at": {
+            "format": "date-time",
+            "title": "Computed At",
+            "type": "string"
+          },
+          "content_addons_bytes": {
+            "minimum": 0.0,
+            "title": "Content Addons Bytes",
+            "type": "integer"
+          },
+          "content_worlds_bytes": {
+            "minimum": 0.0,
+            "title": "Content Worlds Bytes",
+            "type": "integer"
+          },
+          "database": {
+            "$ref": "#/components/schemas/DatabaseStorageInfo"
+          },
+          "disks": {
+            "items": {
+              "$ref": "#/components/schemas/DiskUsageInfo"
+            },
+            "title": "Disks",
+            "type": "array"
+          },
+          "downloads_bytes": {
+            "minimum": 0.0,
+            "title": "Downloads Bytes",
+            "type": "integer"
+          },
+          "downloads_cache_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Downloads Cache Bytes",
+            "type": "integer"
+          },
+          "downloads_custom_bytes": {
+            "minimum": 0.0,
+            "title": "Downloads Custom Bytes",
+            "type": "integer"
+          },
+          "downloads_files_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Downloads Files Count",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "plugin_data_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Plugin Data Bytes",
+            "type": "integer"
+          },
+          "plugins": {
+            "items": {
+              "$ref": "#/components/schemas/PluginStorageInfo"
+            },
+            "title": "Plugins",
+            "type": "array"
+          },
+          "plugins_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Plugins Bytes",
+            "type": "integer"
+          },
+          "servers": {
+            "items": {
+              "$ref": "#/components/schemas/ServerStorageSummary"
+            },
+            "title": "Servers",
+            "type": "array"
+          },
+          "servers_total_bytes": {
+            "minimum": 0.0,
+            "title": "Servers Total Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          },
+          "themes_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Themes Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "servers_total_bytes",
+          "backups_total_bytes",
+          "content_worlds_bytes",
+          "content_addons_bytes",
+          "downloads_bytes",
+          "downloads_custom_bytes",
+          "bsm_total_bytes",
+          "computed_at"
+        ],
+        "title": "GetApplicationStorageResponse",
+        "type": "object"
+      },
       "GetBedrockProcessInfoResponse": {
         "additionalProperties": false,
         "properties": {
@@ -6166,6 +6559,35 @@
         "title": "GetServerRunningStatusResponse",
         "type": "object"
       },
+      "GetServerStorageResponse": {
+        "additionalProperties": false,
+        "description": "Response containing a server's detailed storage breakdown.",
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/ServerStorageBreakdown"
+          }
+        },
+        "required": ["storage"],
+        "title": "GetServerStorageResponse",
+        "type": "object"
+      },
       "GetSystemAndAppInfoResponse": {
         "additionalProperties": false,
         "properties": {
@@ -6393,6 +6815,18 @@
               }
             ],
             "title": "Path"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
           },
           "status": {
             "enum": ["ACTIVE", "INACTIVE", "ORPHANED"],
@@ -6760,6 +7194,13 @@
             "title": "Files",
             "type": "array"
           },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContentFileInfo"
+            },
+            "title": "Items",
+            "type": "array"
+          },
           "message": {
             "anyOf": [
               {
@@ -6790,6 +7231,13 @@
               "type": "string"
             },
             "title": "Files",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContentFileInfo"
+            },
+            "title": "Items",
             "type": "array"
           },
           "message": {
@@ -8602,6 +9050,18 @@
             "title": "Background Task Count",
             "type": "integer"
           },
+          "disk_free_bytes": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disk Free Bytes"
+          },
           "disk_read_kib_s": {
             "anyOf": [
               {
@@ -8613,6 +9073,31 @@
               }
             ],
             "title": "Disk Read Kib S"
+          },
+          "disk_total_bytes": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disk Total Bytes"
+          },
+          "disk_used_percent": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disk Used Percent"
           },
           "disk_write_kib_s": {
             "anyOf": [
@@ -9947,6 +10432,30 @@
             "title": "Author",
             "type": "string"
           },
+          "code_size_bytes": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Size Bytes"
+          },
+          "data_size_bytes": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Size Bytes"
+          },
           "description": {
             "default": "",
             "title": "Description",
@@ -10170,6 +10679,53 @@
         },
         "required": ["enabled"],
         "title": "PluginStatusSetPayload",
+        "type": "object"
+      },
+      "PluginStorageInfo": {
+        "additionalProperties": false,
+        "description": "Per-plugin code and data storage breakdown (including orphaned data directories).",
+        "properties": {
+          "code_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Code Bytes",
+            "type": "integer"
+          },
+          "data_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Data Bytes",
+            "type": "integer"
+          },
+          "installed": {
+            "default": true,
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "is_orphaned": {
+            "default": false,
+            "title": "Is Orphaned",
+            "type": "boolean"
+          },
+          "plugin_name": {
+            "title": "Plugin Name",
+            "type": "string"
+          },
+          "source": {
+            "default": "user",
+            "enum": ["builtin", "user", "orphaned"],
+            "title": "Source",
+            "type": "string"
+          },
+          "total_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Total Bytes",
+            "type": "integer"
+          }
+        },
+        "required": ["plugin_name"],
+        "title": "PluginStorageInfo",
         "type": "object"
       },
       "PluginUploadResponse": {
@@ -10843,6 +11399,141 @@
         },
         "required": ["directory"],
         "title": "PruneDownloadsPayload",
+        "type": "object"
+      },
+      "PruneLogsPayload": {
+        "additionalProperties": false,
+        "description": "Options for previewing or pruning old rotated application and server logs.",
+        "properties": {
+          "dry_run": {
+            "default": true,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "include_app_logs": {
+            "default": true,
+            "title": "Include App Logs",
+            "type": "boolean"
+          },
+          "include_server_logs": {
+            "default": true,
+            "title": "Include Server Logs",
+            "type": "boolean"
+          },
+          "older_than_days": {
+            "default": 30,
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Older Than Days",
+            "type": "integer"
+          }
+        },
+        "title": "PruneLogsPayload",
+        "type": "object"
+      },
+      "PruneLogsResponse": {
+        "additionalProperties": false,
+        "description": "Result of a log pruning dry-run preview or execution.",
+        "properties": {
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "files_deleted": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Files Deleted",
+            "type": "integer"
+          },
+          "files_matched": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Files Matched",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "reclaimed_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Reclaimed Bytes",
+            "type": "integer"
+          },
+          "sample_files": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sample Files",
+            "type": "array"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["dry_run"],
+        "title": "PruneLogsResponse",
+        "type": "object"
+      },
+      "PurgePluginDataResponse": {
+        "additionalProperties": false,
+        "description": "Result of previewing or purging a plugin's data directory.",
+        "properties": {
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "files_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Files Count",
+            "type": "integer"
+          },
+          "is_orphaned": {
+            "title": "Is Orphaned",
+            "type": "boolean"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reclaimed_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Reclaimed Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["dry_run", "name", "is_orphaned"],
+        "title": "PurgePluginDataResponse",
         "type": "object"
       },
       "RecentDiagnosticCounts": {
@@ -13038,6 +13729,160 @@
         },
         "required": ["key", "value"],
         "title": "ServerSettingItemPayload",
+        "type": "object"
+      },
+      "ServerStorageBreakdown": {
+        "additionalProperties": false,
+        "description": "Detailed disk usage breakdown for one managed server.",
+        "properties": {
+          "active_world_bytes": {
+            "minimum": 0.0,
+            "title": "Active World Bytes",
+            "type": "integer"
+          },
+          "active_world_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active World Name"
+          },
+          "addons_bytes": {
+            "minimum": 0.0,
+            "title": "Addons Bytes",
+            "type": "integer"
+          },
+          "backups_bytes": {
+            "minimum": 0.0,
+            "title": "Backups Bytes",
+            "type": "integer"
+          },
+          "backups_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Backups Count",
+            "type": "integer"
+          },
+          "cached": {
+            "default": false,
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "computed_at": {
+            "format": "date-time",
+            "title": "Computed At",
+            "type": "string"
+          },
+          "logs_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Logs Bytes",
+            "type": "integer"
+          },
+          "other_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Other Bytes",
+            "type": "integer"
+          },
+          "server_name": {
+            "title": "Server Name",
+            "type": "string"
+          },
+          "total_bytes": {
+            "minimum": 0.0,
+            "title": "Total Bytes",
+            "type": "integer"
+          },
+          "worlds": {
+            "items": {
+              "$ref": "#/components/schemas/WorldStorageInfo"
+            },
+            "title": "Worlds",
+            "type": "array"
+          },
+          "worlds_total_bytes": {
+            "minimum": 0.0,
+            "title": "Worlds Total Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "server_name",
+          "total_bytes",
+          "active_world_bytes",
+          "worlds_total_bytes",
+          "addons_bytes",
+          "backups_bytes",
+          "computed_at"
+        ],
+        "title": "ServerStorageBreakdown",
+        "type": "object"
+      },
+      "ServerStorageSummary": {
+        "additionalProperties": false,
+        "description": "Summary of disk usage for one managed server.",
+        "properties": {
+          "active_world_bytes": {
+            "minimum": 0.0,
+            "title": "Active World Bytes",
+            "type": "integer"
+          },
+          "active_world_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active World Name"
+          },
+          "addons_bytes": {
+            "minimum": 0.0,
+            "title": "Addons Bytes",
+            "type": "integer"
+          },
+          "backups_bytes": {
+            "minimum": 0.0,
+            "title": "Backups Bytes",
+            "type": "integer"
+          },
+          "backups_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Backups Count",
+            "type": "integer"
+          },
+          "server_name": {
+            "title": "Server Name",
+            "type": "string"
+          },
+          "total_bytes": {
+            "minimum": 0.0,
+            "title": "Total Bytes",
+            "type": "integer"
+          },
+          "worlds_total_bytes": {
+            "minimum": 0.0,
+            "title": "Worlds Total Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "server_name",
+          "total_bytes",
+          "active_world_bytes",
+          "worlds_total_bytes",
+          "addons_bytes",
+          "backups_bytes"
+        ],
+        "title": "ServerStorageSummary",
         "type": "object"
       },
       "ServerSummary": {
@@ -15350,6 +16195,50 @@
         },
         "required": ["password"],
         "title": "VerifySecurity",
+        "type": "object"
+      },
+      "WorldStorageInfo": {
+        "additionalProperties": false,
+        "description": "Disk usage breakdown for a single world folder inside a server.",
+        "properties": {
+          "behavior_packs_bytes": {
+            "minimum": 0.0,
+            "title": "Behavior Packs Bytes",
+            "type": "integer"
+          },
+          "db_size_bytes": {
+            "minimum": 0.0,
+            "title": "Db Size Bytes",
+            "type": "integer"
+          },
+          "is_active": {
+            "default": false,
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "resource_packs_bytes": {
+            "minimum": 0.0,
+            "title": "Resource Packs Bytes",
+            "type": "integer"
+          },
+          "size_bytes": {
+            "minimum": 0.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "size_bytes",
+          "db_size_bytes",
+          "behavior_packs_bytes",
+          "resource_packs_bytes"
+        ],
+        "title": "WorldStorageInfo",
         "type": "object"
       }
     },
@@ -44751,6 +45640,161 @@
         }
       }
     },
+    "/api/v1/server/{server_name}/storage": {
+      "get": {
+        "description": "Return cached async storage breakdown for one server, its worlds, addons, logs, and backups.",
+        "operationId": "get_server_storage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_name",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "The name of the server",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Bypass storage cache and rescan disk.",
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Bypass storage cache and rescan disk.",
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetServerStorageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["servers:read"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Get Server Storage",
+        "tags": ["Server Management"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["user", "moderator", "admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["servers:read"],
+          "resource_scope": "server",
+          "version": 1
+        }
+      }
+    },
     "/api/v1/server/{server_name}/summary": {
       "get": {
         "description": "Return the basic summary information for a specific server instance.",
@@ -46558,6 +47602,587 @@
           "credential_alternatives": [],
           "integration_tokens": "unsupported",
           "required_permissions": [],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/storage": {
+      "get": {
+        "description": "Return cached async storage breakdown across servers, backups, content, downloads, plugins, database, logs, and host disks.",
+        "operationId": "get_application_storage",
+        "parameters": [
+          {
+            "description": "Bypass storage cache and rescan disk.",
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Bypass storage cache and rescan disk.",
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetApplicationStorageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["diagnostics:read"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Get Application Storage",
+        "tags": ["Application"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["diagnostics:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/storage/database/maintenance": {
+      "post": {
+        "description": "Preview or purge old database history rows and compact SQLite storage.",
+        "operationId": "maintain_database_storage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatabaseMaintenancePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseMaintenanceResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["settings:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Maintain Database Storage",
+        "tags": ["Application"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["settings:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/storage/logs/prune": {
+      "post": {
+        "description": "Preview or prune old rotated application and server log files.",
+        "operationId": "prune_storage_logs",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PruneLogsPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PruneLogsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["settings:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Prune Storage Logs",
+        "tags": ["Application"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["settings:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/storage/plugins/{plugin_name}/data": {
+      "delete": {
+        "description": "Preview or delete a plugin's data directory (requires step-up auth for active plugins).",
+        "operationId": "purge_plugin_data",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plugin_name",
+            "required": true,
+            "schema": {
+              "title": "Plugin Name",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Preview files and bytes to be deleted without removing data.",
+            "in": "query",
+            "name": "dry_run",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Preview files and bytes to be deleted without removing data.",
+              "title": "Dry Run",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurgePluginDataResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["settings:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Purge Plugin Data",
+        "tags": ["Application"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["settings:manage"],
           "resource_scope": "global",
           "version": 1
         }

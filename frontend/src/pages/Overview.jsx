@@ -1,7 +1,7 @@
 import { useAccess } from "../app/useAccess";
 import { useStableCallback } from "../app/useStableCallback";
 import { callOperation } from "../api/operations";
-import { useResourceMutation } from "../app/resourceQueries";
+import { useResourceMutation, useResourceQuery } from "../app/resourceQueries";
 import { queryKeys } from "../app/queryKeys";
 import { usePreference } from "../app/usePreference";
 import "./Overview.css";
@@ -57,6 +57,13 @@ const Overview = () => {
   const { isConnected, reconnect } = useWebSocket();
   const navigate = useNavigate();
   const [refreshing, setRefreshing] = useState(false);
+  const storageQuery = useResourceQuery("applicationStorage", undefined, {
+    enabled: can("get_application_storage"),
+    retry: false,
+  });
+  const storageByServer = new Map(
+    (storageQuery.data?.servers ?? []).map((item) => [item.server_name, item]),
+  );
   const [layout, updateLayout] = usePreference("overviewLayout", "grid");
   const [sort, setSort] = usePreference("serverSort", {
     key: "name",
@@ -539,6 +546,7 @@ const Overview = () => {
               key={server.name}
               serverName={server.name}
               cardFields={cardFields}
+              storage={storageByServer.get(server.name) ?? null}
               busy={Boolean(offlineSnapshot) || isServerPending(server.name)}
               onOpen={handleServerClick}
               onAction={handleAction}

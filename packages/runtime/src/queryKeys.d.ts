@@ -3,6 +3,7 @@ export const queryKeys: Readonly<{
   schedules(serverName?: string): QueryKey;
   bootstrap(): QueryKey;
   applicationHealth(): QueryKey;
+  applicationStorage(): QueryKey;
   webRuntime(): QueryKey;
   applicationMetrics(): QueryKey;
   diagnostics(): QueryKey;
@@ -21,6 +22,7 @@ export const queryKeys: Readonly<{
   serverRawProperties(name: string | null): QueryKey;
   serverProperties(name: string | null): QueryKey;
   serverPacketLimitConfig(name: string | null): QueryKey;
+  serverStorage(name: string | null): QueryKey;
   serverMonitor(name: string | null): QueryKey;
   content(kind?: string): QueryKey;
   downloads(): QueryKey;
