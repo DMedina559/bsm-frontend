@@ -28,7 +28,7 @@
       "bsm_settings"
     ]
   },
-  "schemaHash": "77ede063d64e3ccbb66a4e8ae88b03d32bc87f5377e6cdd6b43c53f9ccefe7f7",
+  "schemaHash": "a54c88f9350618d0dd1c64ceca83a23ee5be5b0a63bf804688d8ab33ad5deda7",
   "openapiVersion": "3.1.0",
   "title": "Bedrock Server Manager",
   "source": "DMedina559/bedrock-server-manager: bedrock_server_manager.web.contract",
@@ -91,6 +91,7 @@
     "get_application_diagnostics",
     "get_application_health",
     "get_application_metrics",
+    "get_application_storage",
     "get_backup_health",
     "get_diagnostic_activity",
     "get_diagnostic_history",
@@ -123,6 +124,7 @@
     "get_server_process_info",
     "get_server_settings",
     "get_server_status",
+    "get_server_storage",
     "get_server_summary",
     "get_settings",
     "get_setup_status",

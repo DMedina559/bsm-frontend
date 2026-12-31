@@ -7078,6 +7078,46 @@
     "bodyTypes": [],
     "responseType": "json"
   },
+  "get_server_storage": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["servers:read"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["user", "moderator", "admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["servers:read"],
+      "resource_scope": "server",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/v1/server/{server_name}/storage",
+    "parameters": [
+      {
+        "name": "server_name",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "refresh",
+        "in": "query",
+        "required": false
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
   "get_server_summary": {
     "security": [
       {
@@ -7476,6 +7516,41 @@
     "method": "GET",
     "path": "/api/v1/setup/status",
     "parameters": [],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "get_application_storage": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["servers:read"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["user", "moderator", "admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["servers:read"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/v1/storage",
+    "parameters": [
+      {
+        "name": "refresh",
+        "in": "query",
+        "required": false
+      }
+    ],
     "bodyRequired": false,
     "bodyTypes": [],
     "responseType": "json"
