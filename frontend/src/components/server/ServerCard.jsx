@@ -87,6 +87,7 @@ function ServerCard({
       : "";
   const status = String(server.status || "unknown").toLowerCase();
   const running = status === "running";
+  const unmanaged = server.unmanaged === true;
   const stable = ["running", "stopped", "installed", "updated"].includes(
     status,
   );
@@ -109,7 +110,7 @@ function ServerCard({
 
   return (
     <article
-      className="server-card overview-server-card"
+      className={`server-card overview-server-card${unmanaged ? " is-unmanaged" : ""}`}
       aria-label={`${server.name} server`}
     >
       <button
@@ -131,9 +132,19 @@ function ServerCard({
         )}
         <div className="overview-server-identity">
           <h3>{server.name}</h3>
-          <div className={`overview-server-status overview-status-${status}`}>
-            <span className="overview-status-dot" aria-hidden="true" />
-            <span>{status.toUpperCase()}</span>
+          <div className="overview-server-status-row">
+            <div className={`overview-server-status overview-status-${status}`}>
+              <span className="overview-status-dot" aria-hidden="true" />
+              <span>{status.toUpperCase()}</span>
+            </div>
+            {unmanaged && (
+              <span
+                className="overview-unmanaged-pill"
+                title="Running outside Bedrock Server Manager — commands, live backups, bans, player tracking, and live logs are unavailable"
+              >
+                UNMANAGED
+              </span>
+            )}
           </div>
         </div>
         <ServerCardMenu serverName={server.name} onNavigate={onOpen} />

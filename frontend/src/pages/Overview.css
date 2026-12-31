@@ -52,6 +52,94 @@
   width: 15px;
   height: 15px;
 }
+.workspace-overview .overview-unmanaged-alert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bsm-space-2);
+  padding: var(--bsm-space-3) var(--bsm-space-4);
+  border: 1px solid color-mix(in srgb, var(--bsm-danger-solid) 65%, transparent);
+  border-left: 4px solid var(--bsm-danger-solid);
+  border-radius: var(--bsm-radius-lg);
+  background: color-mix(
+    in srgb,
+    var(--bsm-danger-solid) 14%,
+    var(--bsm-surface)
+  );
+  box-shadow: var(--bsm-shadow);
+}
+.workspace-overview .overview-unmanaged-alert-header {
+  display: flex;
+  align-items: center;
+  gap: var(--bsm-space-2);
+  color: var(--bsm-danger);
+}
+.workspace-overview .overview-unmanaged-alert-icon {
+  flex: 0 0 auto;
+}
+.workspace-overview .overview-unmanaged-alert-title {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.3;
+  color: var(--bsm-danger);
+}
+.workspace-overview .overview-unmanaged-alert-copy,
+.workspace-overview .overview-unmanaged-alert-guidance {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--bsm-text);
+}
+.workspace-overview .overview-unmanaged-alert-guidance {
+  color: var(--bsm-text-muted);
+}
+.workspace-overview .overview-unmanaged-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bsm-space-2);
+  list-style: none;
+  margin: var(--bsm-space-1) 0 0;
+  padding: 0;
+}
+.workspace-overview .overview-unmanaged-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--bsm-space-2);
+  padding: var(--bsm-space-2) var(--bsm-space-3);
+  border: 1px solid color-mix(in srgb, var(--bsm-danger-solid) 40%, transparent);
+  border-radius: var(--bsm-radius-md);
+  background: color-mix(in srgb, var(--bsm-surface) 88%, transparent);
+}
+.workspace-overview .overview-unmanaged-server {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bsm-space-2);
+}
+.workspace-overview .overview-unmanaged-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--bsm-space-2);
+}
+.workspace-overview .overview-unmanaged-readonly {
+  font-size: 0.84rem;
+  color: var(--bsm-text-muted);
+}
+.workspace-overview .overview-unmanaged-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--bsm-danger-solid) 70%, transparent);
+  border-radius: 999px;
+  background: var(--bsm-danger-solid);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
 .workspace-overview .overview-monitor-card {
   display: flex;
   flex-direction: column;
