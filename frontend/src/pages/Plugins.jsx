@@ -23,10 +23,12 @@ import {
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
+import { useMetricFormat } from "../app/useMetricFormat";
 
 const Plugins = () => {
   const { access } = useAuth();
   const { addToast } = useToast();
+  const { bytes: formatBytes } = useMetricFormat();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [overwriteUpload, setOverwriteUpload] = useState(false);
@@ -453,6 +455,16 @@ const Plugins = () => {
                 </span>
               )}
               <span>{plugin.author || "Unknown Author"}</span>
+              {(plugin.code_size_bytes > 0 || plugin.data_size_bytes > 0) && (
+                <span
+                  title={`Code: ${formatBytes(plugin.code_size_bytes ?? 0)} · Data: ${formatBytes(plugin.data_size_bytes ?? 0)}`}
+                >
+                  {formatBytes(
+                    (plugin.code_size_bytes ?? 0) +
+                      (plugin.data_size_bytes ?? 0),
+                  )}
+                </span>
+              )}
             </div>
             <div className="plugin-card-actions">
               <div className="plugin-card-actions-links">

@@ -15,12 +15,14 @@ export default function OverviewStorageSummary({
     (storage.content_worlds_bytes ?? 0) +
     (storage.content_addons_bytes ?? 0) +
     (storage.downloads_bytes ?? 0);
+  const pluginsAndData =
+    (storage.plugins_bytes ?? 0) + (storage.plugin_data_bytes ?? 0);
 
   const items = [
     {
       label: "BSM Total",
       value: bytes(storage.bsm_total_bytes ?? 0),
-      detail: "Servers + backups + content libraries + downloads",
+      detail: "Servers + backups + content libraries + downloads + plugins",
     },
     {
       label: "Servers",
@@ -36,6 +38,11 @@ export default function OverviewStorageSummary({
       label: "Content & Zips",
       value: bytes(contentAndDownloads),
       detail: `Worlds: ${bytes(storage.content_worlds_bytes ?? 0)} · Addons: ${bytes(storage.content_addons_bytes ?? 0)} · Downloads: ${bytes(storage.downloads_bytes ?? 0)}`,
+    },
+    {
+      label: "Plugins & Data",
+      value: bytes(pluginsAndData),
+      detail: `Plugin code: ${bytes(storage.plugins_bytes ?? 0)} · Plugin data: ${bytes(storage.plugin_data_bytes ?? 0)}`,
     },
     ...(primaryDisk
       ? [

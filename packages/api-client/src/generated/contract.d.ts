@@ -6320,6 +6320,16 @@ export interface components {
       downloads_files_count?: number;
       /** Message */
       message?: string | null;
+      /**
+       * Plugin Data Bytes
+       * @default 0
+       */
+      plugin_data_bytes?: number;
+      /**
+       * Plugins Bytes
+       * @default 0
+       */
+      plugins_bytes?: number;
       /** Servers */
       servers?: components["schemas"]["ServerStorageSummary"][];
       /** Servers Total Bytes */
@@ -8333,6 +8343,10 @@ export interface components {
        * @default
        */
       author?: string;
+      /** Code Size Bytes */
+      code_size_bytes?: number | null;
+      /** Data Size Bytes */
+      data_size_bytes?: number | null;
       /**
        * Description
        * @default
