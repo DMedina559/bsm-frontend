@@ -6448,6 +6448,111 @@
     "bodyTypes": [],
     "responseType": "json"
   },
+  "get_packet_limit_config": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["properties:read"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["moderator", "admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["properties:read"],
+      "resource_scope": "server",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/v1/server/{server_name}/packet-limit-config",
+    "parameters": [
+      {
+        "name": "server_name",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "set_packet_limit_config": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["properties:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["moderator", "admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["properties:manage"],
+      "resource_scope": "server",
+      "version": 1
+    },
+    "method": "PUT",
+    "path": "/api/v1/server/{server_name}/packet-limit-config",
+    "parameters": [
+      {
+        "name": "server_name",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
+  "reload_packet_limit_config": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["properties:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["moderator", "admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["properties:manage"],
+      "resource_scope": "server",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/v1/server/{server_name}/packet-limit-config/reload",
+    "parameters": [
+      {
+        "name": "server_name",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
   "get_permissions": {
     "security": [
       {

@@ -20,6 +20,7 @@ export const queryKeys = Object.freeze({
   serverBackups: (name) => ["servers", name, "backups"],
   serverRawProperties: (name) => ["servers", name, "properties", "raw"],
   serverProperties: (name) => ["servers", name, "properties"],
+  serverPacketLimitConfig: (name) => ["servers", name, "packet-limit-config"],
   serverMonitor: (name) => ["monitor", name],
   content: (kind) => (kind === undefined ? ["content"] : ["content", kind]),
   downloads: () => ["downloads"],

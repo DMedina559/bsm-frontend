@@ -20,6 +20,7 @@ export const queryKeys: Readonly<{
   serverBackups(name: string | null): QueryKey;
   serverRawProperties(name: string | null): QueryKey;
   serverProperties(name: string | null): QueryKey;
+  serverPacketLimitConfig(name: string | null): QueryKey;
   serverMonitor(name: string | null): QueryKey;
   content(kind?: string): QueryKey;
   downloads(): QueryKey;
