@@ -276,6 +276,12 @@ const resources = {
       backup: object(data?.backup, "backup credentials"),
     }),
   },
+  serverIdentityCredentials: {
+    key: queryKeys.serverIdentityCredentials,
+    load: (_target, options) =>
+      callOperation("list_server_identity_credentials", options),
+    select: (data) => array(data?.servers, "server identity credentials"),
+  },
   pluginCredentialsList: {
     key: queryKeys.pluginCredentialsList,
     load: (_target, options) =>

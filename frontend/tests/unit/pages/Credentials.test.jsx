@@ -46,6 +46,9 @@ test("renders host keys tab with rotation and emergency kit download", async () 
         },
       });
     }
+    if (url === "/api/v1/credentials/servers") {
+      return Promise.resolve({ status: "success", servers: [] });
+    }
     if (url === "/api/v1/credentials/plugins") {
       return Promise.resolve({ status: "success", plugins: [] });
     }
@@ -155,6 +158,9 @@ test("renders plugin credentials tab with write-only save, generate with reveal-
         mfa: { configured: false, enrolled_accounts_count: 0 },
         backup: { configured: false, key_count: 0, keys: [] },
       });
+    }
+    if (url === "/api/v1/credentials/servers") {
+      return Promise.resolve({ status: "success", servers: [] });
     }
     if (url === "/api/v1/credentials/plugins") {
       return Promise.resolve({
@@ -276,6 +282,154 @@ test("renders plugin credentials tab with write-only save, generate with reveal-
   await waitFor(() =>
     expect(api.del).toHaveBeenCalledWith(
       "/api/v1/credentials/plugins/secure_plugin",
+    ),
+  );
+});
+
+test("renders server identity tab with generate, import PEM, export, and delete", async () => {
+  let serversState = [
+    {
+      server_name: "survival",
+      readiness: "unconfigured",
+      configured: false,
+      server_running: false,
+      fingerprint: null,
+      curve: null,
+      updated_at: null,
+      error: null,
+    },
+  ];
+
+  api.get.mockImplementation((url) => {
+    if (url === "/api/v1/credentials/host") {
+      return Promise.resolve({
+        status: "success",
+        jwt: { configured: true },
+        mfa: { configured: true },
+        backup: { configured: true, keys: [] },
+      });
+    }
+    if (url === "/api/v1/credentials/plugins") {
+      return Promise.resolve({ status: "success", plugins: [] });
+    }
+    if (url === "/api/v1/credentials/servers") {
+      return Promise.resolve({ status: "success", servers: serversState });
+    }
+    if (url === "/api/v1/credentials/servers/survival/export") {
+      return Promise.resolve(
+        new Blob(["-----BEGIN EC PRIVATE KEY-----\ntest\n"]),
+      );
+    }
+    return Promise.resolve({});
+  });
+
+  api.post.mockImplementation((url) => {
+    if (url === "/api/v1/credentials/servers/survival/generate") {
+      serversState = [
+        {
+          server_name: "survival",
+          readiness: "configured",
+          configured: true,
+          server_running: false,
+          fingerprint: "sha256:abc123",
+          curve: "secp384r1",
+          updated_at: "2026-12-30T02:00:00Z",
+          error: null,
+        },
+      ];
+      return Promise.resolve({
+        status: "success",
+        message: "Generated server identity key for 'survival'.",
+        identity: serversState[0],
+        restart_required: false,
+      });
+    }
+    return Promise.resolve({ status: "success" });
+  });
+
+  api.put.mockImplementation((url) => {
+    if (url === "/api/v1/credentials/servers/survival") {
+      return Promise.resolve({
+        status: "success",
+        message: "Imported server identity key for 'survival'.",
+        identity: serversState[0],
+        restart_required: false,
+      });
+    }
+    return Promise.resolve({ status: "success" });
+  });
+
+  api.del.mockImplementation((url) => {
+    if (url === "/api/v1/credentials/servers/survival") {
+      serversState = [
+        {
+          server_name: "survival",
+          readiness: "unconfigured",
+          configured: false,
+          server_running: false,
+          fingerprint: null,
+          curve: null,
+          updated_at: null,
+          error: null,
+        },
+      ];
+      return Promise.resolve({
+        status: "success",
+        message: "Deleted server identity key for 'survival'.",
+        deleted: true,
+        restart_required: false,
+        identity: serversState[0],
+      });
+    }
+    return Promise.resolve({ status: "success" });
+  });
+
+  window.history.replaceState({}, "", "/credentials?tab=servers");
+  render(<Credentials />);
+
+  expect(await screen.findByText("survival")).toBeInTheDocument();
+
+  // Generate key
+  fireEvent.click(screen.getByRole("button", { name: /Generate Key/i }));
+  await waitFor(() =>
+    expect(api.post).toHaveBeenCalledWith(
+      "/api/v1/credentials/servers/survival/generate",
+      { overwrite: false },
+    ),
+  );
+  expect(await screen.findByText("sha256:abc123")).toBeInTheDocument();
+
+  // Export PEM
+  fireEvent.click(screen.getByRole("button", { name: /Export PEM/i }));
+  await waitFor(() =>
+    expect(api.get).toHaveBeenCalledWith(
+      "/api/v1/credentials/servers/survival/export",
+      expect.anything(),
+    ),
+  );
+
+  // Import PEM via modal
+  fireEvent.click(screen.getByRole("button", { name: /Import PEM/i }));
+  const textarea = await screen.findByLabelText(/PEM Private Key/i);
+  fireEvent.change(textarea, {
+    target: { value: "-----BEGIN EC PRIVATE KEY-----\nabc\n" },
+  });
+  const modal = screen.getByRole("dialog");
+  fireEvent.click(modal.querySelector('button[type="submit"]'));
+  await waitFor(() =>
+    expect(api.put).toHaveBeenCalledWith(
+      "/api/v1/credentials/servers/survival",
+      { pem: "-----BEGIN EC PRIVATE KEY-----\nabc\n" },
+    ),
+  );
+
+  // Delete key with confirmation
+  fireEvent.click(screen.getByRole("button", { name: /Delete Key/i }));
+  const confirmDialog = await screen.findByRole("dialog");
+  fireEvent.click(confirmDialog.querySelector('button[type="submit"]'));
+  await waitFor(() =>
+    expect(api.del).toHaveBeenCalledWith(
+      "/api/v1/credentials/servers/survival",
     ),
   );
 });

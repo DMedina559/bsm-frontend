@@ -33,6 +33,7 @@ export const queryKeys = Object.freeze({
   pluginSettings: (name) =>
     name ? ["plugin-settings", name] : ["plugin-settings"],
   hostCredentials: () => ["credentials", "host"],
+  serverIdentityCredentials: () => ["credentials", "servers"],
   pluginCredentialsList: () => ["credentials", "plugins"],
   pluginCredentials: (name) =>
     name ? ["plugin-credentials", name] : ["plugin-credentials"],
