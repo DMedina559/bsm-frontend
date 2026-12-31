@@ -1,5 +1,5 @@
 import { useTimeFormat } from "../../app/useTimeFormat";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useMetricFormat } from "../../app/useMetricFormat";
 import {
   RefreshCw,
@@ -11,12 +11,9 @@ import {
   Timer,
 } from "lucide-react";
 import { useApplicationMetrics } from "../../app/useApplicationMetrics";
-import { useAccess } from "../../app/useAccess";
-import { callOperation } from "../../api/operations";
 import QueryStatus from "../QueryStatus";
 import MetricsChart from "./MetricsChart";
 import MonitorNavigation from "./MonitorNavigation";
-import OverviewStorageSummary from "./OverviewStorageSummary";
 import { uptime } from "./format";
 import "../../styles/application-monitor.css";
 
@@ -61,30 +58,9 @@ const chartGroups = {
 };
 export default function ApplicationMetrics() {
   const { format } = useTimeFormat();
-  const { can } = useAccess();
   const [view, setView] = useState("performance");
   const [paused, setPaused] = useState(null);
-  const [refreshingStorage, setRefreshingStorage] = useState(false);
-  const [storageData, setStorageData] = useState(null);
   const query = useApplicationMetrics(paused === null);
-  const canReadStorage = can("get_application_storage");
-  const loadStorage = useCallback(async (refresh = false) => {
-    setRefreshingStorage(true);
-    try {
-      const next = await callOperation("get_application_storage", {
-        ...(refresh ? { query: { refresh: true } } : {}),
-      });
-      if (next && typeof next === "object") setStorageData(next);
-    } catch {
-      // Storage breakdown is optional when unavailable.
-    } finally {
-      setRefreshingStorage(false);
-    }
-  }, []);
-  useEffect(() => {
-    if (!canReadStorage) return;
-    void loadStorage(false);
-  }, [canReadStorage, loadStorage]);
   const { memory, duration, number: metric } = useMetricFormat();
   const data = paused ?? query.data;
   const sample = data?.latest;
@@ -259,13 +235,6 @@ export default function ApplicationMetrics() {
           view; backend collection continues.
         </p>
       </section>
-      {storageData && (
-        <OverviewStorageSummary
-          storage={storageData}
-          loading={refreshingStorage}
-          onRefresh={() => void loadStorage(true)}
-        />
-      )}
     </div>
   );
 }

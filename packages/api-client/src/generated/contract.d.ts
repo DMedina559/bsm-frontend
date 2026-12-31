@@ -3702,12 +3702,72 @@ export interface paths {
     };
     /**
      * Get Application Storage
-     * @description Return cached async storage breakdown across servers, backups, content, downloads, and host disks.
+     * @description Return cached async storage breakdown across servers, backups, content, downloads, plugins, database, logs, and host disks.
      */
     get: operations["get_application_storage"];
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/storage/database/maintenance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Maintain Database Storage
+     * @description Preview or purge old database history rows and compact SQLite storage.
+     */
+    post: operations["maintain_database_storage"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/storage/logs/prune": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Prune Storage Logs
+     * @description Preview or prune old rotated application and server log files.
+     */
+    post: operations["prune_storage_logs"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/storage/plugins/{plugin_name}/data": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Purge Plugin Data
+     * @description Preview or delete a plugin's data directory (requires step-up auth for active plugins).
+     */
+    delete: operations["purge_plugin_data"];
     options?: never;
     head?: never;
     patch?: never;
@@ -5138,6 +5198,144 @@ export interface components {
       status: "success" | "skipped" | "partial";
     };
     /**
+     * DatabaseMaintenancePayload
+     * @description Options for previewing or executing database history purging and SQLite compaction.
+     */
+    DatabaseMaintenancePayload: {
+      /**
+       * Dry Run
+       * @default true
+       */
+      dry_run?: boolean;
+      /**
+       * Older Than Days
+       * @default 30
+       */
+      older_than_days?: number;
+      /**
+       * Purge Audit Logs
+       * @default false
+       */
+      purge_audit_logs?: boolean;
+      /**
+       * Purge Auth Events
+       * @default false
+       */
+      purge_auth_events?: boolean;
+      /**
+       * Purge Diagnostic History
+       * @default false
+       */
+      purge_diagnostic_history?: boolean;
+      /**
+       * Purge Expired Sessions
+       * @default false
+       */
+      purge_expired_sessions?: boolean;
+      /**
+       * Purge Scheduler History
+       * @default false
+       */
+      purge_scheduler_history?: boolean;
+      /**
+       * Vacuum
+       * @default false
+       */
+      vacuum?: boolean;
+    };
+    /**
+     * DatabaseMaintenanceResponse
+     * @description Result of a database maintenance dry-run preview or execution.
+     */
+    DatabaseMaintenanceResponse: {
+      /** Dry Run */
+      dry_run: boolean;
+      /** Message */
+      message?: string | null;
+      /**
+       * Reclaimed Bytes
+       * @default 0
+       */
+      reclaimed_bytes?: number;
+      /** Rows Affected */
+      rows_affected?: {
+        [key: string]: number;
+      };
+      /**
+       * Size After Bytes
+       * @default 0
+       */
+      size_after_bytes?: number;
+      /**
+       * Size Before Bytes
+       * @default 0
+       */
+      size_before_bytes?: number;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      /**
+       * Total Rows Affected
+       * @default 0
+       */
+      total_rows_affected?: number;
+      /**
+       * Vacuumed
+       * @default false
+       */
+      vacuumed?: boolean;
+    };
+    /**
+     * DatabaseStorageInfo
+     * @description Database storage footprint and table row counts.
+     */
+    DatabaseStorageInfo: {
+      /**
+       * Db Bytes
+       * @default 0
+       */
+      db_bytes?: number;
+      /**
+       * Dialect
+       * @default sqlite
+       */
+      dialect?: string;
+      /**
+       * Is Sqlite
+       * @default true
+       */
+      is_sqlite?: boolean;
+      /**
+       * Shm Bytes
+       * @default 0
+       */
+      shm_bytes?: number;
+      /** Tables */
+      tables?: components["schemas"]["DatabaseTableStats"][];
+      /**
+       * Total Bytes
+       * @default 0
+       */
+      total_bytes?: number;
+      /**
+       * Wal Bytes
+       * @default 0
+       */
+      wal_bytes?: number;
+    };
+    /**
+     * DatabaseTableStats
+     * @description Row count for a single database table.
+     */
+    DatabaseTableStats: {
+      /** Row Count */
+      row_count: number;
+      /** Table Name */
+      table_name: string;
+    };
+    /**
      * DeletePlayerCustomValueResponse
      * @description Response model for deleting a player custom key.
      */
@@ -6286,9 +6484,14 @@ export interface components {
     };
     /**
      * GetApplicationStorageResponse
-     * @description Response containing BSM storage usage totals, per-server summaries, and host disk space.
+     * @description Response containing BSM storage totals, per-server/plugin/DB breakdowns, and host disk space.
      */
     GetApplicationStorageResponse: {
+      /**
+       * App Logs Bytes
+       * @default 0
+       */
+      app_logs_bytes?: number;
       /** Backups Total Bytes */
       backups_total_bytes: number;
       /** Bsm Total Bytes */
@@ -6307,10 +6510,16 @@ export interface components {
       content_addons_bytes: number;
       /** Content Worlds Bytes */
       content_worlds_bytes: number;
+      database?: components["schemas"]["DatabaseStorageInfo"];
       /** Disks */
       disks?: components["schemas"]["DiskUsageInfo"][];
       /** Downloads Bytes */
       downloads_bytes: number;
+      /**
+       * Downloads Cache Bytes
+       * @default 0
+       */
+      downloads_cache_bytes?: number;
       /** Downloads Custom Bytes */
       downloads_custom_bytes: number;
       /**
@@ -6325,6 +6534,8 @@ export interface components {
        * @default 0
        */
       plugin_data_bytes?: number;
+      /** Plugins */
+      plugins?: components["schemas"]["PluginStorageInfo"][];
       /**
        * Plugins Bytes
        * @default 0
@@ -6339,6 +6550,11 @@ export interface components {
        * @default success
        */
       status?: "success";
+      /**
+       * Themes Bytes
+       * @default 0
+       */
+      themes_bytes?: number;
     };
     /** GetBedrockProcessInfoResponse */
     GetBedrockProcessInfoResponse: {
@@ -8456,6 +8672,44 @@ export interface components {
       enabled: boolean;
     };
     /**
+     * PluginStorageInfo
+     * @description Per-plugin code and data storage breakdown (including orphaned data directories).
+     */
+    PluginStorageInfo: {
+      /**
+       * Code Bytes
+       * @default 0
+       */
+      code_bytes?: number;
+      /**
+       * Data Bytes
+       * @default 0
+       */
+      data_bytes?: number;
+      /**
+       * Installed
+       * @default true
+       */
+      installed?: boolean;
+      /**
+       * Is Orphaned
+       * @default false
+       */
+      is_orphaned?: boolean;
+      /** Plugin Name */
+      plugin_name: string;
+      /**
+       * Source
+       * @default user
+       */
+      source?: "builtin" | "user" | "orphaned";
+      /**
+       * Total Bytes
+       * @default 0
+       */
+      total_bytes?: number;
+    };
+    /**
      * PluginUploadResponse
      * @description Response model for uploading a standalone or package plugin.
      */
@@ -8784,6 +9038,93 @@ export interface components {
        * @description Number of most recent files to keep. Defaults to config if omitted.
        */
       keep?: number | null;
+    };
+    /**
+     * PruneLogsPayload
+     * @description Options for previewing or pruning old rotated application and server logs.
+     */
+    PruneLogsPayload: {
+      /**
+       * Dry Run
+       * @default true
+       */
+      dry_run?: boolean;
+      /**
+       * Include App Logs
+       * @default true
+       */
+      include_app_logs?: boolean;
+      /**
+       * Include Server Logs
+       * @default true
+       */
+      include_server_logs?: boolean;
+      /**
+       * Older Than Days
+       * @default 30
+       */
+      older_than_days?: number;
+    };
+    /**
+     * PruneLogsResponse
+     * @description Result of a log pruning dry-run preview or execution.
+     */
+    PruneLogsResponse: {
+      /** Dry Run */
+      dry_run: boolean;
+      /**
+       * Files Deleted
+       * @default 0
+       */
+      files_deleted?: number;
+      /**
+       * Files Matched
+       * @default 0
+       */
+      files_matched?: number;
+      /** Message */
+      message?: string | null;
+      /**
+       * Reclaimed Bytes
+       * @default 0
+       */
+      reclaimed_bytes?: number;
+      /** Sample Files */
+      sample_files?: string[];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
+    /**
+     * PurgePluginDataResponse
+     * @description Result of previewing or purging a plugin's data directory.
+     */
+    PurgePluginDataResponse: {
+      /** Dry Run */
+      dry_run: boolean;
+      /**
+       * Files Count
+       * @default 0
+       */
+      files_count?: number;
+      /** Is Orphaned */
+      is_orphaned: boolean;
+      /** Message */
+      message?: string | null;
+      /** Plugin Name */
+      plugin_name: string;
+      /**
+       * Reclaimed Bytes
+       * @default 0
+       */
+      reclaimed_bytes?: number;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
     };
     /** RecentDiagnosticCounts */
     RecentDiagnosticCounts: {
@@ -32703,6 +33044,322 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["GetApplicationStorageResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  maintain_database_storage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DatabaseMaintenancePayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DatabaseMaintenanceResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  prune_storage_logs: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PruneLogsPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PruneLogsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  purge_plugin_data: {
+    parameters: {
+      query?: {
+        /** @description Preview files and bytes to be deleted without removing data. */
+        dry_run?: boolean;
+      };
+      header?: never;
+      path: {
+        plugin_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PurgePluginDataResponse"];
         };
       };
       /** @description Bad Request */

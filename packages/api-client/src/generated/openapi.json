@@ -2678,6 +2678,189 @@
         "title": "CustomZipsResponse",
         "type": "object"
       },
+      "DatabaseMaintenancePayload": {
+        "additionalProperties": false,
+        "description": "Options for previewing or executing database history purging and SQLite compaction.",
+        "properties": {
+          "dry_run": {
+            "default": true,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "older_than_days": {
+            "default": 30,
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Older Than Days",
+            "type": "integer"
+          },
+          "purge_audit_logs": {
+            "default": false,
+            "title": "Purge Audit Logs",
+            "type": "boolean"
+          },
+          "purge_auth_events": {
+            "default": false,
+            "title": "Purge Auth Events",
+            "type": "boolean"
+          },
+          "purge_diagnostic_history": {
+            "default": false,
+            "title": "Purge Diagnostic History",
+            "type": "boolean"
+          },
+          "purge_expired_sessions": {
+            "default": false,
+            "title": "Purge Expired Sessions",
+            "type": "boolean"
+          },
+          "purge_scheduler_history": {
+            "default": false,
+            "title": "Purge Scheduler History",
+            "type": "boolean"
+          },
+          "vacuum": {
+            "default": false,
+            "title": "Vacuum",
+            "type": "boolean"
+          }
+        },
+        "title": "DatabaseMaintenancePayload",
+        "type": "object"
+      },
+      "DatabaseMaintenanceResponse": {
+        "additionalProperties": false,
+        "description": "Result of a database maintenance dry-run preview or execution.",
+        "properties": {
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "reclaimed_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Reclaimed Bytes",
+            "type": "integer"
+          },
+          "rows_affected": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Rows Affected",
+            "type": "object"
+          },
+          "size_after_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Size After Bytes",
+            "type": "integer"
+          },
+          "size_before_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Size Before Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          },
+          "total_rows_affected": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Total Rows Affected",
+            "type": "integer"
+          },
+          "vacuumed": {
+            "default": false,
+            "title": "Vacuumed",
+            "type": "boolean"
+          }
+        },
+        "required": ["dry_run"],
+        "title": "DatabaseMaintenanceResponse",
+        "type": "object"
+      },
+      "DatabaseStorageInfo": {
+        "additionalProperties": false,
+        "description": "Database storage footprint and table row counts.",
+        "properties": {
+          "db_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Db Bytes",
+            "type": "integer"
+          },
+          "dialect": {
+            "default": "sqlite",
+            "title": "Dialect",
+            "type": "string"
+          },
+          "is_sqlite": {
+            "default": true,
+            "title": "Is Sqlite",
+            "type": "boolean"
+          },
+          "shm_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Shm Bytes",
+            "type": "integer"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/DatabaseTableStats"
+            },
+            "title": "Tables",
+            "type": "array"
+          },
+          "total_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Total Bytes",
+            "type": "integer"
+          },
+          "wal_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Wal Bytes",
+            "type": "integer"
+          }
+        },
+        "title": "DatabaseStorageInfo",
+        "type": "object"
+      },
+      "DatabaseTableStats": {
+        "additionalProperties": false,
+        "description": "Row count for a single database table.",
+        "properties": {
+          "row_count": {
+            "minimum": 0.0,
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "table_name": {
+            "title": "Table Name",
+            "type": "string"
+          }
+        },
+        "required": ["table_name", "row_count"],
+        "title": "DatabaseTableStats",
+        "type": "object"
+      },
       "DeletePlayerCustomValueResponse": {
         "additionalProperties": false,
         "description": "Response model for deleting a player custom key.",
@@ -5393,8 +5576,14 @@
       },
       "GetApplicationStorageResponse": {
         "additionalProperties": false,
-        "description": "Response containing BSM storage usage totals, per-server summaries, and host disk space.",
+        "description": "Response containing BSM storage totals, per-server/plugin/DB breakdowns, and host disk space.",
         "properties": {
+          "app_logs_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "App Logs Bytes",
+            "type": "integer"
+          },
           "backups_total_bytes": {
             "minimum": 0.0,
             "title": "Backups Total Bytes",
@@ -5425,6 +5614,9 @@
             "title": "Content Worlds Bytes",
             "type": "integer"
           },
+          "database": {
+            "$ref": "#/components/schemas/DatabaseStorageInfo"
+          },
           "disks": {
             "items": {
               "$ref": "#/components/schemas/DiskUsageInfo"
@@ -5435,6 +5627,12 @@
           "downloads_bytes": {
             "minimum": 0.0,
             "title": "Downloads Bytes",
+            "type": "integer"
+          },
+          "downloads_cache_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Downloads Cache Bytes",
             "type": "integer"
           },
           "downloads_custom_bytes": {
@@ -5465,6 +5663,13 @@
             "title": "Plugin Data Bytes",
             "type": "integer"
           },
+          "plugins": {
+            "items": {
+              "$ref": "#/components/schemas/PluginStorageInfo"
+            },
+            "title": "Plugins",
+            "type": "array"
+          },
           "plugins_bytes": {
             "default": 0,
             "minimum": 0.0,
@@ -5488,6 +5693,12 @@
             "default": "success",
             "title": "Status",
             "type": "string"
+          },
+          "themes_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Themes Bytes",
+            "type": "integer"
           }
         },
         "required": [
@@ -10470,6 +10681,53 @@
         "title": "PluginStatusSetPayload",
         "type": "object"
       },
+      "PluginStorageInfo": {
+        "additionalProperties": false,
+        "description": "Per-plugin code and data storage breakdown (including orphaned data directories).",
+        "properties": {
+          "code_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Code Bytes",
+            "type": "integer"
+          },
+          "data_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Data Bytes",
+            "type": "integer"
+          },
+          "installed": {
+            "default": true,
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "is_orphaned": {
+            "default": false,
+            "title": "Is Orphaned",
+            "type": "boolean"
+          },
+          "plugin_name": {
+            "title": "Plugin Name",
+            "type": "string"
+          },
+          "source": {
+            "default": "user",
+            "enum": ["builtin", "user", "orphaned"],
+            "title": "Source",
+            "type": "string"
+          },
+          "total_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Total Bytes",
+            "type": "integer"
+          }
+        },
+        "required": ["plugin_name"],
+        "title": "PluginStorageInfo",
+        "type": "object"
+      },
       "PluginUploadResponse": {
         "additionalProperties": false,
         "description": "Response model for uploading a standalone or package plugin.",
@@ -11141,6 +11399,141 @@
         },
         "required": ["directory"],
         "title": "PruneDownloadsPayload",
+        "type": "object"
+      },
+      "PruneLogsPayload": {
+        "additionalProperties": false,
+        "description": "Options for previewing or pruning old rotated application and server logs.",
+        "properties": {
+          "dry_run": {
+            "default": true,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "include_app_logs": {
+            "default": true,
+            "title": "Include App Logs",
+            "type": "boolean"
+          },
+          "include_server_logs": {
+            "default": true,
+            "title": "Include Server Logs",
+            "type": "boolean"
+          },
+          "older_than_days": {
+            "default": 30,
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Older Than Days",
+            "type": "integer"
+          }
+        },
+        "title": "PruneLogsPayload",
+        "type": "object"
+      },
+      "PruneLogsResponse": {
+        "additionalProperties": false,
+        "description": "Result of a log pruning dry-run preview or execution.",
+        "properties": {
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "files_deleted": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Files Deleted",
+            "type": "integer"
+          },
+          "files_matched": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Files Matched",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "reclaimed_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Reclaimed Bytes",
+            "type": "integer"
+          },
+          "sample_files": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sample Files",
+            "type": "array"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["dry_run"],
+        "title": "PruneLogsResponse",
+        "type": "object"
+      },
+      "PurgePluginDataResponse": {
+        "additionalProperties": false,
+        "description": "Result of previewing or purging a plugin's data directory.",
+        "properties": {
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "files_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Files Count",
+            "type": "integer"
+          },
+          "is_orphaned": {
+            "title": "Is Orphaned",
+            "type": "boolean"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "plugin_name": {
+            "title": "Plugin Name",
+            "type": "string"
+          },
+          "reclaimed_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Reclaimed Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["dry_run", "plugin_name", "is_orphaned"],
+        "title": "PurgePluginDataResponse",
         "type": "object"
       },
       "RecentDiagnosticCounts": {
@@ -47216,7 +47609,7 @@
     },
     "/api/v1/storage": {
       "get": {
-        "description": "Return cached async storage breakdown across servers, backups, content, downloads, and host disks.",
+        "description": "Return cached async storage breakdown across servers, backups, content, downloads, plugins, database, logs, and host disks.",
         "operationId": "get_application_storage",
         "parameters": [
           {
@@ -47336,7 +47729,7 @@
         },
         "security": [
           {
-            "OAuth2PasswordBearer": ["servers:read"]
+            "OAuth2PasswordBearer": ["diagnostics:read"]
           },
           {
             "APIKeyCookie": []
@@ -47349,11 +47742,447 @@
         "tags": ["Application"],
         "x-bsm-access": {
           "additional_checks": [],
-          "allowed_roles": ["user", "moderator", "admin"],
+          "allowed_roles": ["admin"],
           "authentication": "required",
           "classification": "permission",
           "integration_tokens": "supported",
-          "required_permissions": ["servers:read"],
+          "required_permissions": ["diagnostics:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/storage/database/maintenance": {
+      "post": {
+        "description": "Preview or purge old database history rows and compact SQLite storage.",
+        "operationId": "maintain_database_storage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatabaseMaintenancePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseMaintenanceResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["settings:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Maintain Database Storage",
+        "tags": ["Application"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["settings:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/storage/logs/prune": {
+      "post": {
+        "description": "Preview or prune old rotated application and server log files.",
+        "operationId": "prune_storage_logs",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PruneLogsPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PruneLogsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["settings:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Prune Storage Logs",
+        "tags": ["Application"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["settings:manage"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/storage/plugins/{plugin_name}/data": {
+      "delete": {
+        "description": "Preview or delete a plugin's data directory (requires step-up auth for active plugins).",
+        "operationId": "purge_plugin_data",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plugin_name",
+            "required": true,
+            "schema": {
+              "title": "Plugin Name",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Preview files and bytes to be deleted without removing data.",
+            "in": "query",
+            "name": "dry_run",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Preview files and bytes to be deleted without removing data.",
+              "title": "Dry Run",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurgePluginDataResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["settings:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Purge Plugin Data",
+        "tags": ["Application"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["settings:manage"],
           "resource_scope": "global",
           "version": 1
         }
