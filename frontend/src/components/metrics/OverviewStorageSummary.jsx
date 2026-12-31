@@ -49,11 +49,11 @@ export default function OverviewStorageSummary({
   ];
 
   return (
-    <section className="overview-monitor-group" aria-label="Storage usage">
-      <div className="overview-storage-heading">
-        <h3>
-          <HardDrive size={13} aria-hidden="true" /> Storage
-        </h3>
+    <section className="monitor-panel" aria-label="Storage usage">
+      <div className="monitor-panel-heading">
+        <h2>
+          <HardDrive size={16} aria-hidden="true" /> Storage
+        </h2>
         {onRefresh && (
           <button
             type="button"
@@ -63,13 +63,14 @@ export default function OverviewStorageSummary({
             aria-label="Refresh storage usage"
             title="Recalculate storage usage"
           >
-            <RefreshCw size={12} aria-hidden="true" />
+            <RefreshCw size={14} aria-hidden="true" />
+            {loading ? "Scanning…" : "Refresh"}
           </button>
         )}
       </div>
-      <dl className="overview-monitor-grid">
+      <dl className="monitor-detail-grid">
         {items.map(({ label, value, detail }) => (
-          <div className="overview-monitor-stat" key={label} title={detail}>
+          <div key={label} title={detail}>
             <dt>{label}</dt>
             <dd>{value}</dd>
           </div>

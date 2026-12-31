@@ -142,8 +142,23 @@
   flex-shrink: 0;
 }
 
+.content-file-details {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2px * var(--bsm-spacing-scale));
+  min-width: 0;
+}
+
 .content-file-name {
   overflow-wrap: anywhere;
+}
+
+.content-file-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bsm-space-2);
+  font-size: calc(12px * var(--bsm-type-scale));
+  color: var(--bsm-muted);
 }
 
 .content-row-action {

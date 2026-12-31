@@ -7,7 +7,6 @@ import { usePreference } from "../app/usePreference";
 import "./Overview.css";
 import ApplicationHealth from "../components/metrics/ApplicationHealth";
 import ApplicationMetricsSummary from "../components/metrics/ApplicationMetricsSummary";
-import OverviewStorageSummary from "../components/metrics/OverviewStorageSummary";
 import { ConnectedServerCard as ServerCard } from "../components/server/ServerCard";
 import UnmanagedProcessAlert from "../components/server/UnmanagedProcessAlert";
 import OverviewFleetMetrics from "./OverviewFleetMetrics";
@@ -58,29 +57,13 @@ const Overview = () => {
   const { isConnected, reconnect } = useWebSocket();
   const navigate = useNavigate();
   const [refreshing, setRefreshing] = useState(false);
-  const [refreshingStorage, setRefreshingStorage] = useState(false);
-  const [refreshedStorage, setRefreshedStorage] = useState(null);
   const storageQuery = useResourceQuery("applicationStorage", undefined, {
     enabled: can("get_application_storage"),
     retry: false,
   });
-  const storageData = refreshedStorage ?? storageQuery.data ?? null;
   const storageByServer = new Map(
-    (storageData?.servers ?? []).map((item) => [item.server_name, item]),
+    (storageQuery.data?.servers ?? []).map((item) => [item.server_name, item]),
   );
-  const handleRefreshStorage = useStableCallback(async () => {
-    setRefreshingStorage(true);
-    try {
-      const next = await callOperation("get_application_storage", {
-        query: { refresh: true },
-      });
-      if (next) setRefreshedStorage(next);
-    } catch (err) {
-      addToast(err.message || "Failed to refresh storage usage.", "error");
-    } finally {
-      setRefreshingStorage(false);
-    }
-  });
   const [layout, updateLayout] = usePreference("overviewLayout", "grid");
   const [sort, setSort] = usePreference("serverSort", {
     key: "name",
@@ -410,13 +393,6 @@ const Overview = () => {
         <div className="overview-monitor-body">
           <OverviewFleetMetrics servers={servers} unavailable={unavailable} />
           {can("get_application_metrics") && <ApplicationMetricsSummary />}
-          {storageData && (
-            <OverviewStorageSummary
-              storage={storageData}
-              loading={refreshingStorage || storageQuery.isFetching}
-              onRefresh={handleRefreshStorage}
-            />
-          )}
         </div>
       </section>
       <div className="fleet-heading">

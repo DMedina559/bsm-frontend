@@ -544,7 +544,7 @@ const InstalledAddons = () => {
               <span className="addon-version-pill">v{versionStr}</span>
               {typeof item.size_bytes === "number" && (
                 <span
-                  className="addon-version-pill"
+                  className="addon-size-meta"
                   title="Installed pack disk usage"
                 >
                   {formatBytes(item.size_bytes)}

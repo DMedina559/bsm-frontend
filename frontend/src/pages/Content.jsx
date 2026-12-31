@@ -6,6 +6,7 @@ import QueryStatus from "../components/QueryStatus";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import EmptyServerState from "../components/EmptyServerState";
 import FileUploadDropzone from "../components/FileUploadDropzone";
+import Timestamp from "../components/Timestamp";
 import { LoadingState, SearchInput, ToggleSwitch } from "../components/ui";
 import { useDialog } from "../contexts/DialogContext";
 import React, { useMemo, useState } from "react";
@@ -500,7 +501,6 @@ const Content = () => {
                       </th>
                     )}
                     <th>File Name</th>
-                    <th>Size</th>
                     <th className="actions-column">Actions</th>
                   </tr>
                 </thead>
@@ -537,18 +537,26 @@ const Content = () => {
                                 aria-hidden="true"
                               />
                             )}
-                            <span
-                              title={item.name}
-                              className="content-file-name"
-                            >
-                              {item.name}
-                            </span>
+                            <div className="content-file-details">
+                              <span
+                                title={item.name}
+                                className="content-file-name"
+                              >
+                                {item.name}
+                              </span>
+                              {(typeof item.size_bytes === "number" ||
+                                item.modified_at) && (
+                                <span className="content-file-meta">
+                                  {typeof item.size_bytes === "number" && (
+                                    <span>{formatBytes(item.size_bytes)}</span>
+                                  )}
+                                  {item.modified_at && (
+                                    <Timestamp value={item.modified_at} />
+                                  )}
+                                </span>
+                              )}
+                            </div>
                           </div>
-                        </td>
-                        <td data-label="Size">
-                          {typeof item.size_bytes === "number"
-                            ? formatBytes(item.size_bytes)
-                            : "—"}
                         </td>
                         <td className="actions-column">
                           <div className="table-actions table-actions-right">
@@ -590,7 +598,7 @@ const Content = () => {
                   ) : (
                     <tr className="no-servers-row">
                       <td
-                        colSpan={activeTab === "addons" ? 4 : 3}
+                        colSpan={activeTab === "addons" ? 3 : 2}
                         className="content-empty-cell"
                       >
                         <div className="content-empty-inner">
