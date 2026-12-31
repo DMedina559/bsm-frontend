@@ -201,6 +201,24 @@
   color: var(--bsm-muted);
 }
 
+.property-field-hint {
+  margin-top: var(--bsm-space-1);
+  font-size: calc(11px * var(--bsm-type-scale));
+  color: var(--bsm-muted);
+  line-height: 1.4;
+}
+
+.property-field-error {
+  margin-top: var(--bsm-space-1);
+  font-size: calc(11px * var(--bsm-type-scale));
+  color: var(--bsm-danger, #ef4444);
+  line-height: 1.4;
+}
+
+.property-field .form-input.is-invalid {
+  border-color: var(--bsm-danger, #ef4444);
+}
+
 .property-custom-body {
   padding: var(--bsm-space-4);
 }

@@ -175,6 +175,108 @@ const ENUM_OPTIONS = {
 
 const COMMENTED_PROPERTY_RE = /^#\s?([a-z][a-z0-9-]*)=(.*)$/;
 
+const PROPERTY_HINTS = {
+  "server-port":
+    "NetherNet HTTP/TCP signaling port (dual-stack IPv4/IPv6, default 19132). Also used as the default UDP gameplay port when server-udp-ports is empty.",
+  "server-udp-ports":
+    "WebRTC UDP gameplay port(s): <port>, <start>-<end>, <public>:<local>, or <pub_start>-<pub_end>:<loc_start>-<loc_end>. Must not overlap other servers on the same host.",
+  "server-ip":
+    "Local bind address for HTTP/TCP signaling only (IPv4, IPv6, or empty for all interfaces). Does not isolate UDP ports between servers.",
+  "server-public-ip":
+    "Public or LAN IPv4/IPv6 address advertised to clients behind NAT or Docker bridge networking (leave empty to advertise host addresses).",
+};
+
+const IPV4_RE =
+  /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+const IPV6_CHARS_RE = /^[0-9a-fA-F:.]+$/;
+
+function isValidIpv6(candidate) {
+  if (!candidate.includes(":") || !IPV6_CHARS_RE.test(candidate)) return false;
+  if (candidate.split("::").length > 2) return false;
+  const segments = candidate.split(":").filter((seg) => seg !== "");
+  if (segments.length > 8) return false;
+  return segments.every(
+    (seg) => /^[0-9a-fA-F]{1,4}$/.test(seg) || IPV4_RE.test(seg),
+  );
+}
+
+function parseUdpPortSpan(spec) {
+  const parts = spec.split("-");
+  if (parts.length === 1) {
+    if (!/^\d+$/.test(parts[0])) {
+      return { error: "Port must be an integer between 1 and 65535." };
+    }
+    const port = Number(parts[0]);
+    if (port < 1 || port > 65535) {
+      return { error: "Port must be between 1 and 65535." };
+    }
+    return { start: port, end: port };
+  }
+  if (parts.length === 2) {
+    if (!/^\d+$/.test(parts[0]) || !/^\d+$/.test(parts[1])) {
+      return {
+        error: "Port range endpoints must be integers between 1 and 65535.",
+      };
+    }
+    const start = Number(parts[0]);
+    const end = Number(parts[1]);
+    if (start < 1 || start > 65535 || end < 1 || end > 65535) {
+      return { error: "Port range endpoints must be between 1 and 65535." };
+    }
+    if (start > end) {
+      return { error: "Port range start must be less than or equal to end." };
+    }
+    return { start, end };
+  }
+  return { error: "Expected a port number or start-end range." };
+}
+
+function validateNetworkProperty(key, value) {
+  const cleaned = String(value ?? "").trim();
+  if (key === "server-port") {
+    if (!/^\d+$/.test(cleaned)) {
+      return "Must be a TCP port number between 1 and 65535.";
+    }
+    const port = Number(cleaned);
+    if (port < 1 || port > 65535) {
+      return "Must be a TCP port number between 1 and 65535.";
+    }
+    return null;
+  }
+  if (key === "server-udp-ports") {
+    if (!cleaned) return null;
+    if (cleaned.includes(":")) {
+      const sides = cleaned.split(":");
+      if (sides.length !== 2 || !sides[0] || !sides[1]) {
+        return "Use <port>, <start>-<end>, <public>:<local>, or <pub_start>-<pub_end>:<loc_start>-<loc_end>.";
+      }
+      const pub = parseUdpPortSpan(sides[0]);
+      if (pub.error) return pub.error;
+      const loc = parseUdpPortSpan(sides[1]);
+      if (loc.error) return loc.error;
+      if (pub.end - pub.start !== loc.end - loc.start) {
+        return "Public and local port ranges must contain the same number of ports.";
+      }
+      return null;
+    }
+    const single = parseUdpPortSpan(cleaned);
+    return single.error ?? null;
+  }
+  if (key === "server-ip" || key === "server-public-ip") {
+    if (!cleaned) return null;
+    const bracketed = cleaned.startsWith("[") && cleaned.endsWith("]");
+    const candidate = bracketed ? cleaned.slice(1, -1) : cleaned;
+    if (bracketed) {
+      return isValidIpv6(candidate)
+        ? null
+        : "Bracketed notation is only valid for IPv6 addresses.";
+    }
+    if (IPV4_RE.test(candidate) || isValidIpv6(candidate)) return null;
+    return "Must be a valid IPv4 or IPv6 address (no port or hostname), or empty.";
+  }
+  return null;
+}
+
 function parseCommentedProperties(rawContent, activeKeys) {
   if (!rawContent) return [];
   const seen = new Set(activeKeys);
@@ -268,10 +370,27 @@ const ServerProperties = () => {
       addToast("Properties refreshed", "success");
     }
   };
+  const validationErrors = useMemo(() => {
+    const errors = {};
+    for (const prop of properties) {
+      const err = validateNetworkProperty(prop.key, prop.value);
+      if (err) errors[prop.key] = err;
+    }
+    return errors;
+  }, [properties]);
+  const hasValidationErrors = Object.keys(validationErrors).length > 0;
+
   const handleSave = async (e) => {
     e.preventDefault();
     if (!selectedServer) return;
     if (saving || loadError || draft.conflicted) return;
+    if (hasValidationErrors) {
+      addToast(
+        "Fix validation errors in server properties before saving.",
+        "error",
+      );
+      return;
+    }
 
     const propsObj = properties.reduce((acc, curr) => {
       acc[curr.key] = curr.value;
@@ -417,11 +536,13 @@ const ServerProperties = () => {
     }
 
     // Default text input
+    const error = !prop.hidden ? validationErrors[key] : null;
     return (
       <input
         type="text"
         id={key}
-        className="form-input"
+        className={`form-input${error ? " is-invalid" : ""}`}
+        aria-invalid={error ? "true" : undefined}
         value={value}
         onChange={(e) => handleChange(key, e.target.value)}
       />
@@ -627,6 +748,19 @@ const ServerProperties = () => {
                               )}
                             </div>
                             {renderInput(prop)}
+                            {!prop.hidden && validationErrors[prop.key] && (
+                              <span
+                                className="property-field-error"
+                                role="alert"
+                              >
+                                {validationErrors[prop.key]}
+                              </span>
+                            )}
+                            {PROPERTY_HINTS[prop.key] && (
+                              <span className="property-field-hint">
+                                {PROPERTY_HINTS[prop.key]}
+                              </span>
+                            )}
                           </div>
                         ))}
                       </div>

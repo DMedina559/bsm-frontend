@@ -233,4 +233,61 @@ describe("ServerProperties", () => {
       ).tagName,
     ).toBe("SELECT");
   });
+
+  it("shows NetherNet network hints and validates UDP port mappings and IPs client-side", async () => {
+    const user = userEvent.setup();
+    api.get.mockImplementation((url) => {
+      if (url.includes("/properties/get")) {
+        return Promise.resolve({
+          status: "success",
+          properties: {
+            "server-port": "19132",
+            "server-udp-ports": "21200-21300:19400-19500",
+            "server-public-ip": "203.0.113.10",
+          },
+        });
+      }
+      return Promise.resolve({});
+    });
+
+    renderWithProviders(<ServerProperties />);
+    await screen.findByDisplayValue("21200-21300:19400-19500");
+
+    // Helper hints for NetherNet signaling vs. UDP gameplay
+    expect(screen.getByText(/HTTP\/TCP signaling port/i)).toBeInTheDocument();
+    expect(screen.getByText(/WebRTC UDP gameplay port/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/NAT or Docker bridge networking/i),
+    ).toBeInTheDocument();
+
+    // Mismatched public:local range shows inline validation error and blocks save
+    const udpInput = screen.getByLabelText("server udp ports");
+    await user.clear(udpInput);
+    await user.type(udpInput, "21200-21205:19400-19410");
+    expect(
+      screen.getByText(
+        /Public and local port ranges must contain the same number of ports/i,
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getAllByText("Save Changes")[0]);
+    expect(api.post).not.toHaveBeenCalled();
+
+    // Valid mapped port clears error and allows save
+    await user.clear(udpInput);
+    await user.type(udpInput, "29489:19489");
+    expect(screen.queryByText(/same number of ports/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getAllByText("Save Changes")[0]);
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith(
+        expect.stringContaining("/properties/set"),
+        expect.objectContaining({
+          properties: expect.objectContaining({
+            "server-udp-ports": "29489:19489",
+          }),
+        }),
+      );
+    });
+  });
 });
