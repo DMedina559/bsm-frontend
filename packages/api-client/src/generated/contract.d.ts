@@ -9583,6 +9583,11 @@ export interface components {
     };
     /** ServerSummary */
     ServerSummary: {
+      /**
+       * Command Available
+       * @default false
+       */
+      command_available?: boolean;
       /** Epoch */
       epoch?: string | null;
       /** Last Player Activity At */
@@ -9601,10 +9606,20 @@ export interface components {
        * @default true
        */
       players_available?: boolean;
+      /**
+       * Process Owned
+       * @default false
+       */
+      process_owned?: boolean;
       /** Revision */
       revision?: number | null;
       /** Status */
       status: string;
+      /**
+       * Unmanaged
+       * @default false
+       */
+      unmanaged?: boolean;
       /** Version */
       version: string;
     };
