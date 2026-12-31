@@ -494,6 +494,27 @@
   background: color-mix(in srgb, var(--bsm-danger-solid) 18%, transparent);
   color: var(--bsm-danger);
 }
+.storage-db-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--bsm-space-2);
+}
+.storage-db-heading h2 {
+  margin: 0;
+}
+.storage-db-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--bsm-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--bsm-accent) 14%, var(--bsm-surface));
+  color: var(--bsm-accent);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
 .storage-maintenance-box {
   margin-top: var(--bsm-space-3);
   padding: var(--bsm-space-3);

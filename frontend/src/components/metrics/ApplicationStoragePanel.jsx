@@ -17,6 +17,31 @@ import { useToast } from "../../contexts/ToastContext";
 import Timestamp from "../Timestamp";
 import { LoadingState } from "../ui";
 
+const DB_ENGINE_LABELS = {
+  sqlite: "SQLite",
+  mariadb: "MariaDB",
+  mysql: "MySQL",
+  postgresql: "PostgreSQL",
+};
+
+function formatDbEngine(dialect) {
+  if (!dialect) return "Unknown";
+  return (
+    DB_ENGINE_LABELS[dialect.toLowerCase()] ||
+    dialect.charAt(0).toUpperCase() + dialect.slice(1)
+  );
+}
+
+function compactionLabelFor(dialect) {
+  const key = String(dialect || "").toLowerCase();
+  if (key === "sqlite") return "SQLite WAL checkpoint & VACUUM";
+  if (key === "postgresql") return "PostgreSQL VACUUM ANALYZE";
+  if (key === "mariadb" || key === "mysql") {
+    return "Optimize tables (OPTIMIZE TABLE)";
+  }
+  return null;
+}
+
 const CATEGORY_COLORS = [
   "var(--bsm-accent)",
   "#3b82f6",
@@ -598,10 +623,17 @@ export default function ApplicationStoragePanel() {
 
       {/* 5. Database Storage & Maintenance */}
       <section className="monitor-panel" aria-label="Database storage">
-        <h2>
-          <Database size={16} aria-hidden="true" /> Database (
-          {storage.database?.dialect || "unknown"})
-        </h2>
+        <div className="storage-db-heading">
+          <h2>
+            <Database size={16} aria-hidden="true" /> Database
+          </h2>
+          <span
+            className="storage-db-badge"
+            title={`Active database engine: ${formatDbEngine(storage.database?.dialect)}`}
+          >
+            {formatDbEngine(storage.database?.dialect)}
+          </span>
+        </div>
         <dl className="monitor-detail-grid">
           <div>
             <dt>Total DB Footprint</dt>
@@ -649,8 +681,13 @@ export default function ApplicationStoragePanel() {
                   ["purge_expired_sessions", "Expired / revoked sessions"],
                   ["purge_audit_logs", "Audit logs"],
                   ["purge_auth_events", "Auth security events"],
-                  ...(storage.database?.is_sqlite
-                    ? [["vacuum", "SQLite WAL checkpoint & VACUUM"]]
+                  ...(compactionLabelFor(storage.database?.dialect)
+                    ? [
+                        [
+                          "vacuum",
+                          compactionLabelFor(storage.database?.dialect),
+                        ],
+                      ]
                     : []),
                 ].map(([key, label]) => (
                   <label key={key} className="storage-checkbox-item">
