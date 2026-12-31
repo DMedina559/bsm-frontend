@@ -405,6 +405,20 @@ const resources = {
       return data;
     },
   },
+  packetLimitConfig: {
+    key: queryKeys.serverPacketLimitConfig,
+    load: (name, options) =>
+      callOperation("get_packet_limit_config", {
+        path: { server_name: name },
+        ...options,
+      }),
+    select: (data) => ({
+      exists: Boolean(data?.exists),
+      config: object(data?.config, "packet limit config"),
+      raw_content:
+        typeof data?.raw_content === "string" ? data.raw_content : "",
+    }),
+  },
 };
 const memoizeSelect = (select) => {
   const cache = new WeakMap();

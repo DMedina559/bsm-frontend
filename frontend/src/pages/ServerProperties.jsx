@@ -5,7 +5,8 @@ import QueryStatus from "../components/QueryStatus";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
-import { StickySaveBar, ToggleSwitch } from "../components/ui";
+import PacketLimitConfigEditor from "../components/PacketLimitConfigEditor";
+import { StickySaveBar, TabPanel, Tabs, ToggleSwitch } from "../components/ui";
 import EmptyServerState from "../components/EmptyServerState";
 import React, { useMemo, useState } from "react";
 import { useServer } from "../contexts/ServerContext";
@@ -318,6 +319,7 @@ const ServerProperties = () => {
   const loading = resourceQuery.isFetching;
   const loadError = Boolean(resourceQuery.error);
   const [searchTerm, setSearchTerm] = useState("");
+  const [activeTab, setActiveTab] = useState("properties");
   const [showRawModal, setShowRawModal] = useState(false);
   const [showHiddenProperties, setShowHiddenProperties] = useState(false);
   const rawQuery = useResourceQuery("rawProperties", selectedServer, {
@@ -613,253 +615,291 @@ const ServerProperties = () => {
         </div>
       )}
 
-      {savedSnapshot !== null &&
-        savedSnapshot !== JSON.stringify(properties) && (
-          <p className="save-state" role="status">
-            Unsaved changes
-          </p>
-        )}
-      {/* Search Bar & Section Collapse Controls */}
-      <div className="properties-search-row">
-        <div className="properties-search-bar">
-          <Search
-            size={18}
-            className="properties-search-icon"
-            aria-hidden="true"
-          />
-          <input
-            type="text"
-            placeholder="Filter properties..."
-            aria-label="Filter server properties"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="form-input properties-search-input"
-          />
-        </div>
-        <button
-          type="button"
-          className="action-button secondary"
-          aria-pressed={showHiddenProperties}
-          onClick={() => setShowHiddenProperties((prev) => !prev)}
-          title="Show commented-out optional properties from server.properties"
-        >
-          {showHiddenProperties ? (
-            <EyeOff size={16} aria-hidden="true" />
-          ) : (
-            <Eye size={16} aria-hidden="true" />
-          )}
-          {showHiddenProperties
-            ? rawQuery.isFetching && !rawContent
-              ? "Loading hidden…"
-              : `Hide hidden (${hiddenProperties.length})`
-            : "Show hidden properties"}
-        </button>
-        <button
-          type="button"
-          className="action-button secondary"
-          onClick={() => {
-            const groupNames = Object.keys(groupedProperties).filter(
-              (name) => groupedProperties[name].length > 0,
-            );
-            const allCollapsed = groupNames.every(
-              (name) => collapsedSections[name],
-            );
-            const next = {};
-            for (const name of groupNames) next[name] = !allCollapsed;
-            setCollapsedSections(next);
-          }}
-        >
-          {Object.keys(groupedProperties)
-            .filter((name) => groupedProperties[name].length > 0)
-            .every((name) => collapsedSections[name])
-            ? "Expand all"
-            : "Collapse all"}
-        </button>
-      </div>
+      {!setupFlow && (
+        <Tabs
+          idPrefix="server-properties"
+          ariaLabel="Server configuration files"
+          activeTab={activeTab}
+          onChange={setActiveTab}
+          tabs={[
+            { id: "properties", label: "server.properties" },
+            { id: "packet-limits", label: "Packet Rate Limiter" },
+          ]}
+        />
+      )}
 
-      {loading && properties.length === 0 ? (
-        <div className="server-loading-state" role="status">
-          <div className="spinner" aria-hidden="true" /> Loading properties…
-        </div>
-      ) : (
-        <form
-          id="server-properties-form"
-          onSubmit={handleSave}
-          className="form-group"
-          aria-busy={saving}
+      {!setupFlow && (
+        <TabPanel
+          id="packet-limits"
+          idPrefix="server-properties"
+          active={activeTab === "packet-limits"}
         >
-          <fieldset
-            className="form-fields"
-            disabled={loading || saving || loadError}
-          >
-            {Object.entries(groupedProperties).map(
-              ([groupName, groupProps]) => {
-                if (groupProps.length === 0) return null;
-                const isCollapsed = collapsedSections[groupName];
-                return (
-                  <div key={groupName} className="property-section-card">
-                    <button
-                      type="button"
-                      aria-expanded={!isCollapsed}
-                      className={`property-section-toggle ${isCollapsed ? "is-collapsed" : ""}`.trim()}
-                      onClick={() => toggleSection(groupName)}
-                    >
-                      <span>
-                        {groupName} Properties ({groupProps.length})
-                      </span>
-                      {isCollapsed ? (
-                        <ChevronDown size={18} aria-hidden="true" />
-                      ) : (
-                        <ChevronUp size={18} aria-hidden="true" />
-                      )}
-                    </button>
+          <PacketLimitConfigEditor serverName={selectedServer} />
+        </TabPanel>
+      )}
 
-                    {!isCollapsed && (
-                      <div className="property-section-grid">
-                        {groupProps.map((prop) => (
-                          <div
-                            key={prop.key}
-                            className={`property-field${prop.hidden ? " is-hidden-property" : ""}`}
-                          >
-                            <div className="property-label-row">
-                              <label
-                                htmlFor={prop.key}
-                                className="form-label"
-                                title={prop.key}
-                              >
-                                {prop.key.replace(/-/g, " ")}
-                              </label>
-                              {prop.hidden && (
-                                <span className="property-hidden-actions">
-                                  <span className="property-hidden-badge">
-                                    Commented
-                                  </span>
-                                  <button
-                                    type="button"
-                                    className="property-enable-button"
-                                    onClick={() =>
-                                      handleChange(prop.key, prop.value)
-                                    }
-                                    title={`Uncomment ${prop.key} with default value`}
-                                  >
-                                    Enable
-                                  </button>
-                                </span>
-                              )}
-                            </div>
-                            {renderInput(prop)}
-                            {!prop.hidden && validationErrors[prop.key] && (
-                              <span
-                                className="property-field-error"
-                                role="alert"
-                              >
-                                {validationErrors[prop.key]}
-                              </span>
-                            )}
-                            {PROPERTY_HINTS[prop.key] && (
-                              <span className="property-field-hint">
-                                {PROPERTY_HINTS[prop.key]}
-                              </span>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              },
+      {(setupFlow || activeTab === "properties") && (
+        <div
+          id={setupFlow ? undefined : "server-properties-panel-properties"}
+          role={setupFlow ? undefined : "tabpanel"}
+          aria-labelledby={
+            setupFlow ? undefined : "server-properties-tab-properties"
+          }
+        >
+          {savedSnapshot !== null &&
+            savedSnapshot !== JSON.stringify(properties) && (
+              <p className="save-state" role="status">
+                Unsaved changes
+              </p>
             )}
+          {/* Search Bar & Section Collapse Controls */}
+          <div className="properties-search-row">
+            <div className="properties-search-bar">
+              <Search
+                size={18}
+                className="properties-search-icon"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                placeholder="Filter properties..."
+                aria-label="Filter server properties"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="form-input properties-search-input"
+              />
+            </div>
+            <button
+              type="button"
+              className="action-button secondary"
+              aria-pressed={showHiddenProperties}
+              onClick={() => setShowHiddenProperties((prev) => !prev)}
+              title="Show commented-out optional properties from server.properties"
+            >
+              {showHiddenProperties ? (
+                <EyeOff size={16} aria-hidden="true" />
+              ) : (
+                <Eye size={16} aria-hidden="true" />
+              )}
+              {showHiddenProperties
+                ? rawQuery.isFetching && !rawContent
+                  ? "Loading hidden…"
+                  : `Hide hidden (${hiddenProperties.length})`
+                : "Show hidden properties"}
+            </button>
+            <button
+              type="button"
+              className="action-button secondary"
+              onClick={() => {
+                const groupNames = Object.keys(groupedProperties).filter(
+                  (name) => groupedProperties[name].length > 0,
+                );
+                const allCollapsed = groupNames.every(
+                  (name) => collapsedSections[name],
+                );
+                const next = {};
+                for (const name of groupNames) next[name] = !allCollapsed;
+                setCollapsedSections(next);
+              }}
+            >
+              {Object.keys(groupedProperties)
+                .filter((name) => groupedProperties[name].length > 0)
+                .every((name) => collapsedSections[name])
+                ? "Expand all"
+                : "Collapse all"}
+            </button>
+          </div>
 
-            {/* Custom Property Section */}
-            <div className="property-section-card">
-              <div className="property-section-header">Add Custom Property</div>
-              <div className="property-custom-body">
-                <div className="custom-entry-row">
-                  <div className="custom-entry-field">
-                    <label
-                      className="form-label"
-                      htmlFor="serverproperties-field-1"
-                    >
-                      Property Key
-                    </label>
-                    <input
-                      type="text"
-                      className="form-input"
-                      placeholder="e.g. max-threads"
-                      value={newPropKey}
-                      onChange={(e) => setNewPropKey(e.target.value)}
-                      id="serverproperties-field-1"
-                    />
+          {loading && properties.length === 0 ? (
+            <div className="server-loading-state" role="status">
+              <div className="spinner" aria-hidden="true" /> Loading properties…
+            </div>
+          ) : (
+            <form
+              id="server-properties-form"
+              onSubmit={handleSave}
+              className="form-group"
+              aria-busy={saving}
+            >
+              <fieldset
+                className="form-fields"
+                disabled={loading || saving || loadError}
+              >
+                {Object.entries(groupedProperties).map(
+                  ([groupName, groupProps]) => {
+                    if (groupProps.length === 0) return null;
+                    const isCollapsed = collapsedSections[groupName];
+                    return (
+                      <div key={groupName} className="property-section-card">
+                        <button
+                          type="button"
+                          aria-expanded={!isCollapsed}
+                          className={`property-section-toggle ${isCollapsed ? "is-collapsed" : ""}`.trim()}
+                          onClick={() => toggleSection(groupName)}
+                        >
+                          <span>
+                            {groupName} Properties ({groupProps.length})
+                          </span>
+                          {isCollapsed ? (
+                            <ChevronDown size={18} aria-hidden="true" />
+                          ) : (
+                            <ChevronUp size={18} aria-hidden="true" />
+                          )}
+                        </button>
+
+                        {!isCollapsed && (
+                          <div className="property-section-grid">
+                            {groupProps.map((prop) => (
+                              <div
+                                key={prop.key}
+                                className={`property-field${prop.hidden ? " is-hidden-property" : ""}`}
+                              >
+                                <div className="property-label-row">
+                                  <label
+                                    htmlFor={prop.key}
+                                    className="form-label"
+                                    title={prop.key}
+                                  >
+                                    {prop.key.replace(/-/g, " ")}
+                                  </label>
+                                  {prop.hidden && (
+                                    <span className="property-hidden-actions">
+                                      <span className="property-hidden-badge">
+                                        Commented
+                                      </span>
+                                      <button
+                                        type="button"
+                                        className="property-enable-button"
+                                        onClick={() =>
+                                          handleChange(prop.key, prop.value)
+                                        }
+                                        title={`Uncomment ${prop.key} with default value`}
+                                      >
+                                        Enable
+                                      </button>
+                                    </span>
+                                  )}
+                                </div>
+                                {renderInput(prop)}
+                                {!prop.hidden && validationErrors[prop.key] && (
+                                  <span
+                                    className="property-field-error"
+                                    role="alert"
+                                  >
+                                    {validationErrors[prop.key]}
+                                  </span>
+                                )}
+                                {PROPERTY_HINTS[prop.key] && (
+                                  <span className="property-field-hint">
+                                    {PROPERTY_HINTS[prop.key]}
+                                  </span>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  },
+                )}
+
+                {/* Custom Property Section */}
+                <div className="property-section-card">
+                  <div className="property-section-header">
+                    Add Custom Property
                   </div>
-                  <div className="custom-entry-field">
-                    <label
-                      className="form-label"
-                      htmlFor="serverproperties-field-2"
-                    >
-                      Value
-                    </label>
-                    <input
-                      type="text"
-                      className="form-input"
-                      placeholder="Value"
-                      value={newPropValue}
-                      onChange={(e) => setNewPropValue(e.target.value)}
-                      id="serverproperties-field-2"
-                    />
+                  <div className="property-custom-body">
+                    <div className="custom-entry-row">
+                      <div className="custom-entry-field">
+                        <label
+                          className="form-label"
+                          htmlFor="serverproperties-field-1"
+                        >
+                          Property Key
+                        </label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="e.g. max-threads"
+                          value={newPropKey}
+                          onChange={(e) => setNewPropKey(e.target.value)}
+                          id="serverproperties-field-1"
+                        />
+                      </div>
+                      <div className="custom-entry-field">
+                        <label
+                          className="form-label"
+                          htmlFor="serverproperties-field-2"
+                        >
+                          Value
+                        </label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Value"
+                          value={newPropValue}
+                          onChange={(e) => setNewPropValue(e.target.value)}
+                          id="serverproperties-field-2"
+                        />
+                      </div>
+                      <button
+                        className="action-button secondary"
+                        onClick={handleAddCustomProperty}
+                        type="button"
+                      >
+                        Add Property
+                      </button>
+                    </div>
                   </div>
+                </div>
+
+                {/* Bottom Save Button for convenience */}
+                <div className="server-form-footer">
                   <button
-                    className="action-button secondary"
-                    onClick={handleAddCustomProperty}
                     type="button"
+                    className="action-button secondary"
+                    onClick={() => setShowRawModal(true)}
+                    title="View Properties File"
                   >
-                    Add Property
+                    <FileText size={16} aria-hidden="true" />
+                    View File
+                  </button>
+                  <button
+                    type="submit"
+                    className="action-button"
+                    disabled={
+                      loading || saving || loadError || draft.conflicted
+                    }
+                  >
+                    {setupFlow ? (
+                      <>
+                        Save & Continue
+                        <ArrowRight size={16} aria-hidden="true" />
+                      </>
+                    ) : (
+                      <>
+                        <Save size={16} aria-hidden="true" />
+                        {saving ? "Saving…" : "Save Changes"}
+                      </>
+                    )}
                   </button>
                 </div>
-              </div>
-            </div>
-
-            {/* Bottom Save Button for convenience */}
-            <div className="server-form-footer">
-              <button
-                type="button"
-                className="action-button secondary"
-                onClick={() => setShowRawModal(true)}
-                title="View Properties File"
-              >
-                <FileText size={16} aria-hidden="true" />
-                View File
-              </button>
-              <button
-                type="submit"
-                className="action-button"
-                disabled={loading || saving || loadError || draft.conflicted}
-              >
-                {setupFlow ? (
-                  <>
-                    Save & Continue
-                    <ArrowRight size={16} aria-hidden="true" />
-                  </>
-                ) : (
-                  <>
-                    <Save size={16} aria-hidden="true" />
-                    {saving ? "Saving…" : "Save Changes"}
-                  </>
-                )}
-              </button>
-            </div>
-          </fieldset>
-        </form>
+              </fieldset>
+            </form>
+          )}
+          <StickySaveBar
+            dirty={
+              savedSnapshot !== null &&
+              savedSnapshot !== JSON.stringify(properties)
+            }
+            saving={saving}
+            disabled={loading || loadError || draft.conflicted}
+            formId="server-properties-form"
+            saveLabel={setupFlow ? "Save & Continue" : "Save Changes"}
+            onDiscard={handleRefresh}
+          />
+        </div>
       )}
-      <StickySaveBar
-        dirty={
-          savedSnapshot !== null && savedSnapshot !== JSON.stringify(properties)
-        }
-        saving={saving}
-        disabled={loading || loadError || draft.conflicted}
-        formId="server-properties-form"
-        saveLabel={setupFlow ? "Save & Continue" : "Save Changes"}
-        onDiscard={handleRefresh}
-      />
 
       {/* Raw Content Modal */}
       {showRawModal && (
