@@ -85,6 +85,7 @@ it("edits the existing account-scoped display preferences instead of creating an
       version: true,
       port: true,
       lastPlayer: false,
+      storage: true,
       worldIcon: true,
       quickActions: true,
     });

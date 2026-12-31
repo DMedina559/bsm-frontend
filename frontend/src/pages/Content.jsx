@@ -12,6 +12,7 @@ import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
+import { useMetricFormat } from "../app/useMetricFormat";
 import { request } from "../api/transport";
 import { triggerBlobDownload } from "../utils/download";
 import {
@@ -31,6 +32,7 @@ import "./Content.css";
 const Content = () => {
   const { confirmAction } = useDialog();
   const { selectedServer } = useServer();
+  const { bytes: formatBytes } = useMetricFormat();
   const [activeTab, setActiveTab] = useState("worlds");
   const [fileSearch, setFileSearch] = useState("");
   const [selectedAddons, setSelectedAddons] = useState([]);
@@ -498,6 +500,7 @@ const Content = () => {
                       </th>
                     )}
                     <th>File Name</th>
+                    <th>Size</th>
                     <th className="actions-column">Actions</th>
                   </tr>
                 </thead>
@@ -542,6 +545,11 @@ const Content = () => {
                             </span>
                           </div>
                         </td>
+                        <td data-label="Size">
+                          {typeof item.size_bytes === "number"
+                            ? formatBytes(item.size_bytes)
+                            : "—"}
+                        </td>
                         <td className="actions-column">
                           <div className="table-actions table-actions-right">
                             <button
@@ -582,7 +590,7 @@ const Content = () => {
                   ) : (
                     <tr className="no-servers-row">
                       <td
-                        colSpan={activeTab === "addons" ? 3 : 2}
+                        colSpan={activeTab === "addons" ? 4 : 3}
                         className="content-empty-cell"
                       >
                         <div className="content-empty-inner">

@@ -10,6 +10,7 @@ import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
+import { useMetricFormat } from "../app/useMetricFormat";
 import ResourceIcon from "../components/ResourceIcon";
 import { EmptyState, LoadingState, ToggleSwitch } from "../components/ui";
 import {
@@ -74,6 +75,7 @@ const InstalledAddons = () => {
   const { confirmAction } = useDialog();
   const { selectedServer } = useServer();
   const { addToast } = useToast();
+  const { bytes: formatBytes } = useMetricFormat();
 
   const [packTab, setPackTab] = useState("behavior");
   const [addonSearch, setAddonSearch] = useState("");
@@ -540,6 +542,14 @@ const InstalledAddons = () => {
 
             <div className="addon-card-meta">
               <span className="addon-version-pill">v{versionStr}</span>
+              {typeof item.size_bytes === "number" && (
+                <span
+                  className="addon-version-pill"
+                  title="Installed pack disk usage"
+                >
+                  {formatBytes(item.size_bytes)}
+                </span>
+              )}
               <span
                 className={`addon-status-pill ${statusClass}`}
                 title={

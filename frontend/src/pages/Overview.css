@@ -140,6 +140,18 @@
   text-transform: uppercase;
   line-height: 1.3;
 }
+.workspace-overview .overview-storage-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bsm-space-2);
+}
+.workspace-overview .overview-storage-heading h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+}
 .workspace-overview .overview-monitor-card {
   display: flex;
   flex-direction: column;
