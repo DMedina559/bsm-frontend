@@ -64,6 +64,15 @@
   background: var(--bsm-surface-raised);
 }
 
+.workspace-overview .overview-server-card.is-unmanaged {
+  border-color: color-mix(in srgb, var(--bsm-danger-solid) 70%, transparent);
+}
+.workspace-overview .overview-server-card .overview-server-status-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(6px * var(--bsm-spacing-scale));
+}
 .workspace-overview .overview-server-card .overview-card-header {
   padding: calc(12px * var(--bsm-spacing-scale))
     calc(14px * var(--bsm-spacing-scale)) calc(8px * var(--bsm-spacing-scale));

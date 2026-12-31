@@ -231,4 +231,70 @@ describe("Overview", () => {
     expect(within(card).getByText("Last Player")).toBeInTheDocument();
     expect(within(card).getByText("Version")).toBeInTheDocument();
   });
+
+  it("shows a critical red alert banner and recovery actions for unmanaged running servers", async () => {
+    api.request.mockImplementation((url) => {
+      if (url === "/api/v1/servers") {
+        return Promise.resolve({
+          status: "success",
+          servers: [
+            {
+              name: "RogueServer",
+              status: "RUNNING",
+              version: "1.26.71",
+              player_count: 0,
+              players: [],
+              players_available: false,
+              process_owned: false,
+              command_available: false,
+              unmanaged: true,
+            },
+          ],
+        });
+      }
+      if (url === "/api/v1/account")
+        return Promise.resolve(accessUser("admin", { username: "admin" }));
+      return Promise.resolve({});
+    });
+
+    render(<Overview />);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      'Critical: "RogueServer" is running outside Bedrock Server Manager',
+    );
+    expect(alert).toHaveTextContent(
+      /Console commands, live backups.*ban & kick enforcement, live player tracking, and real-time logs will not work/i,
+    );
+    expect(alert).toHaveTextContent(/systemd/i);
+
+    const card = screen.getByRole("article", { name: "RogueServer server" });
+    expect(within(card).getByText("UNMANAGED")).toBeInTheDocument();
+
+    fireEvent.click(
+      within(alert).getByRole("button", { name: "Stop Process" }),
+    );
+    const confirmStop = await screen.findByRole("button", {
+      name: "Stop process",
+    });
+    fireEvent.click(confirmStop);
+
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith("/api/v1/server/RogueServer/stop"),
+    );
+
+    fireEvent.click(
+      within(alert).getByRole("button", { name: "Restart under BSM" }),
+    );
+    const restartDialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(restartDialog).getByRole("button", { name: "Restart under BSM" }),
+    );
+
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/v1/server/RogueServer/restart",
+      ),
+    );
+  });
 });

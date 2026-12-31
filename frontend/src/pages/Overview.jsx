@@ -8,6 +8,7 @@ import "./Overview.css";
 import ApplicationHealth from "../components/metrics/ApplicationHealth";
 import ApplicationMetricsSummary from "../components/metrics/ApplicationMetricsSummary";
 import { ConnectedServerCard as ServerCard } from "../components/server/ServerCard";
+import UnmanagedProcessAlert from "../components/server/UnmanagedProcessAlert";
 import OverviewFleetMetrics from "./OverviewFleetMetrics";
 import { useDialog } from "../contexts/DialogContext";
 import React, { useEffect, useRef, useState } from "react";
@@ -69,6 +70,9 @@ const Overview = () => {
   const [showCardFieldsMenu, setShowCardFieldsMenu] = useState(false);
   const cardFieldsMenuRef = useRef(null);
   const sortedServers = sortServers(servers, sort.key, sort.direction);
+  const unmanagedServers = sortedServers.filter(
+    (server) => server.unmanaged === true,
+  );
   const updateSort = (patch) => setSort({ ...sort, ...patch });
   const toggleCardField = (key) =>
     setCardFields({ ...cardFields, [key]: !cardFields[key] });
@@ -241,6 +245,76 @@ const Overview = () => {
       );
     }
   });
+  const handleStopUnmanaged = useStableCallback(async (serverName) => {
+    if (!isConnected) {
+      reconnect();
+    }
+    if (isServerPending(serverName)) return;
+    if (
+      !(await confirmAction({
+        title: `Stop unmanaged process for ${serverName}`,
+        message: `Terminate the external Bedrock process for ${serverName}? Because BSM has no stdin control channel, it will signal the OS process to stop. If another service or supervisor started it, disable it there first so it does not respawn.`,
+        confirmLabel: "Stop process",
+        danger: true,
+      }))
+    ) {
+      return;
+    }
+    addToast(`Stopping unmanaged process for ${serverName}...`, "info");
+    try {
+      const response = await writeOperation("stop_server", {
+        path: { server_name: serverName },
+      });
+      addToast(
+        response?.message || `Stopped unmanaged process for ${serverName}.`,
+        "success",
+      );
+    } catch (error) {
+      logger.error("[Overview] Failed to stop unmanaged process", {
+        error,
+        server: serverName,
+      });
+      addToast(
+        error.message || `Failed to stop unmanaged process for ${serverName}.`,
+        "error",
+      );
+    }
+  });
+  const handleRestartUnmanaged = useStableCallback(async (serverName) => {
+    if (!isConnected) {
+      reconnect();
+    }
+    if (isServerPending(serverName)) return;
+    if (
+      !(await confirmAction({
+        title: `Restart ${serverName} under BSM`,
+        message: `Stop the unmanaged process for ${serverName} and start a fresh BSM-managed instance? This restores console commands, live backups, ban enforcement, player tracking, and live logs.`,
+        confirmLabel: "Restart under BSM",
+        danger: true,
+      }))
+    ) {
+      return;
+    }
+    addToast(`Restarting ${serverName} under BSM management...`, "info");
+    try {
+      const response = await writeOperation("restart_server", {
+        path: { server_name: serverName },
+      });
+      addToast(
+        response?.message || `${serverName} restarted under BSM management.`,
+        "success",
+      );
+    } catch (error) {
+      logger.error("[Overview] Failed to restart unmanaged process", {
+        error,
+        server: serverName,
+      });
+      addToast(
+        error.message || `Failed to restart ${serverName} under BSM.`,
+        "error",
+      );
+    }
+  });
   const unavailable = (loading || error) && servers.length === 0;
   return (
     <div className="container workspace-overview">
@@ -269,6 +343,15 @@ const Overview = () => {
           </button>
         </div>
       </header>
+
+      <UnmanagedProcessAlert
+        servers={unmanagedServers}
+        canStop={can("stop_server")}
+        canRestart={can("restart_server")}
+        isServerPending={isServerPending}
+        onStopProcess={handleStopUnmanaged}
+        onRestartManaged={handleRestartUnmanaged}
+      />
 
       <section
         className="overview-monitor-card overview-intro"
