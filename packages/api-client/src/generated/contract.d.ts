@@ -9113,8 +9113,8 @@ export interface components {
       is_orphaned: boolean;
       /** Message */
       message?: string | null;
-      /** Plugin Name */
-      plugin_name: string;
+      /** Name */
+      name: string;
       /**
        * Reclaimed Bytes
        * @default 0
