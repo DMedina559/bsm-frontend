@@ -124,7 +124,7 @@ export default function ApplicationStoragePanel() {
       },
       {
         key: "plugins",
-        label: "Plugin Code",
+        label: "Installed Plugins",
         bytes: storage.plugins_bytes ?? 0,
       },
       {
@@ -537,7 +537,7 @@ export default function ApplicationStoragePanel() {
               <thead>
                 <tr>
                   <th>Plugin</th>
-                  <th>Code</th>
+                  <th>Installed</th>
                   <th>Data</th>
                   <th>Total</th>
                   {canManage && <th className="actions-column">Actions</th>}

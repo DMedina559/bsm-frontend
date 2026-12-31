@@ -457,7 +457,7 @@ const Plugins = () => {
               <span>{plugin.author || "Unknown Author"}</span>
               {(plugin.code_size_bytes > 0 || plugin.data_size_bytes > 0) && (
                 <span
-                  title={`Code: ${formatBytes(plugin.code_size_bytes ?? 0)} · Data: ${formatBytes(plugin.data_size_bytes ?? 0)}`}
+                  title={`Installed: ${formatBytes(plugin.code_size_bytes ?? 0)} · Data: ${formatBytes(plugin.data_size_bytes ?? 0)}`}
                 >
                   {formatBytes(
                     (plugin.code_size_bytes ?? 0) +
