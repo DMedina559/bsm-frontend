@@ -13,7 +13,9 @@ export function selectReleaseArchives(directory, release) {
     });
   const archives = collect(resolve(directory));
   if (archives.length !== release.packages.length)
-    throw new Error("Expected exactly four verified npm archives");
+    throw new Error(
+      `Expected exactly ${release.packages.length} verified npm archives`,
+    );
   const selected = new Map();
   for (const archive of archives) {
     const manifest = JSON.parse(
