@@ -80,3 +80,40 @@ it("resets drawer and restores desktop navigation on a breakpoint change", () =>
     screen.getByRole("button", { name: "Collapse sidebar" }),
   ).toBeInTheDocument();
 });
+it("shows the selected server pill on server-scoped pages and renders non-fleet breadcrumb groups as text", () => {
+  const { container } = render(
+    <MemoryRouter initialEntries={["/access-control"]}>
+      <Layout />
+    </MemoryRouter>,
+  );
+  const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+  expect(breadcrumb).toHaveTextContent("Selected Server");
+  expect(breadcrumb).toHaveTextContent("Access Control");
+  expect(breadcrumb.querySelector("a")).toBeNull();
+  expect(container.querySelector(".workspace-server")).toHaveTextContent(
+    "Survival",
+  );
+});
+it("consolidates mobile status, notifications, operations, and account into the profile overflow menu", () => {
+  render(
+    <MemoryRouter>
+      <Layout />
+    </MemoryRouter>,
+  );
+  const trigger = screen.getByRole("button", {
+    name: /Account and status menu/i,
+  });
+  fireEvent.click(trigger);
+  expect(
+    screen.getByRole("menuitem", { name: /Live connection/i }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("menuitem", { name: /Notifications/i }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("menuitem", { name: /Operations/i }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("menuitem", { name: /Account \(admin\)/i }),
+  ).toBeInTheDocument();
+});

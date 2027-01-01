@@ -7,6 +7,7 @@ import { vi } from "vitest";
 export const get = vi.fn();
 export const post = vi.fn();
 export const put = vi.fn();
+export const patch = vi.fn();
 export const del = vi.fn();
 export const request = vi.fn();
 export const getApiBaseUrl = vi.fn(() => "");
@@ -17,6 +18,7 @@ const fixtures = {
   get,
   post,
   put,
+  patch,
   del,
   request,
   getApiBaseUrl,
@@ -25,13 +27,14 @@ const fixtures = {
   setApiBaseUrl,
 };
 const transportRoutes = new Set([
-  "/api/account",
-  "/api/servers",
-  "/api/account/theme",
-  "/api/settings/set",
-  "/auth/token",
-  "/auth/reauth",
-  "/auth/logout",
+  "/api/versions",
+  "/api/v1/account",
+  "/api/v1/servers",
+  "/api/v1/account/theme",
+  "/api/v1/settings/set",
+  "/api/v1/auth/token",
+  "/api/v1/auth/reauth",
+  "/api/v1/auth/logout",
 ]);
 export function configureHttpFixtures(values) {
   for (const [key, value] of Object.entries(values)) {
@@ -47,11 +50,11 @@ export function createHttpTransport(actual) {
     downloadFile,
     setApiBaseUrl,
     request: vi.fn((url, options = {}) => {
-      if (url === "/api/openapi.json") return Promise.resolve(accessSchema);
+      if (url === "/api/v1/openapi.json") return Promise.resolve(accessSchema);
       const method = options.method ?? "GET";
       if (
         transportRoutes.has(url.split("?")[0]) ||
-        /^\/api\/server\/[^/]+\/settings\/set$/.test(url)
+        /^\/api\/v1\/server\/[^/]+\/settings\/set$/.test(url)
       )
         return Object.keys(options).length
           ? request(url, options)
@@ -62,6 +65,10 @@ export function createHttpTransport(actual) {
         return options.body === undefined ? post(url) : post(url, options.body);
       if (method === "PUT")
         return options.body === undefined ? put(url) : put(url, options.body);
+      if (method === "PATCH")
+        return options.body === undefined
+          ? patch(url)
+          : patch(url, options.body);
       if (method === "DELETE")
         return options.body === undefined
           ? del(url)

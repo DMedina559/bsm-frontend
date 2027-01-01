@@ -15,7 +15,14 @@ const build = () => {
     console.error("Package build failed; watching for the next edit.");
   }
 };
-for (const name of ["api-client", "runtime", "storage"]) {
+for (const name of [
+  "api-client",
+  "runtime",
+  "storage",
+  "themes",
+  "domain",
+  "react",
+]) {
   watch(
     new URL(`../packages/${name}/src/`, import.meta.url),
     { recursive: true },

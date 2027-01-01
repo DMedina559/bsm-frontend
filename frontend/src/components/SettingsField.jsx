@@ -1,5 +1,6 @@
 import { browserTimezone } from "../utils/time";
 import React from "react";
+import { ToggleSwitch } from "./ui";
 import { settingField } from "../utils/settingsFields";
 const parseArray = (text) =>
   text
@@ -32,6 +33,22 @@ export default function SettingsField({
   }, [value, arrayDraft]);
   const id = `setting-${path}`;
   const helpId = `${id}-help`;
+  const timezones = React.useMemo(
+    () =>
+      metadata.type === "timezone"
+        ? [
+            ...new Set(
+              [
+                "UTC",
+                ...(Intl.supportedValuesOf?.("timeZone") ?? []),
+                browserTimezone(),
+                value,
+              ].filter(Boolean),
+            ),
+          ].sort()
+        : [],
+    [metadata.type, value],
+  );
   return (
     <div className="setting-item">
       <label htmlFor={id} className="form-label">
@@ -46,36 +63,23 @@ export default function SettingsField({
           disabled={readOnly}
           aria-describedby={helpId}
         >
-          {[
-            ...new Set(
-              [
-                "UTC",
-                ...(Intl.supportedValuesOf?.("timeZone") ?? []),
-                browserTimezone(),
-                value,
-              ].filter(Boolean),
-            ),
-          ]
-            .sort()
-            .map((zone) => (
-              <option key={zone} value={zone}>
-                {zone === "America/Los_Angeles"
-                  ? "Pacific Time (America/Los_Angeles)"
-                  : zone.replaceAll("_", " ")}
-              </option>
-            ))}
+          {timezones.map((zone) => (
+            <option key={zone} value={zone}>
+              {zone === "America/Los_Angeles"
+                ? "Pacific Time (America/Los_Angeles)"
+                : zone.replaceAll("_", " ")}
+            </option>
+          ))}
         </select>
       ) : metadata.type === "boolean" || typeof value === "boolean" ? (
-        <select
+        <ToggleSwitch
           id={id}
-          className="form-input"
-          value={String(value)}
-          onChange={(event) => onChange(path, event.target.value === "true")}
+          checked={Boolean(value)}
+          onChange={(checked) => onChange(path, checked)}
           disabled={readOnly}
-        >
-          <option value="true">Enabled</option>
-          <option value="false">Disabled</option>
-        </select>
+          stateLabel={value ? "Enabled" : "Disabled"}
+          ariaDescribedBy={metadata.description ? helpId : undefined}
+        />
       ) : (
         <input
           id={id}
@@ -86,7 +90,7 @@ export default function SettingsField({
           step={numeric ? (metadata.step ?? "any") : undefined}
           min={metadata.min}
           max={metadata.max}
-          required={numeric}
+          required={numeric && !metadata.optional}
           value={Array.isArray(value) ? arrayDraft : (value ?? "")}
           readOnly={readOnly}
           aria-describedby={
@@ -104,8 +108,12 @@ export default function SettingsField({
             } else {
               onChange(
                 path,
-                numeric && event.target.value !== ""
-                  ? Number(event.target.value)
+                numeric
+                  ? event.target.value === ""
+                    ? metadata.optional
+                      ? null
+                      : ""
+                    : Number(event.target.value)
                   : event.target.value,
               );
             }

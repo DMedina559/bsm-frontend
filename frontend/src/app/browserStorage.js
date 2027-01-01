@@ -1,6 +1,7 @@
 /** Browser persistence with an instance-local fallback and deletion tombstones. */
-export function createBrowserStorage(area) {
+function createBrowserStorage(area) {
   const memory = new Map();
+  const isDeleted = (key) => memory.has(key) && memory.get(key) === null;
   return {
     keys() {
       try {
@@ -11,9 +12,9 @@ export function createBrowserStorage(area) {
             ),
             ...memory.keys(),
           ]),
-        ].filter((key) => typeof key === "string");
+        ].filter((key) => typeof key === "string" && !isDeleted(key));
       } catch {
-        return [...memory.keys()];
+        return [...memory.keys()].filter((key) => !isDeleted(key));
       }
     },
     getItem(key) {

@@ -1,7 +1,15 @@
+import { getSessionStorageKey } from "@bedrock-server-manager/storage/sessionBoundary";
+
 /** Account/backend-scoped, bounded history. Persist only fixed policy labels. */
-export const RUNTIME_HISTORY_LIMIT = 1000;
+const RUNTIME_HISTORY_LIMIT = 1000;
 export const RUNTIME_HISTORY_AGE = 7 * 24 * 60 * 60 * 1000;
-const types = new Set(["rejected", "compacted", "refresh-request", "refresh"]);
+const types = new Set([
+  "rejected",
+  "compacted",
+  "refresh-request",
+  "refresh",
+  "coordination",
+]);
 const reasons = new Set([
   "retired-context",
   "invalid-revision",
@@ -16,6 +24,14 @@ const reasons = new Set([
   "task-terminal",
   "backend-event",
   "recovery-or-event",
+  "command-settled",
+  "resource-recovery",
+  "socket-connected",
+  "http-fallback",
+  "online",
+  "visible",
+  "fallback-interval",
+  "owner-acquired",
 ]);
 const families = new Set([
   "servers",
@@ -132,10 +148,7 @@ export function createRuntimeHistory({
       diagnostics.setEnabled(false);
       diagnostics.clear();
       identity = nextIdentity;
-      key =
-        identity === null
-          ? null
-          : `bsm:${encodeURIComponent(identity)}:runtime-history:v1`;
+      key = getSessionStorageKey(identity, "runtime-history:v1");
       persistent = Boolean(key && persist);
       seen = new WeakSet();
       let events = [],

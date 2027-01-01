@@ -5,7 +5,8 @@ import { resolveDisplayTimezone, validTimezone } from "../utils/time";
 import { TimeContext } from "./TimeContext";
 export default function TimeProvider({ children }) {
   const query = useResourceQuery("applicationInfo", undefined, {
-    refetchInterval: 30000,
+    staleTime: 5 * 60_000,
+    refetchInterval: false,
   });
   const [storedMode] = usePreference("timeDisplay", "application");
   const mode = ["application", "local", "utc"].includes(storedMode)

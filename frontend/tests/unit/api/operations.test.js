@@ -12,7 +12,7 @@ it("encodes generated paths and rejects missing or unknown parameters", () => {
     resolveOperationUrl("get_properties", {
       path: { server_name: "my server/one" },
     }),
-  ).toBe("/api/server/my%20server%2Fone/properties/get");
+  ).toBe("/api/v1/server/my%20server%2Fone/properties/get");
   expect(() => resolveOperationUrl("get_properties")).toThrow("Missing path");
   expect(() =>
     resolveOperationUrl("get_properties", {
@@ -49,7 +49,7 @@ it("supports explicit plugin schema discovery, refs, serialized arrays and binar
       },
     },
     paths: {
-      "/api/plugin/export": {
+      "/api/v1/plugin/export": {
         parameters: [{ $ref: "#/components/parameters/values" }],
         get: {
           operationId: "plugin_export",
@@ -73,10 +73,10 @@ it("supports explicit plugin schema discovery, refs, serialized arrays and binar
     client.resolveOperationUrl("plugin_export", {
       query: { values: ["a", "b"] },
     }),
-  ).toBe("/api/plugin/export?values=a%2Cb");
+  ).toBe("/api/v1/plugin/export?values=a%2Cb");
   await client.callOperation("plugin_export", { query: { values: ["a"] } });
   expect(request).toHaveBeenCalledWith(
-    "/api/plugin/export?values=a",
+    "/api/v1/plugin/export?values=a",
     expect.objectContaining({ responseType: "blob" }),
   );
   expect(() =>
@@ -95,23 +95,23 @@ it("discovers plugin operations over the session transport and rejects malformed
   request.mockResolvedValueOnce({
     openapi: "3.1.0",
     paths: {
-      "/api/plugin/new": { get: { operationId: "new_plugin_operation" } },
+      "/api/v1/plugin/new": { get: { operationId: "new_plugin_operation" } },
     },
   });
-  const client = await discoverOperationClient("/api/plugin/openapi.json", {
+  const client = await discoverOperationClient("/api/v1/plugin/openapi.json", {
     session,
   });
   expect(client.resolveOperationUrl("new_plugin_operation")).toBe(
-    "/api/plugin/new",
+    "/api/v1/plugin/new",
   );
   expect(request).toHaveBeenCalledWith(
-    "/api/plugin/openapi.json",
+    "/api/v1/plugin/openapi.json",
     expect.objectContaining({ session, method: "GET" }),
   );
   request.mockResolvedValueOnce({ paths: [] });
   await expect(discoverOperationClient()).rejects.toThrow("Invalid OpenAPI");
   expect(request).toHaveBeenLastCalledWith(
-    "/api/openapi.json",
+    "/api/v1/openapi.json",
     expect.objectContaining({ method: "GET" }),
   );
 });
@@ -125,7 +125,7 @@ it("serializes runtime shutdown and event diagnostics with the current contract"
   const receipt = await callOperation("shutdown_web_runtime", { body: {} });
   expect(receipt.status).toBe("accepted");
   expect(receipt.task_id).toBeUndefined();
-  expect(request.mock.calls[0][0]).toBe("/api/runtime/shutdown");
+  expect(request.mock.calls[0][0]).toBe("/api/v1/runtime/shutdown");
   expect(request.mock.calls[0][1].body).toEqual({});
   expect(
     resolveOperationUrl("get_event_activity", {
@@ -136,7 +136,7 @@ it("serializes runtime shutdown and event diagnostics with the current contract"
       },
     }),
   ).toBe(
-    "/api/events/activity?owner=plugin%3Aexample&correlation_id=operation-1&limit=5",
+    "/api/v1/events/activity?owner=plugin%3Aexample&correlation_id=operation-1&limit=5",
   );
-  expect(resolveOperationUrl("list_application_events")).toBe("/api/events");
+  expect(resolveOperationUrl("list_application_events")).toBe("/api/v1/events");
 });

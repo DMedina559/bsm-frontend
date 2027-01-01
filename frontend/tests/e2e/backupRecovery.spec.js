@@ -17,9 +17,9 @@ async function recoveryBackend(context) {
   await context.route(/\/(api|auth|themes|plugins)\//, async (route) => {
     const url = new URL(route.request().url());
     let data = fixtureResponse(url);
-    if (url.pathname.startsWith("/auth/"))
+    if (url.pathname.startsWith("/api/v1/auth/"))
       data = { access_token: "recovery-fixture", token_type: "bearer" };
-    if (url.pathname === "/api/settings/get")
+    if (url.pathname === "/api/v1/settings/get")
       data = {
         status: "success",
         settings: {
@@ -146,7 +146,7 @@ test("backup inspection fits a mobile viewport and wraps long names", async ({
 }) => {
   await recoveryBackend(context);
   await page.setViewportSize({ width: 390, height: 844 });
-  await context.route("**/api/server/*/backups", (route) =>
+  await context.route("**/api/v1/server/*/backups", (route) =>
     route.fulfill({
       json: {
         backups: [
@@ -200,9 +200,31 @@ test("scheduler is an administrator page with independent verification jobs", as
   context,
 }) => {
   await recoveryBackend(context);
-  await context.route("**/api/scheduler/schedules*", (route) =>
+  await context.route("**/api/v1/scheduler/schedules*", (route) =>
     route.fulfill({
-      json: { schedules: [], task_types: ["backup:create", "backup:verify"] },
+      json: {
+        schedules: [],
+        task_types: ["backup:create", "backup:verify"],
+        task_definitions: {
+          "backup:create": {
+            target_resources: { servers: "servers" },
+            execution_modes: ["parallel", "sequential", "staggered"],
+          },
+          "backup:verify": {
+            target_resources: { servers: "servers" },
+            execution_modes: ["parallel", "sequential", "staggered"],
+          },
+        },
+      },
+    }),
+  );
+  await context.route("**/api/v1/scheduler/targets/servers*", (route) =>
+    route.fulfill({
+      json: {
+        resource_type: "servers",
+        label: "Servers",
+        options: [{ id: "alpha", label: "alpha" }],
+      },
     }),
   );
   await page.goto("scheduler");
@@ -216,15 +238,17 @@ test("scheduler is an administrator page with independent verification jobs", as
   const name = page.getByLabel("Name", { exact: true });
   await name.fill("backup schedule test");
   expect(await name.evaluate((input) => input.checkValidity())).toBe(true);
-  await page.getByLabel("Server", { exact: true }).selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Select all", exact: true }).click();
   await context.route(
-    "**/api/scheduler/schedules/backup-schedule-test",
+    "**/api/v1/scheduler/schedules/backup-schedule-test",
     (route) => route.fulfill({ json: { status: "success", message: "Saved" } }),
   );
   const saved = page.waitForRequest(
     (request) =>
       request.method() === "PUT" &&
-      request.url().endsWith("/api/scheduler/schedules/backup-schedule-test"),
+      request
+        .url()
+        .endsWith("/api/v1/scheduler/schedules/backup-schedule-test"),
   );
   await page.getByRole("button", { name: "Save", exact: true }).click();
   expect((await saved).postDataJSON()).toMatchObject({

@@ -51,8 +51,9 @@ export function usePreference(name, fallback) {
   const write = useCallback(
     (value) => {
       if (!preferenceStore.validate(name, value)) return false;
-      setSnapshot({ identity, value });
-      return preferenceStore.write(identity, name, value);
+      const saved = preferenceStore.write(identity, name, value);
+      if (saved) setSnapshot({ identity, value });
+      return saved;
     },
     [identity, name],
   );

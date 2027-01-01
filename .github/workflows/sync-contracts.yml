@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   sync:
-    uses: DMedina559/.github/.github/workflows/reusable-sync-contracts.yml@8b304037a2cc338d2cc3ecb18dc44fe7f4d6f3b5
+    uses: DMedina559/.github/.github/workflows/reusable-sync-contracts.yml@main
     with:
       target-branch: dev
       backend-ref: ${{ inputs.backend_sha || github.event.client_payload.backend_sha || 'dev' }}

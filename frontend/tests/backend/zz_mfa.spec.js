@@ -10,32 +10,36 @@ test("login asks for MFA after credentials and accepts a recovery code", async (
   test.setTimeout(60000);
   const origin = "http://127.0.0.1:4180";
   const request = context.request;
-  const schema = await (await request.get(`${origin}/api/openapi.json`)).json();
+  const schema = await (
+    await request.get(`${origin}/api/v1/openapi.json`)
+  ).json();
   test.skip(
-    !schema.paths?.["/api/account/security/mfa/enroll"],
+    !schema.paths?.["/api/v1/account/security/mfa/enroll"],
     "Backend predates MFA",
   );
   const form = {
     username: "smoke-admin",
     password: "temporary-smoke-password",
   };
-  const setup = await (await request.get(`${origin}/api/setup/status`)).json();
+  const setup = await (
+    await request.get(`${origin}/api/v1/setup/status`)
+  ).json();
   if (setup.needs_setup)
     expect(
       (
-        await request.post(`${origin}/api/setup/create-first-user`, {
+        await request.post(`${origin}/api/v1/setup/create-first-user`, {
           data: form,
         })
       ).ok(),
     ).toBe(true);
-  const login = await request.post(`${origin}/auth/token`, {
+  const login = await request.post(`${origin}/api/v1/auth/token`, {
     form,
     headers: { "X-BSM-Auth-Mode": "cookie" },
   });
   expect(login.ok()).toBe(true);
   const headers = { "X-CSRF-Token": login.headers()["x-bsm-csrf-token"] };
   const enrollment = await request.post(
-    `${origin}/api/account/security/mfa/enroll`,
+    `${origin}/api/v1/account/security/mfa/enroll`,
     { headers },
   );
   expect(enrollment.ok()).toBe(true);
@@ -46,7 +50,7 @@ test("login asks for MFA after credentials and accepts a recovery code", async (
     { input: secret, encoding: "utf8" },
   ).trim();
   const confirmed = await request.post(
-    `${origin}/api/account/security/mfa/confirm`,
+    `${origin}/api/v1/account/security/mfa/confirm`,
     { headers, data: { code } },
   );
   expect(confirmed.ok()).toBe(true);
@@ -163,10 +167,10 @@ test("login asks for MFA after credentials and accepts a recovery code", async (
   expect(stored).not.toContain(form.password);
 
   // Require MFA for administrators and test the enrollment-only browser flow.
-  const primary = await request.get(`${origin}/api/account`);
+  const primary = await request.get(`${origin}/api/v1/account`);
   const csrf = primary.headers()["x-bsm-csrf-token"];
   const invitation = await request.post(
-    `${origin}/api/register/generate-token`,
+    `${origin}/api/v1/register/generate-token`,
     { headers: { "X-CSRF-Token": csrf }, data: { role: "admin" } },
   );
   expect(invitation.ok()).toBe(true);
@@ -181,7 +185,7 @@ test("login asks for MFA after credentials and accepts a recovery code", async (
   };
   expect(
     (
-      await request.post(`${origin}/api/register/${inviteToken}`, {
+      await request.post(`${origin}/api/v1/register/${inviteToken}`, {
         headers: { "X-CSRF-Token": csrf },
         data: newAdmin,
       })
@@ -189,7 +193,7 @@ test("login asks for MFA after credentials and accepts a recovery code", async (
   ).toBe(true);
   expect(
     (
-      await request.post(`${origin}/api/settings/set`, {
+      await request.post(`${origin}/api/v1/settings/set`, {
         headers: { "X-CSRF-Token": csrf },
         data: { key: "security.require_admin_mfa", value: true },
       })

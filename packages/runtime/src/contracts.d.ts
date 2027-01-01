@@ -71,6 +71,7 @@ export interface StateReconciler {
     options?: ReconcileOptions<T>,
   ): ReconcileResult<T>;
   read<T = unknown>(key: QueryKey): StateRecord<T> | undefined;
+  patch?<T = unknown>(key: QueryKey, value: T): StateRecord<T> | undefined;
   entries<T = unknown>(prefix: string): StateRecord<T>[];
   releaseTaskPayload(id: string | number): void;
   forget(key: QueryKey): boolean;

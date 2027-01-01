@@ -8,6 +8,7 @@ export function createOperationCoordinatorModule({
   queryClient,
   queryKeys,
   resourceInvalidation,
+  logger,
   refreshResources = (keys) =>
     Promise.all(
       keys.map((queryKey) =>
@@ -38,7 +39,7 @@ export function createOperationCoordinatorModule({
         try {
           listener(snapshot);
         } catch (error) {
-          console.error("Operation listener failed", error);
+          logger?.error?.("[Runtime] Operation listener failed", error);
         }
       });
     };
@@ -48,7 +49,7 @@ export function createOperationCoordinatorModule({
         try {
           listener([...operations.values()]);
         } catch (error) {
-          console.error("Operation listener failed", error);
+          logger?.error?.("[Runtime] Operation listener failed", error);
         }
         return () => listeners.delete(listener);
       },
@@ -71,13 +72,14 @@ export function createOperationCoordinatorModule({
           );
         const nextStatus =
           authoritative?.status ?? status ?? previous?.status ?? "pending";
+        const now = Date.now();
         const next = {
-          createdAt: previous?.createdAt ?? Date.now(),
-          updatedAt: Date.now(),
           ...previous,
+          createdAt: previous?.createdAt ?? now,
+          updatedAt: now,
           id: key,
-          kind,
-          serverName,
+          kind: kind ?? previous?.kind,
+          serverName: serverName ?? previous?.serverName,
           status: nextStatus,
           terminal: terminalTaskStatus(nextStatus),
           ...extra,

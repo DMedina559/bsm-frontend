@@ -11,11 +11,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   const values = { global: 3, alpha: 1, beta: 2 };
   api.get.mockImplementation((url) => {
-    if (url === "/api/settings")
+    if (url === "/api/v1/settings")
       return Promise.resolve({
         settings: { general: { timezone: "UTC" }, custom: {} },
       });
-    if (url === "/api/plugins")
+    if (url === "/api/v1/plugins")
       return Promise.resolve({
         plugins: {
           profiles: {
@@ -26,7 +26,7 @@ beforeEach(() => {
           },
         },
       });
-    if (url.startsWith("/api/plugins/profiles/settings?")) {
+    if (url.startsWith("/api/v1/plugins/profiles/settings?")) {
       const params = new URL(url, "http://test").searchParams;
       const scope = params.get("server_name") || "global";
       return Promise.resolve({
@@ -53,7 +53,7 @@ it("edits global plugin settings using their declared schema", async () => {
   fireEvent.change(input, { target: { value: "5" } });
   fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
   await waitFor(() =>
-    expect(api.put).toHaveBeenCalledWith("/api/plugins/profiles/settings", {
+    expect(api.put).toHaveBeenCalledWith("/api/v1/plugins/profiles/settings", {
       scope: "global",
       settings: { count: 5 },
     }),
@@ -68,7 +68,7 @@ it("keeps per-server plugin settings and drafts isolated", async () => {
   fireEvent.change(input, { target: { value: "7" } });
   fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
   await waitFor(() =>
-    expect(api.put).toHaveBeenCalledWith("/api/plugins/profiles/settings", {
+    expect(api.put).toHaveBeenCalledWith("/api/v1/plugins/profiles/settings", {
       scope: "server",
       server_name: "alpha",
       settings: { count: 7 },

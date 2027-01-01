@@ -195,13 +195,20 @@ export function createWebSocketManagerModule({
       reconnectAttempts.current = 0;
       connect();
     };
-    const online = () => reconnect();
+    const online = () => {
+      if (state.connectionState !== "failed") reconnect();
+    };
     const offline = () => {
       disconnect();
       setIsFallback(true);
     };
     const visibility = () => {
-      if (platform.isVisible() && !socketRef.current) reconnect();
+      if (
+        platform.isVisible() &&
+        !socketRef.current &&
+        state.connectionState !== "failed"
+      )
+        reconnect();
     };
     return {
       subscribe,
@@ -225,6 +232,8 @@ export function createWebSocketManagerModule({
           stopped = true;
           identity = null;
           disconnect();
+          subscriptions.current.clear();
+          reportSubscriptions();
           stopReset();
           stopEpoch();
           platform.removeEventListener("online", online);

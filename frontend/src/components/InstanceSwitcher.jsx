@@ -40,14 +40,22 @@ function ActiveInstanceSwitcher({ onConfigure }) {
   }
   const enabled = instancesEnabled();
   const choices = [{ id: "", name: "Default" }, ...(enabled ? profiles : [])];
+  const isBlockedUrl = (url) => {
+    if (!url) return false;
+    try {
+      return (
+        window.location.protocol === "https:" &&
+        new URL(url).protocol === "http:"
+      );
+    } catch {
+      return true;
+    }
+  };
   const items = choices.map((profile) => ({
     id: `instance:${profile.id}`,
     label: profile.name,
     checked: profile.id === active,
-    disabled:
-      !!profile.url &&
-      window.location.protocol === "https:" &&
-      new URL(profile.url).protocol === "http:",
+    disabled: isBlockedUrl(profile.url),
     onClick: () => void switchInstance(profile.id || null),
     content: (
       <>

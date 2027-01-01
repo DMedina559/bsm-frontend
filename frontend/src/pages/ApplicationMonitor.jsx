@@ -1,38 +1,60 @@
-import { useAccess } from "../app/useAccess";
+import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useAuth } from "../contexts/AuthContext";
+import { useAccess } from "../app/useAccess";
 import { getPreferenceIdentity } from "../app/backendIdentity";
+import { useAuth } from "../contexts/AuthContext";
 import ApplicationMetrics from "../components/metrics/ApplicationMetrics";
+import ApplicationStoragePanel from "../components/metrics/ApplicationStoragePanel";
 import ApplicationDiagnostics from "../components/diagnostics/ApplicationDiagnostics";
+import AuditLogPanel from "../components/diagnostics/AuditLogPanel";
+import BackgroundTasksPanel from "../components/diagnostics/BackgroundTasksPanel";
 import "../styles/application-monitor.css";
+
+const TAB_LABELS = {
+  metrics: "Metrics",
+  storage: "Storage",
+  diagnostics: "Diagnostics",
+  tasks: "Background Tasks",
+  audit: "Audit Log",
+};
 
 export default function ApplicationMonitor() {
   const { user, sessionGeneration } = useAuth() || {};
   const [params, setParams] = useSearchParams();
-  const selected =
-    params.get("view") === "diagnostics" ? "diagnostics" : "metrics";
+  const { can } = useAccess();
+
+  const tabs = useMemo(() => {
+    const items = ["metrics"];
+    if (can("get_application_diagnostics")) items.push("diagnostics");
+    if (can("list_tasks")) items.push("tasks");
+    if (can("list_audit_logs")) items.push("audit");
+    if (can("get_application_storage")) items.push("storage");
+    return items;
+  }, [can]);
+
+  const requested = params.get("view") || "metrics";
+  const active = tabs.includes(requested) ? requested : tabs[0];
+
   const setSelected = (value) =>
     setParams((previous) => {
       const next = new URLSearchParams(previous);
       next.set("view", value);
       return next;
     });
-  const { can } = useAccess();
-  const diagnostics = can("get_application_diagnostics");
-  const active = diagnostics ? selected : "metrics";
-  const tabs = ["metrics", "diagnostics"];
+
+  const sessionKey = `${getPreferenceIdentity(user)}:${sessionGeneration ?? 0}`;
+
   return (
     <div className="container application-monitor">
-      <header className="monitor-page-heading">
+      <header className="header">
         <h1>Application Monitor</h1>
-        <p>
-          {diagnostics
-            ? "Application health, metrics and diagnostics."
-            : "Application and server process metrics."}
-        </p>
       </header>
-      {diagnostics && (
-        <div className="monitor-tabs" role="tablist" aria-label="Metrics views">
+      {tabs.length > 1 && (
+        <div
+          className="monitor-tabs"
+          role="tablist"
+          aria-label="Application monitor views"
+        >
           {tabs.map((tab, index) => (
             <button
               type="button"
@@ -44,15 +66,16 @@ export default function ApplicationMonitor() {
               tabIndex={active === tab ? 0 : -1}
               onClick={() => setSelected(tab)}
               onKeyDown={(event) => {
+                const count = tabs.length;
                 const next =
                   event.key === "Home"
                     ? 0
                     : event.key === "End"
-                      ? 1
+                      ? count - 1
                       : event.key === "ArrowRight"
-                        ? (index + 1) % 2
+                        ? (index + 1) % count
                         : event.key === "ArrowLeft"
-                          ? (index + 1) % 2
+                          ? (index - 1 + count) % count
                           : null;
                 if (next !== null) {
                   event.preventDefault();
@@ -63,24 +86,26 @@ export default function ApplicationMonitor() {
                 }
               }}
             >
-              {tab === "metrics" ? "Metrics" : "Diagnostics"}
+              {TAB_LABELS[tab]}
             </button>
           ))}
         </div>
       )}
       <section
         id={`monitor-${active}-panel`}
-        role={diagnostics ? "tabpanel" : undefined}
-        aria-labelledby={diagnostics ? `monitor-${active}-tab` : undefined}
+        role={tabs.length > 1 ? "tabpanel" : undefined}
+        aria-labelledby={tabs.length > 1 ? `monitor-${active}-tab` : undefined}
       >
-        {active === "diagnostics" ? (
-          <ApplicationDiagnostics
-            key={`${getPreferenceIdentity(user)}:${sessionGeneration ?? 0}`}
-          />
+        {active === "storage" ? (
+          <ApplicationStoragePanel key={sessionKey} />
+        ) : active === "diagnostics" ? (
+          <ApplicationDiagnostics key={sessionKey} />
+        ) : active === "tasks" ? (
+          <BackgroundTasksPanel key={sessionKey} />
+        ) : active === "audit" ? (
+          <AuditLogPanel key={sessionKey} />
         ) : (
-          <ApplicationMetrics
-            key={`${getPreferenceIdentity(user)}:${sessionGeneration ?? 0}`}
-          />
+          <ApplicationMetrics key={sessionKey} />
         )}
       </section>
     </div>

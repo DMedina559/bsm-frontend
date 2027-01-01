@@ -10,7 +10,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   window.history.replaceState({}, "", "/plugin-settings");
   api.get.mockImplementation((url) => {
-    if (url === "/api/plugins")
+    if (url === "/api/v1/plugins")
       return Promise.resolve({
         status: "success",
         plugins: {
@@ -19,7 +19,7 @@ beforeEach(() => {
           empty: { enabled: true, has_settings: false },
         },
       });
-    if (url === "/api/plugins/typed/settings")
+    if (url === "/api/v1/plugins/typed/settings")
       return Promise.resolve({
         status: "success",
         settings: { count: 3, enabled: true, mode: "safe", servers: [] },
@@ -42,7 +42,7 @@ beforeEach(() => {
           },
         },
       });
-    if (url === "/api/plugins/legacy/settings")
+    if (url === "/api/v1/plugins/legacy/settings")
       return Promise.resolve({
         status: "success",
         settings: {},
@@ -70,7 +70,7 @@ it("opens plugin tabs and preserves typed values when saving", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
   await waitFor(() =>
     expect(api.put).toHaveBeenCalledWith(
-      "/api/plugins/typed/settings",
+      "/api/v1/plugins/typed/settings",
       expect.objectContaining({
         settings: { count: 5, enabled: false, mode: "safe", servers: [] },
       }),
@@ -84,7 +84,7 @@ it("preserves legacy JSON types and blocks malformed JSON", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
   await waitFor(() =>
     expect(api.put).toHaveBeenCalledWith(
-      "/api/plugins/legacy/settings",
+      "/api/v1/plugins/legacy/settings",
       expect.objectContaining({ settings: { items: [1, false, null] } }),
     ),
   );
@@ -106,7 +106,7 @@ it("offers current server choices and lets users clear the selection", async () 
   fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
   await waitFor(() =>
     expect(api.put).toHaveBeenCalledWith(
-      "/api/plugins/typed/settings",
+      "/api/v1/plugins/typed/settings",
       expect.objectContaining({
         settings: expect.objectContaining({ servers: ["alpha"] }),
       }),
@@ -120,7 +120,7 @@ it("renders schema component choices as checkboxes and enforces a nonempty selec
   const original = api.get.getMockImplementation();
   api.get.mockImplementation(async (url, ...args) => {
     const result = await original(url, ...args);
-    if (url !== "/api/plugins/typed/settings") return result;
+    if (url !== "/api/v1/plugins/typed/settings") return result;
     return {
       ...result,
       settings: { ...result.settings, components: ["world"] },
@@ -169,12 +169,52 @@ it("renders schema component choices as checkboxes and enforces a nonempty selec
   fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
   await waitFor(() =>
     expect(api.put).toHaveBeenCalledWith(
-      "/api/plugins/typed/settings",
+      "/api/v1/plugins/typed/settings",
       expect.objectContaining({
         settings: expect.objectContaining({
           components: ["server.properties"],
         }),
       }),
     ),
+  );
+});
+
+it("links to Administration Credentials when a plugin also declares credentials", async () => {
+  api.get.mockImplementation((url) => {
+    if (url === "/api/v1/plugins") {
+      return Promise.resolve({
+        status: "success",
+        plugins: {
+          secure_plugin: {
+            enabled: true,
+            has_settings: true,
+            has_credentials: true,
+          },
+        },
+      });
+    }
+    if (url.startsWith("/api/v1/plugins/secure_plugin/settings")) {
+      return Promise.resolve({
+        status: "success",
+        settings: { endpoint: "https://example.com" },
+        settings_schema: {
+          type: "object",
+          properties: {
+            endpoint: { title: "Endpoint", type: "string" },
+          },
+        },
+      });
+    }
+    return Promise.resolve({});
+  });
+
+  render(<PluginSettings />);
+  await screen.findByRole("tab", { name: "secure_plugin" });
+  const manageLink = await screen.findByRole("link", {
+    name: /Manage Credentials/i,
+  });
+  expect(manageLink).toHaveAttribute(
+    "href",
+    "/credentials?tab=plugins&plugin=secure_plugin",
   );
 });

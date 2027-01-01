@@ -1,6 +1,5 @@
 import { render, screen, waitFor } from "../../support/utils";
 import { act, fireEvent } from "@testing-library/react";
-import { reconcileSocketMessage } from "../../../src/app/applicationState";
 import Content from "../../../src/pages/Content";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import * as api from "../../support/httpFixtures";
@@ -16,18 +15,18 @@ describe("Content", () => {
     localStorage.setItem("selectedServer", "TestServer");
 
     api.request.mockImplementation((url) => {
-      if (url === "/api/servers")
+      if (url === "/api/v1/servers")
         return Promise.resolve({
           status: "success",
           servers: [{ name: "TestServer" }],
         });
-      if (url === "/api/account")
+      if (url === "/api/v1/account")
         return Promise.resolve({ username: "admin", role: "admin" });
       return Promise.resolve({});
     });
 
     api.get.mockImplementation((url) => {
-      if (url === "/api/plugins") {
+      if (url === "/api/v1/plugins") {
         return Promise.resolve({
           status: "success",
           plugins: {
@@ -49,40 +48,20 @@ describe("Content", () => {
           files: ["addon.mcpack"],
         });
       }
-      if (url.endsWith("/addons"))
-        return Promise.resolve({
-          status: "success",
-          addons: {
-            behavior_packs: [
-              {
-                uuid: "pack-1",
-                name: "Example Pack",
-                version: [1, 0, 0],
-                status: "ACTIVE",
-                subpacks: [
-                  { folder_name: "low", name: "Low" },
-                  { folder_name: "high", name: "High" },
-                ],
-                active_subpack: "low",
-              },
-            ],
-            resource_packs: [],
-          },
-        });
-      // Return a default success object to prevent "Unknown error" on other gets
+
       return Promise.resolve({ status: "success" });
     });
 
     api.resolveApiUrl.mockImplementation((url) => url);
     api.post.mockResolvedValue({
       status: "accepted",
-      task_id: "addon-task",
+      task_id: "content-task",
       message: "Queued.",
     });
     api.del.mockResolvedValue({ status: "success" });
   });
 
-  it("renders file list", async () => {
+  it("renders file list and link to installed addons page", async () => {
     render(<Content />);
 
     await waitFor(() => {
@@ -94,6 +73,11 @@ describe("Content", () => {
     await waitFor(() => {
       expect(screen.getByText("world.zip")).toBeInTheDocument();
     });
+
+    const installedLink = screen.getByRole("link", {
+      name: /Manage Installed Addons/,
+    });
+    expect(installedLink).toHaveAttribute("href", "/installed-addons");
   });
 
   it("renders addon list when tab changed", async () => {
@@ -103,7 +87,6 @@ describe("Content", () => {
       expect(screen.getByText("world.zip")).toBeInTheDocument();
     });
 
-    // Click addons tab
     const addonsTab = screen.getByText("Addons");
     act(() => {
       addonsTab.click();
@@ -114,82 +97,105 @@ describe("Content", () => {
     });
   });
 
-  it("sends the typed subpack request from the installed addons modal", async () => {
-    render(<Content />);
-    await screen.findByText("world.zip");
-    fireEvent.click(screen.getByRole("button", { name: "Addons" }));
-    fireEvent.click(
-      screen.getByRole("button", { name: /Manage Installed Addons/ }),
+  it("filters content library files by filename", async () => {
+    const previous = api.get.getMockImplementation();
+    api.get.mockImplementation((url, ...args) =>
+      url.includes("/content/worlds")
+        ? Promise.resolve({
+            status: "success",
+            files: ["survival.mcworld", "creative.mcworld"],
+          })
+        : previous(url, ...args),
     );
-    const select = await screen.findByTitle("Active Subpack");
-    fireEvent.change(select, { target: { value: "high" } });
+
+    render(<Content />);
+    await screen.findByText("survival.mcworld");
+    expect(screen.getByText("creative.mcworld")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Filter worlds files"), {
+      target: { value: "creative" },
+    });
+    expect(screen.queryByText("survival.mcworld")).not.toBeInTheDocument();
+    expect(screen.getByText("creative.mcworld")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear file filter" }));
+    expect(screen.getByText("survival.mcworld")).toBeInTheDocument();
+  });
+
+  it("uploads a world via the shared drag-and-drop dropzone", async () => {
+    const { container } = render(<Content />);
+    await screen.findByText("world.zip");
+
+    const file = new File(["world-data"], "dropped.mcworld", {
+      type: "application/zip",
+    });
+    const dropzone = container.querySelector(".file-upload-dropzone");
+    fireEvent.drop(dropzone, { dataTransfer: { files: [file] } });
+
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/server/TestServer/addon/subpack",
-        { pack_uuid: "pack-1", pack_type: "behavior", subpack_name: "high" },
+        "/api/v1/content/upload",
+        expect.any(FormData),
       ),
     );
   });
-  it.each([
-    "import",
-    "enable",
-    "disable",
-    "subpack_update",
-    "uninstall",
-    "reorder",
-  ])(
-    "refreshes the open installed modal after addon %s events, including after a local subpack change",
-    async (action) => {
-      render(<Content />);
-      await screen.findByText("world.zip");
-      fireEvent.click(screen.getByRole("button", { name: "Addons" }));
-      fireEvent.click(
-        screen.getByRole("button", { name: /Manage Installed Addons/ }),
-      );
-      const select = await screen.findByTitle("Active Subpack");
-      fireEvent.change(select, { target: { value: "high" } });
-      await waitFor(() => expect(api.post).toHaveBeenCalled());
-      await waitFor(() =>
-        expect(
-          screen.getByRole("button", { name: "Save Order" }),
-        ).toBeDisabled(),
-      );
-      const previous = api.get.getMockImplementation();
-      api.get.mockImplementation((url, ...args) =>
-        url.endsWith("/addons")
-          ? Promise.resolve({
-              status: "success",
-              addons: {
-                behavior_packs: [
-                  {
-                    uuid: "pack-1",
-                    name: "Changed Elsewhere",
-                    version: [1, 0, 0],
-                    status: "ACTIVE",
-                    subpacks: [
-                      { folder_name: "low", name: "Low" },
-                      { folder_name: "high", name: "High" },
-                    ],
-                    active_subpack: "high",
-                  },
-                ],
-                resource_packs: [],
-              },
-            })
-          : previous(url, ...args),
-      );
-      await act(async () => {
-        reconcileSocketMessage({
-          type: "event",
-          topic: `event:after_addon_${action}`,
-          data: { server_name: "TestServer", result: { status: "success" } },
-        });
-      });
-      expect(await screen.findByText("Changed Elsewhere")).toBeInTheDocument();
-      await waitFor(() =>
-        expect(screen.getByTitle("Active Subpack")).toHaveValue("high"),
-      );
-      expect(screen.getByRole("button", { name: "Save Order" })).toBeDisabled();
-    },
-  );
+
+  it("installs a single addon using the batch payload with stop_start_server defaulting to false", async () => {
+    render(<Content />);
+    await screen.findByText("world.zip");
+
+    fireEvent.click(screen.getByRole("button", { name: "Addons" }));
+    await screen.findByText("addon.mcpack");
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Install addon.mcpack to TestServer",
+      }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/v1/server/TestServer/addon/install",
+        { files: ["addon.mcpack"], stop_start_server: false },
+      ),
+    );
+  });
+
+  it("installs multiple selected addons in one batch request with optional server restart", async () => {
+    const previous = api.get.getMockImplementation();
+    api.get.mockImplementation((url, ...args) =>
+      url.includes("/content/addons")
+        ? Promise.resolve({
+            status: "success",
+            files: ["pack-a.mcpack", "pack-b.mcaddon"],
+          })
+        : previous(url, ...args),
+    );
+
+    render(<Content />);
+    await screen.findByText("world.zip");
+
+    fireEvent.click(screen.getByRole("button", { name: "Addons" }));
+    await screen.findByText("pack-a.mcpack");
+
+    fireEvent.click(screen.getByLabelText("Select pack-a.mcpack"));
+    fireEvent.click(screen.getByLabelText("Select pack-b.mcaddon"));
+    fireEvent.click(screen.getByLabelText("Stop and restart server"));
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Install Selected \(2\)/ }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/v1/server/TestServer/addon/install",
+        {
+          files: ["pack-a.mcpack", "pack-b.mcaddon"],
+          stop_start_server: true,
+        },
+      ),
+    );
+  });
 });

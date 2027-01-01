@@ -2,10 +2,10 @@
 .message-box {
   padding: calc(14px * var(--bsm-spacing-scale))
     calc(18px * var(--bsm-spacing-scale));
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-md);
   margin-bottom: calc(20px * var(--bsm-spacing-scale));
-  color: var(--text-color);
+  color: var(--bsm-text);
   background: var(--bsm-surface-raised);
   font-size: calc(13px * var(--bsm-type-scale));
   line-height: 1.6;
@@ -34,7 +34,7 @@
   position: fixed;
   right: 24px;
   bottom: 24px;
-  z-index: 3000;
+  z-index: var(--bsm-z-toast);
   display: flex;
   flex-direction: column;
   gap: calc(12px * var(--bsm-spacing-scale));
@@ -70,12 +70,12 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   background: var(--bsm-surface-raised);
-  color: var(--text-color);
+  color: var(--bsm-text);
   padding: calc(3px * var(--bsm-spacing-scale))
     calc(8px * var(--bsm-spacing-scale));
-  border-radius: 6px;
+  border-radius: var(--bsm-radius-sm);
   font-size: calc(11px * var(--bsm-type-scale));
   font-weight: 600;
 }

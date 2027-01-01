@@ -1,0 +1,200 @@
+/* Upload dropzone spacing */
+.content-upload-dropzone {
+  margin-bottom: calc(20px * var(--bsm-spacing-scale));
+}
+
+/* Library card & toolbar */
+.content-library-card {
+  display: flex;
+  flex-direction: column;
+  gap: calc(12px * var(--bsm-spacing-scale));
+}
+
+.content-library-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: calc(12px * var(--bsm-spacing-scale));
+}
+
+.content-library-meta {
+  display: flex;
+  align-items: center;
+  gap: calc(10px * var(--bsm-spacing-scale));
+}
+
+.content-library-meta h2 {
+  margin: 0;
+  font-size: calc(15px * var(--bsm-type-scale));
+}
+
+.content-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: calc(2px * var(--bsm-spacing-scale))
+    calc(8px * var(--bsm-spacing-scale));
+  border-radius: 999px;
+  border: 1px solid var(--bsm-border);
+  background: var(--bsm-surface-raised);
+  color: var(--bsm-muted);
+  font-size: calc(12px * var(--bsm-type-scale));
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.content-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 220px;
+  max-width: 360px;
+  flex: 1 1 220px;
+}
+
+.content-search-icon {
+  position: absolute;
+  left: calc(11px * var(--bsm-spacing-scale));
+  color: var(--bsm-muted);
+  pointer-events: none;
+}
+
+.content-search-input {
+  width: 100%;
+  padding-left: calc(34px * var(--bsm-spacing-scale));
+  padding-right: calc(32px * var(--bsm-spacing-scale));
+}
+
+.content-search-clear {
+  position: absolute;
+  right: calc(6px * var(--bsm-spacing-scale));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: var(--bsm-radius-sm);
+  background: transparent;
+  color: var(--bsm-muted);
+  cursor: pointer;
+}
+
+.content-search-clear:hover {
+  color: var(--bsm-text);
+  background: var(--bsm-surface-raised);
+}
+
+.content-batch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: calc(10px * var(--bsm-spacing-scale));
+  padding: calc(10px * var(--bsm-spacing-scale))
+    calc(12px * var(--bsm-spacing-scale));
+  border: 1px solid var(--bsm-border);
+  border-radius: var(--bsm-radius-md);
+  background: var(--bsm-surface-raised);
+}
+
+.content-restart-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8px * var(--bsm-spacing-scale));
+  font-size: var(--bsm-small-size);
+  color: var(--bsm-text);
+  cursor: pointer;
+}
+
+.content-batch-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(8px * var(--bsm-spacing-scale));
+}
+
+.content-select-col {
+  width: 40px;
+  text-align: center;
+}
+
+.content-loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(10px * var(--bsm-spacing-scale));
+  padding: calc(40px * var(--bsm-spacing-scale));
+  color: var(--bsm-muted);
+  text-align: center;
+}
+
+.content-file-cell {
+  display: flex;
+  align-items: center;
+  gap: calc(10px * var(--bsm-spacing-scale));
+  min-width: 0;
+}
+
+.content-file-icon {
+  color: var(--bsm-muted);
+  flex-shrink: 0;
+}
+
+.content-file-details {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2px * var(--bsm-spacing-scale));
+  min-width: 0;
+}
+
+.content-file-name {
+  overflow-wrap: anywhere;
+}
+
+.content-file-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bsm-space-2);
+  font-size: calc(12px * var(--bsm-type-scale));
+  color: var(--bsm-muted);
+}
+
+.content-row-action {
+  min-height: 32px;
+  padding: calc(5px * var(--bsm-spacing-scale))
+    calc(11px * var(--bsm-spacing-scale));
+  font-size: var(--bsm-small-size);
+}
+
+.content-empty-cell {
+  text-align: center;
+  color: var(--bsm-muted);
+  padding: calc(28px * var(--bsm-spacing-scale))
+    calc(16px * var(--bsm-spacing-scale));
+}
+
+.content-empty-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(10px * var(--bsm-spacing-scale));
+}
+
+@media (max-width: 768px) {
+  .content-page .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .content-search-box {
+    max-width: none;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .content-library-table .content-row-action {
+    flex: 1 1 auto;
+  }
+}

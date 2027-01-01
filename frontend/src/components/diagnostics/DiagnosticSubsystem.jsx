@@ -35,6 +35,7 @@ function summaries(data) {
         ["uptime_seconds", data.uptime_seconds],
         ["pid", data.pid],
         ["version", data.version],
+        ...(data.hosting_mode ? [["hosting_mode", data.hosting_mode]] : []),
       ];
     case "events":
       return [

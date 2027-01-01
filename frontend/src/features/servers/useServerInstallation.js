@@ -8,6 +8,8 @@ import { getBackendIdentity } from "../../app/backendIdentity";
 import { useDialog } from "../../contexts/DialogContext";
 import { useToast } from "../../contexts/ToastContext";
 
+const handledUnknownOperations = new Set();
+
 export function useServerInstallation(onInstalled) {
   const { confirmAction } = useDialog();
   const { addToast } = useToast();
@@ -53,13 +55,19 @@ export function useServerInstallation(onInstalled) {
     },
   );
   useEffect(() => {
+    const statusKey = operation ? `${operation.id}:${operation.status}` : null;
     if (
       !operation ||
-      handledRef.current === `${operation.id}:${operation.status}` ||
+      handledRef.current === statusKey ||
+      (operation.status === "unknown" &&
+        handledUnknownOperations.has(operation.id)) ||
       (!operation.terminal && operation.status !== "unknown")
     )
       return;
-    handledRef.current = `${operation.id}:${operation.status}`;
+    handledRef.current = statusKey;
+    if (operation.status === "unknown") {
+      handledUnknownOperations.add(operation.id);
+    }
     const session = sessionRuntime.capture();
     const backend = getBackendIdentity();
     const assertCurrent = () => {

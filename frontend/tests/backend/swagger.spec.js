@@ -5,6 +5,14 @@ test("Swagger bearer authentication is isolated from the embedded cookie session
   context,
 }) => {
   const request = context.request;
+  const origin = "http://127.0.0.1:4180";
+  await page.route(`${origin}/docs`, async (route) => {
+    const response = await route.fetch();
+    const headers = { ...response.headers() };
+    delete headers["content-length"];
+    const body = (await response.text()).replace(/\s+integrity="[^"]*"/gi, "");
+    await route.fulfill({ response, headers, body });
+  });
   await page.route("**/swagger-ui-bundle.js", (route) =>
     route.fulfill({
       path: new URL(
@@ -12,6 +20,7 @@ test("Swagger bearer authentication is isolated from the embedded cookie session
         import.meta.url,
       ).pathname,
       contentType: "application/javascript",
+      headers: { "access-control-allow-origin": "*" },
     }),
   );
   await page.route("**/swagger-ui.css", (route) =>
@@ -21,36 +30,43 @@ test("Swagger bearer authentication is isolated from the embedded cookie session
         import.meta.url,
       ).pathname,
       contentType: "text/css",
+      headers: { "access-control-allow-origin": "*" },
     }),
   );
-  const origin = "http://127.0.0.1:4180";
-  const schema = await (await request.get(`${origin}/api/openapi.json`)).json();
+  const schema = await (
+    await request.get(`${origin}/api/v1/openapi.json`)
+  ).json();
   test.skip(
-    schema.paths?.["/api/account"]?.get?.["x-bsm-access"]?.version !== 1,
+    schema.paths?.["/api/v1/account"]?.get?.["x-bsm-access"]?.version !== 1,
     "Backend predates the versioned HTTP access contract",
   );
   const username = "smoke-admin";
   const password = "temporary-smoke-password";
-  const setup = await (await request.get(`${origin}/api/setup/status`)).json();
+  const setup = await (
+    await request.get(`${origin}/api/v1/setup/status`)
+  ).json();
   if (setup.needs_setup) {
     const created = await request.post(
-      `${origin}/api/setup/create-first-user`,
+      `${origin}/api/v1/setup/create-first-user`,
       { data: { username, password } },
     );
     expect(created.ok()).toBe(true);
   }
-  const login = await request.post(`${origin}/auth/token`, {
+  const login = await request.post(`${origin}/api/v1/auth/token`, {
     form: { username, password },
     headers: { "X-BSM-Auth-Mode": "cookie" },
   });
   expect(login.ok()).toBe(true);
   const csrf = login.headers()["x-bsm-csrf-token"];
-  const invite = await request.post(`${origin}/api/register/generate-token`, {
-    headers: csrf
-      ? { "X-CSRF-Token": csrf }
-      : { Authorization: `Bearer ${(await login.json()).access_token}` },
-    data: { role: "user" },
-  });
+  const invite = await request.post(
+    `${origin}/api/v1/register/generate-token`,
+    {
+      headers: csrf
+        ? { "X-CSRF-Token": csrf }
+        : { Authorization: `Bearer ${(await login.json()).access_token}` },
+      data: { role: "user" },
+    },
+  );
   expect(invite.ok()).toBe(true);
   const registrationToken = new URL(
     (await invite.json()).registration_url,
@@ -58,7 +74,7 @@ test("Swagger bearer authentication is isolated from the embedded cookie session
     .split("/")
     .at(-1);
   const registered = await request.post(
-    `${origin}/api/register/${registrationToken}`,
+    `${origin}/api/v1/register/${registrationToken}`,
     {
       data: { username: "swagger-user", password },
       headers: csrf ? { "X-CSRF-Token": csrf } : {},
@@ -71,12 +87,12 @@ test("Swagger bearer authentication is isolated from the embedded cookie session
   expect(cookieBefore).toBeDefined();
   const cookieHeaders = [];
   page.on("request", (outgoing) => {
-    if (new URL(outgoing.url()).pathname === "/auth/token")
+    if (new URL(outgoing.url()).pathname === "/api/v1/auth/token")
       cookieHeaders.push(outgoing.allHeaders());
   });
   await page.goto(`${origin}/docs`);
   expect(
-    await page.evaluate(async () => (await fetch("/api/account")).status),
+    await page.evaluate(async () => (await fetch("/api/v1/account")).status),
   ).toBe(401);
   await page.getByRole("button", { name: "Authorize", exact: true }).click();
   await page.locator("#oauth_username").fill("swagger-user");
@@ -93,9 +109,9 @@ test("Swagger bearer authentication is isolated from the embedded cookie session
   // operation is mounted before interacting with it.
   await page
     .getByPlaceholder("Filter by tag or path", { exact: true })
-    .fill("/api/account");
+    .fill("/api/v1/account");
   const operation = page.locator(".opblock").filter({
-    has: page.locator('.opblock-summary-path[data-path="/api/account"]'),
+    has: page.locator('.opblock-summary-path[data-path="/api/v1/account"]'),
   });
   await expect(operation).toBeVisible();
   const summary = operation.locator(".opblock-summary-control");
@@ -116,7 +132,7 @@ test("Swagger bearer authentication is isolated from the embedded cookie session
   }
   await operation.getByRole("button", { name: "Try it out" }).click();
   const authenticated = page.waitForResponse(
-    (response) => new URL(response.url()).pathname === "/api/account",
+    (response) => new URL(response.url()).pathname === "/api/v1/account",
   );
   await operation.getByRole("button", { name: "Execute", exact: true }).click();
   expect((await (await authenticated).json()).username).toBe("swagger-user");
@@ -131,7 +147,7 @@ test("Swagger bearer authentication is isolated from the embedded cookie session
     .first()
     .click();
   const unauthenticated = page.waitForResponse(
-    (response) => new URL(response.url()).pathname === "/api/account",
+    (response) => new URL(response.url()).pathname === "/api/v1/account",
   );
   await operation.getByRole("button", { name: "Execute", exact: true }).click();
   expect((await unauthenticated).status()).toBe(401);
@@ -140,7 +156,7 @@ test("Swagger bearer authentication is isolated from the embedded cookie session
       (cookie) => cookie.name === "access_token_cookie",
     )?.value,
   ).toBe(cookieBefore.value);
-  const frontendAccount = await request.get(`${origin}/api/account`);
+  const frontendAccount = await request.get(`${origin}/api/v1/account`);
   expect((await frontendAccount.json()).username).toBe(username);
   expect(cookieHeaders.length).toBe(1);
   expect((await cookieHeaders[0]).cookie).toBeUndefined();

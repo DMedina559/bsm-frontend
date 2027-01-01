@@ -12,12 +12,14 @@ import { triggerBlobDownload } from "../../utils/download";
 import { useWebSocket } from "../../contexts/WebSocketContext";
 import { useAccess } from "../../app/useAccess";
 import QueryStatus from "../QueryStatus";
+import { LoadingState, ToggleSwitch } from "../ui";
 import DiagnosticDetails from "./DiagnosticDetails";
 import { dateValue, displayValue, labelFor } from "./format";
 import Status from "./Status";
 import DiagnosticHistory from "./DiagnosticHistory";
 import DiagnosticActivity from "./DiagnosticActivity";
 import DiagnosticSubsystem from "./DiagnosticSubsystem";
+import RuntimeControlPanel from "../RuntimeControlPanel";
 import { subsystemDescriptions } from "./subsystems";
 import MonitorNavigation from "../metrics/MonitorNavigation";
 import "../../styles/diagnostics.css";
@@ -52,6 +54,9 @@ export default function ApplicationDiagnostics() {
   const [historyVisited, setHistoryVisited] = useState(
     () => params.get("category") === "history",
   );
+  useEffect(() => {
+    if (view === "history") setHistoryVisited(true);
+  }, [view]);
   const [automatic, setAutomatic] = useState(false);
   const [section, setSection] = useState("all");
   const [baseline, setBaseline] = useState(
@@ -198,14 +203,12 @@ export default function ApplicationDiagnostics() {
       {view === "frontend" && <RuntimeDiagnostics />}
       {view !== "frontend" && (
         <>
-          <label className="diagnostic-refresh">
-            <input
-              type="checkbox"
-              checked={automatic}
-              onChange={(e) => setAutomatic(e.target.checked)}
-            />{" "}
-            Auto-refresh every 15 seconds
-          </label>
+          <ToggleSwitch
+            className="diagnostic-refresh"
+            checked={automatic}
+            label="Auto-refresh every 15 seconds"
+            onChange={(checked) => setAutomatic(checked)}
+          />
           <QueryStatus query={query} />
           {query.error?.status === 404 && (
             <p>
@@ -213,7 +216,9 @@ export default function ApplicationDiagnostics() {
               use this view.
             </p>
           )}
-          {query.isPending && <p role="status">Collecting observations…</p>}
+          {query.isPending && (
+            <LoadingState label="Collecting observations…" compact />
+          )}
           {report.error && <p role="alert">{report.error.message}</p>}
         </>
       )}
@@ -290,6 +295,7 @@ export default function ApplicationDiagnostics() {
                   </p>
                 </section>
               )}
+              <RuntimeControlPanel />
               <section aria-label="Subsystem overview">
                 <h2>Subsystems at a glance</h2>
                 <div className="diagnostic-overview-grid">
@@ -425,7 +431,7 @@ export default function ApplicationDiagnostics() {
       {view === "activity" && (
         <DiagnosticActivity onTrace={inspectTrace} automatic={automatic} />
       )}
-      {historyVisited && (
+      {(historyVisited || view === "history") && (
         <div hidden={view !== "history"}>
           <section
             className="diagnostic-trace"

@@ -1,4 +1,5 @@
-export function createSessionRuntimeModule() {
+/** @param {{ logger?: import("./contracts.js").Logger }} [dependencies] */
+export function createSessionRuntimeModule({ logger } = {}) {
   /** Session generations invalidate asynchronous work before caches are cleared. */
   function createSessionRuntime() {
     let generation = 0;
@@ -19,7 +20,7 @@ export function createSessionRuntimeModule() {
           try {
             cleanup();
           } catch (error) {
-            console.error("Session cleanup failed", error);
+            logger?.error?.("[Runtime] Session cleanup failed", error);
           }
         }
         return generation;

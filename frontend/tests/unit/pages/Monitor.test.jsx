@@ -33,13 +33,13 @@ describe("Monitor", () => {
 
     // Default mocks
     api.request.mockImplementation((url) => {
-      if (url === "/api/servers") {
+      if (url === "/api/v1/servers") {
         return Promise.resolve({
           status: "success",
           servers: [{ name: "TestServer", status: "running" }],
         });
       }
-      if (url === "/api/account")
+      if (url === "/api/v1/account")
         return Promise.resolve(accessUser("admin", { username: "admin" }));
       return Promise.resolve({});
     });
@@ -56,7 +56,7 @@ describe("Monitor", () => {
           },
         });
       }
-      if (url.startsWith("/api/logs/history"))
+      if (url.startsWith("/api/v1/logs/history"))
         return Promise.resolve({
           data: "",
           start: 0,

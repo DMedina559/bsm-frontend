@@ -13,3 +13,14 @@
   --bsm-border: #215548;
   --sidebar-bg-custom: #041014;
 }
+
+:root[data-theme="default"][data-mode="light"] {
+  --bsm-page: #f3f6f4;
+  --bsm-surface: #ffffff;
+  --bsm-surface-raised: #e9f0ec;
+  --bsm-input: #f8faf9;
+  --bsm-text: #16291e;
+  --bsm-muted: #50685b;
+  --bsm-border: #bdcec3;
+  --sidebar-bg-custom: var(--bsm-surface);
+}

@@ -4,7 +4,7 @@ import ServerCard from "../../../../src/components/server/ServerCard";
 
 vi.mock("../../../../src/app/resourceQueries", () => ({
   useResourceQuery: vi.fn(() => ({
-    data: { properties: { "server-port": "19132", "server-portv6": "19133" } },
+    data: { properties: { "server-port": "19132" } },
   })),
 }));
 function mount() {
@@ -113,15 +113,13 @@ describe("server card navigation", () => {
   });
 });
 
-it("shows configured IPv4 and IPv6 ports for admins", () => {
+it("shows configured server port for admins", () => {
   render(<ServerCard server={{ name: "Test", status: "stopped" }} isAdmin />);
-  expect(screen.getByLabelText("Test ports")).toHaveTextContent(
-    "IPv4 19132 · IPv6 19133",
-  );
+  expect(screen.getByLabelText("Test port")).toHaveTextContent("19132");
 });
-it("does not show a ports row for other users", () => {
+it("does not show a port row for other users", () => {
   mount();
-  expect(screen.queryByLabelText("Test ports")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Test port")).not.toBeInTheDocument();
 });
 
 it("checks update and control capabilities independently", () => {

@@ -28,5 +28,6 @@ export function createOperationCoordinatorModule(
     queryClient: QueryClient;
     queryKeys: typeof queryKeys;
     resourceInvalidation: typeof resourceInvalidation;
+    logger?: import("./contracts.js").Logger;
   },
 ): OperationModule;

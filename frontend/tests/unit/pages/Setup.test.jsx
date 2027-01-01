@@ -6,7 +6,7 @@ describe("Setup", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     globalThis.fetch.mockImplementation((url) => {
-      if (url === "/api/setup/status") {
+      if (url === "/api/v1/setup/status") {
         return Promise.resolve({
           ok: true,
           json: async () => ({ needs_setup: true }),
@@ -32,13 +32,13 @@ describe("Setup", () => {
 
   it("handles successful setup", async () => {
     globalThis.fetch.mockImplementation((url) => {
-      if (url === "/api/setup/status") {
+      if (url === "/api/v1/setup/status") {
         return Promise.resolve({
           ok: true,
           json: async () => ({ needs_setup: true }),
         });
       }
-      if (url === "/api/setup/create-first-user") {
+      if (url === "/api/v1/setup/create-first-user") {
         return Promise.resolve({
           ok: true,
           json: async () => ({}),
@@ -73,7 +73,7 @@ describe("Setup", () => {
 
     await waitFor(() => {
       expect(globalThis.fetch).toHaveBeenCalledWith(
-        "/api/setup/create-first-user",
+        "/api/v1/setup/create-first-user",
         expect.anything(),
       );
     });

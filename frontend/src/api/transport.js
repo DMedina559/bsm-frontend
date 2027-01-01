@@ -1,8 +1,8 @@
 import { createHttpTransport } from "@bedrock-server-manager/api-client/transport";
 export { ApiError } from "@bedrock-server-manager/api-client/transport";
-import { ApiError } from "@bedrock-server-manager/api-client/transport";
 import { stateReconciler } from "../app/stateReconciler";
 import { getBackendIdentity } from "../app/backendIdentity";
+import { recordApiDeprecation } from "./apiVersionNotice";
 /**
  * @fileoverview Core API client for making HTTP requests.
  * Handles fetch logic, headers, authentication, and response parsing.
@@ -59,6 +59,10 @@ const transport = createHttpTransport({
 });
 let lastPolicyRevision = null;
 const csrfTokens = new Map();
+sessionRuntime.onReset(() => {
+  csrfTokens.clear();
+  lastPolicyRevision = null;
+});
 function waitForVerification({ backend, session, options, error }) {
   const signal = AbortSignal.any([
     session.signal,
@@ -111,7 +115,11 @@ function sendRequest(url, options, verified = false) {
       new Error("Reconnect before making changes. Requests are not queued."),
     );
   const backend = getBackendIdentity();
-  const session = sessionRuntime.capture();
+  const authenticationMode = getAuthenticationMode();
+  const session = options.session ?? {
+    ...sessionRuntime.capture(),
+    authenticationMode,
+  };
   const generation = session.generation;
   let revision;
   let recentRequired = false;
@@ -121,15 +129,20 @@ function sendRequest(url, options, verified = false) {
   const headers = new Headers(options.headers);
   headers.set(
     "X-BSM-Auth-Mode",
-    getAuthenticationMode() === "bearer" ? "bearer" : "cookie",
+    authenticationMode === "bearer" ? "bearer" : "cookie",
   );
-  const csrf = csrfTokens.get(backend);
-  if (csrf && getAuthenticationMode() !== "bearer")
-    headers.set("X-CSRF-Token", csrf);
+  const csrfEntry = csrfTokens.get(backend);
+  if (
+    csrfEntry &&
+    csrfEntry.generation === generation &&
+    authenticationMode !== "bearer"
+  )
+    headers.set("X-CSRF-Token", csrfEntry.token);
 
   return transport
     .request(url, {
       ...options,
+      session,
       headers: Object.fromEntries(headers),
       onResponseMetadata: (metadata) => {
         revision = metadata.headers["x-bsm-policy-revision"];
@@ -143,11 +156,22 @@ function sendRequest(url, options, verified = false) {
           getBackendIdentity() === backend &&
           sessionRuntime.capture().generation === generation
         )
-          csrfTokens.set(backend, metadata.headers["x-bsm-csrf-token"]);
+          csrfTokens.set(backend, {
+            generation,
+            token: metadata.headers["x-bsm-csrf-token"],
+          });
+        if (
+          (metadata.headers["deprecation"] || metadata.headers["sunset"]) &&
+          getBackendIdentity() === backend
+        )
+          recordApiDeprecation(backend, {
+            version: metadata.headers["x-bsm-api-version"] || "v1",
+            deprecation: metadata.headers["deprecation"] || null,
+            sunset: metadata.headers["sunset"] || null,
+          });
         options.onResponseMetadata?.(metadata);
       },
-      credentials:
-        getAuthenticationMode() === "bearer" ? "omit" : "same-origin",
+      credentials: authenticationMode === "bearer" ? "omit" : "same-origin",
     })
     .then((data) => {
       if (
@@ -192,10 +216,10 @@ function sendRequest(url, options, verified = false) {
         !verified &&
         !error.committed &&
         ![
-          "/api/account/security",
-          "/api/account/security/verify",
-          "/api/account/security/passkeys/verify/options",
-          "/api/account/security/passkeys/verify",
+          "/api/v1/account/security",
+          "/api/v1/account/security/verify",
+          "/api/v1/account/security/passkeys/verify/options",
+          "/api/v1/account/security/passkeys/verify",
         ].includes(url.split("?")[0]) &&
         sessionRuntime.isCurrent(session) &&
         getBackendIdentity() === backend

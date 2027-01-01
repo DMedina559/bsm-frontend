@@ -9,7 +9,8 @@ beforeEach(() => {
   stateReconciler.clear();
 });
 describe("server WebSocket query synchronization", () => {
-  it("updates the matching user-scoped server without touching others", () => {
+  it("updates the matching user-scoped server without touching others and invalidates global players", async () => {
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     const key = [...queryKeys.servers(), { identity: "user-1", generation: 0 }];
     queryClient.setQueryData(key, {
       status: "success",
@@ -40,9 +41,16 @@ describe("server WebSocket query synchronization", () => {
         player_count: 1,
         players: [{ name: "Steve", xuid: "123" }],
         players_available: true,
+        last_player_activity_at: expect.any(String),
       },
       { name: "beta", player_count: 2, players: [] },
     ]);
+    await vi.waitFor(() =>
+      expect(invalidate).toHaveBeenCalledWith(
+        expect.objectContaining({ queryKey: queryKeys.globalPlayers() }),
+      ),
+    );
+    invalidate.mockRestore();
   });
 
   it("rejects malformed player updates without poisoning cache", () => {

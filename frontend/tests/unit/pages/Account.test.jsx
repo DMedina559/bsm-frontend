@@ -14,7 +14,7 @@ describe("Account", () => {
     vi.clearAllMocks();
 
     api.get.mockImplementation((url) => {
-      if (url === "/api/info/themes") {
+      if (url === "/api/v1/themes") {
         return Promise.resolve({
           themes: ["default", "dark", "light"],
         });
@@ -75,7 +75,7 @@ describe("Account", () => {
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(
-        "/api/account/change-password",
+        "/api/v1/account/change-password",
         expect.anything(),
       );
     });
@@ -104,7 +104,7 @@ it("retains one-time recovery codes while enrollment completion refreshes runtim
   let required = true;
   let completedAccountRead = false;
   api.request.mockImplementation(async (url) => {
-    if (url === "/api/account") {
+    if (url === "/api/v1/account") {
       if (!required) completedAccountRead = true;
       return accessUser("admin", {
         id: 1,
@@ -117,9 +117,9 @@ it("retains one-time recovery codes while enrollment completion refreshes runtim
     return { status: "success" };
   });
   api.get.mockImplementation(async (url) =>
-    url === "/api/setup/status"
+    url === "/api/v1/setup/status"
       ? { needs_setup: false }
-      : url === "/api/account/security"
+      : url === "/api/v1/account/security"
         ? { enabled: !required }
         : [],
   );

@@ -24,7 +24,7 @@ export function createApplicationRuntime({
   logger = { debug() {}, warn() {}, error() {} },
 }) {
   const diagnostics = createRuntimeDiagnostics();
-  const session = createSessionRuntimeModule();
+  const session = createSessionRuntimeModule({ logger });
   session.sessionRuntime.onReset(() => {
     diagnostics.setEnabled(false);
     diagnostics.clear();
@@ -51,6 +51,7 @@ export function createApplicationRuntime({
     queryClient,
     queryKeys,
     resourceInvalidation,
+    logger,
   });
   const metrics = createApplicationMetricsModule(state);
   const application = createApplicationStateModule({

@@ -20,13 +20,29 @@ const Setup = () => {
     e.preventDefault();
     if (loading) return;
     setError(null);
+    const trimmedUsername = username.trim();
+    if (!trimmedUsername || !password || !confirmPassword) {
+      setError("All fields are required");
+      return;
+    }
+    if (trimmedUsername.length < 3) {
+      setError("Username must be at least 3 characters");
+      return;
+    }
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters");
+      return;
+    }
     if (password !== confirmPassword) {
       setError("Passwords do not match");
       return;
     }
     try {
-      const result = await write.mutateAsync({ username, password });
-      if (getAuthenticationMode() === "bearer" && result.access_token)
+      const result = await write.mutateAsync({
+        username: trimmedUsername,
+        password,
+      });
+      if (getAuthenticationMode() === "bearer" && result?.access_token)
         setCredentials(result.access_token);
       // Setup successful
       // Refresh auth state since the backend logs us in
@@ -39,38 +55,17 @@ const Setup = () => {
     }
   };
   return (
-    <div
-      className="container auth-page"
-      style={{
-        maxWidth: "500px",
-        marginTop: "calc(50px * var(--bsm-spacing-scale))",
-      }}
-    >
+    <div className="container auth-page auth-page-wide">
       <AuthBrand />
-      <p className="form-help-text">
-        Use at least 8 characters. Spaces and memorable passphrases are welcome.
-      </p>
-      <div
-        className="header"
-        style={{
-          flexDirection: "column",
-          gap: "calc(10px * var(--bsm-spacing-scale))",
-        }}
-      >
-        <h1>Setup Bedrock Server Manager</h1>
-        <p>Create your administrator account to get started.</p>
+      <div className="header auth-header">
+        <h1 className="auth-title">Setup Bedrock Server Manager</h1>
+        <p className="help-text">
+          Create your administrator account to get started.
+        </p>
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="form-group"
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: "calc(15px * var(--bsm-spacing-scale))",
-        }}
-      >
-        <div>
+      <form onSubmit={handleSubmit} className="form-group auth-form">
+        <div className="auth-field">
           <label htmlFor="username" className="form-label">
             Username
           </label>
@@ -86,7 +81,7 @@ const Setup = () => {
             disabled={loading}
           />
         </div>
-        <div>
+        <div className="auth-field">
           <label htmlFor="password" className="form-label">
             Password
           </label>
@@ -102,8 +97,12 @@ const Setup = () => {
             autoComplete="new-password"
             disabled={loading}
           />
+          <p className="form-help-text">
+            Use at least 8 characters. Spaces and memorable passphrases are
+            welcome.
+          </p>
         </div>
-        <div>
+        <div className="auth-field">
           <label htmlFor="confirmPassword" className="form-label">
             Confirm Password
           </label>
@@ -122,14 +121,14 @@ const Setup = () => {
         </div>
 
         {error && (
-          <div className="message message-error" role="alert">
+          <div className="message-box message-error" role="alert">
             {error}
           </div>
         )}
 
         <button
           type="submit"
-          className="button button-primary"
+          className="action-button primary-button auth-submit"
           disabled={loading}
         >
           {loading ? "Creating Account..." : "Create Account"}

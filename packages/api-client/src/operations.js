@@ -1,4 +1,8 @@
-import { compareCapabilities, contractMetadata } from "./metadata.js";
+import {
+  compareCapabilities,
+  contractMetadata,
+  evaluateApiVersions,
+} from "./metadata.js";
 import operations from "./generated/operations.json" with { type: "json" };
 import { buildOperationRegistry } from "./operationRegistry.js";
 export function createApiClient({ request }) {
@@ -64,10 +68,13 @@ export function createApiClient({ request }) {
     if (options.body !== undefined && operation.bodyTypes.length === 0)
       throw new Error(`Operation does not accept a body: ${id}`);
     const headers = { ...options.headers, ...options.header };
+    const headerLookup = new Map(
+      Object.entries(headers).map(([key, value]) => [key.toLowerCase(), value]),
+    );
     for (const parameter of operation.parameters.filter(
       (item) => item.in === "header" && item.required,
     ))
-      if (headers[parameter.name] == null)
+      if (headerLookup.get(parameter.name.toLowerCase()) == null)
         throw new Error(`Missing header parameter: ${parameter.name}`);
     let body = options.body;
     if (
@@ -95,6 +102,7 @@ export function createApiClient({ request }) {
     else if (
       body != null &&
       operation.bodyTypes.includes("multipart/form-data") &&
+      !operation.bodyTypes.includes("application/json") &&
       !(body instanceof FormData)
     ) {
       const form = new FormData();
@@ -146,7 +154,7 @@ export function createApiClient({ request }) {
   }
   /** Discover an explicit backend/plugin schema using the authenticated transport. */
   async function discoverOperationClient(
-    url = "/api/openapi.json",
+    url = "/api/v1/openapi.json",
     options = {},
   ) {
     const schema = await request(url, {
@@ -167,7 +175,7 @@ export function createApiClient({ request }) {
   }
 
   async function inspectBackendContract(options = {}) {
-    const schema = await request("/api/openapi.json", {
+    const schema = await request("/api/v1/openapi.json", {
       method: "GET",
       ...options,
     });
@@ -184,8 +192,24 @@ export function createApiClient({ request }) {
       schemaHash: contractMetadata.schemaHash,
     };
   }
+
+  async function negotiateApiVersion(options = {}) {
+    try {
+      const discovery = await request("/api/versions", {
+        method: "GET",
+        ...options,
+      });
+      return evaluateApiVersions(discovery, contractMetadata.apiVersion);
+    } catch (error) {
+      if (error?.status === 404) {
+        return evaluateApiVersions(null, contractMetadata.apiVersion);
+      }
+      throw error;
+    }
+  }
   return {
     inspectBackendContract,
+    negotiateApiVersion,
     callOperation,
     resolveOperationUrl,
     createOperationClient,

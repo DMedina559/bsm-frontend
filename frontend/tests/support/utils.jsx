@@ -21,11 +21,30 @@ beforeEach(() => {
   if (vi.isMockFunction(fixtures.get))
     fixtures.get.mockResolvedValue({ needs_setup: false });
   if (vi.isMockFunction(api.request))
-    fixtures.request.mockImplementation(async (url) =>
-      url === "/api/account"
-        ? accessUser("admin", { username: "testuser" })
-        : { status: "success" },
-    );
+    fixtures.request.mockImplementation(async (url) => {
+      if (url === "/api/v1/account")
+        return accessUser("admin", { username: "testuser" });
+      if (url === "/api/versions")
+        return {
+          status: "success",
+          latest: "v1",
+          supported: ["v1"],
+          versions: {
+            v1: {
+              status: "current",
+              prefix: "/api/v1",
+              openapi: "/api/v1/openapi.json",
+              websocket: "/api/v1/ws",
+              plugin_ext_prefix: "/api/v1/ext",
+              sunset: null,
+              deprecation_message: null,
+            },
+          },
+          plugin_api_version: "1.0",
+          app_version: "4.0.0",
+        };
+      return { status: "success" };
+    });
 });
 
 // Check the requests exercised by page tests against the actual backend schema.

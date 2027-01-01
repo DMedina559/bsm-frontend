@@ -48,9 +48,9 @@ async function backend(context, role = "admin") {
       let data = fixtureResponse(new URL(request.url()));
       let status = 200;
       const headers = {};
-      if (path === "/api/openapi.json") data = accessSchema;
-      else if (path === "/api/setup/status") data = { needs_setup: false };
-      else if (path === "/auth/token") {
+      if (path === "/api/v1/openapi.json") data = accessSchema;
+      else if (path === "/api/v1/setup/status") data = { needs_setup: false };
+      else if (path === "/api/v1/auth/token") {
         const username = new URLSearchParams(request.postData()).get(
           "username",
         );
@@ -63,10 +63,10 @@ async function backend(context, role = "admin") {
           headers["Set-Cookie"] =
             `access_token_cookie=${username}; Path=/; HttpOnly; SameSite=Lax`;
         }
-      } else if (path === "/auth/logout") {
+      } else if (path === "/api/v1/auth/logout") {
         headers["Set-Cookie"] =
           "access_token_cookie=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax";
-      } else if (path === "/api/account") {
+      } else if (path === "/api/v1/account") {
         if (!identity) {
           status = 401;
           data = { detail: "Sign in" };
@@ -79,7 +79,7 @@ async function backend(context, role = "admin") {
           };
           state.accounts.push(identity);
         }
-      } else if (path === "/api/servers")
+      } else if (path === "/api/v1/servers")
         data = {
           status: "success",
           servers: [
@@ -95,19 +95,19 @@ async function backend(context, role = "admin") {
               : []),
           ],
         };
-      else if (path === "/api/tasks/list") data = [...state.tasks.values()];
-      else if (path.startsWith("/api/tasks/status/"))
+      else if (path === "/api/v1/tasks/list") data = [...state.tasks.values()];
+      else if (path.startsWith("/api/v1/tasks/status/"))
         data = state.tasks.get(path.split("/").at(-1)) ?? {
           id: "install-task",
           status: "running",
         };
-      else if (path === "/api/server/install") {
+      else if (path === "/api/v1/server/install") {
         state.tasks.set("install-task", {
           id: "install-task",
           status: "running",
         });
         data = { status: "accepted", task_id: "install-task" };
-      } else if (path === "/api/downloads/list") data = { custom_zips: [] };
+      } else if (path === "/api/v1/downloads/list") data = { custom_zips: [] };
       else if (path.endsWith("/settings/get"))
         data = {
           settings: {
@@ -122,11 +122,13 @@ async function backend(context, role = "admin") {
         };
       else if (path.endsWith("/settings/set"))
         state.writes.push({ path, body: JSON.parse(request.postData()) });
-      else if (request.method() === "POST" && path.includes("/api/server/"))
+      else if (request.method() === "POST" && path.includes("/api/v1/server/"))
         state.writes.push({ path, body: JSON.parse(request.postData()) });
       else if (path.endsWith("/properties/get"))
         data = {
-          properties: { "server-name": decodeURIComponent(path.split("/")[3]) },
+          properties: {
+            "server-name": decodeURIComponent(path.split("/").at(-3) || ""),
+          },
           raw_content: "server-name=NewServer",
         };
       else if (path.includes("themes")) data = { themes: [] };
@@ -178,7 +180,10 @@ test("installation survives navigation and reconnect then resumes setup", async 
 }) => {
   const state = await backend(context);
   await login(page, "alice");
-  await page.getByRole("link", { name: /Install Server/ }).click();
+  await page
+    .getByRole("navigation", { name: "Application pages" })
+    .getByRole("link", { name: /Install Server/ })
+    .click();
   const serverName = page.getByLabel("Server Name");
   await serverName.fill("NewServer");
   await expect(serverName).toHaveValue("NewServer");
@@ -186,7 +191,7 @@ test("installation survives navigation and reconnect then resumes setup", async 
   await serverName.blur();
   const installResponse = page.waitForResponse(
     (response) =>
-      new URL(response.url()).pathname === "/api/server/install" &&
+      new URL(response.url()).pathname === "/api/v1/server/install" &&
       response.request().method() === "POST",
   );
   await page
@@ -228,7 +233,10 @@ test("installation survives navigation and reconnect then resumes setup", async 
   await expect(
     page.getByRole("button", { name: "0 active operations. View operations" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: /Install Server/ }).click();
+  await page
+    .getByRole("navigation", { name: "Application pages" })
+    .getByRole("link", { name: /Install Server/ })
+    .click();
   await expect(page).toHaveURL(/server-properties/);
 });
 test("layout preferences synchronize between tabs for the same account", async ({
@@ -470,7 +478,7 @@ test("administrators inspect diagnostics, compare snapshots and download a repor
 }, testInfo) => {
   await backend(context);
   let revision = 0;
-  await context.route("**/api/metrics", async (route) => {
+  await context.route("**/api/v1/metrics", async (route) => {
     const sample = {
       timestamp: Date.now() / 1000,
       epoch: "browser-metrics",
@@ -499,11 +507,29 @@ test("administrators inspect diagnostics, compare snapshots and download a repor
       },
     });
   });
-  let calls = 0;
-  await context.route("**/api/diagnostics**", async (route) => {
+  await context.route("**/api/v1/health", async (route) => {
+    await route.fulfill({
+      json: {
+        status: "success",
+        pid: 1234,
+        version: "4.0",
+        ready: true,
+        lifecycle: "ready",
+        health: "healthy",
+        checked_at: Date.now() / 1000,
+        checks: { database: { healthy: true, message: "Database reachable" } },
+      },
+    });
+  });
+  const diagnosticPaths = [];
+  await context.route("**/api/v1/diagnostics**", async (route) => {
     const path = new URL(route.request().url()).pathname;
-    calls++;
+    diagnosticPaths.push(path);
     const snapshot = diagnosticsSnapshot();
+    snapshot.summary.status = "degraded";
+    snapshot.summary.counts_by_status = { ok: 8, degraded: 1 };
+    snapshot.sections.find((section) => section.name === "storage").status =
+      "degraded";
     let data = snapshot;
     if (path.endsWith("/history"))
       data = {
@@ -544,8 +570,12 @@ test("administrators inspect diagnostics, compare snapshots and download a repor
     await route.fulfill({ json: data });
   });
   await login(page, "alice");
+  await expect(
+    page.getByLabel("Connection and application health: Degraded"),
+  ).toHaveText("Connected · Degraded");
+  await expect(page).toHaveTitle(/\[Degraded\]/);
+  expect(diagnosticPaths).toContain("/api/v1/diagnostics");
   await page.goto("application-monitor");
-  expect(calls).toBe(0);
   await expect(page.getByText("12.4%", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Pause updates" }).click();
   await expect(page.getByText("View paused", { exact: true })).toBeVisible();
@@ -567,6 +597,10 @@ test("administrators inspect diagnostics, compare snapshots and download a repor
     fullPage: true,
   });
   await page.setViewportSize({ width: 1280, height: 720 });
+  // The overview badge needs the snapshot; detailed endpoints remain on demand.
+  expect(
+    diagnosticPaths.filter((path) => path !== "/api/v1/diagnostics"),
+  ).toEqual([]);
   await page.getByRole("tab", { name: "Diagnostics" }).click();
   await expect(
     page.getByRole("definition").filter({ hasText: /^Ready$/ }),
@@ -616,7 +650,7 @@ test("non-administrators cannot open diagnostics or fetch its endpoints", async 
 }) => {
   await backend(context, "user");
   let calls = 0;
-  await context.route("**/api/diagnostics**", async (route) => {
+  await context.route("**/api/v1/diagnostics**", async (route) => {
     calls++;
     await route.fulfill({
       status: 403,
@@ -718,7 +752,7 @@ test("restores opt-in drafts after reload without persisting secrets or writing 
 }) => {
   await backend(context);
   let saved = 0;
-  await context.route("**/api/settings/**", async (route) => {
+  await context.route("**/api/v1/settings/**", async (route) => {
     if (route.request().method() !== "GET") saved++;
     await route.fulfill({
       json: {
@@ -922,7 +956,7 @@ test("saving one server setting sends only that writable field", async ({
   const state = await backend(context);
   await login(page, "alice");
   await page.locator('a[href="/app/server-config"]').click();
-  await page.getByLabel("target version", { exact: true }).fill("PREVIEW");
+  await page.getByLabel("Target version", { exact: true }).fill("PREVIEW");
   await page
     .getByRole("button", { name: "Save Settings", exact: true })
     .click();
@@ -930,7 +964,7 @@ test("saving one server setting sends only that writable field", async ({
     .poll(() => state.writes)
     .toEqual([
       {
-        path: "/api/server/alice-server/settings/set",
+        path: "/api/v1/server/alice-server/settings/set",
         body: { key: "settings.target_version", value: "PREVIEW" },
       },
     ]);
@@ -953,7 +987,7 @@ test("administrators inspect global activity and follow operation traces", async
     outcome: "started",
   };
   const requests = [];
-  await context.route("**/api/diagnostics**", async (route) => {
+  await context.route("**/api/v1/diagnostics**", async (route) => {
     const url = new URL(route.request().url());
     let data = diagnosticsSnapshot();
     if (url.pathname.endsWith("/activity")) {
@@ -1032,7 +1066,7 @@ test("custom theme palettes are visible instead of the striped fallback", async 
   page,
 }) => {
   await backend(context);
-  await context.route("**/api/info/themes", (route) =>
+  await context.route("**/api/v1/themes", (route) =>
     route.fulfill({
       json: { themes: ["palette_preview", "unreadable_theme"] },
     }),

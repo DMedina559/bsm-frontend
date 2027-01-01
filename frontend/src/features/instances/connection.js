@@ -21,6 +21,7 @@ import {
   readInstanceToken,
   writeInstanceToken,
 } from "../../app/instanceProfiles";
+import { randomId } from "../../utils/randomId";
 
 /** A fixed backend, credential, cache, session generation and socket per saved instance. */
 export function createInstanceConnection(
@@ -38,7 +39,7 @@ export function createInstanceConnection(
     defaultOptions: { queries: { retry: false } },
   });
   const resolveUrl = createUrlResolver(profile.url);
-  const wsUrl = new URL(resolveUrl("/ws"));
+  const wsUrl = new URL(resolveUrl("/api/v1/ws"));
   wsUrl.protocol = wsUrl.protocol === "https:" ? "wss:" : "ws:";
   let client;
   const runtime = createApplicationRuntime({
@@ -135,19 +136,50 @@ export function createInstanceConnection(
       JSON.stringify([profile.url, String(user.id ?? user.username)]),
     );
   }
+  function teardownConnection() {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+    clearTimeout(eventTimer);
+    eventTimer = null;
+    taskTopics.clear();
+    stopSocket?.();
+    stopSocket = null;
+    socket = null;
+    cache.clear();
+  }
   async function load() {
     const previousPolicyRevision = state.user?.policy_revision;
     try {
       validateBackendUrl(profile.url);
+      if (!state.apiCompatibility?.compatible) {
+        const versionCheck = await client.negotiateApiVersion();
+        if (disposed) return;
+        publish({ apiCompatibility: versionCheck });
+        if (!versionCheck.compatible) {
+          teardownConnection();
+          publish({
+            status: "error",
+            socket: "disconnected",
+            servers: [],
+            nextRefreshAt: null,
+            error:
+              versionCheck.reason || "Backend API version is incompatible.",
+          });
+          return;
+        }
+      }
       const user = await client.callOperation("get_account");
       if (!user?.username && user?.id == null)
         throw new Error("Invalid account response from this instance.");
       if (disposed) return;
       publish({ user });
       if (user.mfa_enrollment_required) {
+        teardownConnection();
         publish({
           status: "enrollment-required",
+          socket: "disconnected",
           servers: [],
+          nextRefreshAt: null,
           error:
             "MFA enrollment is required. Open this instance workspace to set up your authenticator.",
         });
@@ -178,7 +210,7 @@ export function createInstanceConnection(
           user.policy_revision === previousPolicyRevision
             ? state.accessOperations
             : runtimeOperations(
-                await transport.request("/api/openapi.json", {
+                await transport.request("/api/v1/openapi.json", {
                   method: "GET",
                   credentials: "omit",
                 }),
@@ -250,10 +282,12 @@ export function createInstanceConnection(
             throw new Error("Invalid task status response from this instance.");
           runtime.reconcileTaskResponse({ ...task, id: operation.id }, ticket);
         } catch (error) {
-          if (error.status === 404)
+          if (error.status === 404 || error.status === 403)
             runtime.operationCoordinator.markUnavailable(operation.id, {
               message:
-                "Task no longer available. Open the workspace to investigate.",
+                error.status === 403
+                  ? "Task status is not permitted for this credential."
+                  : "Task no longer available. Open the workspace to investigate.",
             });
           else throw error;
         }
@@ -282,17 +316,13 @@ export function createInstanceConnection(
       const unauthorized = error.status === 401;
       const forbidden = error.status === 403;
       if (unauthorized || forbidden) {
-        clearTimeout(pollTimer);
-        pollTimer = null;
-        taskTopics.clear();
-        stopSocket?.();
-        socket = null;
-        cache.clear();
+        teardownConnection();
       }
       retryCount++;
       publish({
         retryCount,
         nextRefreshAt: null,
+        ...(unauthorized || forbidden ? { socket: "disconnected" } : {}),
         status: unauthorized
           ? "signed-out"
           : forbidden
@@ -426,6 +456,10 @@ export function createInstanceConnection(
     },
   );
   const wake = () => {
+    if (
+      ["signed-out", "forbidden", "enrollment-required"].includes(state.status)
+    )
+      return;
     if (platform.isVisible() && platform.isOnline()) void refresh(true);
   };
   let started = false;
@@ -489,7 +523,8 @@ export function createInstanceConnection(
       try {
         result = await loginClient.callOperation("login", { body, signal });
       } catch (error) {
-        if (error.mfaRequired) {
+        if (error.name === "AbortError") throw error;
+        if (error.mfaRequired || error.passkeyRequired) {
           if (device) forgetTrustedDevice(username, profile.url);
           throw error;
         }
@@ -526,6 +561,7 @@ export function createInstanceConnection(
           signal,
         });
       } catch (error) {
+        if (error.name === "AbortError") throw error;
         throw new Error(connectionError(error), { cause: error });
       }
       if (disposed || signal?.aborted)
@@ -544,6 +580,7 @@ export function createInstanceConnection(
           signal,
         });
       } catch (error) {
+        if (error.name === "AbortError") throw error;
         throw new Error(connectionError(error), { cause: error });
       }
       if (disposed)
@@ -585,7 +622,7 @@ export function createInstanceConnection(
         );
       // Persist before dispatch: disposal can abort the response after the server
       // has accepted the write. A new owner must recover it as unknown.
-      sendingId = `request:${crypto.randomUUID()}`;
+      sendingId = `request:${randomId()}`;
       const intent = runtime.operationCoordinator.register({
         id: sendingId,
         kind: action,

@@ -1,6 +1,6 @@
 .container.account-page,
 .container.frontend-settings-page {
-  max-width: 1180px;
+  max-width: 1320px;
   background: transparent;
   border: 0;
   padding: 0;
@@ -30,7 +30,7 @@
   align-items: center;
   gap: var(--bsm-space-4);
   padding: var(--bsm-space-3) var(--bsm-space-4);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   border-radius: var(--bsm-radius-lg, 12px);
   background: var(--bsm-surface);
   margin-bottom: var(--bsm-space-4);
@@ -73,14 +73,15 @@
   padding: var(--bsm-space-3);
   border-radius: var(--bsm-radius-lg, 12px);
   border: 1px solid transparent;
-  color: var(--text-color);
+  color: var(--bsm-text);
   background: transparent;
   cursor: pointer;
   font: inherit;
 }
 .frontend-settings-nav button[aria-selected="true"] {
   background: var(--bsm-surface);
-  border-color: var(--border-color);
+  border-color: var(--bsm-accent);
+  box-shadow: inset 3px 0 0 var(--bsm-accent);
 }
 .frontend-settings-nav button:hover {
   background: var(--bsm-surface);
@@ -95,7 +96,7 @@
   display: block;
 }
 .frontend-settings-nav small {
-  color: var(--text-color-secondary);
+  color: var(--bsm-muted);
   font-size: 0.75rem;
   line-height: 1.5;
   margin-top: var(--bsm-space-1);
@@ -122,7 +123,7 @@
   font-family: monospace;
   margin-top: var(--bsm-space-2);
 }
-@media (max-width: 850px) {
+@media (max-width: 1024px) {
   .frontend-settings-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -163,4 +164,72 @@
 .frontend-settings-page .action-button {
   max-width: 100%;
   white-space: normal;
+}
+
+.frontend-card-fields-section {
+  margin-top: var(--bsm-space-4);
+  padding-top: var(--bsm-space-4);
+  border-top: 1px solid var(--bsm-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--bsm-space-3);
+}
+
+.frontend-card-fields-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--bsm-space-3);
+}
+
+.frontend-card-fields-header h3 {
+  margin: 0 0 var(--bsm-space-1);
+  font-size: 0.92rem;
+}
+
+.frontend-card-fields-header .form-help-text {
+  margin: 0;
+}
+
+.frontend-card-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: var(--bsm-space-2);
+}
+
+.frontend-card-field-item {
+  padding: var(--bsm-space-2) var(--bsm-space-3);
+  border: 1px solid var(--bsm-border);
+  border-radius: var(--bsm-radius-md);
+  background: var(--bsm-surface-raised);
+}
+
+.frontend-card-field-item.is-mandatory {
+  opacity: 0.78;
+}
+
+.frontend-card-field-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(4px * var(--bsm-spacing-scale)) calc(6px * var(--bsm-spacing-scale));
+}
+
+.frontend-card-field-label small {
+  flex-basis: 100%;
+  color: var(--bsm-muted);
+  font-size: calc(11px * var(--bsm-type-scale));
+}
+
+.frontend-card-field-badge {
+  font-size: calc(10px * var(--bsm-type-scale));
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--bsm-muted);
+  padding: 1px calc(6px * var(--bsm-spacing-scale));
+  border-radius: 999px;
+  border: 1px solid var(--bsm-border);
+  background: var(--bsm-input);
 }

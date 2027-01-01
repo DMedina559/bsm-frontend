@@ -5,6 +5,9 @@ import QueryStatus from "../components/QueryStatus";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
+import PacketLimitConfigEditor from "../components/PacketLimitConfigEditor";
+import { StickySaveBar, TabPanel, Tabs, ToggleSwitch } from "../components/ui";
+import EmptyServerState from "../components/EmptyServerState";
 import React, { useMemo, useState } from "react";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
@@ -16,12 +19,15 @@ import {
   Search,
   ChevronDown,
   ChevronUp,
+  Eye,
+  EyeOff,
   FileText,
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Light as SyntaxHighlighter } from "react-syntax-highlighter";
 import propertiesLang from "react-syntax-highlighter/dist/esm/languages/hljs/properties";
 import atomOneDark from "react-syntax-highlighter/dist/esm/styles/hljs/atom-one-dark";
+import "../styles/server-forms.css";
 SyntaxHighlighter.registerLanguage("properties", propertiesLang);
 
 // Categorize common properties for better organization
@@ -42,15 +48,21 @@ const PROPERTY_GROUPS = {
     "texturepack-required",
     "view-distance",
     "tick-distance",
+    "persistent-ticking-area-max-count",
+    "persistent-ticking-area-max-chunks",
+    "transient-ticking-area-max-chunks",
     "client-side-chunk-generation-enabled",
     "server-build-radius-ratio",
     "disable-player-interaction",
   ],
   Network: [
     "server-port",
-    "server-portv6",
-    "transport",
+    "server-udp-ports",
+    "server-ip",
+    "server-public-ip",
     "enable-lan-visibility",
+    "enable-packet-rate-limiter",
+    "transport",
     "compression-threshold",
     "compression-algorithm",
     "block-network-ids-are-hashes",
@@ -59,9 +71,13 @@ const PROPERTY_GROUPS = {
     "server-authoritative-movement-strict",
     "server-authoritative-dismount-strict",
     "server-authoritative-entity-interactions-strict",
+    "server-authoritative-block-breaking",
+    "server-authoritative-block-breaking-pick-range-scalar",
+    "server-authoritative-entity-attack-request-validation",
+    "server-authoritative-entity-attack-range-validation",
+    "server-authoritative-entity-attack-range-tolerance",
     "player-position-acceptance-threshold",
     "player-movement-action-direction-threshold",
-    "server-authoritative-block-breaking-pick-range-scalar",
   ],
   Advanced: [
     "content-log-file-enabled",
@@ -73,13 +89,210 @@ const PROPERTY_GROUPS = {
     "chat-restriction",
     "disable-persona",
     "disable-custom-skins",
+    "disable-client-vibrant-visuals",
     "allow-outbound-script-debugging",
     "allow-inbound-script-debugging",
+    "force-inbound-debug-port",
+    "script-debugger-listen-address",
     "script-debugger-auto-attach",
+    "script-debugger-auto-attach-connect-address",
+    "script-debugger-auto-attach-timeout",
+    "script-debugger-passcode",
+    "script-watchdog-enable",
+    "script-watchdog-enable-exception-handling",
+    "script-watchdog-enable-shutdown",
+    "script-watchdog-hang-exception",
+    "script-watchdog-hang-threshold",
+    "script-watchdog-spike-threshold",
+    "script-watchdog-slow-threshold",
+    "script-watchdog-memory-warning",
+    "script-watchdog-memory-limit",
+    "diagnostics-capture-auto-start",
+    "diagnostics-capture-max-files",
+    "diagnostics-capture-max-file-size",
+    "sentry-rate-limit-window",
+    "sentry-max-events-per-window",
+    "server-performance-warning-threshold-ms",
+    "server-performance-warning-cooldown-minutes",
     "enable-profiler",
+    "enable-editor-network-metrics",
+    "convert-world-to-editor-project",
+    "allow-player-joining",
   ],
 };
 const EMPTY_PROPERTIES = [];
+const BOOLEAN_PROPERTIES = new Set([
+  "allow-cheats",
+  "online-mode",
+  "allow-list",
+  "enable-packet-rate-limiter",
+  "texturepack-required",
+  "content-log-file-enabled",
+  "content-log-console-output-enabled",
+  "force-gamemode",
+  "enable-lan-visibility",
+  "server-authoritative-movement-strict",
+  "server-authoritative-dismount-strict",
+  "server-authoritative-entity-interactions-strict",
+  "server-authoritative-block-breaking",
+  "disable-player-interaction",
+  "client-side-chunk-generation-enabled",
+  "block-network-ids-are-hashes",
+  "disable-persona",
+  "disable-custom-skins",
+  "disable-client-vibrant-visuals",
+  "allow-outbound-script-debugging",
+  "allow-inbound-script-debugging",
+  "script-watchdog-enable",
+  "script-watchdog-enable-exception-handling",
+  "script-watchdog-enable-shutdown",
+  "script-watchdog-hang-exception",
+  "diagnostics-capture-auto-start",
+  "enable-profiler",
+  "enable-editor-network-metrics",
+  "convert-world-to-editor-project",
+  "allow-player-joining",
+]);
+const ENUM_OPTIONS = {
+  transport: ["raknet", "nethernet"],
+  "content-log-level": ["error", "warning", "info", "verbose"],
+  "compression-algorithm": ["zlib", "snappy"],
+  "chat-restriction": ["None", "Dropped", "Disabled"],
+  "script-debugger-auto-attach": ["disabled", "connect", "listen"],
+  gamemode: ["survival", "creative", "adventure"],
+  difficulty: ["peaceful", "easy", "normal", "hard"],
+  "default-player-permission-level": ["visitor", "member", "operator"],
+  "server-authoritative-entity-attack-request-validation": [
+    "disabled",
+    "observe",
+    "enforce",
+  ],
+  "server-authoritative-entity-attack-range-validation": [
+    "disabled",
+    "observe",
+    "enforce",
+  ],
+};
+
+const COMMENTED_PROPERTY_RE = /^#\s?([a-z][a-z0-9-]*)=(.*)$/;
+
+const PROPERTY_HINTS = {
+  "server-port":
+    "NetherNet HTTP/TCP signaling port (dual-stack IPv4/IPv6, default 19132). Also used as the default UDP gameplay port when server-udp-ports is empty.",
+  "server-udp-ports":
+    "WebRTC UDP gameplay port(s): <port>, <start>-<end>, <public>:<local>, or <pub_start>-<pub_end>:<loc_start>-<loc_end>. Must not overlap other servers on the same host.",
+  "server-ip":
+    "Local bind address for HTTP/TCP signaling only (IPv4, IPv6, or empty for all interfaces). Does not isolate UDP ports between servers.",
+  "server-public-ip":
+    "Public or LAN IPv4/IPv6 address advertised to clients behind NAT or Docker bridge networking (leave empty to advertise host addresses).",
+};
+
+const IPV4_RE =
+  /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+const IPV6_CHARS_RE = /^[0-9a-fA-F:.]+$/;
+
+function isValidIpv6(candidate) {
+  if (!candidate.includes(":") || !IPV6_CHARS_RE.test(candidate)) return false;
+  if (candidate.split("::").length > 2) return false;
+  const segments = candidate.split(":").filter((seg) => seg !== "");
+  if (segments.length > 8) return false;
+  return segments.every(
+    (seg) => /^[0-9a-fA-F]{1,4}$/.test(seg) || IPV4_RE.test(seg),
+  );
+}
+
+function parseUdpPortSpan(spec) {
+  const parts = spec.split("-");
+  if (parts.length === 1) {
+    if (!/^\d+$/.test(parts[0])) {
+      return { error: "Port must be an integer between 1 and 65535." };
+    }
+    const port = Number(parts[0]);
+    if (port < 1 || port > 65535) {
+      return { error: "Port must be between 1 and 65535." };
+    }
+    return { start: port, end: port };
+  }
+  if (parts.length === 2) {
+    if (!/^\d+$/.test(parts[0]) || !/^\d+$/.test(parts[1])) {
+      return {
+        error: "Port range endpoints must be integers between 1 and 65535.",
+      };
+    }
+    const start = Number(parts[0]);
+    const end = Number(parts[1]);
+    if (start < 1 || start > 65535 || end < 1 || end > 65535) {
+      return { error: "Port range endpoints must be between 1 and 65535." };
+    }
+    if (start > end) {
+      return { error: "Port range start must be less than or equal to end." };
+    }
+    return { start, end };
+  }
+  return { error: "Expected a port number or start-end range." };
+}
+
+function validateNetworkProperty(key, value) {
+  const cleaned = String(value ?? "").trim();
+  if (key === "server-port") {
+    if (!/^\d+$/.test(cleaned)) {
+      return "Must be a TCP port number between 1 and 65535.";
+    }
+    const port = Number(cleaned);
+    if (port < 1 || port > 65535) {
+      return "Must be a TCP port number between 1 and 65535.";
+    }
+    return null;
+  }
+  if (key === "server-udp-ports") {
+    if (!cleaned) return null;
+    if (cleaned.includes(":")) {
+      const sides = cleaned.split(":");
+      if (sides.length !== 2 || !sides[0] || !sides[1]) {
+        return "Use <port>, <start>-<end>, <public>:<local>, or <pub_start>-<pub_end>:<loc_start>-<loc_end>.";
+      }
+      const pub = parseUdpPortSpan(sides[0]);
+      if (pub.error) return pub.error;
+      const loc = parseUdpPortSpan(sides[1]);
+      if (loc.error) return loc.error;
+      if (pub.end - pub.start !== loc.end - loc.start) {
+        return "Public and local port ranges must contain the same number of ports.";
+      }
+      return null;
+    }
+    const single = parseUdpPortSpan(cleaned);
+    return single.error ?? null;
+  }
+  if (key === "server-ip" || key === "server-public-ip") {
+    if (!cleaned) return null;
+    const bracketed = cleaned.startsWith("[") && cleaned.endsWith("]");
+    const candidate = bracketed ? cleaned.slice(1, -1) : cleaned;
+    if (bracketed) {
+      return isValidIpv6(candidate)
+        ? null
+        : "Bracketed notation is only valid for IPv6 addresses.";
+    }
+    if (IPV4_RE.test(candidate) || isValidIpv6(candidate)) return null;
+    return "Must be a valid IPv4 or IPv6 address (no port or hostname), or empty.";
+  }
+  return null;
+}
+
+function parseCommentedProperties(rawContent, activeKeys) {
+  if (!rawContent) return [];
+  const seen = new Set(activeKeys);
+  const found = [];
+  for (const line of rawContent.split(/\r?\n/)) {
+    const match = COMMENTED_PROPERTY_RE.exec(line.trim());
+    if (!match) continue;
+    const key = match[1];
+    const value = match[2].trim();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    found.push({ key, value, hidden: true });
+  }
+  return found.sort((a, b) => a.key.localeCompare(b.key));
+}
 const ServerProperties = () => {
   const { selectedServer } = useServer();
   const resourceQuery = useResourceQuery("properties", selectedServer);
@@ -104,12 +317,22 @@ const ServerProperties = () => {
     markSaved,
   } = draft;
   const loading = resourceQuery.isFetching;
+  const loadError = Boolean(resourceQuery.error);
   const [searchTerm, setSearchTerm] = useState("");
+  const [activeTab, setActiveTab] = useState("properties");
   const [showRawModal, setShowRawModal] = useState(false);
+  const [showHiddenProperties, setShowHiddenProperties] = useState(false);
   const rawQuery = useResourceQuery("rawProperties", selectedServer, {
-    enabled: showRawModal,
+    enabled: showRawModal || showHiddenProperties,
   });
   const rawContent = rawQuery.data?.raw_content ?? "";
+  const hiddenProperties = useMemo(() => {
+    if (!showHiddenProperties || !rawContent) return EMPTY_PROPERTIES;
+    return parseCommentedProperties(
+      rawContent,
+      properties.map((p) => p.key),
+    );
+  }, [showHiddenProperties, rawContent, properties]);
   const { addToast } = useToast();
   const write = useResourceMutation(
     ({ id, options }, { session }) =>
@@ -149,10 +372,27 @@ const ServerProperties = () => {
       addToast("Properties refreshed", "success");
     }
   };
+  const validationErrors = useMemo(() => {
+    const errors = {};
+    for (const prop of properties) {
+      const err = validateNetworkProperty(prop.key, prop.value);
+      if (err) errors[prop.key] = err;
+    }
+    return errors;
+  }, [properties]);
+  const hasValidationErrors = Object.keys(validationErrors).length > 0;
+
   const handleSave = async (e) => {
     e.preventDefault();
     if (!selectedServer) return;
-    if (saving || draft.conflicted) return;
+    if (saving || loadError || draft.conflicted) return;
+    if (hasValidationErrors) {
+      addToast(
+        "Fix validation errors in server properties before saving.",
+        "error",
+      );
+      return;
+    }
 
     const propsObj = properties.reduce((acc, curr) => {
       acc[curr.key] = curr.value;
@@ -180,16 +420,22 @@ const ServerProperties = () => {
     }
   };
   const handleChange = (key, newValue) => {
-    setProperties((prev) =>
-      prev.map((p) =>
-        p.key === key
-          ? {
-              ...p,
-              value: newValue,
-            }
-          : p,
-      ),
-    );
+    setProperties((prev) => {
+      const exists = prev.some((p) => p.key === key);
+      if (exists) {
+        return prev.map((p) =>
+          p.key === key
+            ? {
+                ...p,
+                value: newValue,
+              }
+            : p,
+        );
+      }
+      return [...prev, { key, value: newValue }].sort((a, b) =>
+        a.key.localeCompare(b.key),
+      );
+    });
   };
   const toggleSection = (section) => {
     setCollapsedSections((prev) => ({
@@ -230,7 +476,10 @@ const ServerProperties = () => {
       groups[key] = [];
     });
     const lowerSearch = searchTerm.toLowerCase();
-    properties.forEach((prop) => {
+    const visibleProperties = showHiddenProperties
+      ? [...properties, ...hiddenProperties]
+      : properties;
+    visibleProperties.forEach((prop) => {
       if (!prop.key.toLowerCase().includes(lowerSearch)) return;
       let placed = false;
       for (const [groupName, keys] of Object.entries(PROPERTY_GROUPS)) {
@@ -246,63 +495,32 @@ const ServerProperties = () => {
       }
     });
     return groups;
-  }, [properties, searchTerm]);
+  }, [properties, hiddenProperties, showHiddenProperties, searchTerm]);
   const renderInput = (prop) => {
     const key = prop.key;
     const value = prop.value;
 
     // Determine field type based on key or value
     const isBoolean =
-      [
-        "allow-cheats",
-        "online-mode",
-        "allow-list",
-        "texturepack-required",
-        "content-log-file-enabled",
-        "content-log-console-output-enabled",
-        "force-gamemode",
-        "enable-lan-visibility",
-        "server-authoritative-movement-strict",
-        "server-authoritative-dismount-strict",
-        "server-authoritative-entity-interactions-strict",
-        "disable-player-interaction",
-        "client-side-chunk-generation-enabled",
-        "block-network-ids-are-hashes",
-        "disable-persona",
-        "disable-custom-skins",
-        "allow-outbound-script-debugging",
-        "allow-inbound-script-debugging",
-        "enable-profiler",
-      ].includes(key) ||
-      value === "true" ||
-      value === "false";
+      BOOLEAN_PROPERTIES.has(key) || value === "true" || value === "false";
     if (isBoolean) {
       const isChecked = value === "true";
       return (
-        <div
-          className="switch-wrapper"
-          style={{
-            marginTop: "calc(5px * var(--bsm-spacing-scale))",
-          }}
-        >
-          <label className="switch" htmlFor={key}>
-            <input
-              type="checkbox"
-              id={key}
-              checked={isChecked}
-              onChange={(e) =>
-                handleChange(key, e.target.checked ? "true" : "false")
-              }
-            />
-            <span className="slider round"></span>
-          </label>
-          <label className="switch-label-text" htmlFor={key}>
-            {value}
-          </label>
-        </div>
+        <ToggleSwitch
+          id={key}
+          checked={isChecked}
+          stateLabel={isChecked ? "Enabled" : "Disabled"}
+          className="switch-wrapper-spaced"
+          onChange={(checked) => handleChange(key, checked ? "true" : "false")}
+        />
       );
     }
-    if (key === "transport") {
+    if (Object.hasOwn(ENUM_OPTIONS, key)) {
+      const options = ENUM_OPTIONS[key];
+      const list =
+        value !== "" && !options.includes(value)
+          ? [value, ...options]
+          : options;
       return (
         <select
           id={key}
@@ -310,119 +528,23 @@ const ServerProperties = () => {
           value={value}
           onChange={(e) => handleChange(key, e.target.value)}
         >
-          <option value="raknet">raknet</option>
-          <option value="nethernet">nethernet</option>
-        </select>
-      );
-    }
-    if (key === "content-log-level") {
-      return (
-        <select
-          id={key}
-          className="form-input"
-          value={value}
-          onChange={(e) => handleChange(key, e.target.value)}
-        >
-          <option value="error">error</option>
-          <option value="warning">warning</option>
-          <option value="info">info</option>
-          <option value="verbose">verbose</option>
-        </select>
-      );
-    }
-    if (key === "compression-algorithm") {
-      return (
-        <select
-          id={key}
-          className="form-input"
-          value={value}
-          onChange={(e) => handleChange(key, e.target.value)}
-        >
-          <option value="zlib">zlib</option>
-          <option value="snappy">snappy</option>
-        </select>
-      );
-    }
-    if (key === "chat-restriction") {
-      return (
-        <select
-          id={key}
-          className="form-input"
-          value={value}
-          onChange={(e) => handleChange(key, e.target.value)}
-        >
-          <option value="None">None</option>
-          <option value="Dropped">Dropped</option>
-          <option value="Disabled">Disabled</option>
-        </select>
-      );
-    }
-    if (key === "script-debugger-auto-attach") {
-      return (
-        <select
-          id={key}
-          className="form-input"
-          value={value}
-          onChange={(e) => handleChange(key, e.target.value)}
-        >
-          <option value="disabled">disabled</option>
-          <option value="connect">connect</option>
-          <option value="listen">listen</option>
-        </select>
-      );
-    }
-
-    // specific enums
-    if (key === "gamemode") {
-      return (
-        <select
-          id={key}
-          className="form-input"
-          value={value}
-          onChange={(e) => handleChange(key, e.target.value)}
-        >
-          <option value="survival">survival</option>
-          <option value="creative">creative</option>
-          <option value="adventure">adventure</option>
-        </select>
-      );
-    }
-    if (key === "difficulty") {
-      return (
-        <select
-          id={key}
-          className="form-input"
-          value={value}
-          onChange={(e) => handleChange(key, e.target.value)}
-        >
-          <option value="peaceful">peaceful</option>
-          <option value="easy">easy</option>
-          <option value="normal">normal</option>
-          <option value="hard">hard</option>
-        </select>
-      );
-    }
-    if (key === "default-player-permission-level") {
-      return (
-        <select
-          id={key}
-          className="form-input"
-          value={value}
-          onChange={(e) => handleChange(key, e.target.value)}
-        >
-          <option value="visitor">visitor</option>
-          <option value="member">member</option>
-          <option value="operator">operator</option>
+          {list.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
         </select>
       );
     }
 
     // Default text input
+    const error = !prop.hidden ? validationErrors[key] : null;
     return (
       <input
         type="text"
         id={key}
-        className="form-input"
+        className={`form-input${error ? " is-invalid" : ""}`}
+        aria-invalid={error ? "true" : undefined}
         value={value}
         onChange={(e) => handleChange(key, e.target.value)}
       />
@@ -430,44 +552,16 @@ const ServerProperties = () => {
   };
   if (!selectedServer) {
     return (
-      <div className="container">
-        <div
-          className="message-box message-warning"
-          style={{
-            textAlign: "center",
-            marginTop: "calc(50px * var(--bsm-spacing-scale))",
-            padding: "calc(20px * var(--bsm-spacing-scale))",
-            border: "1px solid orange",
-            color: "orange",
-          }}
-        >
-          Please select a server to configure properties.
-        </div>
-      </div>
+      <EmptyServerState message="Please select a server to configure properties." />
     );
   }
   return (
     <div className="container">
       <QueryStatus query={resourceQuery} />
       <DraftConflictNotice draft={draft} />
-      <div
-        className="header"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-        }}
-      >
+      <div className="header">
         <h1>Server Properties: {selectedServer}</h1>
-        <div
-          style={{
-            display: "flex",
-            gap: "calc(10px * var(--bsm-spacing-scale))",
-            flexWrap: "wrap",
-            justifyContent: "flex-end",
-          }}
-        >
+        <div className="header-actions">
           {!setupFlow && (
             <button
               className="action-button secondary"
@@ -478,11 +572,9 @@ const ServerProperties = () => {
             >
               <RefreshCw
                 size={16}
-                style={{
-                  marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                }}
+                aria-hidden="true"
                 className={loading ? "spin" : ""}
-              />{" "}
+              />
               Refresh
             </button>
           )}
@@ -492,38 +584,23 @@ const ServerProperties = () => {
             title="View Properties File"
             type="button"
           >
-            <FileText
-              size={16}
-              style={{
-                marginRight: "calc(5px * var(--bsm-spacing-scale))",
-              }}
-            />{" "}
+            <FileText size={16} aria-hidden="true" />
             View File
           </button>
           <button
             className="action-button"
             form="server-properties-form"
-            disabled={loading || saving || draft.conflicted}
+            disabled={loading || saving || loadError || draft.conflicted}
             type="submit"
           >
             {setupFlow ? (
               <>
-                Save & Continue{" "}
-                <ArrowRight
-                  size={16}
-                  style={{
-                    marginLeft: "calc(5px * var(--bsm-spacing-scale))",
-                  }}
-                />
+                Save & Continue
+                <ArrowRight size={16} aria-hidden="true" />
               </>
             ) : (
               <>
-                <Save
-                  size={16}
-                  style={{
-                    marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                  }}
-                />{" "}
+                <Save size={16} aria-hidden="true" />
                 Save Changes
               </>
             )}
@@ -532,311 +609,296 @@ const ServerProperties = () => {
       </div>
 
       {setupFlow && (
-        <div
-          className="message-box message-info"
-          style={{
-            marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-          }}
-        >
+        <div className="message-box message-info server-setup-banner">
           <strong>Setup Wizard (Step 1/5):</strong> Configure your server
           properties below.
         </div>
       )}
 
-      {savedSnapshot !== null &&
-        savedSnapshot !== JSON.stringify(properties) && (
-          <p className="save-state" role="status">
-            Unsaved changes
-          </p>
-        )}
-      {/* Search Bar */}
-      <div
-        style={{
-          marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-          position: "relative",
-        }}
-      >
-        <Search
-          size={18}
-          style={{
-            position: "absolute",
-            left: "10px",
-            top: "50%",
-            transform: "translateY(-50%)",
-            color: "var(--text-color-secondary)",
-          }}
+      {!setupFlow && (
+        <Tabs
+          idPrefix="server-properties"
+          ariaLabel="Server configuration files"
+          activeTab={activeTab}
+          onChange={setActiveTab}
+          tabs={[
+            { id: "properties", label: "server.properties" },
+            { id: "packet-limits", label: "Packet Rate Limiter" },
+          ]}
         />
-        <input
-          type="text"
-          placeholder="Filter properties..."
-          aria-label="Filter server properties"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="form-input"
-          style={{
-            paddingLeft: "calc(35px * var(--bsm-spacing-scale))",
-            width: "100%",
-            maxWidth: "400px",
-          }}
-        />
-      </div>
+      )}
 
-      {loading && properties.length === 0 ? (
+      {!setupFlow && (
+        <TabPanel
+          id="packet-limits"
+          idPrefix="server-properties"
+          active={activeTab === "packet-limits"}
+        >
+          <PacketLimitConfigEditor serverName={selectedServer} />
+        </TabPanel>
+      )}
+
+      {(setupFlow || activeTab === "properties") && (
         <div
-          style={{
-            textAlign: "center",
-            padding: "calc(20px * var(--bsm-spacing-scale))",
-          }}
+          id={setupFlow ? undefined : "server-properties-panel-properties"}
+          role={setupFlow ? undefined : "tabpanel"}
+          aria-labelledby={
+            setupFlow ? undefined : "server-properties-tab-properties"
+          }
         >
-          <div className="spinner"></div> Loading properties…
-        </div>
-      ) : (
-        <form
-          id="server-properties-form"
-          onSubmit={handleSave}
-          className="form-group"
-          aria-busy={saving}
-        >
-          <fieldset className="form-fields" disabled={loading || saving}>
-            {Object.entries(groupedProperties).map(
-              ([groupName, groupProps]) => {
-                if (groupProps.length === 0) return null;
-                const isCollapsed = collapsedSections[groupName];
-                return (
-                  <div
-                    key={groupName}
-                    style={{
-                      marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-                      border: "1px solid var(--border-color)",
-                      borderRadius: "5px",
-                      background: "var(--container-background-color)",
-                      overflow: "hidden",
-                    }}
-                  >
-                    <button
-                      type="button"
-                      aria-expanded={!isCollapsed}
-                      className="property-section-toggle"
-                      onClick={() => toggleSection(groupName)}
-                      style={{
-                        padding:
-                          "calc(10px * var(--bsm-spacing-scale)) calc(15px * var(--bsm-spacing-scale))",
-                        background: "var(--bsm-surface-raised)",
-                        borderBottom: isCollapsed
-                          ? "none"
-                          : "1px solid var(--border-color)",
-                        cursor: "pointer",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      <span>
-                        {groupName} Properties ({groupProps.length})
-                      </span>
-                      {isCollapsed ? (
-                        <ChevronDown size={18} />
-                      ) : (
-                        <ChevronUp size={18} />
-                      )}
-                    </button>
-
-                    {!isCollapsed && (
-                      <div
-                        style={{
-                          padding: "calc(20px * var(--bsm-spacing-scale))",
-                          display: "grid",
-                          gridTemplateColumns:
-                            "repeat(auto-fill, minmax(min(100%, 280px), 1fr))",
-                          gap: "calc(20px * var(--bsm-spacing-scale))",
-                        }}
-                      >
-                        {groupProps.map((prop) => (
-                          <div
-                            key={prop.key}
-                            style={{
-                              display: "flex",
-                              flexDirection: "column",
-                            }}
-                          >
-                            <label
-                              htmlFor={prop.key}
-                              className="form-label"
-                              style={{
-                                marginBottom:
-                                  "calc(5px * var(--bsm-spacing-scale))",
-                                fontSize: "var(--bsm-small-size)",
-                                color: "var(--text-color-secondary)",
-                              }}
-                              title={prop.key}
-                            >
-                              {prop.key.replace(/-/g, " ")}
-                            </label>
-                            {renderInput(prop)}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              },
+          {savedSnapshot !== null &&
+            savedSnapshot !== JSON.stringify(properties) && (
+              <p className="save-state" role="status">
+                Unsaved changes
+              </p>
             )}
-
-            {/* Custom Property Section */}
-            <div
-              style={{
-                marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-                border: "1px solid var(--border-color)",
-                borderRadius: "5px",
-                background: "var(--container-background-color)",
-                overflow: "hidden",
-              }}
-            >
-              <div
-                style={{
-                  padding:
-                    "calc(10px * var(--bsm-spacing-scale)) calc(15px * var(--bsm-spacing-scale))",
-                  background: "var(--bsm-surface-raised)",
-                  borderBottom: "1px solid var(--border-color)",
-                  fontWeight: "bold",
-                }}
-              >
-                Add Custom Property
-              </div>
-              <div
-                style={{
-                  padding: "calc(20px * var(--bsm-spacing-scale))",
-                  display: "flex",
-                  gap: "calc(10px * var(--bsm-spacing-scale))",
-                  alignItems: "flex-end",
-                  flexWrap: "wrap",
-                }}
-              >
-                <div
-                  style={{
-                    flex: 1,
-                    minWidth: "200px",
-                  }}
-                >
-                  <label
-                    className="form-label"
-                    style={{
-                      display: "block",
-                      marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                      fontSize: "var(--bsm-small-size)",
-                    }}
-                    htmlFor="serverproperties-field-1"
-                  >
-                    Property Key
-                  </label>
-                  <input
-                    type="text"
-                    className="form-input"
-                    placeholder="e.g. max-threads"
-                    value={newPropKey}
-                    onChange={(e) => setNewPropKey(e.target.value)}
-                    style={{
-                      width: "100%",
-                    }}
-                    id="serverproperties-field-1"
-                  />
-                </div>
-                <div
-                  style={{
-                    flex: 1,
-                    minWidth: "200px",
-                  }}
-                >
-                  <label
-                    className="form-label"
-                    style={{
-                      display: "block",
-                      marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                      fontSize: "var(--bsm-small-size)",
-                    }}
-                    htmlFor="serverproperties-field-2"
-                  >
-                    Value
-                  </label>
-                  <input
-                    type="text"
-                    className="form-input"
-                    placeholder="Value"
-                    value={newPropValue}
-                    onChange={(e) => setNewPropValue(e.target.value)}
-                    style={{
-                      width: "100%",
-                    }}
-                    id="serverproperties-field-2"
-                  />
-                </div>
-                <button
-                  className="action-button secondary"
-                  onClick={handleAddCustomProperty}
-                  style={{
-                    marginBottom: "calc(1px * var(--bsm-spacing-scale))",
-                  }}
-                  type="button"
-                >
-                  Add Property
-                </button>
-              </div>
+          {/* Search Bar & Section Collapse Controls */}
+          <div className="properties-search-row">
+            <div className="properties-search-bar">
+              <Search
+                size={18}
+                className="properties-search-icon"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                placeholder="Filter properties..."
+                aria-label="Filter server properties"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="form-input properties-search-input"
+              />
             </div>
-
-            {/* Bottom Save Button for convenience */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                marginTop: "calc(20px * var(--bsm-spacing-scale))",
-                gap: "calc(10px * var(--bsm-spacing-scale))",
+            <button
+              type="button"
+              className="action-button secondary"
+              aria-pressed={showHiddenProperties}
+              onClick={() => setShowHiddenProperties((prev) => !prev)}
+              title="Show commented-out optional properties from server.properties"
+            >
+              {showHiddenProperties ? (
+                <EyeOff size={16} aria-hidden="true" />
+              ) : (
+                <Eye size={16} aria-hidden="true" />
+              )}
+              {showHiddenProperties
+                ? rawQuery.isFetching && !rawContent
+                  ? "Loading hidden…"
+                  : `Hide hidden (${hiddenProperties.length})`
+                : "Show hidden properties"}
+            </button>
+            <button
+              type="button"
+              className="action-button secondary"
+              onClick={() => {
+                const groupNames = Object.keys(groupedProperties).filter(
+                  (name) => groupedProperties[name].length > 0,
+                );
+                const allCollapsed = groupNames.every(
+                  (name) => collapsedSections[name],
+                );
+                const next = {};
+                for (const name of groupNames) next[name] = !allCollapsed;
+                setCollapsedSections(next);
               }}
             >
-              <button
-                type="button"
-                className="action-button secondary"
-                onClick={() => setShowRawModal(true)}
-                title="View Properties File"
+              {Object.keys(groupedProperties)
+                .filter((name) => groupedProperties[name].length > 0)
+                .every((name) => collapsedSections[name])
+                ? "Expand all"
+                : "Collapse all"}
+            </button>
+          </div>
+
+          {loading && properties.length === 0 ? (
+            <div className="server-loading-state" role="status">
+              <div className="spinner" aria-hidden="true" /> Loading properties…
+            </div>
+          ) : (
+            <form
+              id="server-properties-form"
+              onSubmit={handleSave}
+              className="form-group"
+              aria-busy={saving}
+            >
+              <fieldset
+                className="form-fields"
+                disabled={loading || saving || loadError}
               >
-                <FileText
-                  size={16}
-                  style={{
-                    marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                  }}
-                />{" "}
-                View File
-              </button>
-              <button
-                type="submit"
-                className="action-button"
-                disabled={loading || saving || draft.conflicted}
-              >
-                {setupFlow ? (
-                  <>
-                    Save & Continue{" "}
-                    <ArrowRight
-                      size={16}
-                      style={{
-                        marginLeft: "calc(5px * var(--bsm-spacing-scale))",
-                      }}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <Save
-                      size={16}
-                      style={{
-                        marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                      }}
-                    />{" "}
-                    {saving ? "Saving…" : "Save Changes"}
-                  </>
+                {Object.entries(groupedProperties).map(
+                  ([groupName, groupProps]) => {
+                    if (groupProps.length === 0) return null;
+                    const isCollapsed = collapsedSections[groupName];
+                    return (
+                      <div key={groupName} className="property-section-card">
+                        <button
+                          type="button"
+                          aria-expanded={!isCollapsed}
+                          className={`property-section-toggle ${isCollapsed ? "is-collapsed" : ""}`.trim()}
+                          onClick={() => toggleSection(groupName)}
+                        >
+                          <span>
+                            {groupName} Properties ({groupProps.length})
+                          </span>
+                          {isCollapsed ? (
+                            <ChevronDown size={18} aria-hidden="true" />
+                          ) : (
+                            <ChevronUp size={18} aria-hidden="true" />
+                          )}
+                        </button>
+
+                        {!isCollapsed && (
+                          <div className="property-section-grid">
+                            {groupProps.map((prop) => (
+                              <div
+                                key={prop.key}
+                                className={`property-field${prop.hidden ? " is-hidden-property" : ""}`}
+                              >
+                                <div className="property-label-row">
+                                  <label
+                                    htmlFor={prop.key}
+                                    className="form-label"
+                                    title={prop.key}
+                                  >
+                                    {prop.key.replace(/-/g, " ")}
+                                  </label>
+                                  {prop.hidden && (
+                                    <span className="property-hidden-actions">
+                                      <span className="property-hidden-badge">
+                                        Commented
+                                      </span>
+                                      <button
+                                        type="button"
+                                        className="property-enable-button"
+                                        onClick={() =>
+                                          handleChange(prop.key, prop.value)
+                                        }
+                                        title={`Uncomment ${prop.key} with default value`}
+                                      >
+                                        Enable
+                                      </button>
+                                    </span>
+                                  )}
+                                </div>
+                                {renderInput(prop)}
+                                {!prop.hidden && validationErrors[prop.key] && (
+                                  <span
+                                    className="property-field-error"
+                                    role="alert"
+                                  >
+                                    {validationErrors[prop.key]}
+                                  </span>
+                                )}
+                                {PROPERTY_HINTS[prop.key] && (
+                                  <span className="property-field-hint">
+                                    {PROPERTY_HINTS[prop.key]}
+                                  </span>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  },
                 )}
-              </button>
-            </div>
-          </fieldset>
-        </form>
+
+                {/* Custom Property Section */}
+                <div className="property-section-card">
+                  <div className="property-section-header">
+                    Add Custom Property
+                  </div>
+                  <div className="property-custom-body">
+                    <div className="custom-entry-row">
+                      <div className="custom-entry-field">
+                        <label
+                          className="form-label"
+                          htmlFor="serverproperties-field-1"
+                        >
+                          Property Key
+                        </label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="e.g. max-threads"
+                          value={newPropKey}
+                          onChange={(e) => setNewPropKey(e.target.value)}
+                          id="serverproperties-field-1"
+                        />
+                      </div>
+                      <div className="custom-entry-field">
+                        <label
+                          className="form-label"
+                          htmlFor="serverproperties-field-2"
+                        >
+                          Value
+                        </label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Value"
+                          value={newPropValue}
+                          onChange={(e) => setNewPropValue(e.target.value)}
+                          id="serverproperties-field-2"
+                        />
+                      </div>
+                      <button
+                        className="action-button secondary"
+                        onClick={handleAddCustomProperty}
+                        type="button"
+                      >
+                        Add Property
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bottom Save Button for convenience */}
+                <div className="server-form-footer">
+                  <button
+                    type="button"
+                    className="action-button secondary"
+                    onClick={() => setShowRawModal(true)}
+                    title="View Properties File"
+                  >
+                    <FileText size={16} aria-hidden="true" />
+                    View File
+                  </button>
+                  <button
+                    type="submit"
+                    className="action-button"
+                    disabled={
+                      loading || saving || loadError || draft.conflicted
+                    }
+                  >
+                    {setupFlow ? (
+                      <>
+                        Save & Continue
+                        <ArrowRight size={16} aria-hidden="true" />
+                      </>
+                    ) : (
+                      <>
+                        <Save size={16} aria-hidden="true" />
+                        {saving ? "Saving…" : "Save Changes"}
+                      </>
+                    )}
+                  </button>
+                </div>
+              </fieldset>
+            </form>
+          )}
+          <StickySaveBar
+            dirty={
+              savedSnapshot !== null &&
+              savedSnapshot !== JSON.stringify(properties)
+            }
+            saving={saving}
+            disabled={loading || loadError || draft.conflicted}
+            formId="server-properties-form"
+            saveLabel={setupFlow ? "Save & Continue" : "Save Changes"}
+            onDiscard={handleRefresh}
+          />
+        </div>
       )}
 
       {/* Raw Content Modal */}
@@ -844,12 +906,7 @@ const ServerProperties = () => {
         <Modal
           title={
             <>
-              <FileText
-                size={20}
-                style={{
-                  marginRight: "calc(10px * var(--bsm-spacing-scale))",
-                }}
-              />
+              <FileText size={20} aria-hidden="true" />
               Raw server.properties
             </>
           }
@@ -857,14 +914,7 @@ const ServerProperties = () => {
           closeDisabled={saving}
           className="addon-dialog"
         >
-          <div
-            style={{
-              padding: "calc(20px * var(--bsm-spacing-scale))",
-              overflowY: "auto",
-              flex: 1,
-              textAlign: "left",
-            }}
-          >
+          <div className="raw-modal-body">
             <QueryStatus query={rawQuery} />
             {rawQuery.isPending ? (
               <p role="status">Loading raw properties…</p>
@@ -887,25 +937,10 @@ const ServerProperties = () => {
                 {rawContent}
               </SyntaxHighlighter>
             ) : (
-              <div
-                style={{
-                  textAlign: "center",
-                  color: "var(--text-color-secondary)",
-                }}
-              >
-                No raw content available.
-              </div>
+              <div className="empty-state-box">No raw content available.</div>
             )}
           </div>
-          <div
-            style={{
-              padding:
-                "calc(15px * var(--bsm-spacing-scale)) calc(20px * var(--bsm-spacing-scale))",
-              borderTop: "1px solid var(--border-color, #555)",
-              display: "flex",
-              justifyContent: "flex-end",
-            }}
-          >
+          <div className="raw-modal-footer">
             <button
               className="action-button secondary"
               onClick={() => setShowRawModal(false)}

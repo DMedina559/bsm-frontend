@@ -102,7 +102,7 @@ it("shows current-session metadata and keeps bulk session revocation separate fr
     screen.getByText(/Integration credentials will keep working/),
   ).toBeInTheDocument();
   fireEvent.click(
-    screen.getByRole("button", { name: "Continue", exact: true }),
+    screen.getByRole("button", { name: "Sign out", exact: true }),
   );
   await waitFor(() =>
     expect(callOperation).toHaveBeenCalledWith(
@@ -305,7 +305,7 @@ it("lists remembered devices separately and revokes a selected device", async ()
   await screen.findByText("Chrome · Windows");
   fireEvent.click(screen.getByRole("button", { name: "Forget this device" }));
   fireEvent.click(
-    screen.getByRole("button", { name: "Continue", exact: true }),
+    screen.getByRole("button", { name: "Forget device", exact: true }),
   );
   await waitFor(() =>
     expect(callOperation).toHaveBeenCalledWith(

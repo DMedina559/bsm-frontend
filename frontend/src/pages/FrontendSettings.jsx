@@ -1,7 +1,16 @@
 import { useState } from "react";
+import { ToggleSwitch } from "../components/ui";
 import { Link, useSearchParams } from "react-router-dom";
-import { Palette, Monitor, HardDrive, Plug, Activity } from "lucide-react";
+import {
+  Palette,
+  Wand2,
+  Monitor,
+  HardDrive,
+  Plug,
+  Activity,
+} from "lucide-react";
 import AppearanceSettings from "./AppearanceSettings";
+import PaletteEditor from "../components/PaletteEditor";
 import RecoverySettings from "../components/RecoverySettings";
 import FrontendRecordingSettings from "../components/FrontendRecordingSettings";
 import RemoteConfigModal from "../components/RemoteConfigModal";
@@ -10,10 +19,21 @@ import { getApiBaseUrl, getConnectionIdentity } from "../app/connection";
 import { getAppConfig } from "../app/config";
 import { sessionSettings } from "../app/browserStorage";
 import { SERVER_SORTS } from "../utils/serverSort";
+import {
+  DEFAULT_SERVER_CARD_FIELDS,
+  SERVER_CARD_FIELD_ITEMS,
+  normalizeServerCardFields,
+} from "../utils/serverCardFields";
 import "../styles/frontend-settings.css";
 
 const categories = [
-  ["appearance", "Appearance", "Themes, palettes, and backgrounds", Palette],
+  ["appearance", "Appearance", "Themes, style, and backgrounds", Palette],
+  [
+    "studio",
+    "Theme Studio",
+    "Design custom themes, CSS effects, and live preview",
+    Wand2,
+  ],
   ["display", "Display", "Layout, units, and timestamps", Monitor],
   ["recovery", "Browser recovery", "Cached views and unsaved edits", HardDrive],
   ["connections", "Connections", "Default backend and saved instances", Plug],
@@ -31,6 +51,11 @@ function WorkspaceDisplay() {
     direction: "asc",
   });
   const [collapsed, setCollapsed] = usePreference("sidebarCollapsed", false);
+  const [rawCardFields, setCardFields] = usePreference(
+    "serverCardFields",
+    DEFAULT_SERVER_CARD_FIELDS,
+  );
+  const cardFields = normalizeServerCardFields(rawCardFields);
   return (
     <section
       className="settings-panel"
@@ -87,14 +112,62 @@ function WorkspaceDisplay() {
           </select>
         </div>
       </div>
-      <label className="checkbox-wrapper">
-        <input
-          type="checkbox"
-          checked={collapsed}
-          onChange={(event) => setCollapsed(event.target.checked)}
-        />
-        Collapse sidebar
-      </label>
+      <ToggleSwitch
+        className="checkbox-wrapper"
+        checked={collapsed}
+        label="Collapse sidebar"
+        onChange={(checked) => setCollapsed(checked)}
+      />
+      <div className="frontend-card-fields-section">
+        <div className="frontend-card-fields-header">
+          <div>
+            <h3>Server card fields</h3>
+            <p className="form-help-text">
+              Choose which details appear on server cards in the Overview.
+              Required fields stay visible so core status is always clear.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="action-button secondary compact"
+            onClick={() => setCardFields(DEFAULT_SERVER_CARD_FIELDS)}
+          >
+            Reset defaults
+          </button>
+        </div>
+        <div className="frontend-card-fields-grid">
+          {SERVER_CARD_FIELD_ITEMS.map((item) => {
+            const checked = item.mandatory
+              ? true
+              : Boolean(cardFields[item.key]);
+            return (
+              <div
+                key={item.key}
+                className={`frontend-card-field-item ${item.mandatory ? "is-mandatory" : ""}`.trim()}
+              >
+                <ToggleSwitch
+                  checked={checked}
+                  disabled={item.mandatory}
+                  label={
+                    <span className="frontend-card-field-label">
+                      <strong>{item.label}</strong>
+                      {item.mandatory && (
+                        <span className="frontend-card-field-badge">
+                          Required
+                        </span>
+                      )}
+                      <small>{item.description}</small>
+                    </span>
+                  }
+                  onChange={(nextChecked) =>
+                    setCardFields({ ...cardFields, [item.key]: nextChecked })
+                  }
+                />
+              </div>
+            );
+          })}
+        </div>
+      </div>
       <p className="form-help-text">
         The fleet view and sidebar also provide quick controls for these
         preferences.
@@ -123,7 +196,7 @@ export default function FrontendSettings() {
       <header className="account-heading">
         <div>
           <p className="workspace-eyebrow">YOUR WORKSPACE</p>
-          <h1>Frontend settings</h1>
+          <h1>Frontend Settings</h1>
           <p className="form-help-text">
             Customize this interface in one place. Preferences are saved for
             this account and browser; your selected theme follows your account.
@@ -188,6 +261,7 @@ export default function FrontendSettings() {
           {(active === "appearance" || active === "display") && (
             <AppearanceSettings section={active} />
           )}
+          {active === "studio" && <PaletteEditor view="studio" />}
           {active === "display" && <WorkspaceDisplay />}
           {active === "recovery" && <RecoverySettings />}
           {active === "connections" && (

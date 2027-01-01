@@ -3,6 +3,8 @@ export const queryKeys = Object.freeze({
   schedules: (serverName) => ["schedules", serverName],
   bootstrap: () => ["bootstrap"],
   applicationHealth: () => ["application-health"],
+  applicationStorage: () => ["application-storage"],
+  webRuntime: () => ["web-runtime"],
   applicationMetrics: () => ["application-metrics"],
   diagnostics: () => ["diagnostics"],
   diagnosticActivity: (filters) => ["diagnostic-activity", filters],
@@ -19,13 +21,25 @@ export const queryKeys = Object.freeze({
   serverBackups: (name) => ["servers", name, "backups"],
   serverRawProperties: (name) => ["servers", name, "properties", "raw"],
   serverProperties: (name) => ["servers", name, "properties"],
+  serverPacketLimitConfig: (name) => ["servers", name, "packet-limit-config"],
+  serverStorage: (name) => ["servers", name, "storage"],
   serverMonitor: (name) => ["monitor", name],
   content: (kind) => (kind === undefined ? ["content"] : ["content", kind]),
   downloads: () => ["downloads"],
   plugins: () => ["plugins"],
   pluginPages: () => ["plugins", "pages"],
+  marketplaceSources: () => ["marketplace", "sources"],
+  marketplaceCatalog: (sourceId) =>
+    sourceId
+      ? ["marketplace", "catalog", sourceId]
+      : ["marketplace", "catalog"],
   pluginSettings: (name) =>
     name ? ["plugin-settings", name] : ["plugin-settings"],
+  hostCredentials: () => ["credentials", "host"],
+  serverIdentityCredentials: () => ["credentials", "servers"],
+  pluginCredentialsList: () => ["credentials", "plugins"],
+  pluginCredentials: (name) =>
+    name ? ["plugin-credentials", name] : ["plugin-credentials"],
   plugin: (name) => ["plugins", name],
   tasks: () => ["tasks"],
   task: (id) => ["tasks", id],
@@ -44,10 +58,23 @@ export function resourceInvalidation(queryKey) {
   if (queryKey[1] === null && ["servers", "monitor"].includes(queryKey[0]))
     return {
       queryKey: [queryKey[0]],
-      predicate: (query) =>
-        queryKey.every(
+      predicate: (query) => {
+        if (
+          query.queryKey.length < queryKey.length ||
+          typeof query.queryKey[1] !== "string"
+        )
+          return false;
+        if (
+          queryKey.length === 2 &&
+          queryKey[0] === "servers" &&
+          query.queryKey.length > 2 &&
+          typeof query.queryKey[2] !== "object"
+        )
+          return false;
+        return queryKey.every(
           (part, index) => part === null || part === query.queryKey[index],
-        ),
+        );
+      },
     };
   return queryKey.length === 1 && queryKey[0] === "servers"
     ? {

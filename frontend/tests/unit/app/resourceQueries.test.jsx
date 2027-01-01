@@ -137,89 +137,75 @@ it("cancels a multi-step mutation after account switch and resets pending state 
   expect(second).not.toHaveBeenCalled();
 });
 
-it.each([
-  [{}, []],
-  [{ world_backups: ["world.zip"] }, ["world.zip"]],
-])(
-  "reads typed backup responses with omitted empty categories",
-  async (backups, world) => {
+it.each([[[]], [[{ backup_id: "snapshot.bsmbackup" }]]])(
+  "reads typed snapshot responses",
+  async (backups) => {
     auth.user = { username: "admin" };
     get.mockResolvedValue({ status: "success", backups });
-    const { result } = renderHook(() => useResourceQuery("backups", "test"), {
+    const { result } = renderHook(() => useResourceQuery("snapshots", "test"), {
       wrapper,
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toEqual({
-      world,
-      properties: [],
-      allowlist: [],
-      permissions: [],
+    expect(result.current.data).toEqual(backups);
+  },
+);
+
+it.each([{ unexpected: true }, { backups: {} }, { backups: null }])(
+  "rejects malformed snapshot responses",
+  async (response) => {
+    auth.user = { username: "admin" };
+    get.mockResolvedValue(response);
+    const { result } = renderHook(() => useResourceQuery("snapshots", "test"), {
+      wrapper,
     });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error.message).toContain("Invalid");
   },
 );
 
 it.each([
-  { unexpected: true },
-  { backups: [] },
-  { backups: { world_backups: null } },
-])("rejects malformed backup responses", async (response) => {
-  auth.user = { username: "admin" };
-  get.mockResolvedValue(response);
-  const { result } = renderHook(() => useResourceQuery("backups", "test"), {
-    wrapper,
-  });
-  await waitFor(() => expect(result.current.isError).toBe(true));
-  expect(result.current.error.message).toContain("Invalid");
-});
-
-it.each([
-  ["globalPlayers", undefined, "/api/players/get", ["Steve", "Alex"]],
-  ["audit", undefined, "/audit-log/list", ["server.start"]],
-  ["tasks", undefined, "/api/tasks/list", []],
+  ["globalPlayers", undefined, "/api/v1/players/get", ["Steve", "Alex"]],
+  ["audit", undefined, "/api/v1/audit-log/list", ["server.start"]],
+  ["tasks", undefined, "/api/v1/tasks/list", []],
   [
     "serverSettings",
     "Survival",
-    "/api/server/Survival/settings/get",
+    "/api/v1/server/Survival/settings/get",
     "running",
   ],
   [
     "access",
     ["Survival", "allowlist"],
-    "/api/server/Survival/allowlist/get",
+    "/api/v1/server/Survival/allowlist/get",
     ["Steve"],
   ],
   [
     "access",
     ["Survival", "permissions"],
-    "/api/server/Survival/permissions/get",
+    "/api/v1/server/Survival/permissions/get",
     ["Steve"],
   ],
-  ["access", ["Survival", "bans"], "/api/server/Survival/bans/get", []],
+  ["access", ["Survival", "bans"], "/api/v1/server/Survival/bans/get", []],
   [
     "content",
     "worlds",
-    "/api/content/worlds",
+    "/api/v1/content/worlds",
     ["Survival.mcworld", "Creative.mcworld"],
   ],
-  ["content", "addons", "/api/content/addons", ["Resources.mcpack"]],
-  ["downloads", undefined, "/api/downloads/list", []],
-  ["monitor", "Survival", "/api/server/Survival/process_info", 123],
+  ["content", "addons", "/api/v1/content/addons", ["Resources.mcpack"]],
+  ["downloads", undefined, "/api/v1/downloads/list", []],
+  ["monitor", "Survival", "/api/v1/server/Survival/process_info", 123],
   [
     "plugins",
     undefined,
-    "/api/plugins",
+    "/api/v1/plugins",
     ["backup_scheduler", "content_uploader_plugin"],
   ],
-  ["users", undefined, "/api/users/list", ["admin", "moderator"]],
-  [
-    "backups",
-    "Survival",
-    "/api/server/Survival/backup/list/all",
-    ["2026-10-05-world.zip"],
-  ],
-  ["settings", undefined, "/api/settings/get", 11325],
-  ["properties", "Survival", "/api/server/Survival/properties/get", "20"],
-  ["installedAddons", "Survival", "/api/server/Survival/addons", []],
+  ["users", undefined, "/api/v1/users/list", ["admin", "moderator"]],
+  ["snapshots", "Survival", "/api/v1/server/Survival/backups", []],
+  ["settings", undefined, "/api/v1/settings/get", 11325],
+  ["properties", "Survival", "/api/v1/server/Survival/properties/get", "20"],
+  ["installedAddons", "Survival", "/api/v1/server/Survival/addons", []],
 ])(
   "reads the backend payload for %s (%s)",
   async (resource, target, url, expected) => {
@@ -242,7 +228,7 @@ it.each([
         settings: () => data.web.port,
         properties: () => data.properties["max-players"],
         monitor: () => data.pid,
-        backups: () => data.world,
+        snapshots: () => data.map((item) => item.backup_id),
         installedAddons: () => data.behavior_packs,
       }[resource]?.() ??
       data.map((item) => item.name ?? item.username ?? item.action);

@@ -1,0 +1,70 @@
+{
+  "name": "@bedrock-server-manager/react",
+  "version": "0.1.0",
+  "description": "Platform-agnostic React and TanStack Query hooks for Bedrock Server Manager web and mobile clients",
+  "type": "module",
+  "private": false,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    "./useStableCallback": {
+      "types": "./dist/useStableCallback.d.ts",
+      "default": "./dist/useStableCallback.js"
+    },
+    "./useOperationsStore": {
+      "types": "./dist/useOperationsStore.d.ts",
+      "default": "./dist/useOperationsStore.js"
+    },
+    "./useServerSnapshot": {
+      "types": "./dist/useServerSnapshot.d.ts",
+      "default": "./dist/useServerSnapshot.js"
+    },
+    "./useMetricFormatter": {
+      "types": "./dist/useMetricFormatter.d.ts",
+      "default": "./dist/useMetricFormatter.js"
+    },
+    "./useTimeFormatter": {
+      "types": "./dist/useTimeFormatter.d.ts",
+      "default": "./dist/useTimeFormatter.js"
+    },
+    "./useLiveSubscription": {
+      "types": "./dist/useLiveSubscription.d.ts",
+      "default": "./dist/useLiveSubscription.js"
+    },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@bedrock-server-manager/domain": "*",
+    "@bedrock-server-manager/runtime": "*"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.0.0",
+    "react": "^19.0.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DMedina559/bsm-frontend.git",
+    "directory": "packages/react"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "test": "npm run build && node ../../scripts/test-packages.mjs react",
+    "lint": "eslint src test",
+    "prepack": "npm run build",
+    "typecheck": "tsc --noEmit --strict --module NodeNext --moduleResolution NodeNext test/consumer.mts",
+    "check": "npm run build && npm run lint && npm run typecheck && npm test",
+    "prepublishOnly": "npm run check"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

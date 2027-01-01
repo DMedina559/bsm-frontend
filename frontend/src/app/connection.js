@@ -101,7 +101,7 @@ export function resolveApiUrl(path) {
   );
 }
 export function resolveWebSocketUrl() {
-  const url = new URL(resolveApiUrl("/ws"), window.location.origin);
+  const url = new URL(resolveApiUrl("/api/v1/ws"), window.location.origin);
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   return url.href;
 }

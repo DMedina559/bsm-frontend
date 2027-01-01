@@ -1,7 +1,8 @@
+import { useLiveSubscription } from "@bedrock-server-manager/react/useLiveSubscription";
 import { useAccess } from "./useAccess";
-import { useEffect } from "react";
 import { useWebSocket } from "../contexts/WebSocketContext";
 import { useResourceQuery } from "./resourceQueries";
+
 export function useApplicationMetrics(enabled = true) {
   const { can } = useAccess();
   enabled = enabled && can("get_application_metrics");
@@ -12,16 +13,13 @@ export function useApplicationMetrics(enabled = true) {
     refetchIntervalInBackground: false,
     retry: false,
   });
-  const { refetch } = query;
-  useEffect(() => {
-    if (!enabled) return;
-    if (!isConnected) {
-      void refetch();
-      return;
-    }
-    subscribe("application-metrics");
-    void refetch();
-    return () => unsubscribe("application-metrics");
-  }, [enabled, isConnected, subscribe, unsubscribe, refetch]);
+  useLiveSubscription({
+    enabled,
+    isConnected,
+    topic: "application-metrics",
+    subscribe,
+    unsubscribe,
+    refetch: query.refetch,
+  });
   return { ...query, isLive: isConnected };
 }

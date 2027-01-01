@@ -12,7 +12,23 @@ const labels = {
   generation: "Event generation",
   managed_tasks: "Managed tasks",
   max_pending_per_client: "Maximum pending per client",
+  hosting_mode: "Hosting mode",
+  debug: "Debug logging",
+  reload_enabled: "Auto-reload",
+  restart_supported: "Restart support",
+  restart_requested: "Restart requested",
+  restart_reason: "Restart reason",
 };
+const hostingModeLabels = {
+  direct: "Direct",
+  detached: "Detached",
+  windows_service: "Windows service",
+  external_asgi: "External ASGI",
+};
+export function hostingModeLabel(value) {
+  if (!value) return "Not reported";
+  return hostingModeLabels[value] ?? labelFor(String(value));
+}
 export function isPidKey(key) {
   return (
     key === "pid" ||
@@ -49,7 +65,8 @@ export function fieldValue(key, value) {
   if (value == null) {
     if (key.endsWith("error_type")) return "No error reported";
     if (key === "stage") return "No stage reported";
-    if (key === "shutdown_reason") return "No reason reported";
+    if (key === "shutdown_reason" || key === "restart_reason")
+      return "No reason reported";
     if (key === "correlation_id") return "No correlation ID";
     if (key.endsWith("_at") || key === "timestamp") return "Not recorded";
     if (key === "last_drain_duration_ms")
@@ -58,6 +75,7 @@ export function fieldValue(key, value) {
   }
   if (key === "status" && String(value).toUpperCase() === "UNKNOWN")
     return "Status not reported";
+  if (key === "hosting_mode") return hostingModeLabel(value);
   if (isPidKey(key)) return String(value);
   if (key.endsWith("_at") || key === "timestamp") return dateValue(value);
   if (typeof value === "number" && key.endsWith("_seconds"))

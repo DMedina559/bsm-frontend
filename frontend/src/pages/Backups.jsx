@@ -1,6 +1,7 @@
 import { useAccess } from "../app/useAccess";
 import { keyedItems } from "../utils/keyedItems";
 import BackupContents from "../components/BackupContents";
+import BackupHealthCard from "../components/backups/BackupHealthCard";
 import { defaultBackupComponents } from "../utils/backupContents";
 import { triggerBlobDownload } from "../utils/download";
 import { useMetricFormat } from "../app/useMetricFormat";
@@ -10,10 +11,11 @@ import { useTimeFormat } from "../app/useTimeFormat";
 import Timestamp from "../components/Timestamp";
 import { Link } from "react-router-dom";
 import "../styles/backup-settings.css";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   Download,
+  Plus,
   RefreshCw,
   RotateCcw,
   Trash2,
@@ -24,6 +26,9 @@ import {
 import { callOperation } from "../api/operations";
 import QueryStatus from "../components/QueryStatus";
 import Modal from "../components/Modal";
+import { ToggleSwitch } from "../components/ui";
+import EmptyServerState from "../components/EmptyServerState";
+import FileUploadDropzone from "../components/FileUploadDropzone";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import { useDialog } from "../contexts/DialogContext";
@@ -98,20 +103,18 @@ function ServerBackups({ prepared, onPrepared }) {
   const [destination, setDestination] = useState("");
   const [copyName, setCopyName] = useState("");
   const [copyVersion, setCopyVersion] = useState("LATEST");
-  const [port, setPort] = useState(19134);
-  const [portv6, setPortv6] = useState(19135);
+  const [port, setPort] = useState("19134");
   const [transferring, setTransferring] = useState(false);
   const [transferMessage, setTransferMessage] = useState("");
-  const [legacyExpanded, setLegacyExpanded] = useState(false);
-  const legacy = useResourceQuery("backups", selectedServer, {
-    enabled: legacyExpanded,
-  });
+  const transferringRef = useRef(false);
   const recovery = useResourceQuery("backupRecovery", selectedServer);
   const [encryption, setEncryption] = useState("default");
   const [backupMode, setBackupMode] = useState("default");
   const [backupComponents, setBackupComponents] = useState(
     defaultBackupComponents,
   );
+  const [stopStartServer, setStopStartServer] = useState(false);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [label, setLabel] = useState("");
@@ -124,17 +127,39 @@ function ServerBackups({ prepared, onPrepared }) {
   const [plan, setPlan] = useState(null);
   const [restart, setRestart] = useState(true);
   const [progress, setProgress] = useState("");
-  const secretRef = useRef("");
-  const inputRef = useRef(null);
+  const importSecretRef = useRef("");
+  const importSecretInputRef = useRef(null);
+  const restoreSecretRef = useRef("");
+  const restoreSecretInputRef = useRef(null);
+  const manageSecretRef = useRef("");
+  const manageSecretInputRef = useRef(null);
   const scopeRef = useRef(new AbortController());
   const transferScopeRef = useRef(new AbortController());
+  const clearImportSecret = () => {
+    importSecretRef.current = "";
+    if (importSecretInputRef.current) importSecretInputRef.current.value = "";
+  };
+  const clearRestoreSecret = () => {
+    restoreSecretRef.current = "";
+    if (restoreSecretInputRef.current) restoreSecretInputRef.current.value = "";
+  };
+  const clearManageSecret = () => {
+    manageSecretRef.current = "";
+    if (manageSecretInputRef.current) manageSecretInputRef.current.value = "";
+  };
+  const switchInspectorTab = (nextTab) => {
+    if (inspectorTab === "manage" && nextTab !== "manage") clearManageSecret();
+    setInspectorTab(nextTab);
+  };
   useEffect(() => {
     scopeRef.current = new AbortController();
     transferScopeRef.current = new AbortController();
     return () => {
       scopeRef.current.abort();
       transferScopeRef.current.abort();
-      secretRef.current = "";
+      importSecretRef.current = "";
+      restoreSecretRef.current = "";
+      manageSecretRef.current = "";
     };
   }, [selectedServer, sessionGeneration]);
   const reset = () => {
@@ -144,12 +169,12 @@ function ServerBackups({ prepared, onPrepared }) {
     setManifest(null);
     setPlan(null);
     setComponents([]);
-    secretRef.current = "";
-    if (inputRef.current) inputRef.current.value = "";
+    clearRestoreSecret();
+    clearManageSecret();
   };
 
   const execute = async (
-    { id, options, wait = true, quiet = false },
+    { id, options, wait = true, quiet = false, recoveryKey = "" },
     { session },
   ) => {
     const signal = AbortSignal.any([
@@ -163,7 +188,7 @@ function ServerBackups({ prepared, onPrepared }) {
       unlockOperations.has(id) || id === "import_server_snapshot"
         ? {
             ...options.body,
-            ...(secretRef.current ? { recovery_key: secretRef.current } : {}),
+            ...(recoveryKey ? { recovery_key: recoveryKey } : {}),
           }
         : options.body;
     /** @type {any} */
@@ -209,7 +234,7 @@ function ServerBackups({ prepared, onPrepared }) {
     "download_backup_recovery_report",
     "download_server_snapshot",
   ]);
-  const perform = async (id, options = {}, wait = true) => {
+  const perform = async (id, options = {}, wait = true, recoveryKey = "") => {
     const quiet = readOperations.has(id);
     try {
       return await (quiet ? read : write).mutateAsync({
@@ -217,6 +242,7 @@ function ServerBackups({ prepared, onPrepared }) {
         options,
         wait,
         quiet,
+        recoveryKey,
       });
     } catch (error) {
       if (error.name !== "AbortError") addToast(error.message, "error");
@@ -226,29 +252,40 @@ function ServerBackups({ prepared, onPrepared }) {
     }
   };
   const path = selectedServer ? { server_name: selectedServer } : {};
-  const visibleSnapshots = (snapshots.data ?? [])
-    .filter(
-      (item) =>
-        (filter === "all" ||
-          item.purpose === filter ||
-          item.origin === filter ||
-          (filter === "pinned" && item.pinned) ||
-          (filter === "failed" &&
-            (item.error || item.verification?.status === "failed"))) &&
-        `${item.filename} ${item.label ?? ""} ${item.notes ?? ""}`
-          .toLowerCase()
-          .includes(search.toLowerCase()),
-    )
-    .sort(
-      (a, b) =>
-        (Date.parse(b.created_at ?? "") || 0) -
-          (Date.parse(a.created_at ?? "") || 0) ||
-        b.filename.localeCompare(a.filename),
-    );
+  const visibleSnapshots = useMemo(
+    () =>
+      (snapshots.data ?? [])
+        .filter(
+          (item) =>
+            (filter === "all" ||
+              item.purpose === filter ||
+              item.origin === filter ||
+              (filter === "pinned" && item.pinned) ||
+              (filter === "failed" &&
+                (item.error || item.verification?.status === "failed"))) &&
+            `${item.filename} ${item.label ?? ""} ${item.notes ?? ""}`
+              .toLowerCase()
+              .includes(search.toLowerCase()),
+        )
+        .sort(
+          (a, b) =>
+            (Date.parse(b.created_at ?? "") || 0) -
+              (Date.parse(a.created_at ?? "") || 0) ||
+            b.filename.localeCompare(a.filename),
+        ),
+    [snapshots.data, filter, search],
+  );
   const archivePath = selected
     ? { ...path, backup_id: selected.backup_id }
     : path;
   const create = async () => {
+    if (
+      stopStartServer &&
+      !(await confirmAction(
+        `Stop ${selectedServer} before backing up and restart it afterward? Active players will be disconnected briefly.`,
+      ))
+    )
+      return;
     const encrypted =
       encryption === "default" ? null : encryption === "encrypted";
     const result = await perform("create_server_snapshot", {
@@ -257,6 +294,7 @@ function ServerBackups({ prepared, onPrepared }) {
         encrypted,
         ...(backupMode === "default" ? {} : { mode: backupMode }),
         ...(backupMode === "selected" ? { components: backupComponents } : {}),
+        ...(stopStartServer ? { stop_start_server: true } : {}),
       },
     });
     if (result) {
@@ -265,14 +303,18 @@ function ServerBackups({ prepared, onPrepared }) {
         warnings.length ? warnings.join(" ") : "Server backup created.",
         warnings.length ? "warning" : "success",
       );
-      await snapshots.refetch();
     }
   };
   const inspect = async () => {
-    const result = await perform("inspect_server_snapshot", {
-      path: archivePath,
-      body: {},
-    });
+    const result = await perform(
+      "inspect_server_snapshot",
+      {
+        path: archivePath,
+        body: {},
+      },
+      true,
+      restoreSecretRef.current,
+    );
     if (result?.backup?.manifest) {
       setManifest(result.backup.manifest);
       setComponents(
@@ -308,6 +350,8 @@ function ServerBackups({ prepared, onPrepared }) {
         path: archivePath,
         body: { components },
       },
+      true,
+      restoreSecretRef.current,
     );
     if (result?.plan) setPlan(result.plan);
   };
@@ -318,10 +362,15 @@ function ServerBackups({ prepared, onPrepared }) {
       ))
     )
       return;
-    const result = await perform("restore_server_snapshot", {
-      path: archivePath,
-      body: { components, token: plan.token, restart, stop_running: true },
-    });
+    const result = await perform(
+      "restore_server_snapshot",
+      {
+        path: archivePath,
+        body: { components, token: plan.token, restart, stop_running: true },
+      },
+      true,
+      restoreSecretRef.current,
+    );
     if (result) {
       addToast(
         result.result?.restart_error ??
@@ -336,70 +385,107 @@ function ServerBackups({ prepared, onPrepared }) {
     setTransferMessage(
       `${verb}: ${bytes(loaded)}${total ? ` of ${bytes(total)}` : ""}`,
     );
-  const manage = async (item, action, extra = {}) => {
-    const result = await perform("manage_server_snapshot", {
-      path: { ...path, backup_id: item.backup_id },
-      body: { action, ...extra },
-    });
+  const manage = async (item, action, extra = {}, recoveryKey = "") => {
+    const result = await perform(
+      "manage_server_snapshot",
+      {
+        path: { ...path, backup_id: item.backup_id },
+        body: { action, ...extra },
+      },
+      true,
+      recoveryKey,
+    );
     if (result) {
-      await snapshots.refetch();
       await health.refetch();
       addToast("Backup operation completed.", "success");
     }
   };
   const download = async (item) => {
+    if (transferringRef.current) return;
+    transferringRef.current = true;
+    transferScopeRef.current = new AbortController();
     setTransferMessage("");
     setTransferring(true);
-    const blob = await perform(
-      "download_server_snapshot",
-      {
-        path: { ...path, backup_id: item.backup_id },
-        responseType: "blob",
-        onDownloadProgress: transferProgress("Downloading"),
-      },
-      false,
-    );
-    setTransferring(false);
-    if (blob) {
-      setTimeout(() => {
-        saveBlob(blob, item.filename);
-      }, 50);
+    try {
+      const blob = await perform(
+        "download_server_snapshot",
+        {
+          path: { ...path, backup_id: item.backup_id },
+          responseType: "blob",
+          onDownloadProgress: transferProgress("Downloading"),
+        },
+        false,
+      );
+      if (blob) {
+        setTimeout(() => {
+          saveBlob(blob, item.filename);
+        }, 50);
+      }
+    } finally {
+      transferringRef.current = false;
+      setTransferring(false);
+      setTransferMessage("");
     }
   };
-  const upload = async (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  const uploadFiles = async (files) => {
+    const fileList = Array.from(files || []).filter(Boolean);
+    if (!fileList.length || transferringRef.current) {
+      return;
+    }
+    transferringRef.current = true;
+    transferScopeRef.current = new AbortController();
     setTransferMessage("");
     setTransferring(true);
-    const result = await perform("import_server_snapshot", {
-      path,
-      body: { file },
-      onUploadProgress: transferProgress("Uploading"),
-    });
-    setTransferring(false);
-    if (result) {
-      secretRef.current = "";
-      if (inputRef.current) inputRef.current.value = "";
-      await snapshots.refetch();
-      addToast("Backup imported and validated.", "success");
+    const recoveryKey = importSecretRef.current;
+    let imported = 0;
+    try {
+      for (let i = 0; i < fileList.length; i += 1) {
+        if (transferScopeRef.current.signal.aborted) break;
+        const file = fileList[i];
+        const prefix =
+          fileList.length > 1
+            ? `Uploading ${i + 1} of ${fileList.length}`
+            : "Uploading";
+        const result = await perform(
+          "import_server_snapshot",
+          {
+            path,
+            body: { file },
+            onUploadProgress: transferProgress(prefix),
+          },
+          true,
+          recoveryKey,
+        );
+        if (result) {
+          imported += 1;
+        }
+      }
+      if (imported > 0) {
+        addToast(
+          fileList.length === 1
+            ? "Backup imported and validated."
+            : `Imported and validated ${imported} of ${fileList.length} backups.`,
+          "success",
+        );
+      }
+    } finally {
+      clearImportSecret();
+      transferringRef.current = false;
+      setTransferring(false);
+      setTransferMessage("");
     }
-    event.target.value = "";
   };
   if (!selectedServer)
-    return <div className="container">Select a server to manage backups.</div>;
+    return <EmptyServerState message="Select a server to manage backups." />;
   return (
     <div className="container backups-page">
       <div className="header">
-        <div>
-          <h1>
-            <Archive size={24} /> Backups: {selectedServer}
-          </h1>
-          <p className="backup-page-subtitle">
-            Create, inspect and restore recovery points.
-          </p>
-        </div>
-        <div className="button-group">
+        <h1>
+          <Archive size={24} aria-hidden="true" /> Backups: {selectedServer}
+        </h1>
+        <div className="header-actions">
           <button
+            type="button"
             className="action-button secondary"
             disabled={reading}
             aria-label="Recovery report"
@@ -412,15 +498,25 @@ function ServerBackups({ prepared, onPrepared }) {
               if (report) saveBlob(report, "bsm-recovery-report.json");
             }}
           >
-            <Download size={16} /> Report
+            <Download size={16} aria-hidden="true" /> Report
           </button>
           <button
+            type="button"
+            className="action-button primary-button"
+            disabled={busy}
+            onClick={() => setCreateModalOpen(true)}
+          >
+            <Plus size={16} aria-hidden="true" /> New backup
+          </button>
+          <button
+            type="button"
             className="action-button secondary"
             onClick={() => snapshots.refetch()}
           >
-            <RefreshCw size={16} /> Refresh
+            <RefreshCw size={16} aria-hidden="true" /> Refresh
           </button>
           <button
+            type="button"
             className="action-button secondary"
             disabled={busy}
             aria-label="Prune old"
@@ -433,8 +529,13 @@ function ServerBackups({ prepared, onPrepared }) {
                 await perform("prune_backups", { path });
             }}
           >
-            <Trash2 size={16} /> Prune
+            <Trash2 size={16} aria-hidden="true" /> Prune
           </button>
+          {can("list_schedules") && (
+            <Link className="action-button secondary" to="/scheduler">
+              Schedules
+            </Link>
+          )}
           {can("get_settings") && (
             <Link
               className="action-button secondary"
@@ -449,131 +550,12 @@ function ServerBackups({ prepared, onPrepared }) {
       <QueryStatus query={snapshots} />
       <QueryStatus query={health} />
       <div className="backup-overview-grid">
-        {health.data && (
-          <section className="card backup-health" aria-label="Backup health">
-            <div className="backup-section-heading">
-              <h2>Recovery readiness</h2>
-              <span className="backup-readiness">
-                {health.data.readiness ?? "Checking"}
-              </span>
-            </div>
-            <ul>
-              {(health.data.readiness_reasons ?? []).map((reason) => (
-                <li key={reason}>
-                  {reason}
-                  {can("get_settings") &&
-                  /destination|external|key|scheduled/.test(
-                    reason.toLowerCase(),
-                  ) ? (
-                    <Link to="/bsm-settings?tab=backups"> Review settings</Link>
-                  ) : /verification/.test(reason.toLowerCase()) ? (
-                    <button
-                      className="action-button secondary"
-                      onClick={() => setFilter("failed")}
-                    >
-                      Show affected archives
-                    </button>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-            <dl className="backup-stats">
-              <div>
-                <dt>Recovery points</dt>
-                <dd>{health.data.count}</dd>
-              </div>
-              <div>
-                <dt>Storage used</dt>
-                <dd>{bytes(health.data.total_bytes)}</dd>
-              </div>
-              <div>
-                <dt>Last backup</dt>
-                <dd>
-                  {health.data.last_success_at ? (
-                    <Timestamp value={health.data.last_success_at} />
-                  ) : (
-                    "Never"
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt>Last verified</dt>
-                <dd>
-                  {health.data.last_verified_at ? (
-                    <Timestamp value={health.data.last_verified_at} />
-                  ) : (
-                    "Never"
-                  )}
-                </dd>
-              </div>
-            </dl>
-            <details className="backup-health-details">
-              <summary>Recovery and destination details</summary>
-              {health.data.recovery_backup_id && (
-                <p>
-                  Latest usable recovery point:{" "}
-                  <code>{health.data.recovery_backup_id}</code>
-                </p>
-              )}
-              {health.data.drill && (
-                <p>
-                  Last isolated drill: {health.data.drill.status} ·{" "}
-                  {<Timestamp value={health.data.drill.checked_at} />} ·{" "}
-                  {health.data.drill.checked_files ?? 0} files checked
-                </p>
-              )}
-              {Object.entries(health.data.destinations ?? {}).map(
-                ([name, destination]) => (
-                  <p key={name}>
-                    {name}:{" "}
-                    {!destination.enabled
-                      ? "Disabled"
-                      : !destination.available
-                        ? "Unavailable"
-                        : `${bytes(destination.available_bytes)} free${destination.low_space ? " — low space" : ""}`}
-                  </p>
-                ),
-              )}
-            </details>
-            {(health.data.failed_count > 0 ||
-              health.data.destination_failures > 0) && (
-              <p className="message-warning" role="alert">
-                {health.data.failed_count} failed verification ·{" "}
-                {health.data.destination_failures} destination copies need
-                attention
-              </p>
-            )}
-            {!!health.data.missing_key_ids?.length && (
-              <p role="alert">
-                Recovery keys are missing for{" "}
-                {health.data.missing_key_ids.join(", ")}. Use their emergency
-                kits.
-              </p>
-            )}
-            {!!health.data.older_key_ids?.length && (
-              <p>
-                Older backups still require {health.data.older_key_ids.length}{" "}
-                previous encryption keys. Keep their emergency kits.
-              </p>
-            )}
-            {health.data.schedule && (
-              <p>
-                Schedule: {health.data.schedule.enabled ? "Enabled" : "Paused"}.
-                Next run:{" "}
-                {health.data.schedule.next_run_at ? (
-                  <Timestamp value={health.data.schedule.next_run_at} />
-                ) : (
-                  "None"
-                )}
-                . Last result: {health.data.schedule.last_status ?? "Not run"}.{" "}
-                {health.data.schedule.last_error ?? ""}
-              </p>
-            )}
-            {health.data.last_error && (
-              <p role="alert">{health.data.last_error}</p>
-            )}
-          </section>
-        )}
+        <BackupHealthCard
+          health={health.data}
+          canManageSettings={can("get_settings")}
+          onShowFailed={() => setFilter("failed")}
+          formatBytes={bytes}
+        />
         <QueryStatus query={recovery} />
         {recovery.data?.active && (
           <section className="message-warning">
@@ -584,6 +566,7 @@ function ServerBackups({ prepared, onPrepared }) {
                   : "An interrupted restore needs recovery before this server can start.")}
             </p>
             <button
+              type="button"
               className="action-button"
               disabled={busy}
               onClick={async () => {
@@ -601,71 +584,117 @@ function ServerBackups({ prepared, onPrepared }) {
             </button>
           </section>
         )}
-        <section className="card backup-create">
-          <h2>Create backup</h2>
-          <BackupContents
-            mode={backupMode}
-            components={backupComponents}
-            disabled={busy}
-            allowDefault
-            onChange={(mode, selected) => {
-              setBackupMode(mode);
-              setBackupComponents(selected);
-            }}
-          />
-          <label>
-            Encryption{" "}
-            <select
-              className="form-input"
-              value={encryption}
-              disabled={busy}
-              onChange={(e) => setEncryption(e.target.value)}
-            >
-              <option value="default">Use configured default</option>
-              <option value="encrypted">Encrypted</option>
-              <option value="plain">Unencrypted</option>
-            </select>
-          </label>{" "}
-          <button
-            className="action-button"
-            disabled={
-              busy ||
-              (backupMode === "selected" && backupComponents.length === 0)
-            }
-            onClick={create}
-          >
-            Create backup
-          </button>
-          <details>
-            <summary>Import a backup</summary>
-            <form onSubmit={(event) => event.preventDefault()}>
-              <label>
-                Recovery key (if encrypted){" "}
-                <input
-                  className="form-input"
-                  ref={inputRef}
-                  type="password"
-                  name="recovery_key"
-                  autoComplete="off"
-                  onChange={(e) => {
-                    secretRef.current = e.target.value;
-                  }}
-                />
-              </label>
-            </form>
-            <label>
-              Backup file{" "}
-              <input
-                className="form-input"
-                type="file"
-                accept=".bsmbackup,.tar"
-                disabled={busy}
-                onChange={upload}
-              />
-            </label>
-          </details>
-        </section>
       </div>
+      {createModalOpen && (
+        <Modal
+          title="Create or import backup"
+          onClose={() => setCreateModalOpen(false)}
+        >
+          <section className="backup-create-modal">
+            <BackupContents
+              mode={backupMode}
+              components={backupComponents}
+              disabled={busy}
+              allowDefault
+              onChange={(mode, selected) => {
+                setBackupMode(mode);
+                setBackupComponents(selected);
+              }}
+            />
+            <div className="form-group backup-modal-field">
+              <label className="form-label" htmlFor="backup-encryption-select">
+                Encryption
+              </label>
+              <select
+                id="backup-encryption-select"
+                className="form-input"
+                value={encryption}
+                disabled={busy}
+                onChange={(e) => setEncryption(e.target.value)}
+              >
+                <option value="default">Use configured default</option>
+                <option value="encrypted">Encrypted</option>
+                <option value="plain">Unencrypted</option>
+              </select>
+            </div>
+            <ToggleSwitch
+              checked={stopStartServer}
+              disabled={busy}
+              label="Stop and restart server during backup"
+              onChange={(checked) => setStopStartServer(checked)}
+            />
+            <details className="backup-import-details">
+              <summary>Import a backup</summary>
+              <div className="backup-import-body">
+                <form onSubmit={(event) => event.preventDefault()}>
+                  <div className="form-group backup-modal-field">
+                    <label
+                      className="form-label"
+                      htmlFor="backup-import-recovery-key"
+                    >
+                      Recovery key (if encrypted)
+                    </label>
+                    <input
+                      id="backup-import-recovery-key"
+                      className="form-input"
+                      ref={importSecretInputRef}
+                      type="password"
+                      name="recovery_key"
+                      autoComplete="off"
+                      onChange={(e) => {
+                        importSecretRef.current = e.target.value;
+                      }}
+                    />
+                  </div>
+                </form>
+                <FileUploadDropzone
+                  compact
+                  title="Import Backups (.bsmbackup, .tar)"
+                  description="Drag and drop backup archives here, or choose one or more from your device."
+                  uploadingDescription={
+                    transferMessage || "Uploading and validating backup…"
+                  }
+                  inputLabel="Backup file"
+                  accept=".bsmbackup,.tar"
+                  multiple
+                  uploading={transferring}
+                  disabled={busy || transferring}
+                  onFilesSelect={uploadFiles}
+                  onInvalidFile={(file) =>
+                    addToast(
+                      `Unsupported file "${file.name}". Expected .bsmbackup or .tar.`,
+                      "error",
+                    )
+                  }
+                />
+              </div>
+            </details>
+            <div className="modal-actions backup-modal-actions">
+              <button
+                type="button"
+                className="action-button secondary"
+                onClick={() => setCreateModalOpen(false)}
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                className="action-button primary-button"
+                disabled={
+                  busy ||
+                  (backupMode === "selected" && backupComponents.length === 0)
+                }
+                onClick={async () => {
+                  await create();
+                  setCreateModalOpen(false);
+                }}
+              >
+                Create backup
+              </button>
+            </div>
+          </section>
+        </Modal>
+      )}
       {progress && (
         <p role="status" className="message info">
           {progress}
@@ -682,6 +711,7 @@ function ServerBackups({ prepared, onPrepared }) {
       )}
       {transferring && (
         <button
+          type="button"
           className="action-button secondary"
           onClick={() => {
             transferScopeRef.current.abort();
@@ -693,11 +723,6 @@ function ServerBackups({ prepared, onPrepared }) {
       )}
       <div className="backup-section-heading backup-history-heading">
         <h2>Recovery points</h2>
-        {can("list_schedules") && (
-          <Link className="action-button secondary" to="/scheduler">
-            Schedules
-          </Link>
-        )}
       </div>
       <div className="button-group backup-filters">
         <label>
@@ -741,13 +766,13 @@ function ServerBackups({ prepared, onPrepared }) {
         </p>
       )}
       <div className="backup-history-table" aria-busy={snapshots.isFetching}>
-        <table className="table">
+        <table className="table responsive-card-table">
           <thead>
             <tr>
               <th>Archive</th>
               <th>Size</th>
               <th>Protection</th>
-              <th>Actions</th>
+              <th className="actions-column">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -756,7 +781,7 @@ function ServerBackups({ prepared, onPrepared }) {
                 {(index === 0 ||
                   date(item.created_at ?? 0) !==
                     date(visibleSnapshots[index - 1].created_at ?? 0)) && (
-                  <tr className="backup-date-group">
+                  <tr className="backup-date-group table-group-row">
                     <th colSpan={4} scope="colgroup">
                       {item.created_at
                         ? date(item.created_at)
@@ -765,140 +790,160 @@ function ServerBackups({ prepared, onPrepared }) {
                   </tr>
                 )}
                 <tr>
-                  <td>
-                    <strong>
-                      {item.label ||
-                        (item.created_at ? (
-                          <Timestamp value={item.created_at} />
-                        ) : (
-                          "Server backup"
-                        ))}
-                    </strong>
-                    <small className="archive-filename" title={item.filename}>
-                      {item.filename}
-                    </small>
+                  <td data-label="Archive" className="backup-archive-cell">
+                    <div className="backup-archive-meta">
+                      <strong>
+                        {item.label ||
+                          (item.created_at ? (
+                            <Timestamp value={item.created_at} />
+                          ) : (
+                            "Server backup"
+                          ))}
+                      </strong>
+                      <small className="archive-filename" title={item.filename}>
+                        {item.filename}
+                      </small>
 
-                    {item.notes && <p>{item.notes}</p>}
-                    {item.drill && (
-                      <small>Recovery drill: {item.drill.status}</small>
-                    )}
-                    <small>
-                      {item.origin === "imported"
-                        ? "Imported"
-                        : ({
-                            manual: "Manual backup",
-                            scheduled: "Scheduled backup",
-                            pre_update: "Before update",
-                            pre_start: "Before start",
-                            pre_restore: "Restore safety backup",
-                          }[item.purpose] ?? "Archive")}
-                    </small>
-                    {item.error && <p role="alert">{item.error}</p>}
+                      {item.notes && <p>{item.notes}</p>}
+                      {item.drill && (
+                        <small>Recovery drill: {item.drill.status}</small>
+                      )}
+                      <small>
+                        {item.origin === "imported"
+                          ? "Imported"
+                          : ({
+                              manual: "Manual backup",
+                              scheduled: "Scheduled backup",
+                              pre_update: "Before update",
+                              pre_start: "Before start",
+                              pre_restore: "Restore safety backup",
+                            }[item.purpose] ?? "Archive")}
+                      </small>
+                      {item.error && <p role="alert">{item.error}</p>}
+                    </div>
                   </td>
-                  <td>{bytes(item.size)}</td>
-                  <td>
-                    {item.encrypted ? "Encrypted" : "Unencrypted"}
-                    <br />
-                    {item.verification?.status ?? "unverified"}
-                    {item.verification?.verified_at && (
-                      <span>
-                        {" "}
-                        · {<Timestamp value={item.verification.verified_at} />}
-                      </span>
-                    )}
-                    {item.pinned && <span> · Pinned</span>}
-                    {item.protected_until && (
-                      <span>
-                        {" "}
-                        · Protected until{" "}
-                        {<Timestamp value={item.protected_until} />}
-                      </span>
-                    )}
-                    {Object.entries(item.copies ?? {}).map(([name, copy]) => (
-                      <p key={name}>
-                        {name}: {copy.status}
-                        {copy.error ? ` — ${copy.error}` : ""}
-                      </p>
-                    ))}
-                  </td>
-                  <td>
-                    <button
-                      className="action-button secondary"
-                      disabled={reading}
-                      onClick={() => download(item)}
-                    >
-                      <Download size={14} /> Download
-                    </button>{" "}
-                    <button
-                      className="action-button"
-                      disabled={!!item.error}
-                      onClick={() => {
-                        reset();
-                        setSelected(item);
-                        setLabel(item.label ?? "");
-                        setNotes(item.notes ?? "");
-                      }}
-                    >
-                      <RotateCcw size={14} /> Inspect
-                    </button>{" "}
-                    <button
-                      className="action-button secondary"
-                      disabled={busy}
-                      onClick={() => manage(item, "verify")}
-                    >
-                      <ShieldCheck size={14} aria-hidden="true" /> Verify
-                    </button>
-                    <ActionMenu
-                      label={`More options for ${item.label || item.filename}`}
-                      disabled={busy}
-                      items={[
-                        {
-                          label: "Recovery drill",
-                          Icon: ShieldCheck,
-                          disabled: !!item.error,
-                          onClick: () => manage(item, "drill"),
-                        },
-                        {
-                          label: item.pinned ? "Unpin" : "Pin",
-                          Icon: item.pinned ? PinOff : Pin,
-                          onClick: () =>
-                            manage(item, item.pinned ? "unpin" : "pin"),
-                        },
-                        {
-                          label: "Delete",
-                          Icon: Trash2,
-                          disabled: Boolean(item.pinned),
-                          onClick: async () => {
-                            if (
-                              await confirmAction(
-                                `Permanently delete backup ${item.label || item.filename}?`,
-                              )
-                            ) {
-                              const result = await perform(
-                                "delete_server_snapshot",
-                                {
-                                  path: { ...path, backup_id: item.backup_id },
-                                },
-                                false,
-                              );
-                              if (result) {
-                                if (selected?.backup_id === item.backup_id)
-                                  reset();
-                                await snapshots.refetch();
-                                await health.refetch();
-                                addToast("Backup deleted.", "success");
-                              }
+                  <td data-label="Size">{bytes(item.size)}</td>
+                  <td
+                    data-label="Protection"
+                    className="backup-protection-cell"
+                  >
+                    <div className="backup-protection-meta">
+                      <div>{item.encrypted ? "Encrypted" : "Unencrypted"}</div>
+                      <div>
+                        {item.verification?.status ?? "unverified"}
+                        {item.verification?.verified_at && (
+                          <span>
+                            {" "}
+                            ·{" "}
+                            {
+                              <Timestamp
+                                value={item.verification.verified_at}
+                              />
                             }
+                          </span>
+                        )}
+                        {item.pinned && <span> · Pinned</span>}
+                        {item.protected_until && (
+                          <span>
+                            {" "}
+                            · Protected until{" "}
+                            {<Timestamp value={item.protected_until} />}
+                          </span>
+                        )}
+                      </div>
+                      {Object.entries(item.copies ?? {}).map(([name, copy]) => (
+                        <p key={name}>
+                          {name}: {copy.status}
+                          {copy.error ? ` — ${copy.error}` : ""}
+                        </p>
+                      ))}
+                    </div>
+                  </td>
+                  <td className="actions-column">
+                    <div className="table-actions table-actions-right">
+                      <button
+                        type="button"
+                        className="action-button secondary compact"
+                        disabled={reading || transferring}
+                        onClick={() => download(item)}
+                      >
+                        <Download size={14} aria-hidden="true" /> Download
+                      </button>
+                      <button
+                        type="button"
+                        className="action-button compact"
+                        disabled={!!item.error}
+                        onClick={() => {
+                          reset();
+                          setSelected(item);
+                          setLabel(item.label ?? "");
+                          setNotes(item.notes ?? "");
+                        }}
+                      >
+                        <RotateCcw size={14} aria-hidden="true" /> Inspect
+                      </button>
+                      <button
+                        type="button"
+                        className="action-button secondary compact"
+                        disabled={busy}
+                        onClick={() => manage(item, "verify")}
+                      >
+                        <ShieldCheck size={14} aria-hidden="true" /> Verify
+                      </button>
+                      <ActionMenu
+                        label={`More options for ${item.label || item.filename}`}
+                        disabled={busy}
+                        items={[
+                          {
+                            label: "Recovery drill",
+                            Icon: ShieldCheck,
+                            disabled: !!item.error,
+                            onClick: () => manage(item, "drill"),
                           },
-                        },
-                      ]}
-                    />
+                          {
+                            label: item.pinned ? "Unpin" : "Pin",
+                            Icon: item.pinned ? PinOff : Pin,
+                            onClick: () =>
+                              manage(item, item.pinned ? "unpin" : "pin"),
+                          },
+                          {
+                            label: "Delete",
+                            Icon: Trash2,
+                            disabled: Boolean(item.pinned),
+                            onClick: async () => {
+                              if (
+                                await confirmAction(
+                                  `Permanently delete backup ${item.label || item.filename}?`,
+                                )
+                              ) {
+                                const result = await perform(
+                                  "delete_server_snapshot",
+                                  {
+                                    path: {
+                                      ...path,
+                                      backup_id: item.backup_id,
+                                    },
+                                  },
+                                  false,
+                                );
+                                if (result) {
+                                  if (selected?.backup_id === item.backup_id)
+                                    reset();
+                                  await health.refetch();
+                                  addToast("Backup deleted.", "success");
+                                }
+                              }
+                            },
+                          },
+                        ]}
+                      />
+                    </div>
                   </td>
                 </tr>
               </React.Fragment>
             ))}
             {visibleSnapshots.length === 0 && (
-              <tr>
+              <tr className="no-servers-row">
                 <td colSpan={4} className="backup-list-state">
                   {snapshots.data === undefined && !snapshots.error ? (
                     <span role="status">Loading recovery points…</span>
@@ -915,44 +960,6 @@ function ServerBackups({ prepared, onPrepared }) {
           </tbody>
         </table>
       </div>
-      <details
-        onToggle={(event) => setLegacyExpanded(event.currentTarget.open)}
-      >
-        <summary>Legacy backups</summary>
-        <p>
-          These files are independent snapshots. Restore each explicitly; they
-          do not form one historical backup.
-        </p>
-        <QueryStatus query={legacy} />
-        {legacyExpanded && legacy.isPending && !legacy.error && (
-          <p role="status">Loading legacy backups…</p>
-        )}
-        {Object.entries(legacy.data ?? {}).map(([type, files]) => (
-          <section key={type}>
-            <h3>{type}</h3>
-            {files.map((filename) => (
-              <p key={filename}>
-                {filename}{" "}
-                <button
-                  className="action-button secondary"
-                  disabled={busy}
-                  onClick={async () => {
-                    if (
-                      await confirmAction(`Replace ${type} using ${filename}?`)
-                    )
-                      await perform("restore_backup", {
-                        path,
-                        body: { restore_type: type, backup_file: filename },
-                      });
-                  }}
-                >
-                  Restore legacy file
-                </button>
-              </p>
-            ))}
-          </section>
-        ))}
-      </details>
       {selected && (
         <Modal
           title="Inspect backup"
@@ -1013,7 +1020,7 @@ function ServerBackups({ prepared, onPrepared }) {
                 aria-controls={`${inspectorId}-${key}-panel`}
                 aria-selected={inspectorTab === key}
                 tabIndex={inspectorTab === key ? 0 : -1}
-                onClick={() => setInspectorTab(key)}
+                onClick={() => switchInspectorTab(key)}
                 onKeyDown={(event) => {
                   const next =
                     event.key === "ArrowRight"
@@ -1027,7 +1034,7 @@ function ServerBackups({ prepared, onPrepared }) {
                             : null;
                   if (next !== null) {
                     event.preventDefault();
-                    setInspectorTab(tabs[next][0]);
+                    switchInspectorTab(tabs[next][0]);
                     event.currentTarget.parentElement
                       .querySelectorAll('[role="tab"]')
                       [next].focus();
@@ -1072,17 +1079,19 @@ function ServerBackups({ prepared, onPrepared }) {
                       Recovery key (leave blank to use the stored key)
                       <input
                         className="form-input"
+                        ref={restoreSecretInputRef}
                         type="password"
                         name="recovery_key"
                         autoComplete="off"
                         onChange={(e) => {
-                          secretRef.current = e.target.value;
+                          restoreSecretRef.current = e.target.value;
                         }}
                       />
                     </label>
                   </form>
                 )}
                 <button
+                  type="button"
                   className="action-button"
                   disabled={busy}
                   onClick={inspect}
@@ -1119,6 +1128,7 @@ function ServerBackups({ prepared, onPrepared }) {
                 {!plan ? (
                   <>
                     <button
+                      type="button"
                       className="action-button secondary"
                       disabled={busy}
                       onClick={() =>
@@ -1137,7 +1147,7 @@ function ServerBackups({ prepared, onPrepared }) {
                         ([name, state]) => (
                           <label
                             key={name}
-                            style={{ display: "block", margin: "0.5rem 0" }}
+                            className="backup-restore-option-label"
                           >
                             <input
                               className="form-input"
@@ -1166,13 +1176,15 @@ function ServerBackups({ prepared, onPrepared }) {
                       )}
                     </fieldset>
                     <button
+                      type="button"
                       className="action-button"
                       disabled={busy || !components.length}
-                      onClick={review}
+                      onClick={() => review(false)}
                     >
                       Review restore
                     </button>{" "}
                     <button
+                      type="button"
                       className="action-button secondary"
                       disabled={busy || !components.length}
                       onClick={() => review(true)}
@@ -1196,32 +1208,34 @@ function ServerBackups({ prepared, onPrepared }) {
                       </p>
                     )}
                     {!!plan.volumes?.length && (
-                      <table className="table">
-                        <thead>
-                          <tr>
-                            <th>Storage volume</th>
-                            <th>Required</th>
-                            <th>Available</th>
-                            <th>Result</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {keyedItems(plan.volumes).map(
-                            ({ item: volume, key }) => (
-                              <tr key={key}>
-                                <td>{volume.roles.join(" + ")}</td>
-                                <td>{bytes(volume.required_bytes)}</td>
-                                <td>{bytes(volume.available_bytes)}</td>
-                                <td>
-                                  {volume.sufficient
-                                    ? "Enough space"
-                                    : "Not enough space"}
-                                </td>
-                              </tr>
-                            ),
-                          )}
-                        </tbody>
-                      </table>
+                      <div className="table-scroll-wrapper">
+                        <table className="table restore-plan-table">
+                          <thead>
+                            <tr>
+                              <th>Storage volume</th>
+                              <th>Required</th>
+                              <th>Available</th>
+                              <th>Result</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {keyedItems(plan.volumes).map(
+                              ({ item: volume, key }) => (
+                                <tr key={key}>
+                                  <td>{volume.roles.join(" + ")}</td>
+                                  <td>{bytes(volume.required_bytes)}</td>
+                                  <td>{bytes(volume.available_bytes)}</td>
+                                  <td>
+                                    {volume.sufficient
+                                      ? "Enough space"
+                                      : "Not enough space"}
+                                  </td>
+                                </tr>
+                              ),
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
                     )}
                     {components.some((component) =>
                       [
@@ -1262,26 +1276,28 @@ function ServerBackups({ prepared, onPrepared }) {
                         </p>
                       )}
                     </details>
-                    <table className="table">
-                      <thead>
-                        <tr>
-                          <th>Setting</th>
-                          <th>Current</th>
-                          <th>Backup</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(plan.setting_changes ?? []).map((change) => (
-                          <tr key={`${change.component}:${change.key}`}>
-                            <td>{change.key}</td>
-                            <td>{change.before ?? "Absent"}</td>
-                            <td>{change.after ?? "Absent"}</td>
+                    <div className="table-scroll-wrapper">
+                      <table className="table restore-plan-table">
+                        <thead>
+                          <tr>
+                            <th>Setting</th>
+                            <th>Current</th>
+                            <th>Backup</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {(plan.setting_changes ?? []).map((change) => (
+                            <tr key={`${change.component}:${change.key}`}>
+                              <td>{change.key}</td>
+                              <td>{change.before ?? "Absent"}</td>
+                              <td>{change.after ?? "Absent"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                     <ul>
-                      {Object.entries(plan.destinations).map(
+                      {Object.entries(plan.destinations ?? {}).map(
                         ([name, destination]) => (
                           <li key={name}>
                             {labels[name]} → {destination}
@@ -1289,7 +1305,7 @@ function ServerBackups({ prepared, onPrepared }) {
                         ),
                       )}
                     </ul>
-                    {plan.warnings.map((warning) => (
+                    {(plan.warnings ?? []).map((warning) => (
                       <p key={warning} className="message-warning">
                         {warning}
                       </p>
@@ -1310,6 +1326,7 @@ function ServerBackups({ prepared, onPrepared }) {
                     </label>
                     <div className="button-group">
                       <button
+                        type="button"
                         className="action-button secondary"
                         disabled={busy}
                         onClick={() => setPlan(null)}
@@ -1317,6 +1334,7 @@ function ServerBackups({ prepared, onPrepared }) {
                         Change selection
                       </button>
                       <button
+                        type="button"
                         className="action-button danger-button"
                         disabled={busy || plan.sufficient_space === false}
                         onClick={restore}
@@ -1374,6 +1392,7 @@ function ServerBackups({ prepared, onPrepared }) {
                 their original contents.
               </p>
               <button
+                type="button"
                 className="action-button secondary"
                 disabled={busy}
                 onClick={() => manage(selected, "annotate", { label, notes })}
@@ -1390,6 +1409,7 @@ function ServerBackups({ prepared, onPrepared }) {
           >
             {manifest && can("export_decrypted_snapshot", selectedServer) && (
               <button
+                type="button"
                 className="action-button secondary"
                 disabled={busy}
                 onClick={async () => {
@@ -1402,6 +1422,7 @@ function ServerBackups({ prepared, onPrepared }) {
                       "export_decrypted_snapshot",
                       { path: archivePath, body: {}, responseType: "blob" },
                       false,
+                      restoreSecretRef.current,
                     );
                     if (blob) saveBlob(blob, "decrypted.bsmbackup");
                   }
@@ -1417,19 +1438,28 @@ function ServerBackups({ prepared, onPrepared }) {
                   Emergency-kit recovery key
                   <input
                     className="form-input"
+                    ref={manageSecretInputRef}
                     type="password"
                     name="recovery_key"
                     autoComplete="off"
                     onChange={(event) => {
-                      secretRef.current = event.target.value;
+                      manageSecretRef.current = event.target.value;
                     }}
                   />
                 </label>
               </form>
               <button
+                type="button"
                 className="action-button secondary"
                 disabled={busy || !selected.encrypted}
-                onClick={() => manage(selected, "test_key")}
+                onClick={async () => {
+                  const key = manageSecretRef.current;
+                  try {
+                    await manage(selected, "test_key", {}, key);
+                  } finally {
+                    clearManageSecret();
+                  }
+                }}
               >
                 Test key
               </button>
@@ -1442,6 +1472,7 @@ function ServerBackups({ prepared, onPrepared }) {
                 />
               </label>
               <button
+                type="button"
                 className="action-button secondary"
                 disabled={busy || !destination}
                 onClick={() => manage(selected, "copy", { destination })}
@@ -1474,46 +1505,60 @@ function ServerBackups({ prepared, onPrepared }) {
                   />
                 </label>
                 <label>
-                  IPv4 port
+                  Port
                   <input
                     className="form-input"
                     type="number"
                     min="1"
                     max="65535"
                     value={port}
-                    onChange={(event) => setPort(Number(event.target.value))}
-                  />
-                </label>
-                <label>
-                  IPv6 port
-                  <input
-                    className="form-input"
-                    type="number"
-                    min="1"
-                    max="65535"
-                    value={portv6}
-                    onChange={(event) => setPortv6(Number(event.target.value))}
+                    onChange={(event) => setPort(event.target.value)}
                   />
                 </label>
                 <button
+                  type="button"
                   className="action-button"
-                  disabled={busy || !copyName}
+                  disabled={busy || !copyName.trim()}
                   onClick={async () => {
+                    const trimmedName = copyName.trim();
+                    const parsedPort = Number(port);
+                    if (!trimmedName) {
+                      addToast("Enter a new server name.", "error");
+                      return;
+                    }
+                    if (
+                      !String(port).trim() ||
+                      !Number.isInteger(parsedPort) ||
+                      parsedPort < 1 ||
+                      parsedPort > 65535
+                    ) {
+                      addToast(
+                        "Enter a valid port between 1 and 65535.",
+                        "error",
+                      );
+                      return;
+                    }
                     if (
                       !(await confirmAction(
-                        `Install a stopped server named ${copyName} for this backup?`,
+                        `Install a stopped server named ${trimmedName} for this backup?`,
                       ))
                     )
                       return;
-                    const result = await perform("prepare_backup_copy", {
-                      path: archivePath,
-                      body: {
-                        target_server: copyName,
-                        target_version: copyVersion,
-                        server_port: port,
-                        server_portv6: portv6,
+                    const result = await perform(
+                      "prepare_backup_copy",
+                      {
+                        path: archivePath,
+                        body: {
+                          target_server: trimmedName,
+                          target_version: copyVersion.trim() || "LATEST",
+                          server_port: parsedPort,
+                          server_portv6:
+                            parsedPort < 65535 ? parsedPort + 1 : parsedPort,
+                        },
                       },
-                    });
+                      true,
+                      restoreSecretRef.current,
+                    );
                     if (result) {
                       addToast(
                         "New server prepared. Continue with restore review; no data has been restored yet.",

@@ -1,11 +1,7 @@
 .action-button,
 .action-link,
 .main-button,
-.button,
-.nav-action-button,
-.remove-button,
-.remove-trigger-btn,
-.add-trigger-btn {
+.button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -40,8 +36,7 @@
 .button-primary,
 .action-button.primary,
 .action-button.primary-button,
-.start-button,
-.nav-action-button:not(.danger-button) {
+.start-button {
   background: var(--primary-button-background-color);
   border-color: var(--primary-button-border-color);
   color: var(--primary-button-text-color);
@@ -55,16 +50,12 @@
   border-color: var(--primary-button-hover-border-color);
   color: var(--primary-button-text-color);
 }
-.danger-button,
-.remove-button,
-.remove-trigger-btn {
+.danger-button {
   background: var(--danger-button-background-color);
   border-color: var(--danger-button-border-color);
   color: var(--danger-button-text-color);
 }
-.danger-button:hover,
-.remove-button:hover,
-.remove-trigger-btn:hover {
+.danger-button:hover {
   background: var(--danger-button-hover-background-color);
   border-color: var(--danger-button-hover-border-color);
   color: var(--danger-button-text-color);
@@ -73,11 +64,14 @@
 .action-button.success-button {
   background: var(--bsm-success);
   border-color: var(--bsm-success);
-  color: var(--text-color);
+  color: var(--bsm-page);
 }
 .success-button:hover,
 .action-button.success-button:hover {
-  filter: brightness(1.1);
+  background: var(--bsm-success);
+  border-color: var(--bsm-success);
+  color: var(--bsm-page);
+  filter: brightness(1.08);
 }
 .warning-button {
   background: var(--bsm-surface-raised);
@@ -93,6 +87,18 @@
   background: var(--button-hover-background-color);
   border-color: var(--button-hover-border-color);
 }
+.action-button.compact {
+  min-height: calc(32px * var(--bsm-spacing-scale));
+  padding: calc(5px * var(--bsm-spacing-scale))
+    calc(10px * var(--bsm-spacing-scale));
+  font-size: calc(12px * var(--bsm-type-scale));
+  gap: calc(5px * var(--bsm-spacing-scale));
+}
+@media (max-width: 768px) {
+  .action-button.compact {
+    min-height: 36px;
+  }
+}
 button:disabled,
 .action-button.disabled,
 .action-link.disabled {
@@ -104,9 +110,9 @@ button:disabled,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--bsm-border);
   background: var(--button-background-color);
-  color: var(--text-color);
+  color: var(--bsm-text);
   border-radius: var(--bsm-radius-md);
   width: var(--bsm-control-height);
   min-height: var(--bsm-control-height);

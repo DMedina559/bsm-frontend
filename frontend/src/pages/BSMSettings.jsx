@@ -1,7 +1,9 @@
 import ScopedPluginSettings from "../features/plugins/ScopedPluginSettings";
 import { Link, useSearchParams } from "react-router-dom";
 import BackupSettings from "../components/BackupSettings";
+import RuntimeControlPanel from "../components/RuntimeControlPanel";
 import "../styles/backup-settings.css";
+import "../styles/server-forms.css";
 import DraftConflictNotice from "../components/DraftConflictNotice";
 import { callOperation } from "../api/operations";
 import { useEditableDraft } from "../app/useEditableDraft";
@@ -9,6 +11,7 @@ import QueryStatus from "../components/QueryStatus";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import SettingsGroups from "../components/SettingsGroups";
+import { LoadingState } from "../components/ui";
 import {
   changedSettings,
   updateSetting,
@@ -27,10 +30,10 @@ const BSMSettings = () => {
     ? searchParams.get("tab")
     : "general";
   const tabGroups = {
-    general: ["general", "monitoring", "lifecycle"],
+    general: ["general", "scheduler", "monitoring", "lifecycle"],
     web: ["web", "security"],
     storage: ["paths", "retention"],
-    advanced: ["custom", "diagnostics"],
+    advanced: ["custom", "diagnostics", "events"],
   };
   const groupedKeys = new Set([
     "backups",
@@ -50,6 +53,7 @@ const BSMSettings = () => {
     savedSnapshot,
     markSaved,
   } = draft;
+  const initialLoading = resourceQuery.isPending;
   const loading = resourceQuery.isFetching;
   const [loadError, setLoadError] = useState(null);
   const [newKey, setNewKey] = useState("");
@@ -58,8 +62,21 @@ const BSMSettings = () => {
   const write = useResourceMutation(
     async ({ id, options, entries }, { session }) => {
       if (entries) {
-        for (const [key, value] of entries)
-          await callOperation("set_setting", { body: { key, value }, session });
+        const committed = [];
+        try {
+          for (const [key, value] of entries) {
+            await callOperation("set_setting", {
+              body: { key, value },
+              session,
+            });
+            committed.push([key, value]);
+          }
+        } catch (error) {
+          if (committed.length > 0 && error && typeof error === "object") {
+            error.committedEntries = committed;
+          }
+          throw error;
+        }
         return;
       }
       return callOperation(id, { ...options, session });
@@ -94,6 +111,13 @@ const BSMSettings = () => {
       markSaved(settings);
       addToast("Settings saved successfully.", "success");
     } catch (error) {
+      if (error?.committedEntries?.length) {
+        let partial = JSON.parse(savedSnapshot ?? "{}");
+        for (const [key, value] of error.committedEntries) {
+          partial = updateSetting(partial, key, value);
+        }
+        markSaved(partial);
+      }
       logger.error("[BSMSettings] Save settings error", {
         error,
       });
@@ -127,8 +151,30 @@ const BSMSettings = () => {
       );
       return;
     }
-    const fullKey = `custom.${newKey.trim()}`;
-    // Check if key already exists (basic check)
+    const trimmedKey = newKey.trim();
+    const fullKey = `custom.${trimmedKey}`;
+    const segments = trimmedKey.split(".");
+    let cursor = settings?.custom;
+    let exists = Boolean(cursor && typeof cursor === "object");
+    for (const segment of segments) {
+      if (
+        !exists ||
+        !cursor ||
+        typeof cursor !== "object" ||
+        !Object.hasOwn(cursor, segment)
+      ) {
+        exists = false;
+        break;
+      }
+      cursor = cursor[segment];
+    }
+    if (exists) {
+      addToast(
+        `${fullKey} already exists. Edit it in the Custom settings section above.`,
+        "warning",
+      );
+      return;
+    }
     // We update local state, save will handle persistence
     handleChange(fullKey, newValue);
     setNewKey("");
@@ -141,24 +187,24 @@ const BSMSettings = () => {
       <QueryStatus query={resourceQuery} />
       <div className="header">
         <h1>Global Settings</h1>
-        <Link className="action-button secondary" to="/frontend-settings">
-          Frontend settings
-        </Link>
-        <button
-          className="action-button secondary"
-          onClick={handleReload}
-          disabled={loading || saving}
-          type="button"
-        >
-          <RefreshCw
-            size={16}
-            style={{
-              marginRight: "calc(5px * var(--bsm-spacing-scale))",
-            }}
-            className={loading ? "spin" : ""}
-          />{" "}
-          Reload
-        </button>
+        <div className="header-actions">
+          <Link className="action-button secondary" to="/frontend-settings">
+            Frontend Settings
+          </Link>
+          <button
+            className="action-button secondary"
+            onClick={handleReload}
+            disabled={loading || saving}
+            type="button"
+          >
+            <RefreshCw
+              size={16}
+              aria-hidden="true"
+              className={loading ? "spin" : ""}
+            />
+            Reload
+          </button>
+        </div>
       </div>
 
       <div
@@ -227,14 +273,7 @@ const BSMSettings = () => {
           <ScopedPluginSettings scope="global" />
         </div>
       ) : loading && Object.keys(settings).length === 0 ? (
-        <div
-          style={{
-            textAlign: "center",
-            padding: "calc(40px * var(--bsm-spacing-scale))",
-          }}
-        >
-          <div className="spinner"></div> Loading settings…
-        </div>
+        <LoadingState label="Loading settings…" />
       ) : (
         <form
           onSubmit={handleSave}
@@ -242,7 +281,7 @@ const BSMSettings = () => {
           aria-busy={saving}
         >
           <fieldset
-            disabled={loading || saving || !!loadError}
+            disabled={initialLoading || saving || !!loadError}
             className="form-fields"
           >
             <div
@@ -290,27 +329,10 @@ const BSMSettings = () => {
 
             {/* Custom Settings Entry */}
             {activeTab === "advanced" && (
-              <div
-                className="settings-group"
-                style={{
-                  marginTop: "calc(20px * var(--bsm-spacing-scale))",
-                }}
-              >
+              <div className="settings-group custom-entry-card">
                 <h3 className="settings-group-title">Add Custom Setting</h3>
-                <div
-                  style={{
-                    display: "flex",
-                    gap: "calc(10px * var(--bsm-spacing-scale))",
-                    alignItems: "flex-end",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <div
-                    style={{
-                      flex: 1,
-                      minWidth: "200px",
-                    }}
-                  >
+                <div className="custom-entry-row">
+                  <div className="custom-entry-field">
                     <label className="form-label" htmlFor="bsmsettings-field-1">
                       Key Name (custom. prefix added automatically)
                     </label>
@@ -323,12 +345,7 @@ const BSMSettings = () => {
                       id="bsmsettings-field-1"
                     />
                   </div>
-                  <div
-                    style={{
-                      flex: 1,
-                      minWidth: "200px",
-                    }}
-                  >
+                  <div className="custom-entry-field">
                     <label className="form-label" htmlFor="bsmsettings-field-2">
                       Value
                     </label>
@@ -345,9 +362,6 @@ const BSMSettings = () => {
                     className="action-button secondary"
                     onClick={handleAddCustom}
                     disabled={!newKey.trim()}
-                    style={{
-                      marginBottom: "calc(2px * var(--bsm-spacing-scale))",
-                    }}
                     type="button"
                   >
                     Add
@@ -355,31 +369,22 @@ const BSMSettings = () => {
                 </div>
               </div>
             )}
-            <div
-              className="form-actions"
-              style={{
-                marginTop: "calc(20px * var(--bsm-spacing-scale))",
-                borderTop: "1px solid var(--border-color)",
-                paddingTop: "calc(20px * var(--bsm-spacing-scale))",
-              }}
-            >
+            <div className="form-actions server-form-footer with-divider">
               <button
                 type="submit"
                 className="action-button"
-                disabled={loading || saving || !!loadError || draft.conflicted}
+                disabled={
+                  initialLoading || saving || !!loadError || draft.conflicted
+                }
               >
-                <Save
-                  size={16}
-                  style={{
-                    marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                  }}
-                />{" "}
+                <Save size={16} aria-hidden="true" />
                 {saving ? "Saving…" : "Save Changes"}
               </button>
             </div>
           </fieldset>
         </form>
       )}
+      {activeTab === "web" && <RuntimeControlPanel />}
     </div>
   );
 };

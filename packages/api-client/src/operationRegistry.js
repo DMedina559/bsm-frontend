@@ -9,28 +9,34 @@ const METHODS = new Set([
   "options",
 ]);
 export function buildOperationRegistry(schema) {
-  const resolve = (value) => {
-    if (!value?.$ref) return value;
-    if (!value.$ref.startsWith("#/"))
+  const resolve = (value, seen = new Set()) => {
+    if (!value || typeof value !== "object" || !value.$ref) return value;
+    if (typeof value.$ref !== "string" || !value.$ref.startsWith("#/"))
       throw new Error("External OpenAPI references are unsupported");
+    if (seen.has(value.$ref))
+      throw new Error(`Circular OpenAPI reference: ${value.$ref}`);
     const target = value.$ref
       .slice(2)
       .split("/")
-      .reduce(
-        (current, key) =>
-          current?.[key.replace(/~1/g, "/").replace(/~0/g, "~")],
-        schema,
-      );
+      .reduce((current, key) => {
+        if (!current || typeof current !== "object") return undefined;
+        const decoded = key.replace(/~1/g, "/").replace(/~0/g, "~");
+        return Object.hasOwn(current, decoded) ? current[decoded] : undefined;
+      }, schema);
     if (!target) throw new Error(`Unresolved OpenAPI reference: ${value.$ref}`);
-    return target;
+    const nextSeen = new Set(seen);
+    nextSeen.add(value.$ref);
+    return resolve(target, nextSeen);
   };
   const registry = Object.create(null);
   for (const [path, rawItem] of Object.entries(schema.paths ?? {})) {
     const item = resolve(rawItem);
+    if (!item || typeof item !== "object") continue;
     for (const [method, rawOperation] of Object.entries(item)) {
       if (!METHODS.has(method)) continue;
       const operation = resolve(rawOperation);
-      if (!operation.operationId) continue;
+      if (!operation || typeof operation !== "object" || !operation.operationId)
+        continue;
       if (Object.hasOwn(registry, operation.operationId))
         throw new Error(`Duplicate operation ID: ${operation.operationId}`);
       if (!path.startsWith("/") || path.startsWith("//"))

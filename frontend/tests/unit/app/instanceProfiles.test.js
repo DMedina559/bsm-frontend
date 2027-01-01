@@ -234,3 +234,28 @@ it("exports and imports only whitelisted profile preferences, skipping duplicate
   ).toThrow();
   expect(readInstances()).toEqual(before);
 });
+
+it("saves and imports instance profiles when crypto.randomUUID is unavailable", () => {
+  const originalCrypto = globalThis.crypto;
+  vi.stubGlobal("crypto", {
+    getRandomValues: originalCrypto.getRandomValues.bind(originalCrypto),
+  });
+  try {
+    const saved = saveInstance({
+      name: "LAN Server",
+      url: "http://192.168.1.50:11325",
+    });
+    expect(saved.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+    const imported = importInstanceProfiles(
+      JSON.stringify({
+        version: 1,
+        instances: [{ name: "Other LAN", url: "http://192.168.1.51:11325" }],
+      }),
+    );
+    expect(imported).toEqual({ added: 1, skipped: 0 });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

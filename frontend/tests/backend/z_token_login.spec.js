@@ -6,9 +6,11 @@ test("token sign-in is scoped, explicit about storage, and shared with saved con
 }) => {
   test.setTimeout(90000);
   const origin = "http://127.0.0.1:4180";
-  const schema = await (await request.get(`${origin}/api/openapi.json`)).json();
+  const schema = await (
+    await request.get(`${origin}/api/v1/openapi.json`)
+  ).json();
   test.skip(
-    !schema.paths?.["/api/account/tokens"]?.post,
+    !schema.paths?.["/api/v1/account/tokens"]?.post,
     "Backend predates named credentials",
   );
   const credentials = {
@@ -16,22 +18,23 @@ test("token sign-in is scoped, explicit about storage, and shared with saved con
     password: "temporary-smoke-password",
   };
   if (
-    (await (await request.get(`${origin}/api/setup/status`)).json()).needs_setup
+    (await (await request.get(`${origin}/api/v1/setup/status`)).json())
+      .needs_setup
   )
     expect(
       (
-        await request.post(`${origin}/api/setup/create-first-user`, {
+        await request.post(`${origin}/api/v1/setup/create-first-user`, {
           data: credentials,
         })
       ).ok(),
     ).toBe(true);
-  const login = await request.post(`${origin}/auth/token`, {
+  const login = await request.post(`${origin}/api/v1/auth/token`, {
     form: credentials,
     headers: { "X-BSM-Auth-Mode": "cookie" },
   });
   expect(login.ok()).toBe(true);
   const headers = { "X-CSRF-Token": login.headers()["x-bsm-csrf-token"] };
-  const created = await request.post(`${origin}/api/account/tokens`, {
+  const created = await request.post(`${origin}/api/v1/account/tokens`, {
     headers,
     data: {
       name: "Read-only dashboard",
@@ -153,7 +156,7 @@ test("token sign-in is scoped, explicit about storage, and shared with saved con
     await page.goto(`${origin}/app/`);
     let logouts = 0;
     page.on("request", (req) => {
-      if (new URL(req.url()).pathname === "/auth/logout") logouts++;
+      if (new URL(req.url()).pathname === "/api/v1/auth/logout") logouts++;
     });
     await page.getByRole("button", { name: "Logout", exact: true }).click();
     await expect(page.getByLabel("Username", { exact: true })).toBeVisible();
@@ -170,7 +173,7 @@ test("token sign-in is scoped, explicit about storage, and shared with saved con
     ).toBe(false);
     expect(
       (
-        await request.get(`${origin}/api/account`, {
+        await request.get(`${origin}/api/v1/account`, {
           headers: { Authorization: `Bearer ${token}` },
         })
       ).status(),

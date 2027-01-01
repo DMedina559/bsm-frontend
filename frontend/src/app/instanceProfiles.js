@@ -1,12 +1,13 @@
 import { getAppBasePath } from "../utils/basePath";
 import { localSettings, sessionSettings } from "./browserStorage";
 import { validateBackendUrl } from "./backendUrl";
+import { randomId } from "../utils/randomId";
 
 export const INSTANCE_PROFILES_KEY = "bsm.instance-profiles.v1";
 export const INSTANCE_RECORD_PREFIX = "bsm.instance-record.v1:";
 export const isInstanceProfileKey = (key) =>
   key === INSTANCE_PROFILES_KEY || key?.startsWith(INSTANCE_RECORD_PREFIX);
-export const ACTIVE_INSTANCE_URL_KEY = "bsm.active-instance-url";
+const ACTIVE_INSTANCE_URL_KEY = "bsm.active-instance-url";
 export const ACTIVE_INSTANCE_KEY = "bsm.active-instance";
 export const instancesEnabled = () =>
   sessionSettings.getItem("show_hidden_flag") === "true";
@@ -84,7 +85,7 @@ export function saveInstance({ name, url, ...options }) {
   if (profiles.some((profile) => profile.url === url))
     throw new Error("This backend is already saved.");
   const profile = {
-    id: crypto.randomUUID(),
+    id: randomId(),
     name,
     url,
     ...profileOptions(options),
@@ -199,7 +200,7 @@ export function importInstanceProfiles(text) {
   let added = 0;
   for (const value of prepared) {
     if (urls.has(value.url)) continue;
-    const profile = { id: crypto.randomUUID(), ...value };
+    const profile = { id: randomId(), ...value };
     localSettings.setItem(
       INSTANCE_RECORD_PREFIX + profile.id,
       JSON.stringify(profile),
@@ -230,6 +231,8 @@ export function selectInstance(id) {
 }
 export const instanceCredentialKey = (url) =>
   `bsm.credentials:${encodeURIComponent(validateBackendUrl(url, { allowMixedContent: true }))}`;
+const instanceTokenModeKey = (url) =>
+  `bsm.workspace-token:${encodeURIComponent(validateBackendUrl(url, { allowMixedContent: true }))}`;
 export function readInstanceToken(url) {
   const key = instanceCredentialKey(url);
   return sessionSettings.getItem(key) || localSettings.getItem(key) || null;
@@ -241,9 +244,15 @@ export function writeInstanceToken(
   source = "instances",
 ) {
   const key = instanceCredentialKey(url);
+  const modeKey = instanceTokenModeKey(url);
   sessionSettings.removeItem(key);
   localSettings.removeItem(key);
-  if (token) (remember ? localSettings : sessionSettings).setItem(key, token);
+  if (token) {
+    (remember ? localSettings : sessionSettings).setItem(key, token);
+  } else {
+    sessionSettings.removeItem(modeKey);
+    localSettings.removeItem(modeKey);
+  }
   window.dispatchEvent(
     new CustomEvent("bsm:instance-credentials", { detail: { url, source } }),
   );
@@ -291,8 +300,15 @@ export function openInstanceTab(id) {
     tab.sessionStorage.setItem(ACTIVE_INSTANCE_KEY, id);
     tab.sessionStorage.setItem(ACTIVE_INSTANCE_URL_KEY, profile.url);
     const token = readInstanceToken(profile.url);
-    if (token && !localSettings.getItem(instanceCredentialKey(profile.url)))
-      tab.sessionStorage.setItem(instanceCredentialKey(profile.url), token);
+    const credKey = instanceCredentialKey(profile.url);
+    const modeKey = instanceTokenModeKey(profile.url);
+    if (token && !localSettings.getItem(credKey))
+      tab.sessionStorage.setItem(credKey, token);
+    if (
+      sessionSettings.getItem(modeKey) === "true" &&
+      !localSettings.getItem(modeKey)
+    )
+      tab.sessionStorage.setItem(modeKey, "true");
     tab.location.replace(
       `${window.location.origin}${getAppBasePath().replace(/\/+$/, "")}/?hidden=true&instance=${encodeURIComponent(id)}`,
     );

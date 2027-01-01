@@ -54,38 +54,60 @@ export function inspectSchema(schema) {
   });
 }
 
-export function inputValue(schema, spec, text) {
+function primaryType(spec) {
+  if (!spec) return undefined;
+  if (Array.isArray(spec.type)) {
+    return spec.type.find((item) => item !== "null") ?? spec.type[0];
+  }
+  return spec.type;
+}
+
+function findMediaEntry(content, target) {
+  if (!content || typeof content !== "object") return null;
+  if (content[target]) return { mediaType: target, entry: content[target] };
+  for (const [key, entry] of Object.entries(content)) {
+    if (key.split(";")[0].trim().toLowerCase() === target) {
+      return { mediaType: key, entry };
+    }
+  }
+  return null;
+}
+
+function inputValue(schema, spec, text) {
   let type = resolve(schema, spec);
   if (type.anyOf || type.oneOf)
     type = resolve(
       schema,
       (type.anyOf ?? type.oneOf).find((s) => s.type !== "null"),
     );
-  if (type.type === "string" || !type.type) return text;
+  const resolvedType = primaryType(type);
+  if (resolvedType === "string" || !resolvedType) return text;
   return JSON.parse(text);
 }
 
+const EMPTY_SPEC = Object.freeze({});
+const ajv = new Ajv({
+  strict: false,
+  allErrors: true,
+  validateFormats: true,
+});
+addFormats(ajv);
 const validators = new WeakMap();
-export function validateValue(schema, spec, value) {
+function validateValue(schema, spec, value) {
+  const targetSpec = spec ?? EMPTY_SPEC;
   let cache = validators.get(schema);
   if (!cache) {
     cache = new Map();
     validators.set(schema, cache);
   }
-  let validate = cache.get(spec);
+  let validate = cache.get(targetSpec);
   if (!validate) {
-    const ajv = new Ajv({
-      strict: false,
-      allErrors: true,
-      validateFormats: true,
-    });
-    addFormats(ajv);
     validate = ajv.compile({
-      ...spec,
+      ...targetSpec,
       components: schema.components,
       $defs: schema.$defs,
     });
-    cache.set(spec, validate);
+    cache.set(targetSpec, validate);
   }
   if (!validate(value))
     throw new Error(
@@ -119,8 +141,9 @@ export function requestBodyMedia(operation) {
     "multipart/form-data",
     "application/x-www-form-urlencoded",
   ]) {
-    if (content[mediaType]?.schema)
-      return { mediaType, schema: content[mediaType].schema };
+    const found = findMediaEntry(content, mediaType);
+    if (found?.entry?.schema)
+      return { mediaType: found.mediaType, schema: found.entry.schema };
   }
   const [firstType, firstValue] = Object.entries(content)[0] ?? [];
   return firstValue?.schema
@@ -144,25 +167,23 @@ export function prepareCall(
     if (!Object.hasOwn(options, parameter.in))
       throw new Error(`Unsupported parameter location: ${parameter.in}`);
     const value = inputValue(schema, parameter.schema, text);
-    validateValue(schema, parameter.schema ?? {}, value);
+    validateValue(schema, parameter.schema, value);
     options[parameter.in][parameter.name] = value;
   }
   const media = operation.request.content ?? {};
+  const jsonMedia = findMediaEntry(media, "application/json")?.entry;
   const formMedia =
-    media["multipart/form-data"] ?? media["application/x-www-form-urlencoded"];
-  if (media["application/json"]) {
+    findMediaEntry(media, "multipart/form-data")?.entry ??
+    findMediaEntry(media, "application/x-www-form-urlencoded")?.entry;
+  if (jsonMedia) {
     if (bodyText.trim()) {
       options.body = JSON.parse(bodyText);
-      validateValue(
-        schema,
-        media["application/json"].schema ?? {},
-        options.body,
-      );
+      validateValue(schema, jsonMedia.schema, options.body);
     } else if (operation.request.required)
       throw new Error("A request body is required.");
   } else if (formMedia) {
     const parsed = bodyText.trim() ? JSON.parse(bodyText) : {};
-    const fields = objectFields(schema, formMedia.schema ?? {});
+    const fields = objectFields(schema, formMedia.schema ?? EMPTY_SPEC);
     const payload = {};
     for (const [name, rawProp] of Object.entries(fields.properties ?? {})) {
       if (isBinaryField(schema, rawProp)) {
@@ -212,7 +233,8 @@ export function exampleValue(schema, raw, seen = new Set()) {
       (spec.anyOf ?? spec.oneOf).find((item) => item.type !== "null") ?? {},
       next,
     );
-  if (spec.type === "object" || spec.properties)
+  const resolvedType = primaryType(spec);
+  if (resolvedType === "object" || spec.properties)
     return Object.fromEntries(
       Object.entries(spec.properties ?? {})
         .filter(
@@ -220,9 +242,9 @@ export function exampleValue(schema, raw, seen = new Set()) {
         )
         .map(([key, value]) => [key, exampleValue(schema, value, next)]),
     );
-  if (spec.type === "array") return [];
-  if (spec.type === "boolean") return false;
-  if (spec.type === "integer" || spec.type === "number")
+  if (resolvedType === "array") return [];
+  if (resolvedType === "boolean") return false;
+  if (resolvedType === "integer" || resolvedType === "number")
     return spec.minimum ?? 0;
   return "";
 }
@@ -236,19 +258,25 @@ export function schemaType(schema, raw) {
     return (spec.anyOf ?? spec.oneOf)
       .map((s) => schemaType(schema, s))
       .join(" | ");
+  if (Array.isArray(spec.type)) return spec.type.join(" | ");
   if (spec.type === "array") return `${schemaType(schema, spec.items)}[]`;
   return spec.type ?? (spec.properties ? "object" : "JSON");
 }
-export function objectFields(schema, raw) {
+export function objectFields(schema, raw, seen = new Set()) {
   const spec = resolve(schema, raw);
+  if (!spec || typeof spec !== "object" || seen.has(spec)) return {};
+  const nextSeen = new Set(seen);
+  nextSeen.add(spec);
   if (spec.allOf)
     return spec.allOf.reduce((acc, part) => {
-      const item = objectFields(schema, part);
+      const item = objectFields(schema, part, nextSeen);
       return {
         ...acc,
         ...item,
         properties: { ...acc.properties, ...item.properties },
-        required: [...(acc.required ?? []), ...(item.required ?? [])],
+        required: [
+          ...new Set([...(acc.required ?? []), ...(item.required ?? [])]),
+        ],
       };
     }, spec);
   return spec;

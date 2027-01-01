@@ -12,9 +12,11 @@ test("browser passkey registration, passwordless login, verification and removal
   test.setTimeout(90000);
   const origin = "http://localhost:4180";
   const request = context.request;
-  const schema = await (await request.get(`${origin}/api/openapi.json`)).json();
+  const schema = await (
+    await request.get(`${origin}/api/v1/openapi.json`)
+  ).json();
   test.skip(
-    !schema.paths?.["/auth/passkey/options"],
+    !schema.paths?.["/api/v1/auth/passkey/options"],
     "Backend predates passkeys",
   );
   const credentials = {
@@ -22,16 +24,17 @@ test("browser passkey registration, passwordless login, verification and removal
     password: "temporary-smoke-password",
   };
   if (
-    (await (await request.get(`${origin}/api/setup/status`)).json()).needs_setup
+    (await (await request.get(`${origin}/api/v1/setup/status`)).json())
+      .needs_setup
   )
     expect(
       (
-        await request.post(`${origin}/api/setup/create-first-user`, {
+        await request.post(`${origin}/api/v1/setup/create-first-user`, {
           data: credentials,
         })
       ).ok(),
     ).toBe(true);
-  const login = await request.post(`${origin}/auth/token`, {
+  const login = await request.post(`${origin}/api/v1/auth/token`, {
     form: credentials,
     headers: { "X-BSM-Auth-Mode": "cookie" },
   });
@@ -102,24 +105,30 @@ test("browser passkey registration, passwordless login, verification and removal
       .getByRole("tab", { name: "Password & MFA", exact: true })
       .click();
     await page
+      .getByRole("region", { name: "Passkeys", exact: true })
       .getByRole("button", { name: "Remove passkey", exact: true })
       .click();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Remove passkey", exact: true })
+      .getByRole("button", { name: "Remove passkey", exact: true })
+      .click();
     await expect(
       page.getByText("No passkeys registered", { exact: true }),
     ).toBeVisible();
   } finally {
     // Leave the shared fixture account usable by subsequent password/MFA tests even on failure.
     const cookieHeader = await page.evaluate(async () =>
-      (await fetch("/api/account/security")).headers.get("X-BSM-CSRF-Token"),
+      (await fetch("/api/v1/account/security")).headers.get("X-BSM-CSRF-Token"),
     );
     if (cookieHeader) {
-      const keys = await request.get(`${origin}/api/account/security/passkeys`);
+      const keys = await request.get(
+        `${origin}/api/v1/account/security/passkeys`,
+      );
       if (keys.ok())
         for (const key of await keys.json())
           if (key.active)
             await request.delete(
-              `${origin}/api/account/security/passkeys/${key.id}`,
+              `${origin}/api/v1/account/security/passkeys/${key.id}`,
               { headers: { "X-CSRF-Token": cookieHeader } },
             );
     }

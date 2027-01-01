@@ -2,21 +2,28 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { callOperation } from "../api/operations";
 import { useAuth } from "../contexts/AuthContext";
 import { useWebSocket } from "../contexts/WebSocketContext";
+import { logger } from "../utils/logger";
 import { logWindow, MAX_LOG_BYTES } from "../utils/logWindow";
 
 const EMPTY = { data: "", start: 0, end: 0, file_id: null, has_more: false };
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder();
 
 export default function LogViewer({
   topic,
+  filename = null,
+  scope = "app",
+  serverName = null,
   label = "Log output",
   emptyMessage = "Waiting for logs...",
   style,
   refreshKey = 0,
 }) {
+  const isHistoricalFile = typeof filename === "string" && filename.length > 0;
+  const logScope = scope === "server" ? "server" : "app";
   const { user, sessionGeneration } = useAuth();
   const identity = user?.id ?? user?.username ?? null;
-  const { isConnected, subscribe, unsubscribe, addMessageListener } =
-    useWebSocket();
+  const { subscribe, unsubscribe, addMessageListener } = useWebSocket();
   const [page, setPage] = useState(EMPTY);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -66,7 +73,7 @@ export default function LogViewer({
             message.end < previous.end ||
             message.start > previous.end))
       ) {
-        const size = new TextEncoder().encode(message.data || "").length;
+        const size = textEncoder.encode(message.data || "").length;
         if (pendingBytes + size > MAX_LOG_BYTES) {
           pending.length = 0;
           pendingBytes = 0;
@@ -90,7 +97,7 @@ export default function LogViewer({
         commit({
           ...previous,
           data: previous.data + data,
-          end: previous.end + new TextEncoder().encode(data).length,
+          end: previous.end + textEncoder.encode(data).length,
         });
         return;
       }
@@ -99,10 +106,12 @@ export default function LogViewer({
         void fetchPage();
         return;
       }
-      const bytes = new TextEncoder().encode(message.data);
-      const suffix = new TextDecoder().decode(
-        bytes.slice(Math.max(0, previous.end - message.start)),
-      );
+      const bytes = textEncoder.encode(message.data || "");
+      let sliceStart = Math.max(0, previous.end - message.start);
+      while (sliceStart < bytes.length && (bytes[sliceStart] & 0xc0) === 0x80) {
+        sliceStart += 1;
+      }
+      const suffix = textDecoder.decode(bytes.slice(sliceStart));
       commit({ ...previous, data: previous.data + suffix, end: message.end });
     };
     const fetchPage = async (older = false) => {
@@ -113,15 +122,30 @@ export default function LogViewer({
       setError("");
       const previous = currentRef.current;
       try {
-        const result = await callOperation("get_log_history", {
-          query: {
-            topic,
-            ...(older
-              ? { before: previous.start, file_id: previous.file_id }
-              : {}),
-          },
-          signal: controller.signal,
-        });
+        const result =
+          typeof filename === "string" && filename.length > 0
+            ? await callOperation("get_log_file_content", {
+                path: { filename },
+                query: {
+                  scope: logScope,
+                  ...(logScope === "server" && serverName
+                    ? { server_name: serverName }
+                    : {}),
+                  ...(older
+                    ? { before: previous.start, file_id: previous.file_id }
+                    : {}),
+                },
+                signal: controller.signal,
+              })
+            : await callOperation("get_log_history", {
+                query: {
+                  topic,
+                  ...(older
+                    ? { before: previous.start, file_id: previous.file_id }
+                    : {}),
+                },
+                signal: controller.signal,
+              });
         if (!active) return;
         if (
           typeof result?.data !== "string" ||
@@ -149,14 +173,20 @@ export default function LogViewer({
           initialized = true;
         }
       } catch (failure) {
-        if (!active) return;
-        if (failure.status === 409) {
+        if (!active || failure?.name === "AbortError") return;
+        if (failure?.status === 409) {
           initialized = false;
           setError("The log file changed. Reload to view the current file.");
-        } else if (failure.status !== 404) {
+        } else if (failure?.status === 404) {
+          if (isHistoricalFile) {
+            setError("Log file not found.");
+          }
+          initialized = true;
+        } else {
+          logger.error("[LogViewer] Failed to load log history:", failure);
           setError("Could not load log history. Try again.");
+          initialized = true;
         }
-        initialized = true;
       } finally {
         if (active) {
           busyRef.current = false;
@@ -174,21 +204,26 @@ export default function LogViewer({
     };
     busyRef.current = false;
     loadOlderRef.current = fetchPage;
-    const removeListener = addMessageListener(append);
-    if (isConnected && identity !== null) subscribe(topic);
+    const removeListener = isHistoricalFile
+      ? () => {}
+      : addMessageListener(append);
+    if (!isHistoricalFile && identity !== null && topic) subscribe(topic);
     if (identity !== null) void fetchPage();
     return () => {
       active = false;
       controller.abort();
       removeListener();
-      if (isConnected && identity !== null) unsubscribe(topic);
+      if (!isHistoricalFile && identity !== null && topic) unsubscribe(topic);
     };
   }, [
     identity,
     sessionGeneration,
     topic,
+    filename,
+    logScope,
+    serverName,
+    isHistoricalFile,
     refreshKey,
-    isConnected,
     subscribe,
     unsubscribe,
     addMessageListener,
@@ -208,6 +243,7 @@ export default function LogViewer({
 
   const onScroll = () => {
     const element = containerRef.current;
+    if (!element) return;
     const atBottom =
       !currentRef.current.tailOmitted &&
       element.scrollHeight - element.scrollTop - element.clientHeight < 40;
@@ -218,17 +254,12 @@ export default function LogViewer({
   };
 
   return (
-    <div>
-      <div
-        style={{
-          display: "flex",
-          gap: "calc(8px * var(--bsm-spacing-scale))",
-          marginBottom: "calc(8px * var(--bsm-spacing-scale))",
-        }}
-      >
+    <div className="log-viewer">
+      <div className="log-viewer-toolbar">
         {page.has_more && (
           <button
             type="button"
+            className="action-button secondary"
             disabled={loading}
             onClick={() => {
               followRef.current = false;
@@ -241,6 +272,7 @@ export default function LogViewer({
         )}
         <button
           type="button"
+          className="action-button secondary"
           disabled={loading}
           onClick={() => {
             followRef.current = true;
@@ -250,9 +282,10 @@ export default function LogViewer({
         >
           Reload log
         </button>
-        {(!following || page.tailOmitted) && (
+        {!isHistoricalFile && (!following || page.tailOmitted) && (
           <button
             type="button"
+            className="action-button secondary"
             onClick={() => {
               followRef.current = true;
               setFollowing(true);
@@ -275,29 +308,14 @@ export default function LogViewer({
       </div>
       <div
         ref={containerRef}
+        className="log-viewer-viewport"
         role="region"
         aria-label={label}
+        tabIndex={0}
         onScroll={onScroll}
-        style={{
-          background: "var(--bsm-console)",
-          color: "var(--text-color)",
-          padding: "calc(15px * var(--bsm-spacing-scale))",
-          fontFamily: "var(--bsm-mono)",
-          overflowY: "auto",
-          height: "400px",
-          ...style,
-        }}
+        style={style}
       >
-        <pre
-          style={{
-            margin: 0,
-            whiteSpace: "pre-wrap",
-            overflowWrap: "anywhere",
-            font: "inherit",
-          }}
-        >
-          {page.data || emptyMessage}
-        </pre>
+        <pre className="log-viewer-pre">{page.data || emptyMessage}</pre>
       </div>
     </div>
   );

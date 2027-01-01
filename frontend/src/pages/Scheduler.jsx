@@ -18,6 +18,7 @@ export default function Scheduler() {
         )
       : Object.keys(servers ?? {})
   ).filter(Boolean);
+  const activeFilter = filter && names.includes(filter) ? filter : "";
   if (!can("list_schedules"))
     return (
       <div className="container">
@@ -28,7 +29,7 @@ export default function Scheduler() {
     <div className="container scheduler-page">
       <div className="header">
         <h1>
-          <CalendarClock size={24} /> Scheduler
+          <CalendarClock size={24} aria-hidden="true" /> Scheduler
         </h1>
       </div>
       <div className="scheduler-overview">
@@ -39,7 +40,7 @@ export default function Scheduler() {
           Show server
           <select
             className="form-input"
-            value={filter}
+            value={activeFilter}
             onChange={(event) => setFilter(event.target.value)}
           >
             <option value="">All servers</option>
@@ -50,8 +51,8 @@ export default function Scheduler() {
         </label>
       </div>
       <ScheduleManager
-        key={`${sessionGeneration}:${filter}`}
-        serverName={filter || undefined}
+        key={`${sessionGeneration}:${activeFilter}`}
+        serverName={activeFilter || undefined}
         defaultServer={selectedServer || names[0]}
         serverNames={names}
       />

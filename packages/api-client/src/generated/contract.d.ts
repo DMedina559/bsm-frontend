@@ -1,5 +1,5 @@
 export interface paths {
-  "/api/access/policy": {
+  "/api/v1/access/policy": {
     parameters: {
       query?: never;
       header?: never;
@@ -16,7 +16,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/servers": {
+  "/api/v1/access/servers": {
     parameters: {
       query?: never;
       header?: never;
@@ -33,7 +33,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/mfa": {
+  "/api/v1/access/users/{user_id}/mfa": {
     parameters: {
       query?: never;
       header?: never;
@@ -50,7 +50,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/passkeys": {
+  "/api/v1/access/users/{user_id}/passkeys": {
     parameters: {
       query?: never;
       header?: never;
@@ -67,7 +67,51 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/servers": {
+  "/api/v1/access/users/{user_id}/permissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Account Permissions
+     * @description Return an account's permission mode and effective capabilities.
+     */
+    get: operations["get_account_permissions"];
+    /**
+     * Set Account Permissions
+     * @description Set an account to inherit role grants or use explicit selectable permissions.
+     */
+    put: operations["set_account_permissions"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/access/users/{user_id}/permissions/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Preview Account Permissions
+     * @description Preview effective account and server capabilities for a proposed permission policy.
+     */
+    post: operations["preview_account_permissions"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/access/users/{user_id}/servers": {
     parameters: {
       query?: never;
       header?: never;
@@ -85,7 +129,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/servers/preview": {
+  "/api/v1/access/users/{user_id}/servers/preview": {
     parameters: {
       query?: never;
       header?: never;
@@ -96,7 +140,7 @@ export interface paths {
     put?: never;
     /**
      * Preview Server Access
-     * @description Explain proposed grants against the target account's current role ceiling.
+     * @description Explain proposed grants against the target account's effective permissions.
      */
     post: operations["preview_account_server_access"];
     delete?: never;
@@ -105,7 +149,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/sessions": {
+  "/api/v1/access/users/{user_id}/sessions": {
     parameters: {
       query?: never;
       header?: never;
@@ -122,7 +166,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/sessions/revoke": {
+  "/api/v1/access/users/{user_id}/sessions/revoke": {
     parameters: {
       query?: never;
       header?: never;
@@ -139,7 +183,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/sessions/{session_id}": {
+  "/api/v1/access/users/{user_id}/sessions/{session_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -156,7 +200,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/tokens": {
+  "/api/v1/access/users/{user_id}/tokens": {
     parameters: {
       query?: never;
       header?: never;
@@ -173,7 +217,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/access/users/{user_id}/tokens/{token_id}": {
+  "/api/v1/access/users/{user_id}/tokens/{token_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -190,7 +234,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account": {
+  "/api/v1/account": {
     parameters: {
       query?: never;
       header?: never;
@@ -210,7 +254,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/change-password": {
+  "/api/v1/account/change-password": {
     parameters: {
       query?: never;
       header?: never;
@@ -230,7 +274,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/profile": {
+  "/api/v1/account/profile": {
     parameters: {
       query?: never;
       header?: never;
@@ -250,7 +294,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security": {
+  "/api/v1/account/security": {
     parameters: {
       query?: never;
       header?: never;
@@ -267,7 +311,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/activity": {
+  "/api/v1/account/security/activity": {
     parameters: {
       query?: never;
       header?: never;
@@ -284,7 +328,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/devices": {
+  "/api/v1/account/security/devices": {
     parameters: {
       query?: never;
       header?: never;
@@ -301,7 +345,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/devices/revoke": {
+  "/api/v1/account/security/devices/revoke": {
     parameters: {
       query?: never;
       header?: never;
@@ -318,7 +362,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/devices/{device_id}": {
+  "/api/v1/account/security/devices/{device_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -335,7 +379,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/mfa": {
+  "/api/v1/account/security/mfa": {
     parameters: {
       query?: never;
       header?: never;
@@ -352,7 +396,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/mfa/confirm": {
+  "/api/v1/account/security/mfa/confirm": {
     parameters: {
       query?: never;
       header?: never;
@@ -369,7 +413,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/mfa/enroll": {
+  "/api/v1/account/security/mfa/enroll": {
     parameters: {
       query?: never;
       header?: never;
@@ -386,7 +430,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/mfa/recovery-codes": {
+  "/api/v1/account/security/mfa/recovery-codes": {
     parameters: {
       query?: never;
       header?: never;
@@ -403,7 +447,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/passkeys": {
+  "/api/v1/account/security/passkeys": {
     parameters: {
       query?: never;
       header?: never;
@@ -420,7 +464,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/passkeys/register/options": {
+  "/api/v1/account/security/passkeys/register/options": {
     parameters: {
       query?: never;
       header?: never;
@@ -437,7 +481,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/passkeys/register/verify": {
+  "/api/v1/account/security/passkeys/register/verify": {
     parameters: {
       query?: never;
       header?: never;
@@ -454,7 +498,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/passkeys/verify": {
+  "/api/v1/account/security/passkeys/verify": {
     parameters: {
       query?: never;
       header?: never;
@@ -471,7 +515,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/passkeys/verify/options": {
+  "/api/v1/account/security/passkeys/verify/options": {
     parameters: {
       query?: never;
       header?: never;
@@ -488,7 +532,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/security/passkeys/{passkey_id}": {
+  "/api/v1/account/security/passkeys/{passkey_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -506,7 +550,7 @@ export interface paths {
     patch: operations["rename_passkey"];
     trace?: never;
   };
-  "/api/account/security/verify": {
+  "/api/v1/account/security/verify": {
     parameters: {
       query?: never;
       header?: never;
@@ -523,7 +567,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/sessions": {
+  "/api/v1/account/sessions": {
     parameters: {
       query?: never;
       header?: never;
@@ -540,7 +584,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/sessions/revoke": {
+  "/api/v1/account/sessions/revoke": {
     parameters: {
       query?: never;
       header?: never;
@@ -557,7 +601,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/sessions/{session_id}": {
+  "/api/v1/account/sessions/{session_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -575,7 +619,7 @@ export interface paths {
     patch: operations["rename_login_session"];
     trace?: never;
   };
-  "/api/account/theme": {
+  "/api/v1/account/theme": {
     parameters: {
       query?: never;
       header?: never;
@@ -595,7 +639,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/tokens": {
+  "/api/v1/account/tokens": {
     parameters: {
       query?: never;
       header?: never;
@@ -613,7 +657,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/tokens/preview": {
+  "/api/v1/account/tokens/preview": {
     parameters: {
       query?: never;
       header?: never;
@@ -633,7 +677,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/tokens/revoke-all": {
+  "/api/v1/account/tokens/revoke-all": {
     parameters: {
       query?: never;
       header?: never;
@@ -650,7 +694,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/tokens/{token_id}": {
+  "/api/v1/account/tokens/{token_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -667,7 +711,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/account/tokens/{token_id}/rotate": {
+  "/api/v1/account/tokens/{token_id}/rotate": {
     parameters: {
       query?: never;
       header?: never;
@@ -684,7 +728,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/backups/keys": {
+  "/api/v1/audit-log/list": {
     parameters: {
       query?: never;
       header?: never;
@@ -692,34 +736,12 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * List Keys
-     * @description List key identifiers without exposing recovery credentials.
+     * List Audit Logs Api
+     * @description Return a bounded page of audit logs, newest first.
+     * Defaults to 100 records; request subsequent pages with offset. Ordering uses
+     * timestamp and ID descending. Concurrent new entries can shift offset pages.
      */
-    get: operations["list_backup_keys"];
-    put?: never;
-    /**
-     * Rotate Key
-     * @description Generate a new active key and retain all previous keys.
-     */
-    post: operations["rotate_backup_key"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/backups/keys/{key_id}/emergency-kit": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Emergency Kit
-     * @description Export one recovery credential through a dedicated administrative route.
-     */
-    get: operations["download_backup_emergency_kit"];
+    get: operations["list_audit_logs"];
     put?: never;
     post?: never;
     delete?: never;
@@ -728,7 +750,110 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/content/addons": {
+  "/api/v1/auth/logout": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Logout
+     * @description Logs the current user out.
+     * Since we are using Bearer tokens, the client is responsible for discarding the token.
+     * This endpoint serves as an explicit logout action for auditing purposes.
+     */
+    post: operations["logout"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/passkey/options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Passkey Login Options
+     * @description Issue a single-use WebAuthn authentication challenge for passkey sign-in.
+     */
+    post: operations["begin_passkey_login"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/passkey/verify": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Passkey Login Verify
+     * @description Verify a WebAuthn passkey assertion and establish an authenticated session.
+     */
+    post: operations["complete_passkey_login"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/reauth": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reauth
+     * @description Refreshes the JWT access token for an already authenticated user.
+     * Supports form data, JSON body, or query parameters.
+     */
+    post: operations["reauthenticate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/token": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Api Login For Access Token
+     * @description Handle API user login and return a JWT access token.
+     */
+    post: operations["login"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/content/addons": {
     parameters: {
       query?: never;
       header?: never;
@@ -748,7 +873,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/content/upload": {
+  "/api/v1/content/upload": {
     parameters: {
       query?: never;
       header?: never;
@@ -768,7 +893,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/content/worlds": {
+  "/api/v1/content/worlds": {
     parameters: {
       query?: never;
       header?: never;
@@ -788,7 +913,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/content/{category}/{filename}": {
+  "/api/v1/content/{category}/{filename}": {
     parameters: {
       query?: never;
       header?: never;
@@ -808,7 +933,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/content/{category}/{filename}/download": {
+  "/api/v1/content/{category}/{filename}/download": {
     parameters: {
       query?: never;
       header?: never;
@@ -828,7 +953,243 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/diagnostics": {
+  "/api/v1/credentials/host": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Host Credentials
+     * @description Return non-secret health and status metadata for host credentials.
+     */
+    get: operations["list_host_credentials"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/credentials/host/backup/{key_id}/emergency-kit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Credential Backup Emergency Kit
+     * @description Export one host backup recovery emergency kit with step-up verification.
+     */
+    get: operations["download_credential_backup_emergency_kit"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/credentials/host/{credential_kind}/rotate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Rotate Host Credential
+     * @description Rotate a host credential (``jwt``, ``mfa``, or ``backup``) with step-up verification.
+     */
+    post: operations["rotate_host_credential"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/credentials/plugins": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get All Plugin Credentials
+     * @description List all plugins declaring ``credentials_model`` with readiness summaries.
+     */
+    get: operations["list_plugin_credentials"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/credentials/plugins/{plugin_name}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Plugin Credentials
+     * @description Return readiness metadata and sanitized write-only schema for a plugin's credentials.
+     */
+    get: operations["get_plugin_credentials"];
+    /**
+     * Update Plugin Credentials
+     * @description Write or replace a plugin's managed credentials without returning stored secret values.
+     */
+    put: operations["update_plugin_credentials"];
+    post?: never;
+    /**
+     * Delete Plugin Credentials
+     * @description Delete all managed credentials or a single credential field for a plugin.
+     */
+    delete: operations["delete_plugin_credentials"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/credentials/plugins/{plugin_name}/generate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Generate Plugin Credentials
+     * @description Generate unset or regenerate declarative secret fields for a plugin.
+     */
+    post: operations["generate_plugin_credentials"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/credentials/servers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get All Server Identity Credentials
+     * @description List non-secret ``server_identity_key.pem`` status across all servers.
+     */
+    get: operations["list_server_identity_credentials"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/credentials/servers/{server_name}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Server Identity Credential
+     * @description Return non-secret ``server_identity_key.pem`` status for one server.
+     */
+    get: operations["get_server_identity_credential"];
+    /**
+     * Put Import Server Identity Credential
+     * @description Validate and install an unencrypted P-384 PEM identity key for a server.
+     */
+    put: operations["import_server_identity_credential"];
+    post?: never;
+    /**
+     * Delete Server Identity Credential
+     * @description Delete a server's saved ``keys/server_identity_key.pem`` file.
+     */
+    delete: operations["delete_server_identity_credential"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/credentials/servers/{server_name}/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Export Server Identity Credential
+     * @description Export a server's ``server_identity_key.pem`` with step-up verification.
+     */
+    get: operations["export_server_identity_credential"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/credentials/servers/{server_name}/generate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Generate Server Identity Credential
+     * @description Generate or rotate a server's unencrypted P-384 ``server_identity_key.pem``.
+     */
+    post: operations["generate_server_identity_credential"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/credentials/servers/{server_name}/save": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Save Server Identity Credential
+     * @description Persist a running server's generated identity key via BDS ``serveridentity save``.
+     */
+    post: operations["save_server_identity_credential"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/diagnostics": {
     parameters: {
       query?: never;
       header?: never;
@@ -848,7 +1209,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/diagnostics/activity": {
+  "/api/v1/diagnostics/activity": {
     parameters: {
       query?: never;
       header?: never;
@@ -868,7 +1229,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/diagnostics/compare": {
+  "/api/v1/diagnostics/compare": {
     parameters: {
       query?: never;
       header?: never;
@@ -888,7 +1249,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/diagnostics/history": {
+  "/api/v1/diagnostics/history": {
     parameters: {
       query?: never;
       header?: never;
@@ -905,7 +1266,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/diagnostics/report": {
+  "/api/v1/diagnostics/report": {
     parameters: {
       query?: never;
       header?: never;
@@ -925,7 +1286,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/diagnostics/runs": {
+  "/api/v1/diagnostics/runs": {
     parameters: {
       query?: never;
       header?: never;
@@ -942,7 +1303,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/diagnostics/trace/{correlation_id}": {
+  "/api/v1/diagnostics/trace/{correlation_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -959,7 +1320,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/diagnostics/{subsystem}": {
+  "/api/v1/diagnostics/{subsystem}": {
     parameters: {
       query?: never;
       header?: never;
@@ -976,7 +1337,47 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/downloads/list": {
+  "/api/v1/downloads/custom/upload": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Upload Custom Zip
+     * @description Stream and validate a custom Bedrock server installer ZIP into ``paths.downloads/custom``.
+     */
+    post: operations["upload_custom_zip"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/downloads/custom/{filename}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Custom Zip
+     * @description Delete a custom Bedrock server installer ZIP from ``paths.downloads/custom``.
+     */
+    delete: operations["delete_custom_zip"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/downloads/list": {
     parameters: {
       query?: never;
       header?: never;
@@ -993,7 +1394,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/downloads/prune": {
+  "/api/v1/downloads/prune": {
     parameters: {
       query?: never;
       header?: never;
@@ -1013,7 +1414,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/events": {
+  "/api/v1/events": {
     parameters: {
       query?: never;
       header?: never;
@@ -1030,7 +1431,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/events/activity": {
+  "/api/v1/events/activity": {
     parameters: {
       query?: never;
       header?: never;
@@ -1047,7 +1448,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/health": {
+  "/api/v1/health": {
     parameters: {
       query?: never;
       header?: never;
@@ -1067,7 +1468,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/info": {
+  "/api/v1/info": {
     parameters: {
       query?: never;
       header?: never;
@@ -1087,7 +1488,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/info/themes": {
+  "/api/v1/logs/config": {
     parameters: {
       query?: never;
       header?: never;
@@ -1095,10 +1496,34 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Get Themes
-     * @description Return a list of available themes (standard and custom).
+     * Get Logging Config
+     * @description Return effective DB-free bootstrap logging configuration.
      */
-    get: operations["list_themes"];
+    get: operations["get_logging_config"];
+    /**
+     * Update Logging Config
+     * @description Persist DB-free bootstrap logging settings and apply active handler levels live.
+     */
+    put: operations["update_logging_config"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/logs/files": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Log Files
+     * @description List available application or server log files (active, historical, and rotated).
+     */
+    get: operations["list_log_files"];
     put?: never;
     post?: never;
     delete?: never;
@@ -1107,14 +1532,97 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/logs/history": {
+  "/api/v1/logs/files/{filename}/content": {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    /** Get Log History */
+    /**
+     * Get Log File Content
+     * @description Read a bounded raw UTF-8 byte page from a specific log file.
+     */
+    get: operations["get_log_file_content"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/logs/files/{filename}/download": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Download Log File
+     * @description Download an entire application or server log file as UTF-8 plain text.
+     */
+    get: operations["download_log_file"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/logs/files/{filename}/entries": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Log File Entries
+     * @description Parse and filter structured entries from a specific log file.
+     */
+    get: operations["get_log_file_entries"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/logs/files/{filename}/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Search Log File
+     * @description Search a raw application or server log file case-insensitively.
+     */
+    get: operations["search_log_file"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/logs/history": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Log History
+     * @description Return a bounded trailing page for an active live log topic.
+     */
     get: operations["get_log_history"];
     put?: never;
     post?: never;
@@ -1124,7 +1632,155 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/metrics": {
+  "/api/v1/marketplace/catalog": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Marketplace Catalog
+     * @description Return the aggregated BSM Marketplace catalog enriched with install/update status.
+     */
+    get: operations["get_marketplace_catalog"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/marketplace/install": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Install Marketplace Item
+     * @description Download, validate, and install an item from a configured BSM Marketplace source.
+     */
+    post: operations["install_marketplace_item"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/marketplace/sources": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Marketplace Sources
+     * @description List all configured BSM Marketplace sources.
+     */
+    get: operations["list_marketplace_sources"];
+    put?: never;
+    /**
+     * Post Create Marketplace Source
+     * @description Create a new local, GitHub, or HTTP catalog BSM Marketplace source.
+     */
+    post: operations["create_marketplace_source"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/marketplace/sources/sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Sync All Marketplace Sources
+     * @description Force-refresh all enabled BSM Marketplace sources.
+     */
+    post: operations["sync_all_marketplace_sources"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/marketplace/sources/{source_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Marketplace Source
+     * @description Delete a configured BSM Marketplace source and its stored credentials.
+     */
+    delete: operations["delete_marketplace_source"];
+    options?: never;
+    head?: never;
+    /**
+     * Patch Update Marketplace Source
+     * @description Update an existing BSM Marketplace source configuration or credentials.
+     */
+    patch: operations["update_marketplace_source"];
+    trace?: never;
+  };
+  "/api/v1/marketplace/sources/{source_id}/sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Sync Marketplace Source
+     * @description Force-refresh a single BSM Marketplace source catalog.
+     */
+    post: operations["sync_marketplace_source"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/marketplace/{item_id}/upgrade": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Upgrade Marketplace Item
+     * @description Upgrade a tracked BSM Marketplace item from its configured source.
+     */
+    post: operations["upgrade_marketplace_item"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/metrics": {
     parameters: {
       query?: never;
       header?: never;
@@ -1144,7 +1800,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/panorama": {
+  "/api/v1/panorama": {
     parameters: {
       query?: never;
       header?: never;
@@ -1154,11 +1810,10 @@ export interface paths {
     /**
      * Serve Custom Panorama Api
      * @description Serves a custom panorama background image if available, otherwise a default.
-     *
-     *     This endpoint attempts to locate a ``panorama.(jpeg|jpg|png|webp)`` file in the
-     *     application's configuration directory. If found, it's served. If not, or if the
-     *     config directory isn't set, it falls back to serving a default panorama image from
-     *     the static assets.
+     * This endpoint attempts to locate a ``panorama.(jpeg|jpg|png|webp)`` file in the
+     * application's configuration directory. If found, it's served. If not, or if the
+     * config directory isn't set, it falls back to serving a default panorama image from
+     * the static assets.
      */
     get: operations["get_panorama"];
     put?: never;
@@ -1169,7 +1824,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/players/add": {
+  "/api/v1/players/add": {
     parameters: {
       query?: never;
       header?: never;
@@ -1189,7 +1844,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/players/get": {
+  "/api/v1/players/get": {
     parameters: {
       query?: never;
       header?: never;
@@ -1198,7 +1853,7 @@ export interface paths {
     };
     /**
      * Get All Players
-     * @description Return the list of all known players from the central player database.
+     * @description Return the list of all known and pending players from the central database.
      */
     get: operations["list_players"];
     put?: never;
@@ -1209,7 +1864,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/players/scan": {
+  "/api/v1/players/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Remove Players
+     * @description Remove one or more players from the central player database by ID.
+     */
+    delete: operations["remove_players"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/players/scan": {
     parameters: {
       query?: never;
       header?: never;
@@ -1229,7 +1904,115 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/plugins": {
+  "/api/v1/players/{player_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Single Player
+     * @description Return a single player record from the central player database by ID.
+     */
+    get: operations["get_player"];
+    /**
+     * Put Update Player
+     * @description Update an existing player's gamertag, XUID, alias, and/or notes by ID.
+     */
+    put: operations["update_player"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/players/{player_id}/custom": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Put Player Custom
+     * @description Write a dot-path key in a player's custom plugin metadata.
+     */
+    put: operations["set_player_custom_value"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/players/{player_id}/custom/{key}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Player Custom
+     * @description Read a dot-path key from a player's custom plugin metadata.
+     */
+    get: operations["get_player_custom_value"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete Player Custom
+     * @description Delete a dot-path key from a player's custom plugin metadata.
+     */
+    delete: operations["delete_player_custom_value"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/players/{player_id}/history": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Single Player History
+     * @description Return session history and per-server playtime totals for a player.
+     */
+    get: operations["get_player_history"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/players/{player_id}/user": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Put Link Player User
+     * @description Link or unlink a BSM user account on an existing player (admin only).
+     */
+    put: operations["link_player_user"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins": {
     parameters: {
       query?: never;
       header?: never;
@@ -1249,7 +2032,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/plugins/pages": {
+  "/api/v1/plugins/pages": {
     parameters: {
       query?: never;
       header?: never;
@@ -1269,7 +2052,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/plugins/reload": {
+  "/api/v1/plugins/reload": {
     parameters: {
       query?: never;
       header?: never;
@@ -1289,7 +2072,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/plugins/trigger_event": {
+  "/api/v1/plugins/trigger_event": {
     parameters: {
       query?: never;
       header?: never;
@@ -1309,7 +2092,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/plugins/{plugin_name}": {
+  "/api/v1/plugins/upload": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Upload Plugin
+     * @description Upload, validate, and install a standalone ``.py`` or package ``.zip`` plugin.
+     */
+    post: operations["upload_plugin"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/{plugin_name}": {
     parameters: {
       query?: never;
       header?: never;
@@ -1323,13 +2126,17 @@ export interface paths {
      * @description Set the enabled or disabled status for a specific plugin.
      */
     post: operations["set_plugin_status"];
-    delete?: never;
+    /**
+     * Delete Plugin
+     * @description Delete a user-installed plugin or revert a built-in plugin override.
+     */
+    delete: operations["delete_plugin"];
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  "/api/plugins/{plugin_name}/reload": {
+  "/api/v1/plugins/{plugin_name}/reload": {
     parameters: {
       query?: never;
       header?: never;
@@ -1349,7 +2156,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/plugins/{plugin_name}/settings": {
+  "/api/v1/plugins/{plugin_name}/settings": {
     parameters: {
       query?: never;
       header?: never;
@@ -1367,7 +2174,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/register/generate-token": {
+  "/api/v1/register/generate-token": {
     parameters: {
       query?: never;
       header?: never;
@@ -1387,7 +2194,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/register/validate/{token}": {
+  "/api/v1/register/validate/{token}": {
     parameters: {
       query?: never;
       header?: never;
@@ -1407,7 +2214,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/register/{token}": {
+  "/api/v1/register/{token}": {
     parameters: {
       query?: never;
       header?: never;
@@ -1427,7 +2234,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/runtime": {
+  "/api/v1/runtime": {
     parameters: {
       query?: never;
       header?: never;
@@ -1444,7 +2251,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/runtime/shutdown": {
+  "/api/v1/runtime/restart": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Restart Runtime */
+    post: operations["restart_web_runtime"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/runtime/shutdown": {
     parameters: {
       query?: never;
       header?: never;
@@ -1461,7 +2285,67 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/scheduler/schedules": {
+  "/api/v1/scheduler/groups/{group_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Execution Group
+     * @description Get detailed per-target execution state for a single execution group.
+     */
+    get: operations["get_execution_group"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/scheduler/groups/{group_id}/action": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Control Execution Group
+     * @description Pause, resume, or cancel an active or paused execution group.
+     */
+    post: operations["control_execution_group"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/scheduler/groups/{group_id}/retry": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Retry Execution Group
+     * @description Retry failed, interrupted, skipped, or cancelled targets in an execution group in-place.
+     */
+    post: operations["retry_execution_group"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/scheduler/schedules": {
     parameters: {
       query?: never;
       header?: never;
@@ -1471,10 +2355,9 @@ export interface paths {
     /**
      * List Schedules
      * @description List scheduled tasks.
-     *
-     *     Requires unrestricted resource access and the ``scheduler:read`` capability.
-     *     Principals restricted to specific servers cannot query or inspect schedules,
-     *     even when filtering by an assigned server name.
+     * Requires unrestricted resource access and the ``scheduler:read`` capability.
+     * Principals restricted to specific servers cannot query or inspect schedules,
+     * even when filtering by an assigned server name.
      */
     get: operations["list_schedules"];
     put?: never;
@@ -1485,7 +2368,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/scheduler/schedules/{schedule_id}": {
+  "/api/v1/scheduler/schedules/{schedule_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -1503,7 +2386,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/scheduler/schedules/{schedule_id}/action": {
+  "/api/v1/scheduler/schedules/{schedule_id}/action": {
     parameters: {
       query?: never;
       header?: never;
@@ -1520,7 +2403,47 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/install": {
+  "/api/v1/scheduler/schedules/{schedule_id}/groups": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Schedule Groups
+     * @description List execution groups for a schedule.
+     */
+    get: operations["list_schedule_groups"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/scheduler/targets/{resource_type}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Scheduler Targets
+     * @description Enumerate selectable options for a registered target resource adapter.
+     */
+    get: operations["list_scheduler_targets"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/server/install": {
     parameters: {
       query?: never;
       header?: never;
@@ -1537,7 +2460,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/addon/disable": {
+  "/api/v1/server/{server_name}/addon/disable": {
     parameters: {
       query?: never;
       header?: never;
@@ -1548,7 +2471,7 @@ export interface paths {
     put?: never;
     /**
      * Post Disable Addon
-     * @description Initiates a background task to disable an addon on a server.
+     * @description Initiates a background task to disable one or more addons on a server.
      */
     post: operations["disable_addon"];
     delete?: never;
@@ -1557,7 +2480,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/addon/enable": {
+  "/api/v1/server/{server_name}/addon/enable": {
     parameters: {
       query?: never;
       header?: never;
@@ -1568,7 +2491,7 @@ export interface paths {
     put?: never;
     /**
      * Post Enable Addon
-     * @description Initiates a background task to enable an addon on a server.
+     * @description Initiates a background task to enable one or more addons on a server.
      */
     post: operations["enable_addon"];
     delete?: never;
@@ -1577,7 +2500,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/addon/icon": {
+  "/api/v1/server/{server_name}/addon/icon": {
     parameters: {
       query?: never;
       header?: never;
@@ -1597,7 +2520,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/addon/install": {
+  "/api/v1/server/{server_name}/addon/install": {
     parameters: {
       query?: never;
       header?: never;
@@ -1608,7 +2531,7 @@ export interface paths {
     put?: never;
     /**
      * Post Install Addon
-     * @description Initiates a background task to install an addon from a .mcaddon or .mcpack file to a server.
+     * @description Initiates a background task to install one or more addons from .mcaddon or .mcpack files.
      */
     post: operations["install_addon"];
     delete?: never;
@@ -1617,7 +2540,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/addon/reorder": {
+  "/api/v1/server/{server_name}/addon/reorder": {
     parameters: {
       query?: never;
       header?: never;
@@ -1637,7 +2560,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/addon/subpack": {
+  "/api/v1/server/{server_name}/addon/subpack": {
     parameters: {
       query?: never;
       header?: never;
@@ -1657,7 +2580,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/addon/uninstall": {
+  "/api/v1/server/{server_name}/addon/uninstall": {
     parameters: {
       query?: never;
       header?: never;
@@ -1669,7 +2592,7 @@ export interface paths {
     post?: never;
     /**
      * Delete Uninstall Addon
-     * @description Initiates a background task to uninstall an addon on a server.
+     * @description Initiates a background task to uninstall one or more addons on a server.
      */
     delete: operations["uninstall_addon"];
     options?: never;
@@ -1677,7 +2600,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/addons": {
+  "/api/v1/server/{server_name}/addons": {
     parameters: {
       query?: never;
       header?: never;
@@ -1697,7 +2620,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/allowlist/add": {
+  "/api/v1/server/{server_name}/allowlist/add": {
     parameters: {
       query?: never;
       header?: never;
@@ -1714,7 +2637,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/allowlist/get": {
+  "/api/v1/server/{server_name}/allowlist/get": {
     parameters: {
       query?: never;
       header?: never;
@@ -1731,7 +2654,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/allowlist/remove": {
+  "/api/v1/server/{server_name}/allowlist/remove": {
     parameters: {
       query?: never;
       header?: never;
@@ -1748,7 +2671,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backup-destinations/{destination}/cleanup": {
+  "/api/v1/server/{server_name}/backup-destinations/{destination}/cleanup": {
     parameters: {
       query?: never;
       header?: never;
@@ -1768,27 +2691,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backup/list/{backup_type}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get List Server Backups
-     * @description Lists available backup files for a specific server and backup type.
-     */
-    get: operations["list_server_backups"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/server/{server_name}/backups": {
+  "/api/v1/server/{server_name}/backups": {
     parameters: {
       query?: never;
       header?: never;
@@ -1812,7 +2715,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/health": {
+  "/api/v1/server/{server_name}/backups/health": {
     parameters: {
       query?: never;
       header?: never;
@@ -1832,7 +2735,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/import": {
+  "/api/v1/server/{server_name}/backups/import": {
     parameters: {
       query?: never;
       header?: never;
@@ -1852,7 +2755,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/prune": {
+  "/api/v1/server/{server_name}/backups/prune": {
     parameters: {
       query?: never;
       header?: never;
@@ -1863,8 +2766,7 @@ export interface paths {
     /**
      * Put Prune Backups
      * @description Initiates a background task to prune old backups for a specific server.
-     *
-     *     This action adheres to the retention policies defined in the application settings.
+     * This action adheres to the retention policies defined in the application settings.
      */
     put: operations["prune_backups"];
     post?: never;
@@ -1874,7 +2776,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/recovery": {
+  "/api/v1/server/{server_name}/backups/recovery": {
     parameters: {
       query?: never;
       header?: never;
@@ -1898,7 +2800,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/report": {
+  "/api/v1/server/{server_name}/backups/report": {
     parameters: {
       query?: never;
       header?: never;
@@ -1918,7 +2820,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}": {
+  "/api/v1/server/{server_name}/backups/{backup_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -1938,7 +2840,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}/download": {
+  "/api/v1/server/{server_name}/backups/{backup_id}/download": {
     parameters: {
       query?: never;
       header?: never;
@@ -1958,7 +2860,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}/dry-run": {
+  "/api/v1/server/{server_name}/backups/{backup_id}/dry-run": {
     parameters: {
       query?: never;
       header?: never;
@@ -1978,7 +2880,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}/export": {
+  "/api/v1/server/{server_name}/backups/{backup_id}/export": {
     parameters: {
       query?: never;
       header?: never;
@@ -1998,7 +2900,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}/inspect": {
+  "/api/v1/server/{server_name}/backups/{backup_id}/inspect": {
     parameters: {
       query?: never;
       header?: never;
@@ -2018,7 +2920,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}/manage": {
+  "/api/v1/server/{server_name}/backups/{backup_id}/manage": {
     parameters: {
       query?: never;
       header?: never;
@@ -2038,7 +2940,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}/plan": {
+  "/api/v1/server/{server_name}/backups/{backup_id}/plan": {
     parameters: {
       query?: never;
       header?: never;
@@ -2058,7 +2960,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}/prepare-copy": {
+  "/api/v1/server/{server_name}/backups/{backup_id}/prepare-copy": {
     parameters: {
       query?: never;
       header?: never;
@@ -2078,7 +2980,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/backups/{backup_id}/restore": {
+  "/api/v1/server/{server_name}/backups/{backup_id}/restore": {
     parameters: {
       query?: never;
       header?: never;
@@ -2098,7 +3000,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/bans/add": {
+  "/api/v1/server/{server_name}/bans/add": {
     parameters: {
       query?: never;
       header?: never;
@@ -2109,7 +3011,7 @@ export interface paths {
     put?: never;
     /**
      * Post Add Server Ban
-     * @description Add a player to the server ban list.
+     * @description Add or update players on the server ban list.
      */
     post: operations["add_server_ban"];
     delete?: never;
@@ -2118,7 +3020,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/bans/get": {
+  "/api/v1/server/{server_name}/bans/get": {
     parameters: {
       query?: never;
       header?: never;
@@ -2138,7 +3040,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/bans/remove": {
+  "/api/v1/server/{server_name}/bans/remove": {
     parameters: {
       query?: never;
       header?: never;
@@ -2150,7 +3052,7 @@ export interface paths {
     post?: never;
     /**
      * Delete Remove Server Ban
-     * @description Remove a player from the server ban list.
+     * @description Remove players from the server ban list.
      */
     delete: operations["remove_server_ban"];
     options?: never;
@@ -2158,7 +3060,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/delete": {
+  "/api/v1/server/{server_name}/delete": {
     parameters: {
       query?: never;
       header?: never;
@@ -2171,9 +3073,8 @@ export interface paths {
     /**
      * Delete Server
      * @description Initiates deleting a specific Bedrock server instance and its data in the background.
-     *
-     *     This is a **DESTRUCTIVE** operation. The deletion is performed as a background task.
-     *     This endpoint immediately returns a 202 Accepted response.
+     * This is a **DESTRUCTIVE** operation. The deletion is performed as a background task.
+     * This endpoint immediately returns a 202 Accepted response.
      */
     delete: operations["delete_server"];
     options?: never;
@@ -2181,7 +3082,51 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/permissions/get": {
+  "/api/v1/server/{server_name}/packet-limit-config": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Packet Limit Config
+     * @description Return parsed and raw ``packetlimitconfig.json`` for a server.
+     */
+    get: operations["get_packet_limit_config"];
+    /**
+     * Put Packet Limit Config
+     * @description Validate and update ``packetlimitconfig.json`` for a server.
+     */
+    put: operations["set_packet_limit_config"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/server/{server_name}/packet-limit-config/reload": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Reload Packet Limit Config
+     * @description Hot-reload ``packetlimitconfig.json`` on a running Bedrock server.
+     */
+    post: operations["reload_packet_limit_config"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/server/{server_name}/permissions/get": {
     parameters: {
       query?: never;
       header?: never;
@@ -2198,7 +3143,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/permissions/set": {
+  "/api/v1/server/{server_name}/permissions/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete Permissions Remove */
+    delete: operations["remove_permissions"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/server/{server_name}/permissions/set": {
     parameters: {
       query?: never;
       header?: never;
@@ -2215,7 +3177,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/process": {
+  "/api/v1/server/{server_name}/process": {
     parameters: {
       query?: never;
       header?: never;
@@ -2235,7 +3197,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/process_info": {
+  "/api/v1/server/{server_name}/process_info": {
     parameters: {
       query?: never;
       header?: never;
@@ -2255,7 +3217,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/properties/get": {
+  "/api/v1/server/{server_name}/properties/get": {
     parameters: {
       query?: never;
       header?: never;
@@ -2272,7 +3234,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/properties/raw": {
+  "/api/v1/server/{server_name}/properties/raw": {
     parameters: {
       query?: never;
       header?: never;
@@ -2292,7 +3254,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/properties/set": {
+  "/api/v1/server/{server_name}/properties/set": {
     parameters: {
       query?: never;
       header?: never;
@@ -2309,7 +3271,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/restart": {
+  "/api/v1/server/{server_name}/restart": {
     parameters: {
       query?: never;
       header?: never;
@@ -2329,31 +3291,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/restore/action": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Post Restore Action
-     * @description Initiates a background task to perform a restore action for a specific server.
-     *
-     *     Valid restore types include "all", "world", "properties", "allowlist", and
-     *     "permissions". If not restoring "all", a ``backup_file`` (basename) must be
-     *     provided in the payload.
-     */
-    post: operations["restore_backup"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/server/{server_name}/send_command": {
+  "/api/v1/server/{server_name}/send_command": {
     parameters: {
       query?: never;
       header?: never;
@@ -2373,7 +3311,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/settings/get": {
+  "/api/v1/server/{server_name}/settings/get": {
     parameters: {
       query?: never;
       header?: never;
@@ -2393,7 +3331,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/settings/set": {
+  "/api/v1/server/{server_name}/settings/set": {
     parameters: {
       query?: never;
       header?: never;
@@ -2413,7 +3351,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/start": {
+  "/api/v1/server/{server_name}/start": {
     parameters: {
       query?: never;
       header?: never;
@@ -2433,7 +3371,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/status": {
+  "/api/v1/server/{server_name}/status": {
     parameters: {
       query?: never;
       header?: never;
@@ -2453,7 +3391,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/stop": {
+  "/api/v1/server/{server_name}/stop": {
     parameters: {
       query?: never;
       header?: never;
@@ -2473,7 +3411,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/summary": {
+  "/api/v1/server/{server_name}/storage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Server Storage
+     * @description Return cached async storage breakdown for one server, its worlds, addons, logs, and backups.
+     */
+    get: operations["get_server_storage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/server/{server_name}/summary": {
     parameters: {
       query?: never;
       header?: never;
@@ -2493,7 +3451,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/update": {
+  "/api/v1/server/{server_name}/update": {
     parameters: {
       query?: never;
       header?: never;
@@ -2505,9 +3463,8 @@ export interface paths {
     /**
      * Post Update Server
      * @description Initiates updating a specific Bedrock server instance in the background.
-     *
-     *     The server update operation is performed as a background task.
-     *     This endpoint immediately returns a 202 Accepted response.
+     * The server update operation is performed as a background task.
+     * This endpoint immediately returns a 202 Accepted response.
      */
     post: operations["update_server"];
     delete?: never;
@@ -2516,7 +3473,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/validate": {
+  "/api/v1/server/{server_name}/validate": {
     parameters: {
       query?: never;
       header?: never;
@@ -2536,7 +3493,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/world/export": {
+  "/api/v1/server/{server_name}/world/export": {
     parameters: {
       query?: never;
       header?: never;
@@ -2556,7 +3513,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/world/icon": {
+  "/api/v1/server/{server_name}/world/icon": {
     parameters: {
       query?: never;
       header?: never;
@@ -2576,7 +3533,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/world/install": {
+  "/api/v1/server/{server_name}/world/install": {
     parameters: {
       query?: never;
       header?: never;
@@ -2596,7 +3553,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/server/{server_name}/world/reset": {
+  "/api/v1/server/{server_name}/world/reset": {
     parameters: {
       query?: never;
       header?: never;
@@ -2616,7 +3573,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/servers": {
+  "/api/v1/servers": {
     parameters: {
       query?: never;
       header?: never;
@@ -2636,7 +3593,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/settings/get": {
+  "/api/v1/settings/get": {
     parameters: {
       query?: never;
       header?: never;
@@ -2656,7 +3613,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/settings/reload": {
+  "/api/v1/settings/reload": {
     parameters: {
       query?: never;
       header?: never;
@@ -2676,7 +3633,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/settings/set": {
+  "/api/v1/settings/set": {
     parameters: {
       query?: never;
       header?: never;
@@ -2696,7 +3653,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/setup/create-first-user": {
+  "/api/v1/setup/create-first-user": {
     parameters: {
       query?: never;
       header?: never;
@@ -2716,7 +3673,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/setup/status": {
+  "/api/v1/setup/status": {
     parameters: {
       query?: never;
       header?: never;
@@ -2736,7 +3693,87 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/tasks/list": {
+  "/api/v1/storage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Application Storage
+     * @description Return cached async storage breakdown across servers, backups, content, downloads, plugins, database, logs, and host disks.
+     */
+    get: operations["get_application_storage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/storage/database/maintenance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Maintain Database Storage
+     * @description Preview or purge old database history rows and compact SQLite storage.
+     */
+    post: operations["maintain_database_storage"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/storage/logs/prune": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Prune Storage Logs
+     * @description Preview or prune old rotated application and server log files.
+     */
+    post: operations["prune_storage_logs"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/storage/plugins/{plugin_name}/data": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Purge Plugin Data
+     * @description Preview or delete a plugin's data directory (requires step-up auth for active plugins).
+     */
+    delete: operations["purge_plugin_data"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tasks/list": {
     parameters: {
       query?: never;
       header?: never;
@@ -2756,7 +3793,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/tasks/status/{task_id}": {
+  "/api/v1/tasks/status/{task_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -2776,7 +3813,67 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/users/list": {
+  "/api/v1/themes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Themes
+     * @description Return a list of available themes (standard and custom).
+     */
+    get: operations["list_themes"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/themes/upload": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Upload Theme
+     * @description Upload and validate a custom CSS theme into the global themes directory.
+     */
+    post: operations["upload_theme"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/themes/{theme_name}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Theme
+     * @description Delete a custom CSS theme from the global themes directory.
+     */
+    delete: operations["delete_theme"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/users/list": {
     parameters: {
       query?: never;
       header?: never;
@@ -2796,7 +3893,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/users/{user_id}/delete": {
+  "/api/v1/users/{user_id}/delete": {
     parameters: {
       query?: never;
       header?: never;
@@ -2816,7 +3913,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/users/{user_id}/disable": {
+  "/api/v1/users/{user_id}/disable": {
     parameters: {
       query?: never;
       header?: never;
@@ -2833,7 +3930,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/users/{user_id}/enable": {
+  "/api/v1/users/{user_id}/enable": {
     parameters: {
       query?: never;
       header?: never;
@@ -2850,7 +3947,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/users/{user_id}/role": {
+  "/api/v1/users/{user_id}/role": {
     parameters: {
       query?: never;
       header?: never;
@@ -2867,7 +3964,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/audit-log/list": {
+  "/api/versions": {
     parameters: {
       query?: never;
       header?: never;
@@ -2875,118 +3972,12 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * List Audit Logs Api
-     * @description Return a bounded page of audit logs, newest first.
-     *
-     *     Defaults to 100 records; request subsequent pages with offset. Ordering uses
-     *     timestamp and ID descending. Concurrent new entries can shift offset pages.
+     * Get Api Versions Endpoint
+     * @description Return supported HTTP API versions, OpenAPI URLs, and Plugin API version.
      */
-    get: operations["list_audit_logs"];
+    get: operations["get_api_versions"];
     put?: never;
     post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/auth/logout": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Logout
-     * @description Logs the current user out.
-     *     Since we are using Bearer tokens, the client is responsible for discarding the token.
-     *     This endpoint serves as an explicit logout action for auditing purposes.
-     */
-    post: operations["logout"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/auth/passkey/options": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Passkey Login Options
-     * @description Issue a single-use WebAuthn authentication challenge for passkey sign-in.
-     */
-    post: operations["begin_passkey_login"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/auth/passkey/verify": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Passkey Login Verify
-     * @description Verify a WebAuthn passkey assertion and establish an authenticated session.
-     */
-    post: operations["complete_passkey_login"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/auth/reauth": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Reauth
-     * @description Refreshes the JWT access token for an already authenticated user.
-     *     Supports form data, JSON body, or query parameters.
-     */
-    post: operations["reauthenticate"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/auth/token": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Api Login For Access Token
-     * @description Handle API user login and return a JWT access token.
-     */
-    post: operations["login"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3002,10 +3993,7 @@ export interface components {
      * @description Safe serialized failure; Python callers receive exceptions.
      */
     APIErrorResponse: {
-      /**
-       * Code
-       * @enum {string}
-       */
+      /** Code */
       code:
         | "validation_error"
         | "not_found"
@@ -3075,90 +4063,122 @@ export interface components {
       /** Permissions */
       permissions: string[];
     };
+    /** AccountPermissionsInfo */
+    AccountPermissionsInfo: {
+      /** Effective Permissions */
+      effective_permissions: string[];
+      /** Mode */
+      mode: "role" | "custom";
+      /** Permissions */
+      permissions: string[];
+      /** Policy Revision */
+      policy_revision: string;
+      /** Role */
+      role: "admin" | "moderator" | "user";
+      /** User Id */
+      user_id: number;
+    };
     /** AccountServerAccessInfo */
     AccountServerAccessInfo: {
       /** Grants */
       grants: components["schemas"]["ServerGrant"][];
-      /**
-       * Mode
-       * @enum {string}
-       */
+      /** Mode */
       mode: "all" | "assigned";
       /** Policy Revision */
       policy_revision: string;
       /** User Id */
       user_id: number;
     };
-    /** AddPlayersManuallyResponse */
-    AddPlayersManuallyResponse: {
-      /** Count */
-      count: number;
+    /** ActionResponse */
+    ActionResponse: {
       /** Message */
-      message?: string | null;
-      /** Parsed Count */
-      parsed_count: number;
+      message: string;
       /**
        * Status
        * @default success
-       * @constant
        */
-      status?: "success";
-      /** Submitted Count */
-      submitted_count: number;
-      /** Unique Count */
-      unique_count: number;
+      status?: "success" | "skipped" | "partial";
+    };
+    /**
+     * AddPlayersManuallyResponse
+     * @description Batch response for adding or updating global players.
+     */
+    AddPlayersManuallyResponse: {
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
+      /** Message */
+      message: string;
+      /** Skipped */
+      skipped?: string[];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "partial" | "skipped" | "failed";
     };
     /**
      * AddPlayersPayload
-     * @description Request model for manually adding players to the database.
-     *
-     *     Each string in the 'players' list should be in the format "gamertag:xuid".
+     * @description Request model for manually adding or updating players in the database.
      */
     AddPlayersPayload: {
       /**
        * Players
-       * @description List of player strings, e.g., ["PlayerOne:123xuid", "PlayerTwo:456xuid"]
+       * @description List of players to add or update in the global player database.
        */
-      players: string[];
+      players: components["schemas"]["PlayerPayload"][];
     };
     /** AddServerBanResponse */
     AddServerBanResponse: {
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
       /** Message */
       message: string;
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
+      /** Skipped */
+      skipped?: string[];
       /**
        * Status
        * @default success
-       * @enum {string}
        */
-      status?: "success" | "skipped" | "partial";
+      status?: "success" | "partial" | "skipped" | "failed";
     };
     /** AddToAllowlistResponse */
     AddToAllowlistResponse: {
-      /** Added Count */
-      added_count: number;
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
       /** Message */
-      message?: string | null;
+      message: string;
+      /** Server Name */
+      server_name: string;
+      /** Skipped */
+      skipped?: string[];
       /**
        * Status
        * @default success
-       * @constant
        */
-      status?: "success";
+      status?: "success" | "partial" | "skipped" | "failed";
     };
     /**
-     * AddonActionPayload
-     * @description Request model for modifying a specific addon (e.g. enable, disable, uninstall).
+     * AddonActionItem
+     * @description Identifies one installed addon pack for a batch action.
      */
-    AddonActionPayload: {
+    AddonActionItem: {
       /**
        * Pack Type
        * @description The type of the pack: 'behavior' or 'resource'.
-       * @enum {string}
        */
       pack_type: "behavior" | "resource";
       /**
@@ -3168,6 +4188,52 @@ export interface components {
       pack_uuid: string;
     };
     /**
+     * AddonBatchActionPayload
+     * @description Request model for batch addon mutations (enable, disable, uninstall).
+     */
+    AddonBatchActionPayload: {
+      /**
+       * Addons
+       * @description One or more addons to modify in a single batch.
+       */
+      addons: components["schemas"]["AddonActionItem"][];
+      /**
+       * Restart Only On Success
+       * @description Only restart the server after stopping if the operation succeeds.
+       * @default true
+       */
+      restart_only_on_success?: boolean;
+      /**
+       * Stop Start Server
+       * @description Stop the server before applying addon changes and restart it afterward.
+       * @default false
+       */
+      stop_start_server?: boolean;
+    };
+    /**
+     * AddonInstallPayload
+     * @description Request model for batch installing addon archive files.
+     */
+    AddonInstallPayload: {
+      /**
+       * Files
+       * @description One or more .mcaddon or .mcpack filenames from the content addons directory.
+       */
+      files: string[];
+      /**
+       * Restart Only On Success
+       * @description Only restart the server after stopping if installation succeeds.
+       * @default true
+       */
+      restart_only_on_success?: boolean;
+      /**
+       * Stop Start Server
+       * @description Stop the server before installing addons and restart it afterward.
+       * @default false
+       */
+      stop_start_server?: boolean;
+    };
+    /**
      * AddonReorderPayload
      * @description Request model for reordering active addons.
      */
@@ -3175,9 +4241,20 @@ export interface components {
       /**
        * Pack Type
        * @description The type of the pack: 'behavior' or 'resource'.
-       * @enum {string}
        */
       pack_type: "behavior" | "resource";
+      /**
+       * Restart Only On Success
+       * @description Only restart the server after stopping if the reorder succeeds.
+       * @default true
+       */
+      restart_only_on_success?: boolean;
+      /**
+       * Stop Start Server
+       * @description Stop the server before reordering addons and restart it afterward.
+       * @default false
+       */
+      stop_start_server?: boolean;
       /**
        * Uuids
        * @description The exact list of currently active UUIDs in the new desired order.
@@ -3192,7 +4269,6 @@ export interface components {
       /**
        * Pack Type
        * @description The type of the pack: 'behavior' or 'resource'.
-       * @enum {string}
        */
       pack_type: "behavior" | "resource";
       /**
@@ -3200,6 +4276,18 @@ export interface components {
        * @description The UUID of the pack.
        */
       pack_uuid: string;
+      /**
+       * Restart Only On Success
+       * @description Only restart the server after stopping if the update succeeds.
+       * @default true
+       */
+      restart_only_on_success?: boolean;
+      /**
+       * Stop Start Server
+       * @description Stop the server before updating the subpack and restart it afterward.
+       * @default false
+       */
+      stop_start_server?: boolean;
       /**
        * Subpack Name
        * @description The folder name of the subpack to activate.
@@ -3212,19 +4300,15 @@ export interface components {
      */
     AllowlistAddPayload: {
       /**
-       * Ignoresplayerlimit
-       * @description Set 'ignoresPlayerLimit' for these players.
-       * @default false
-       */
-      ignoresPlayerLimit?: boolean;
-      /**
        * Players
-       * @description List of player gamertags to add.
+       * @description List of players to add to the allowlist.
        */
-      players: string[];
+      players: components["schemas"]["AllowlistPlayerPayload"][];
     };
     /** AllowlistPlayer */
     AllowlistPlayer: {
+      /** Alias */
+      alias?: string | null;
       /**
        * Ignoresplayerlimit
        * @default false
@@ -3235,12 +4319,22 @@ export interface components {
       /** Xuid */
       xuid?: string | null;
     };
-    /** AllowlistRemovalDetails */
-    AllowlistRemovalDetails: {
-      /** Not Found */
-      not_found: string[];
-      /** Removed */
-      removed: string[];
+    /**
+     * AllowlistPlayerPayload
+     * @description Single player entry for allowlist batch addition.
+     */
+    AllowlistPlayerPayload: {
+      /** Alias */
+      alias?: string | null;
+      /**
+       * Ignoresplayerlimit
+       * @default false
+       */
+      ignoresPlayerLimit?: boolean;
+      /** Name */
+      name: string;
+      /** Xuid */
+      xuid?: string | null;
     };
     /**
      * AllowlistRemovePayload
@@ -3252,6 +4346,52 @@ export interface components {
        * @description List of player gamertags to remove.
        */
       players: string[];
+    };
+    /**
+     * ApiVersionInfo
+     * @description Public metadata for one HTTP API version.
+     */
+    ApiVersionInfo: {
+      /** Deprecation Message */
+      deprecation_message?: string | null;
+      /** Openapi */
+      openapi: string;
+      /** Plugin Ext Prefix */
+      plugin_ext_prefix: string;
+      /** Prefix */
+      prefix: string;
+      /** Status */
+      status: "current" | "supported" | "deprecated";
+      /** Sunset */
+      sunset?: string | null;
+      /** Websocket */
+      websocket: string;
+    };
+    /**
+     * ApiVersionsResponse
+     * @description Unversioned discovery payload describing supported HTTP and Plugin API versions.
+     */
+    ApiVersionsResponse: {
+      /** App Version */
+      app_version: string;
+      /** Latest */
+      latest: string;
+      /**
+       * Plugin Api Version
+       * @default 1.0
+       */
+      plugin_api_version?: string;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      /** Supported */
+      supported: string[];
+      /** Versions */
+      versions: {
+        [key: string]: components["schemas"]["ApiVersionInfo"];
+      };
     };
     /** AuditLogResponse */
     AuditLogResponse: {
@@ -3284,18 +4424,43 @@ export interface components {
       error?: string | null;
       /** Next Retry At */
       next_retry_at?: string | null;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "pending" | "completed" | "failed" | "pruned";
+    };
+    /**
+     * BackupCredentialKeyEntry
+     * @description Non-secret metadata for one backup key in the host keyring.
+     */
+    BackupCredentialKeyEntry: {
+      /** Created At */
+      created_at: string;
+      /** Key Id */
+      key_id: string;
+    };
+    /**
+     * BackupCredentialStatus
+     * @description Non-secret status metadata for the host backup encryption keyring.
+     */
+    BackupCredentialStatus: {
+      /** Active Key Id */
+      active_key_id?: string | null;
+      /** Configured */
+      configured: boolean;
+      /** Error */
+      error?: string | null;
+      /**
+       * Key Count
+       * @default 0
+       */
+      key_count?: number;
+      /** Keys */
+      keys?: components["schemas"]["BackupCredentialKeyEntry"][];
+      /** Updated At */
+      updated_at?: string | null;
     };
     /** BackupFile */
     BackupFile: {
-      /**
-       * Component
-       * @enum {string}
-       */
+      /** Component */
       component:
         | "server_directory"
         | "world"
@@ -3361,7 +4526,6 @@ export interface components {
       /**
        * Readiness
        * @default unavailable
-       * @enum {string}
        */
       readiness?: "ready" | "attention" | "unavailable";
       /** Readiness Reasons */
@@ -3390,23 +4554,8 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
-    };
-    /** BackupKeyInfo */
-    BackupKeyInfo: {
-      /** Created At */
-      created_at: string;
-      /** Key Id */
-      key_id: string;
-    };
-    /** BackupKeysInfo */
-    BackupKeysInfo: {
-      /** Active */
-      active: string | null;
-      /** Keys */
-      keys: components["schemas"]["BackupKeyInfo"][];
     };
     /** BackupManifest */
     BackupManifest: {
@@ -3424,10 +4573,7 @@ export interface components {
        * Format: date-time
        */
       capture_finished_at: string;
-      /**
-       * Capture Method
-       * @enum {string}
-       */
+      /** Capture Method */
       capture_method: "offline" | "live";
       /**
        * Capture Started At
@@ -3450,21 +4596,18 @@ export interface components {
       /**
        * Format
        * @default bsmbackup
-       * @constant
        */
       format?: "bsmbackup";
       /**
        * Format Version
        * @default 1
-       * @constant
        */
       format_version?: 1;
       /** Mode */
-      mode?: ("world" | "selected" | "full") | null;
+      mode?: "world" | "selected" | "full" | null;
       /**
        * Reason
        * @default manual
-       * @enum {string}
        */
       reason?:
         "manual" | "pre_start" | "pre_update" | "pre_restore" | "scheduled";
@@ -3531,7 +4674,6 @@ export interface components {
       /**
        * Origin
        * @default captured
-       * @enum {string}
        */
       origin?: "captured" | "imported";
       /**
@@ -3558,7 +4700,6 @@ export interface components {
       /**
        * Status
        * @default unverified
-       * @enum {string}
        */
       status?: "unverified" | "verified" | "failed";
       /** Verified At */
@@ -3573,8 +4714,8 @@ export interface components {
       /** Failed */
       failed: number;
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default backups
        */
       kind: "backups";
       /** Missing Keys */
@@ -3586,14 +4727,16 @@ export interface components {
       /** Without Backup */
       without_backup: number;
     };
-    /** BanAddRequest */
+    /**
+     * BanAddRequest
+     * @description Request model for adding or updating server bans.
+     */
     BanAddRequest: {
-      /** Player Name */
-      player_name: string;
-      /** Reason */
-      reason?: string | null;
-      /** Xuid */
-      xuid: string;
+      /**
+       * Players
+       * @description List of players to ban.
+       */
+      players: components["schemas"]["BanPlayerPayload"][];
     };
     /** BanEnforcementStatus */
     BanEnforcementStatus: {
@@ -3604,6 +4747,8 @@ export interface components {
     };
     /** BanInfo */
     BanInfo: {
+      /** Alias */
+      alias?: string | null;
       /** Banned At */
       banned_at?: string | null;
       /** Player Name */
@@ -3613,19 +4758,34 @@ export interface components {
       /** Xuid */
       xuid: string;
     };
-    /** BanRemoveRequest */
-    BanRemoveRequest: {
+    /**
+     * BanPlayerPayload
+     * @description Single player entry for server ban batch addition.
+     */
+    BanPlayerPayload: {
+      /** Name */
+      name: string;
+      /** Reason */
+      reason?: string | null;
       /** Xuid */
       xuid: string;
+    };
+    /**
+     * BanRemoveRequest
+     * @description Request model for removing server bans by XUID.
+     */
+    BanRemoveRequest: {
+      /**
+       * Players
+       * @description List of player XUIDs to unban.
+       */
+      players: string[];
     };
     /** BaseApiResponse */
     BaseApiResponse: {
       /** Message */
       message?: string | null;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "success" | "skipped" | "partial";
     };
     /** Body_import_server_snapshot */
@@ -3687,13 +4847,51 @@ export interface components {
        */
       file: string;
     };
+    /** Body_upload_custom_zip */
+    Body_upload_custom_zip: {
+      /**
+       * File
+       * Format: binary
+       */
+      file: string;
+    };
+    /** Body_upload_plugin */
+    Body_upload_plugin: {
+      /**
+       * File
+       * Format: binary
+       */
+      file: string;
+    };
+    /** Body_upload_theme */
+    Body_upload_theme: {
+      /**
+       * File
+       * Format: binary
+       */
+      file: string;
+    };
+    /**
+     * BucketPacketLimitParams
+     * @description Parameters for Bedrock's ``BucketPacketLimitAlgorithm``.
+     */
+    BucketPacketLimitParams: {
+      /**
+       * Drainratepersec
+       * @description Bucket drain rate per second in [0.0, 10000.0].
+       */
+      drainRatePerSec: number;
+      /**
+       * Maxbucketsize
+       * @description Maximum bucket size in [1, 10000].
+       */
+      maxBucketSize: number;
+    };
     /**
      * ChangePasswordPayload
      * @description Request payload for changing the user's password.
-     *
-     *     :ivar current_password: The current password for verification.
-     *
-     *     :ivar new_password: The new password.
+     * :ivar current_password: The current password for verification.
+     * :ivar new_password: The new password.
      */
     ChangePasswordPayload: {
       /**
@@ -3718,7 +4916,6 @@ export interface components {
       /**
        * Outcome
        * @default noop
-       * @enum {string}
        */
       outcome?: "completed" | "partial" | "failed" | "noop";
       /** Retained */
@@ -3776,7 +4973,6 @@ export interface components {
       /**
        * Periodic Status
        * @default disabled
-       * @enum {string}
        */
       periodic_status?:
         "disabled" | "not_started" | "running" | "stopped" | "failed";
@@ -3788,7 +4984,6 @@ export interface components {
       /**
        * Status
        * @default ok
-       * @enum {string}
        */
       status?: "ok" | "degraded" | "unavailable";
     };
@@ -3837,29 +5032,24 @@ export interface components {
       /** Name */
       name?: string | null;
     };
-    /** CompletedItem */
-    CompletedItem: {
-      /** Error */
-      error?: null;
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      outcome: "completed";
-      /** Path */
-      path?: string | null;
-      /** Reason */
-      reason?: null;
+    /**
+     * ContentFileInfo
+     * @description Metadata for a content library archive file.
+     */
+    ContentFileInfo: {
+      /** Filename */
+      filename: string;
+      /** Modified At */
+      modified_at?: string | null;
+      /** Size Bytes */
+      size_bytes: number;
     };
     /**
      * ContentUploadResponse
      * @description Response model for uploading a world or addon archive to the content library.
      */
     ContentUploadResponse: {
-      /**
-       * Category
-       * @enum {string}
-       */
+      /** Category */
       category: "worlds" | "addons";
       /** Destination */
       destination: string;
@@ -3870,16 +5060,17 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
+    /** ControlExecutionGroupPayload */
+    ControlExecutionGroupPayload: {
+      /** Action */
+      action: "pause" | "resume" | "cancel";
+    };
     /** ControlSchedulePayload */
     ControlSchedulePayload: {
-      /**
-       * Action
-       * @enum {string}
-       */
+      /** Action */
       action: "run_now" | "pause" | "resume" | "retry";
       /** Revision */
       revision?: string | null;
@@ -3926,19 +5117,20 @@ export interface components {
        * @default false
        */
       mfa_enrollment_required?: boolean;
+      /**
+       * Permission Mode
+       * @default role
+       */
+      permission_mode?: "role" | "custom";
       /** Permissions */
       permissions?: string[];
       /** Policy Revision */
       policy_revision?: string | null;
-      /**
-       * Role
-       * @enum {string}
-       */
+      /** Role */
       role: "admin" | "moderator" | "user";
       /**
        * Server Access
        * @default all
-       * @enum {string}
        */
       server_access?: "all" | "assigned";
       /** Server Permissions */
@@ -3956,19 +5148,293 @@ export interface components {
       username: string;
     };
     /**
+     * CustomZipInfo
+     * @description Metadata describing a custom Bedrock server installer ZIP.
+     */
+    CustomZipInfo: {
+      /** Detected Version */
+      detected_version: string;
+      /** Filename */
+      filename: string;
+      /**
+       * Modified At
+       * Format: date-time
+       */
+      modified_at: string;
+      /** Size Bytes */
+      size_bytes: number;
+    };
+    /**
+     * CustomZipUploadResponse
+     * @description Response model for uploading a custom Bedrock server install ZIP.
+     */
+    CustomZipUploadResponse: {
+      /** Detected Version */
+      detected_version: string;
+      /** Filename */
+      filename: string;
+      /** Message */
+      message?: string | null;
+      /** Size Bytes */
+      size_bytes: number;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
+    /**
      * CustomZipsResponse
      * @description Response model for custom zips list.
      */
     CustomZipsResponse: {
       /** Custom Zips */
       custom_zips: string[];
+      /** Items */
+      items?: components["schemas"]["CustomZipInfo"][];
+      /** Message */
+      message?: string | null;
+      /** Status */
+      status: "success" | "skipped" | "partial";
+    };
+    /**
+     * DatabaseMaintenancePayload
+     * @description Options for previewing or executing database history purging and SQLite compaction.
+     */
+    DatabaseMaintenancePayload: {
+      /**
+       * Dry Run
+       * @default true
+       */
+      dry_run?: boolean;
+      /**
+       * Older Than Days
+       * @default 30
+       */
+      older_than_days?: number;
+      /**
+       * Purge Audit Logs
+       * @default false
+       */
+      purge_audit_logs?: boolean;
+      /**
+       * Purge Auth Events
+       * @default false
+       */
+      purge_auth_events?: boolean;
+      /**
+       * Purge Diagnostic History
+       * @default false
+       */
+      purge_diagnostic_history?: boolean;
+      /**
+       * Purge Expired Sessions
+       * @default false
+       */
+      purge_expired_sessions?: boolean;
+      /**
+       * Purge Scheduler History
+       * @default false
+       */
+      purge_scheduler_history?: boolean;
+      /**
+       * Vacuum
+       * @default false
+       */
+      vacuum?: boolean;
+    };
+    /**
+     * DatabaseMaintenanceResponse
+     * @description Result of a database maintenance dry-run preview or execution.
+     */
+    DatabaseMaintenanceResponse: {
+      /** Dry Run */
+      dry_run: boolean;
       /** Message */
       message?: string | null;
       /**
-       * Status
-       * @enum {string}
+       * Reclaimed Bytes
+       * @default 0
        */
-      status: "success" | "skipped" | "partial";
+      reclaimed_bytes?: number;
+      /** Rows Affected */
+      rows_affected?: {
+        [key: string]: number;
+      };
+      /**
+       * Size After Bytes
+       * @default 0
+       */
+      size_after_bytes?: number;
+      /**
+       * Size Before Bytes
+       * @default 0
+       */
+      size_before_bytes?: number;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      /**
+       * Total Rows Affected
+       * @default 0
+       */
+      total_rows_affected?: number;
+      /**
+       * Vacuumed
+       * @default false
+       */
+      vacuumed?: boolean;
+    };
+    /**
+     * DatabaseStorageInfo
+     * @description Database storage footprint and table row counts.
+     */
+    DatabaseStorageInfo: {
+      /**
+       * Db Bytes
+       * @default 0
+       */
+      db_bytes?: number;
+      /**
+       * Dialect
+       * @default sqlite
+       */
+      dialect?: string;
+      /**
+       * Is Sqlite
+       * @default true
+       */
+      is_sqlite?: boolean;
+      /**
+       * Shm Bytes
+       * @default 0
+       */
+      shm_bytes?: number;
+      /** Tables */
+      tables?: components["schemas"]["DatabaseTableStats"][];
+      /**
+       * Total Bytes
+       * @default 0
+       */
+      total_bytes?: number;
+      /**
+       * Wal Bytes
+       * @default 0
+       */
+      wal_bytes?: number;
+    };
+    /**
+     * DatabaseTableStats
+     * @description Row count for a single database table.
+     */
+    DatabaseTableStats: {
+      /** Row Count */
+      row_count: number;
+      /** Table Name */
+      table_name: string;
+    };
+    /**
+     * DeletePlayerCustomValueResponse
+     * @description Response model for deleting a player custom key.
+     */
+    DeletePlayerCustomValueResponse: {
+      /** Custom */
+      custom?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      };
+      /** Deleted */
+      deleted: boolean;
+      /** Key */
+      key: string;
+      /** Message */
+      message?: string | null;
+      /** Player Id */
+      player_id: number;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
+    /**
+     * DeletePluginCredentialsResponse
+     * @description Response model returned after deleting plugin credentials.
+     */
+    DeletePluginCredentialsResponse: {
+      /** Configured */
+      configured: boolean;
+      /**
+       * Deleted
+       * @default false
+       */
+      deleted?: boolean;
+      /** Fields */
+      fields?: {
+        [key: string]: components["schemas"]["PluginCredentialFieldStatus"];
+      };
+      /** Message */
+      message: string;
+      /** Readiness */
+      readiness:
+        "unconfigured" | "incomplete" | "invalid" | "configured" | "corrupt";
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "skipped" | "partial";
+      /** Updated At */
+      updated_at?: string | null;
+    };
+    /**
+     * DeletePluginResponse
+     * @description Response model for deleting a user-installed plugin or override.
+     */
+    DeletePluginResponse: {
+      /**
+       * Credentials Purged
+       * @default false
+       */
+      credentials_purged?: boolean;
+      /** Message */
+      message: string;
+      /** Plugin Name */
+      plugin_name: string;
+      /**
+       * Reverted To Builtin
+       * @default false
+       */
+      reverted_to_builtin?: boolean;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "skipped" | "partial";
+    };
+    /**
+     * DeleteServerIdentityCredentialResponse
+     * @description Response model returned after deleting a server's saved identity key.
+     */
+    DeleteServerIdentityCredentialResponse: {
+      /**
+       * Deleted
+       * @default false
+       */
+      deleted?: boolean;
+      identity: components["schemas"]["ServerIdentityCredentialStatus"];
+      /** Message */
+      message: string;
+      /**
+       * Restart Required
+       * @default false
+       */
+      restart_required?: boolean;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "skipped" | "partial";
     };
     /** DestinationCleanupPayload */
     DestinationCleanupPayload: {
@@ -4024,10 +5490,7 @@ export interface components {
       sections: {
         [key: string]: "ok" | "degraded" | "unavailable" | "unknown";
       };
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "ok" | "degraded" | "unavailable" | "unknown";
     };
     /** DiagnosticHistory */
@@ -4045,14 +5508,12 @@ export interface components {
     DiagnosticIssue: {
       /** Action */
       action?:
-        | (
-            | "inspect_logs"
-            | "inspect_events"
-            | "inspect_storage"
-            | "inspect_plugins"
-            | "wait_for_drain"
-            | "check_configuration"
-          )
+        | "inspect_logs"
+        | "inspect_events"
+        | "inspect_storage"
+        | "inspect_plugins"
+        | "wait_for_drain"
+        | "check_configuration"
         | null;
       /** Code */
       code: string;
@@ -4061,7 +5522,6 @@ export interface components {
       /**
        * Severity
        * @default warning
-       * @enum {string}
        */
       severity?: "warning" | "error";
     };
@@ -4086,10 +5546,7 @@ export interface components {
       operation: string;
       /** Operation Id */
       operation_id?: string | null;
-      /**
-       * Outcome
-       * @enum {string}
-       */
+      /** Outcome */
       outcome: "completed" | "failed" | "cancelled";
       /** Owner */
       owner?: string | null;
@@ -4140,19 +5597,17 @@ export interface components {
       collected_at: number;
       /** Data */
       data?:
-        | (
-            | components["schemas"]["RuntimeDiagnostics"]
-            | components["schemas"]["StateDiagnostics"]
-            | components["schemas"]["StorageDiagnostics"]
-            | components["schemas"]["EventsDiagnostics"]
-            | components["schemas"]["TransportDiagnostics"]
-            | components["schemas"]["PluginsDiagnostics"]
-            | components["schemas"]["TasksDiagnostics"]
-            | components["schemas"]["ProcessesDiagnostics"]
-            | components["schemas"]["MetricsDiagnostics"]
-            | components["schemas"]["PluginValues"]
-            | components["schemas"]["BackupsDiagnostics"]
-          )
+        | components["schemas"]["RuntimeDiagnostics"]
+        | components["schemas"]["StateDiagnostics"]
+        | components["schemas"]["StorageDiagnostics"]
+        | components["schemas"]["EventsDiagnostics"]
+        | components["schemas"]["TransportDiagnostics"]
+        | components["schemas"]["PluginsDiagnostics"]
+        | components["schemas"]["TasksDiagnostics"]
+        | components["schemas"]["ProcessesDiagnostics"]
+        | components["schemas"]["MetricsDiagnostics"]
+        | components["schemas"]["PluginValues"]
+        | components["schemas"]["BackupsDiagnostics"]
         | null;
       /**
        * Duration Ms
@@ -4180,7 +5635,6 @@ export interface components {
       /**
        * Status
        * @default unknown
-       * @enum {string}
        */
       status?: "ok" | "degraded" | "unavailable" | "unknown";
     };
@@ -4192,7 +5646,6 @@ export interface components {
       /**
        * Counter Scope
        * @default current_instance
-       * @constant
        */
       counter_scope?: "current_instance";
       environment: components["schemas"]["DiagnosticEnvironment"];
@@ -4204,7 +5657,6 @@ export interface components {
       /**
        * Schema Version
        * @default 1
-       * @constant
        */
       schema_version?: 1;
       /** Sections */
@@ -4223,16 +5675,29 @@ export interface components {
       findings?: components["schemas"]["DiagnosticFinding"][];
       /** Ready */
       ready: boolean | null;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "ok" | "degraded" | "unavailable" | "unknown";
       /**
        * Truncated
        * @default false
        */
       truncated?: boolean;
+    };
+    /**
+     * DiskUsageInfo
+     * @description Host filesystem free and total capacity for a storage volume.
+     */
+    DiskUsageInfo: {
+      /** Free Bytes */
+      free_bytes: number;
+      /** Label */
+      label: string;
+      /** Total Bytes */
+      total_bytes: number;
+      /** Used Bytes */
+      used_bytes: number;
+      /** Used Percent */
+      used_percent: number;
     };
     /** ErrorEnvelope */
     ErrorEnvelope: {
@@ -4269,7 +5734,6 @@ export interface components {
       /**
        * Phase
        * @default custom
-       * @enum {string}
        */
       phase?: "before" | "after" | "custom" | "lifecycle";
       /**
@@ -4330,7 +5794,6 @@ export interface components {
       /**
        * Notification Delivery
        * @default inline
-       * @constant
        */
       notification_delivery?: "inline";
       /**
@@ -4462,22 +5925,18 @@ export interface components {
       /**
        * Phase
        * @default custom
-       * @enum {string}
        */
       phase?: "before" | "after" | "custom" | "lifecycle";
       /** Rejection Reason */
       rejection_reason?:
-        ("recursion" | "depth_limit" | "capacity" | "shutdown") | null;
+        "recursion" | "depth_limit" | "capacity" | "shutdown" | null;
       /** Sequence Id */
       sequence_id?: string | null;
       /** Server Name */
       server_name?: string | null;
       /** Source */
       source: string;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status:
         "dispatching" | "completed" | "partial" | "cancelled" | "suppressed";
       /** Timestamp */
@@ -4508,11 +5967,8 @@ export interface components {
        */
       failures?: number;
       filters?: components["schemas"]["EventFilter"] | null;
-      /**
-       * Kind
-       * @enum {string}
-       */
-      kind: "legacy" | "hook" | "observer";
+      /** Kind */
+      kind: "kwargs" | "hook" | "observer";
       /**
        * Last Duration Ms
        * @default 0
@@ -4568,8 +6024,8 @@ export interface components {
       activity: components["schemas"]["EventDiagnostics"];
       capacity: components["schemas"]["EventOptions"];
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default events
        */
       kind: "events";
       operations?: components["schemas"]["OperationActivity"] | null;
@@ -4579,6 +6035,184 @@ export interface components {
        * @default false
        */
       truncated?: boolean;
+    };
+    /**
+     * ExecutionGroupDetail
+     * @description Detailed execution group including all child per-target executions.
+     */
+    ExecutionGroupDetail: {
+      /**
+       * Completed Targets
+       * @default 0
+       */
+      completed_targets?: number;
+      /** Config Revision */
+      config_revision?: string | null;
+      /**
+       * Continue On Failure
+       * @default true
+       */
+      continue_on_failure?: boolean;
+      /** Correlation Id */
+      correlation_id?: string | null;
+      /** Created At */
+      created_at: string;
+      /**
+       * Delay Seconds
+       * @default 0
+       */
+      delay_seconds?: number;
+      /** Error */
+      error?: string | null;
+      /**
+       * Execution Mode
+       * @default parallel
+       */
+      execution_mode?: string;
+      /**
+       * Failed Targets
+       * @default 0
+       */
+      failed_targets?: number;
+      /** Finished At */
+      finished_at?: string | null;
+      /** Group Id */
+      group_id: string;
+      /** Max Concurrency */
+      max_concurrency?: number | null;
+      /** Options Snapshot */
+      options_snapshot?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      } | null;
+      /** Schedule Id */
+      schedule_id: string;
+      /**
+       * Skipped Targets
+       * @default 0
+       */
+      skipped_targets?: number;
+      /** Slot */
+      slot: string;
+      /** Started At */
+      started_at?: string | null;
+      /** Status */
+      status: string;
+      /** Targets */
+      targets?: components["schemas"]["TargetExecutionEntry"][];
+      /** Task Name */
+      task_name?: string | null;
+      /**
+       * Total Targets
+       * @default 0
+       */
+      total_targets?: number;
+      /**
+       * Trigger Type
+       * @default scheduled
+       */
+      trigger_type?: string;
+    };
+    /**
+     * ExecutionGroupSummary
+     * @description Aggregate summary of a single multi-target schedule occurrence.
+     */
+    ExecutionGroupSummary: {
+      /**
+       * Completed Targets
+       * @default 0
+       */
+      completed_targets?: number;
+      /** Config Revision */
+      config_revision?: string | null;
+      /**
+       * Continue On Failure
+       * @default true
+       */
+      continue_on_failure?: boolean;
+      /** Correlation Id */
+      correlation_id?: string | null;
+      /** Created At */
+      created_at: string;
+      /**
+       * Delay Seconds
+       * @default 0
+       */
+      delay_seconds?: number;
+      /** Error */
+      error?: string | null;
+      /**
+       * Execution Mode
+       * @default parallel
+       */
+      execution_mode?: string;
+      /**
+       * Failed Targets
+       * @default 0
+       */
+      failed_targets?: number;
+      /** Finished At */
+      finished_at?: string | null;
+      /** Group Id */
+      group_id: string;
+      /** Max Concurrency */
+      max_concurrency?: number | null;
+      /** Options Snapshot */
+      options_snapshot?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      } | null;
+      /** Schedule Id */
+      schedule_id: string;
+      /**
+       * Skipped Targets
+       * @default 0
+       */
+      skipped_targets?: number;
+      /** Slot */
+      slot: string;
+      /** Started At */
+      started_at?: string | null;
+      /** Status */
+      status: string;
+      /** Task Name */
+      task_name?: string | null;
+      /**
+       * Total Targets
+       * @default 0
+       */
+      total_targets?: number;
+      /**
+       * Trigger Type
+       * @default scheduled
+       */
+      trigger_type?: string;
+    };
+    /**
+     * ExecutionPolicy
+     * @description Per-schedule multi-target execution strategy and concurrency policy.
+     */
+    ExecutionPolicy: {
+      /**
+       * Continue On Failure
+       * @default true
+       */
+      continue_on_failure?: boolean;
+      /**
+       * Delay Seconds
+       * @default 0
+       */
+      delay_seconds?: number;
+      /** Max Concurrency */
+      max_concurrency?: number | null;
+      /**
+       * Mode
+       * @default parallel
+       */
+      mode?: "parallel" | "sequential" | "staggered";
+      /**
+       * Overlap Policy
+       * @default skip
+       */
+      overlap_policy?: "skip" | "queue" | "allow";
     };
     /** FactorCode */
     FactorCode: {
@@ -4594,25 +6228,9 @@ export interface components {
       /** Secret */
       secret: string;
     };
-    /** FailedItem */
-    FailedItem: {
-      error: components["schemas"]["FailureInfo"];
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      outcome: "failed";
-      /** Path */
-      path?: null;
-      /** Reason */
-      reason?: string | null;
-    };
     /** FailureInfo */
     FailureInfo: {
-      /**
-       * Code
-       * @enum {string}
-       */
+      /** Code */
       code:
         | "validation_error"
         | "not_found"
@@ -4644,24 +6262,79 @@ export interface components {
     /**
      * FileNamePayload
      * @description Payload for file-based operations.
-     *
-     *     :ivar filename: The name of the file to operate on.
+     * :ivar filename: The name of the file to operate on.
      */
     FileNamePayload: {
       /** Filename */
       filename: string;
     };
     /**
+     * GeneratePluginCredentialsResponse
+     * @description Response model returned after generating declarative plugin credentials.
+     * ``revealed`` only contains plaintext values for fields explicitly marked
+     * ``reveal_once=True`` and is returned once at generation time.
+     */
+    GeneratePluginCredentialsResponse: {
+      /** Configured */
+      configured: boolean;
+      /** Fields */
+      fields?: {
+        [key: string]: components["schemas"]["PluginCredentialFieldStatus"];
+      };
+      /** Generated Fields */
+      generated_fields?: string[];
+      /** Message */
+      message: string;
+      /** Readiness */
+      readiness:
+        "unconfigured" | "incomplete" | "invalid" | "configured" | "corrupt";
+      /** Revealed */
+      revealed?: {
+        [key: string]: string;
+      };
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "skipped" | "partial";
+      /** Updated At */
+      updated_at?: string | null;
+    };
+    /**
+     * GenerateServerIdentityCredentialResponse
+     * @description Response model returned after generating or rotating a server identity key.
+     */
+    GenerateServerIdentityCredentialResponse: {
+      identity: components["schemas"]["ServerIdentityCredentialStatus"];
+      /** Message */
+      message: string;
+      /**
+       * Restart Required
+       * @default false
+       */
+      restart_required?: boolean;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "skipped" | "partial";
+    };
+    /**
      * GenerateTokenPayload
      * @description Request payload for generating a registration token.
-     *
-     *     :ivar role: The role to assign to the user registering with this token.
+     * :ivar role: The role to assign to the user registering with this token.
+     * :ivar permission_mode: Whether the invited account inherits role grants or uses custom permissions.
+     * :ivar permissions: Explicit permissions granted when ``permission_mode`` is ``"custom"``.
      */
     GenerateTokenPayload: {
       /**
-       * Role
-       * @enum {string}
+       * Permission Mode
+       * @default role
        */
+      permission_mode?: "role" | "custom";
+      /** Permissions */
+      permissions?: string[];
+      /** Role */
       role: "admin" | "moderator" | "user";
     };
     /** GetAllGlobalSettingsResponse */
@@ -4675,7 +6348,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -4684,11 +6356,10 @@ export interface components {
       /** Message */
       message?: string | null;
       /** Players */
-      players: components["schemas"]["PlayerInfo"][];
+      players: components["schemas"]["KnownPlayerInfo"][];
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -4703,7 +6374,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -4722,7 +6392,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "partial";
     };
@@ -4735,7 +6404,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -4747,7 +6415,6 @@ export interface components {
       /**
        * Counter Scope
        * @default current_instance
-       * @constant
        */
       counter_scope?: "current_instance";
       environment: components["schemas"]["DiagnosticEnvironment"];
@@ -4759,7 +6426,6 @@ export interface components {
       /**
        * Schema Version
        * @default 1
-       * @constant
        */
       schema_version?: 1;
       /** Sections */
@@ -4776,10 +6442,7 @@ export interface components {
       checks: {
         [key: string]: components["schemas"]["HealthCheck"];
       };
-      /**
-       * Health
-       * @enum {string}
-       */
+      /** Health */
       health: "healthy" | "degraded" | "unhealthy";
       /** Instance Id */
       instance_id?: string | null;
@@ -4793,7 +6456,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
       /** Version */
@@ -4817,9 +6479,82 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
+    };
+    /**
+     * GetApplicationStorageResponse
+     * @description Response containing BSM storage totals, per-server/plugin/DB breakdowns, and host disk space.
+     */
+    GetApplicationStorageResponse: {
+      /**
+       * App Logs Bytes
+       * @default 0
+       */
+      app_logs_bytes?: number;
+      /** Backups Total Bytes */
+      backups_total_bytes: number;
+      /** Bsm Total Bytes */
+      bsm_total_bytes: number;
+      /**
+       * Cached
+       * @default false
+       */
+      cached?: boolean;
+      /**
+       * Computed At
+       * Format: date-time
+       */
+      computed_at: string;
+      /** Content Addons Bytes */
+      content_addons_bytes: number;
+      /** Content Worlds Bytes */
+      content_worlds_bytes: number;
+      database?: components["schemas"]["DatabaseStorageInfo"];
+      /** Disks */
+      disks?: components["schemas"]["DiskUsageInfo"][];
+      /** Downloads Bytes */
+      downloads_bytes: number;
+      /**
+       * Downloads Cache Bytes
+       * @default 0
+       */
+      downloads_cache_bytes?: number;
+      /** Downloads Custom Bytes */
+      downloads_custom_bytes: number;
+      /**
+       * Downloads Files Count
+       * @default 0
+       */
+      downloads_files_count?: number;
+      /** Message */
+      message?: string | null;
+      /**
+       * Plugin Data Bytes
+       * @default 0
+       */
+      plugin_data_bytes?: number;
+      /** Plugins */
+      plugins?: components["schemas"]["PluginStorageInfo"][];
+      /**
+       * Plugins Bytes
+       * @default 0
+       */
+      plugins_bytes?: number;
+      /** Servers */
+      servers?: components["schemas"]["ServerStorageSummary"][];
+      /** Servers Total Bytes */
+      servers_total_bytes: number;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      /**
+       * Themes Bytes
+       * @default 0
+       */
+      themes_bytes?: number;
     };
     /** GetBedrockProcessInfoResponse */
     GetBedrockProcessInfoResponse: {
@@ -4833,7 +6568,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -4846,7 +6580,6 @@ export interface components {
       /**
        * Scope
        * @default application
-       * @constant
        */
       scope?: "application";
       subscriptions?: components["schemas"]["EventSubscriptions"] | null;
@@ -4915,6 +6648,29 @@ export interface components {
        */
       truncated?: boolean;
     };
+    /**
+     * GetPacketLimitConfigResponse
+     * @description Response model containing parsed and raw ``packetlimitconfig.json``.
+     */
+    GetPacketLimitConfigResponse: {
+      config: components["schemas"]["PacketLimitConfig"];
+      /** Exists */
+      exists: boolean;
+      /** Message */
+      message?: string | null;
+      /**
+       * Raw Content
+       * @default
+       */
+      raw_content?: string;
+      /** Server Name */
+      server_name: string;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
     /** GetPermissionsResponse */
     GetPermissionsResponse: {
       /** Message */
@@ -4924,9 +6680,92 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
+    };
+    /**
+     * GetPlayerCustomValueResponse
+     * @description Response model for reading a player custom key.
+     */
+    GetPlayerCustomValueResponse: {
+      /** Found */
+      found: boolean;
+      /** Key */
+      key: string;
+      /** Message */
+      message?: string | null;
+      /** Player Id */
+      player_id: number;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      value?: components["schemas"]["JsonValue"];
+    };
+    /**
+     * GetPlayerHistoryResponse
+     * @description Response model for a player's session history, playtime totals, and past gamertags.
+     */
+    GetPlayerHistoryResponse: {
+      /** Message */
+      message?: string | null;
+      /** Name History */
+      name_history?: components["schemas"]["PlayerNameHistoryEntry"][];
+      /** Per Server */
+      per_server?: components["schemas"]["PlayerServerPlaytime"][];
+      /** Player Id */
+      player_id: number;
+      /** Sessions */
+      sessions?: components["schemas"]["PlayerSessionInfo"][];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      /** Total Playtime Seconds */
+      total_playtime_seconds: number;
+      /** Total Sessions */
+      total_sessions: number;
+    };
+    /** GetPlayerResponse */
+    GetPlayerResponse: {
+      /** Message */
+      message?: string | null;
+      player: components["schemas"]["KnownPlayerInfo"];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
+    /**
+     * GetPluginCredentialsResponse
+     * @description Response model containing a plugin's readiness status and sanitized schema.
+     */
+    GetPluginCredentialsResponse: {
+      /** Configured */
+      configured: boolean;
+      /** Credentials Schema */
+      credentials_schema?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      };
+      /** Fields */
+      fields?: {
+        [key: string]: components["schemas"]["PluginCredentialFieldStatus"];
+      };
+      /** Message */
+      message?: string | null;
+      /** Readiness */
+      readiness:
+        "unconfigured" | "incomplete" | "invalid" | "configured" | "corrupt";
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      /** Updated At */
+      updated_at?: string | null;
     };
     /** GetPluginSettingsResponse */
     GetPluginSettingsResponse: {
@@ -4943,7 +6782,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -4958,7 +6796,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -4975,7 +6812,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -4988,7 +6824,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -5001,7 +6836,20 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
+       */
+      status?: "success";
+    };
+    /**
+     * GetServerIdentityCredentialResponse
+     * @description Response model containing one server's identity key status.
+     */
+    GetServerIdentityCredentialResponse: {
+      identity: components["schemas"]["ServerIdentityCredentialStatus"];
+      /** Message */
+      message?: string | null;
+      /**
+       * Status
+       * @default success
        */
       status?: "success";
     };
@@ -5010,15 +6858,11 @@ export interface components {
       /** Message */
       message?: string | null;
       process: components["schemas"]["ServerProcessStatus"];
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -5035,9 +6879,22 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
+    };
+    /**
+     * GetServerStorageResponse
+     * @description Response containing a server's detailed storage breakdown.
+     */
+    GetServerStorageResponse: {
+      /** Message */
+      message?: string | null;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      storage: components["schemas"]["ServerStorageBreakdown"];
     };
     /** GetSystemAndAppInfoResponse */
     GetSystemAndAppInfoResponse: {
@@ -5052,7 +6909,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
       /**
@@ -5070,9 +6926,27 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
+    };
+    /**
+     * ImportServerIdentityCredentialResponse
+     * @description Response model returned after importing a server identity PEM key.
+     */
+    ImportServerIdentityCredentialResponse: {
+      identity: components["schemas"]["ServerIdentityCredentialStatus"];
+      /** Message */
+      message: string;
+      /**
+       * Restart Required
+       * @default false
+       */
+      restart_required?: boolean;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "skipped" | "partial";
     };
     /** InstallConfirmationResponse */
     InstallConfirmationResponse: {
@@ -5083,7 +6957,6 @@ export interface components {
       /**
        * Status
        * @default confirm_needed
-       * @constant
        */
       status?: "confirm_needed";
     };
@@ -5101,7 +6974,6 @@ export interface components {
       /**
        * Server Name
        * @description Name for the new server.
-       * @example example
        */
       server_name: string;
       /**
@@ -5112,7 +6984,7 @@ export interface components {
       server_version?: string;
       /**
        * Server Zip Path
-       * @description Path to a custom ZIP file, if 'CUSTOM' version is selected.
+       * @description Filename of a custom ZIP in the custom downloads directory, if 'CUSTOM' version is selected.
        */
       server_zip_path?: string | null;
     };
@@ -5125,7 +6997,6 @@ export interface components {
       /**
        * Status
        * @default accepted
-       * @constant
        */
       status?: "accepted";
       /** Task Id */
@@ -5141,10 +7012,9 @@ export interface components {
       name: string;
       /** Path */
       path?: string | null;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Size Bytes */
+      size_bytes?: number | null;
+      /** Status */
       status: "ACTIVE" | "INACTIVE" | "ORPHANED";
       /** Subpacks */
       subpacks?: components["schemas"]["Subpack"][];
@@ -5181,20 +7051,99 @@ export interface components {
     };
     JsonValue: unknown;
     /**
+     * JwtCredentialStatus
+     * @description Non-secret status metadata for the host JWT signing key.
+     */
+    JwtCredentialStatus: {
+      /**
+       * Active Sessions Count
+       * @default 0
+       */
+      active_sessions_count?: number;
+      /** Configured */
+      configured: boolean;
+      /** Error */
+      error?: string | null;
+      /** Fingerprint */
+      fingerprint?: string | null;
+      /** Updated At */
+      updated_at?: string | null;
+    };
+    /**
+     * KnownPlayerInfo
+     * @description Full known or pending player directory record.
+     */
+    KnownPlayerInfo: {
+      /** Alias */
+      alias?: string | null;
+      /** Custom */
+      custom?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      };
+      /** First Seen At */
+      first_seen_at?: string | null;
+      /** Id */
+      id: number;
+      /**
+       * Is Online
+       * @default false
+       */
+      is_online?: boolean;
+      /** Last Seen At */
+      last_seen_at?: string | null;
+      /** Last Server */
+      last_server?: string | null;
+      /** Linked Username */
+      linked_username?: string | null;
+      /** Name */
+      name: string;
+      /** Notes */
+      notes?: string | null;
+      /** Online Servers */
+      online_servers?: string[];
+      /** User Id */
+      user_id?: number | null;
+      /** Xuid */
+      xuid?: string | null;
+    };
+    /**
      * LifecyclePhase
-     * @enum {string}
+     * @description Lifecycle phase for an application or managed subsystem.
      */
     LifecyclePhase: "starting" | "ready" | "stopping" | "stopped" | "failed";
+    /**
+     * LinkPlayerUserPayload
+     * @description Request model for linking or unlinking a BSM user account on a player.
+     */
+    LinkPlayerUserPayload: {
+      /** User Id */
+      user_id?: number | null;
+    };
+    /**
+     * LinkPlayerUserResponse
+     * @description Response model for linking or unlinking a BSM user account on a player.
+     */
+    LinkPlayerUserResponse: {
+      /** Message */
+      message?: string | null;
+      player: components["schemas"]["KnownPlayerInfo"];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
     /** ListAvailableAddonsResponse */
     ListAvailableAddonsResponse: {
       /** Files */
       files: string[];
+      /** Items */
+      items?: components["schemas"]["ContentFileInfo"][];
       /** Message */
       message?: string | null;
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -5202,29 +7151,36 @@ export interface components {
     ListAvailableWorldsResponse: {
       /** Files */
       files: string[];
+      /** Items */
+      items?: components["schemas"]["ContentFileInfo"][];
       /** Message */
       message?: string | null;
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
-    /** ListBackupFilesResponse */
-    ListBackupFilesResponse: {
-      /** Backups */
-      backups:
-        | string[]
-        | {
-            [key: string]: string[];
-          };
+    /** ListExecutionGroupsResponse */
+    ListExecutionGroupsResponse: {
+      /** Groups */
+      groups?: components["schemas"]["ExecutionGroupSummary"][];
+      /** Schedule Id */
+      schedule_id: string;
+    };
+    /**
+     * ListHostCredentialsResponse
+     * @description Response model containing non-secret host credential status metadata.
+     */
+    ListHostCredentialsResponse: {
+      backup: components["schemas"]["BackupCredentialStatus"];
+      jwt: components["schemas"]["JwtCredentialStatus"];
       /** Message */
       message?: string | null;
+      mfa: components["schemas"]["MfaCredentialStatus"];
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -5236,7 +7192,31 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
+       */
+      status?: "success";
+    };
+    /**
+     * ListLogFilesResponse
+     * @description Inventory of available log files for an application or server scope.
+     */
+    ListLogFilesResponse: {
+      /** Active Filename */
+      active_filename?: string | null;
+      /** Files */
+      files: components["schemas"]["LogFileInfo"][];
+    };
+    /**
+     * ListPluginCredentialsResponse
+     * @description Response model listing all plugins declaring ``credentials_model``.
+     */
+    ListPluginCredentialsResponse: {
+      /** Message */
+      message?: string | null;
+      /** Plugins */
+      plugins?: components["schemas"]["PluginCredentialsSummaryItem"][];
+      /**
+       * Status
+       * @default success
        */
       status?: "success";
     };
@@ -5248,6 +7228,12 @@ export interface components {
       schedules?: components["schemas"]["ScheduleEntry"][];
       /** Server Time */
       server_time?: string | null;
+      /** Target Adapters */
+      target_adapters?: {
+        [key: string]: {
+          [key: string]: components["schemas"]["JsonValue"];
+        };
+      };
       /** Task Definitions */
       task_definitions?: {
         [key: string]: {
@@ -5264,6 +7250,21 @@ export interface components {
       /** Timezones */
       timezones?: string[];
     };
+    /**
+     * ListServerIdentityCredentialsResponse
+     * @description Response model listing non-secret server identity key metadata.
+     */
+    ListServerIdentityCredentialsResponse: {
+      /** Message */
+      message?: string | null;
+      /** Servers */
+      servers?: components["schemas"]["ServerIdentityCredentialStatus"][];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
     /** ListSnapshotsResponse */
     ListSnapshotsResponse: {
       /** Backups */
@@ -5273,16 +7274,26 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
+    /** ListTargetOptionsResponse */
+    ListTargetOptionsResponse: {
+      /**
+       * Description
+       * @default
+       */
+      description?: string;
+      /** Label */
+      label: string;
+      /** Options */
+      options?: components["schemas"]["TargetOption"][];
+      /** Resource Type */
+      resource_type: string;
+    };
     /** ListenerFailure */
     ListenerFailure: {
-      /**
-       * Code
-       * @enum {string}
-       */
+      /** Code */
       code:
         | "event_listener_failed"
         | "event_listener_timeout"
@@ -5310,11 +7321,91 @@ export interface components {
       /**
        * Status
        * @default running
-       * @enum {string}
        */
       status?: "running" | "completed" | "failed" | "timed_out" | "cancelled";
       /** Subscription Id */
       subscription_id: string;
+    };
+    /**
+     * LogEntriesPageResponse
+     * @description Filtered, paginated structured application log entries with facet counts.
+     */
+    LogEntriesPageResponse: {
+      /** Entries */
+      entries: components["schemas"]["LogEntry"][];
+      /** File Id */
+      file_id: string;
+      /** Filename */
+      filename: string;
+      /** Has More */
+      has_more: boolean;
+      /** Level Counts */
+      level_counts: {
+        [key: string]: number;
+      };
+      /** Limit */
+      limit: number;
+      /** Loggers */
+      loggers: string[];
+      /** Offset */
+      offset: number;
+      /** Servers */
+      servers: string[];
+      /** Total Entries */
+      total_entries: number;
+      /** Total Matched */
+      total_matched: number;
+      /**
+       * Truncated
+       * @default false
+       */
+      truncated?: boolean;
+    };
+    /**
+     * LogEntry
+     * @description One structured application log record with optional multiline traceback.
+     */
+    LogEntry: {
+      /** Level */
+      level: string;
+      /** Line Number */
+      line_number: number;
+      /** Logger */
+      logger: string;
+      /** Message */
+      message: string;
+      /** Server Name */
+      server_name?: string | null;
+      /** Timestamp */
+      timestamp?: string | null;
+      /** Traceback */
+      traceback?: string | null;
+    };
+    /**
+     * LogFileInfo
+     * @description Metadata for a single discoverable application or server log file.
+     */
+    LogFileInfo: {
+      /** Filename */
+      filename: string;
+      /**
+       * Is Active
+       * @default false
+       */
+      is_active?: boolean;
+      /**
+       * Is Rotated
+       * @default false
+       */
+      is_rotated?: boolean;
+      /** Modified At */
+      modified_at: string;
+      /** Scope */
+      scope: "app" | "server";
+      /** Server Name */
+      server_name?: string | null;
+      /** Size Bytes */
+      size_bytes: number;
     };
     /** LogHistoryPage */
     LogHistoryPage: {
@@ -5329,6 +7420,53 @@ export interface components {
       /** Start */
       start: number;
     };
+    /**
+     * LogRawSearchMatch
+     * @description One matching line from a raw log text search.
+     */
+    LogRawSearchMatch: {
+      /** Line */
+      line: string;
+      /** Line Number */
+      line_number: number;
+    };
+    /**
+     * LogRawSearchResponse
+     * @description Bounded text search matches for a raw or server log file.
+     */
+    LogRawSearchResponse: {
+      /** File Id */
+      file_id: string;
+      /** Filename */
+      filename: string;
+      /** Matches */
+      matches: components["schemas"]["LogRawSearchMatch"][];
+      /** Total Matched */
+      total_matched: number;
+      /**
+       * Truncated
+       * @default false
+       */
+      truncated?: boolean;
+    };
+    /**
+     * LoggingConfigResponse
+     * @description Effective DB-free bootstrap logging configuration.
+     */
+    LoggingConfigResponse: {
+      /** Console Logging Level */
+      console_logging_level:
+        "DEBUG" | "INFO" | "WARNING" | "ERROR" | "CRITICAL" | "NOTSET";
+      /** Log Backup Count */
+      log_backup_count: number;
+      /** Log Keep */
+      log_keep: number;
+      /** Log Max Bytes */
+      log_max_bytes: number;
+      /** Logging Level */
+      logging_level:
+        "DEBUG" | "INFO" | "WARNING" | "ERROR" | "CRITICAL" | "NOTSET";
+    };
     /** LoginSessionInfo */
     LoginSessionInfo: {
       /** Active */
@@ -5340,7 +7478,7 @@ export interface components {
       /** Current */
       current: boolean;
       /** Expired Reason */
-      expired_reason?: ("absolute" | "idle") | null;
+      expired_reason?: "absolute" | "idle" | null;
       /** Expires At */
       expires_at: number;
       /** Id */
@@ -5363,9 +7501,414 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
+    };
+    /**
+     * MarketplaceCatalogResponse
+     * @description Aggregated BSM Marketplace catalog across enabled sources.
+     */
+    MarketplaceCatalogResponse: {
+      /** Bsm Version */
+      bsm_version: string;
+      /** Message */
+      message?: string | null;
+      /** Plugins */
+      plugins?: components["schemas"]["MarketplaceItemInfo"][];
+      /** Sources */
+      sources?: components["schemas"]["MarketplaceSourceInfo"][];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
+    /**
+     * MarketplaceInstallPayload
+     * @description Request payload for installing an item from a BSM Marketplace source.
+     */
+    MarketplaceInstallPayload: {
+      /**
+       * Enable
+       * @description Immediately enable and load the plugin after installation.
+       * @default false
+       */
+      enable?: boolean;
+      /**
+       * Force
+       * @description Bypass min_bsm_version compatibility warning.
+       * @default false
+       */
+      force?: boolean;
+      /**
+       * Kind
+       * @description Optional item kind ('plugin' or 'theme') to disambiguate matching IDs.
+       */
+      kind?: "plugin" | "theme" | null;
+      /**
+       * Overwrite
+       * @description Overwrite an existing user item with the same name.
+       * @default false
+       */
+      overwrite?: boolean;
+      /** Plugin Id */
+      plugin_id: string;
+      /** Source Id */
+      source_id: string;
+    };
+    /**
+     * MarketplaceInstallResponse
+     * @description Response model for installing or upgrading a BSM Marketplace item.
+     */
+    MarketplaceInstallResponse: {
+      /**
+       * Api Compatibility
+       * @default compatible
+       */
+      api_compatibility?: "compatible" | "legacy_deprecated";
+      /** Api Compatibility Message */
+      api_compatibility_message?: string | null;
+      /**
+       * Author
+       * @default
+       */
+      author?: string;
+      /**
+       * Description
+       * @default
+       */
+      description?: string;
+      /**
+       * Enabled
+       * @default false
+       */
+      enabled?: boolean;
+      /**
+       * Kind
+       * @default plugin
+       */
+      kind?: "plugin" | "theme";
+      /** Message */
+      message?: string | null;
+      /**
+       * Overrides Builtin
+       * @default false
+       */
+      overrides_builtin?: boolean;
+      /** Permissions */
+      permissions?: string[];
+      /** Plugin Api Version */
+      plugin_api_version?: string | null;
+      /** Plugin Name */
+      plugin_name: string;
+      /** Plugin Type */
+      plugin_type: "standalone" | "package" | "theme";
+      /** Sha256 */
+      sha256: string;
+      /** Source */
+      source: "user" | "override";
+      /** Source Id */
+      source_id: string;
+      /** Source Name */
+      source_name: string;
+      /** Source Plugin Id */
+      source_plugin_id: string;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      /** Version */
+      version: string;
+    };
+    /**
+     * MarketplaceItemInfo
+     * @description BSM Marketplace item from a configured source enriched with local install state.
+     */
+    MarketplaceItemInfo: {
+      /**
+       * Api Compatibility
+       * @default unknown
+       */
+      api_compatibility?:
+        "compatible" | "legacy_deprecated" | "incompatible" | "unknown";
+      /** Api Compatibility Message */
+      api_compatibility_message?: string | null;
+      /**
+       * Artifact Type
+       * @default py
+       */
+      artifact_type?: "py" | "zip" | "directory" | "css";
+      /**
+       * Author
+       * @default
+       */
+      author?: string;
+      /** Categories */
+      categories?: string[];
+      /**
+       * Compatible
+       * @default true
+       */
+      compatible?: boolean;
+      /**
+       * Description
+       * @default
+       */
+      description?: string;
+      /**
+       * Has Credentials
+       * @default false
+       */
+      has_credentials?: boolean;
+      /**
+       * Has Settings
+       * @default false
+       */
+      has_settings?: boolean;
+      /** Homepage */
+      homepage?: string | null;
+      /**
+       * Installed
+       * @default false
+       */
+      installed?: boolean;
+      /**
+       * Installed Enabled
+       * @default false
+       */
+      installed_enabled?: boolean;
+      /**
+       * Installed From This Source
+       * @default false
+       */
+      installed_from_this_source?: boolean;
+      /** Installed Version */
+      installed_version?: string | null;
+      /**
+       * Kind
+       * @default plugin
+       */
+      kind?: "plugin" | "theme";
+      /** License */
+      license?: string | null;
+      /** License Url */
+      license_url?: string | null;
+      /** Min Bsm Version */
+      min_bsm_version?: string | null;
+      /** Name */
+      name: string;
+      /** Permissions */
+      permissions?: string[];
+      /** Plugin Api Version */
+      plugin_api_version?: string | null;
+      /** Plugin Id */
+      plugin_id: string;
+      /** Preview Colors */
+      preview_colors?: {
+        [key: string]: string[];
+      };
+      /** Ref */
+      ref?: string | null;
+      /** Release Notes */
+      release_notes?: string | null;
+      /** Repository */
+      repository?: string | null;
+      /** Sha256 */
+      sha256?: string | null;
+      /** Source Id */
+      source_id: string;
+      /** Source Name */
+      source_name: string;
+      /** Source Type */
+      source_type: "local" | "github" | "http_catalog";
+      /** Tags */
+      tags?: string[];
+      /**
+       * Update Available
+       * @default false
+       */
+      update_available?: boolean;
+      /** Version */
+      version: string;
+    };
+    /**
+     * MarketplaceSourceCreatePayload
+     * @description Request payload for creating a new BSM Marketplace source.
+     */
+    MarketplaceSourceCreatePayload: {
+      /**
+       * Allow Insecure
+       * @description Allow HTTP and private/LAN network URLs for self-hosted http_catalog sources.
+       * @default false
+       */
+      allow_insecure?: boolean;
+      /**
+       * Enabled
+       * @description Whether this source is active.
+       * @default true
+       */
+      enabled?: boolean;
+      /**
+       * Location
+       * @description Local directory path, GitHub repository ('owner/repo' or URL), or catalog URL.
+       */
+      location: string;
+      /**
+       * Mode
+       * @description 'catalog' for multi-item indexes/directories or 'repo' for single-item repos.
+       * @default catalog
+       */
+      mode?: "catalog" | "repo";
+      /**
+       * Name
+       * @description Unique display name for the source.
+       */
+      name: string;
+      /**
+       * Ref
+       * @description Optional GitHub branch or tag pin (omit to prefer GitHub Releases).
+       */
+      ref?: string | null;
+      /**
+       * Source Type
+       * @description Provider type ('local' directory, 'github' repository, or 'http_catalog' URL).
+       */
+      source_type: "local" | "github" | "http_catalog";
+      /**
+       * Sync Immediately
+       * @description Whether to immediately fetch the source catalog after creation.
+       * @default true
+       */
+      sync_immediately?: boolean;
+      /**
+       * Token
+       * @description Optional authentication token (e.g. GitHub PAT or Bearer token).
+       */
+      token?: string | null;
+    };
+    /**
+     * MarketplaceSourceInfo
+     * @description Non-secret metadata and sync status for a configured BSM Marketplace source.
+     */
+    MarketplaceSourceInfo: {
+      /**
+       * Allow Insecure
+       * @default false
+       */
+      allow_insecure?: boolean;
+      /**
+       * Enabled
+       * @default true
+       */
+      enabled?: boolean;
+      /**
+       * Has Credentials
+       * @default false
+       */
+      has_credentials?: boolean;
+      /** Id */
+      id: string;
+      /**
+       * Is Default
+       * @default false
+       */
+      is_default?: boolean;
+      /** Last Error */
+      last_error?: string | null;
+      /** Last Synced At */
+      last_synced_at?: string | null;
+      /** Location */
+      location: string;
+      /** Mode */
+      mode: "catalog" | "repo";
+      /** Name */
+      name: string;
+      /**
+       * Plugin Count
+       * @default 0
+       */
+      plugin_count?: number;
+      /** Ref */
+      ref?: string | null;
+      /** Source Type */
+      source_type: "local" | "github" | "http_catalog";
+    };
+    /**
+     * MarketplaceSourceResponse
+     * @description Response model returning a single BSM Marketplace source.
+     */
+    MarketplaceSourceResponse: {
+      /** Message */
+      message?: string | null;
+      source: components["schemas"]["MarketplaceSourceInfo"];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
+    /**
+     * MarketplaceSourceUpdatePayload
+     * @description Request payload for updating an existing BSM Marketplace source.
+     */
+    MarketplaceSourceUpdatePayload: {
+      /** Allow Insecure */
+      allow_insecure?: boolean | null;
+      /**
+       * Clear Ref
+       * @default false
+       */
+      clear_ref?: boolean;
+      /**
+       * Clear Token
+       * @default false
+       */
+      clear_token?: boolean;
+      /** Enabled */
+      enabled?: boolean | null;
+      /** Location */
+      location?: string | null;
+      /** Mode */
+      mode?: "catalog" | "repo" | null;
+      /** Name */
+      name?: string | null;
+      /** Ref */
+      ref?: string | null;
+      /** Token */
+      token?: string | null;
+    };
+    /**
+     * MarketplaceSourcesListResponse
+     * @description Response model listing all configured BSM Marketplace sources.
+     */
+    MarketplaceSourcesListResponse: {
+      /** Message */
+      message?: string | null;
+      /** Sources */
+      sources?: components["schemas"]["MarketplaceSourceInfo"][];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
+    /**
+     * MarketplaceUpgradePayload
+     * @description Request payload for upgrading a tracked BSM Marketplace item from its source.
+     */
+    MarketplaceUpgradePayload: {
+      /**
+       * Force
+       * @description Bypass min_bsm_version compatibility warning.
+       * @default false
+       */
+      force?: boolean;
+      /**
+       * Kind
+       * @description Optional item kind ('plugin' or 'theme') to upgrade.
+       */
+      kind?: "plugin" | "theme" | null;
     };
     /** MetricsDiagnostics */
     MetricsDiagnostics: {
@@ -5397,8 +7940,8 @@ export interface components {
       /** Interval Seconds */
       interval_seconds?: number | null;
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default metrics
        */
       kind: "metrics";
       /** Last Duration Ms */
@@ -5442,8 +7985,14 @@ export interface components {
       asyncio_task_count: number;
       /** Background Task Count */
       background_task_count: number;
+      /** Disk Free Bytes */
+      disk_free_bytes?: number | null;
       /** Disk Read Kib S */
       disk_read_kib_s?: number | null;
+      /** Disk Total Bytes */
+      disk_total_bytes?: number | null;
+      /** Disk Used Percent */
+      disk_used_percent?: number | null;
       /** Disk Write Kib S */
       disk_write_kib_s?: number | null;
       /** Epoch */
@@ -5472,6 +8021,25 @@ export interface components {
       timestamp: number;
       /** Uptime Seconds */
       uptime_seconds?: number | null;
+    };
+    /**
+     * MfaCredentialStatus
+     * @description Non-secret status metadata for the host MFA encryption key.
+     */
+    MfaCredentialStatus: {
+      /** Configured */
+      configured: boolean;
+      /**
+       * Enrolled Accounts Count
+       * @default 0
+       */
+      enrolled_accounts_count?: number;
+      /** Error */
+      error?: string | null;
+      /** Fingerprint */
+      fingerprint?: string | null;
+      /** Updated At */
+      updated_at?: string | null;
     };
     /**
      * OperationActivity
@@ -5553,14 +8121,55 @@ export interface components {
        * @default application
        */
       source?: string;
+      /** Stage */
+      stage?: string | null;
       /** Started At */
       started_at: number;
       /**
        * Status
        * @default running
-       * @enum {string}
        */
       status?: "running" | "finished" | "failed" | "cancelled";
+    };
+    /**
+     * PacketLimitAlgorithm
+     * @description Algorithm entry in ``packetlimitconfig.json``.
+     */
+    PacketLimitAlgorithm: {
+      /**
+       * Name
+       * @default BucketPacketLimitAlgorithm
+       */
+      name?: "BucketPacketLimitAlgorithm";
+      params: components["schemas"]["BucketPacketLimitParams"];
+    };
+    /**
+     * PacketLimitConfig
+     * @description Structured representation of Bedrock's ``packetlimitconfig.json``.
+     */
+    PacketLimitConfig: {
+      defaultAlgorithm?: components["schemas"]["PacketLimitAlgorithm"] | null;
+      /** Limitgroups */
+      limitGroups?: components["schemas"]["PacketLimitGroup"][];
+    };
+    /**
+     * PacketLimitConfigPayload
+     * @description HTTP payload for updating ``packetlimitconfig.json``.
+     */
+    PacketLimitConfigPayload: {
+      config: components["schemas"]["PacketLimitConfig"];
+    };
+    /**
+     * PacketLimitGroup
+     * @description Rate limit group targeting one or more Minecraft packet IDs.
+     */
+    PacketLimitGroup: {
+      algorithm: components["schemas"]["PacketLimitAlgorithm"];
+      /**
+       * Minecraftpacketids
+       * @description List of non-negative Minecraft packet IDs.
+       */
+      minecraftPacketIds: number[];
     };
     /** PasskeyInfo */
     PasskeyInfo: {
@@ -5631,44 +8240,26 @@ export interface components {
       };
     };
     /**
+     * PermissionsRemovePayload
+     * @description Request model for removing multiple player permissions by XUID.
+     */
+    PermissionsRemovePayload: {
+      /**
+       * Players
+       * @description List of player XUIDs to remove from permissions.
+       */
+      players: string[];
+    };
+    /**
      * PermissionsSetPayload
      * @description Request model for setting multiple player permissions.
      */
     PermissionsSetPayload: {
       /**
-       * Permissions
+       * Players
        * @description List of player permission entries.
        */
-      permissions: components["schemas"]["PlayerPermissionPayload"][];
-    };
-    /**
-     * PermissionsUpdateResponse
-     * @description Response model for permissions update.
-     */
-    PermissionsUpdateResponse: {
-      /** Errors */
-      errors?: {
-        [key: string]: string;
-      } | null;
-      /** Message */
-      message?: string | null;
-      /** Outcomes */
-      outcomes?: {
-        [key: string]:
-          | components["schemas"]["CompletedItem"]
-          | components["schemas"]["SkippedItem"]
-          | components["schemas"]["FailedItem"];
-      };
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: "success" | "skipped" | "partial";
-      /**
-       * Updated
-       * @default 0
-       */
-      updated?: number;
+      players: components["schemas"]["PlayerPermissionPayload"][];
     };
     /** PersistenceDiagnostics */
     PersistenceDiagnostics: {
@@ -5702,9 +8293,17 @@ export interface components {
       /**
        * Writer Status
        * @default not_started
-       * @enum {string}
        */
       writer_status?: "not_started" | "running" | "failed" | "closed";
+    };
+    /**
+     * PlayerCustomValuePayload
+     * @description Request payload for writing a custom dot-path key on a player.
+     */
+    PlayerCustomValuePayload: {
+      /** Key */
+      key: string;
+      value: components["schemas"]["JsonValue"];
     };
     /** PlayerInfo */
     PlayerInfo: {
@@ -5713,8 +8312,36 @@ export interface components {
       /** Xuid */
       xuid: string;
     };
+    /**
+     * PlayerNameHistoryEntry
+     * @description Previously observed gamertag for a player XUID.
+     */
+    PlayerNameHistoryEntry: {
+      /** Changed At */
+      changed_at: string;
+      /** Name */
+      name: string;
+      /** Replaced By */
+      replaced_by: string;
+    };
+    /**
+     * PlayerPayload
+     * @description Single player entry for adding or updating the global player database.
+     */
+    PlayerPayload: {
+      /** Alias */
+      alias?: string | null;
+      /** Name */
+      name: string;
+      /** Notes */
+      notes?: string | null;
+      /** Xuid */
+      xuid?: string | null;
+    };
     /** PlayerPermission */
     PlayerPermission: {
+      /** Alias */
+      alias?: string | null;
       /** Name */
       name: string;
       /** Permission Level */
@@ -5724,16 +8351,13 @@ export interface components {
     };
     /**
      * PlayerPermissionPayload
-     * @description Represent a single player's permission data sent from the client.
+     * @description Represent a single player's permission entry sent from the client.
      */
     PlayerPermissionPayload: {
       /** Name */
-      name: string;
-      /**
-       * Permission Level
-       * @enum {string}
-       */
-      permission_level: "visitor" | "member" | "operator";
+      name?: string | null;
+      /** Permission */
+      permission: "visitor" | "member" | "operator";
       /** Xuid */
       xuid: string;
     };
@@ -5753,6 +8377,123 @@ export interface components {
       error: components["schemas"]["FailureInfo"];
       /** Server */
       server: string;
+    };
+    /**
+     * PlayerServerPlaytime
+     * @description Per-server playtime and session summary for a player.
+     */
+    PlayerServerPlaytime: {
+      /** Last Seen At */
+      last_seen_at?: string | null;
+      /** Server Name */
+      server_name: string;
+      /** Session Count */
+      session_count: number;
+      /** Total Playtime Seconds */
+      total_playtime_seconds: number;
+    };
+    /**
+     * PlayerSessionInfo
+     * @description Recorded player session entry on a Bedrock server.
+     */
+    PlayerSessionInfo: {
+      /** Connected At */
+      connected_at: string;
+      /** Disconnect Reason */
+      disconnect_reason?: string | null;
+      /** Disconnected At */
+      disconnected_at?: string | null;
+      /** Duration Seconds */
+      duration_seconds: number;
+      /** Id */
+      id: number;
+      /**
+       * Is Active
+       * @default false
+       */
+      is_active?: boolean;
+      /** Server Name */
+      server_name: string;
+    };
+    /**
+     * PluginCredentialFieldStatus
+     * @description Per-field metadata for one declared plugin credential field.
+     */
+    PluginCredentialFieldStatus: {
+      /**
+       * Auto Init
+       * @default false
+       */
+      auto_init?: boolean;
+      /** Configured */
+      configured: boolean;
+      /**
+       * Generatable
+       * @default false
+       */
+      generatable?: boolean;
+      /** Generator Kind */
+      generator_kind?: string | null;
+      /** Required */
+      required: boolean;
+      /**
+       * Reveal Once
+       * @default false
+       */
+      reveal_once?: boolean;
+    };
+    /**
+     * PluginCredentialsGeneratePayload
+     * @description HTTP payload for generating or regenerating declarative plugin credentials.
+     */
+    PluginCredentialsGeneratePayload: {
+      /** Fields */
+      fields?: string[] | null;
+      /**
+       * Force
+       * @default false
+       */
+      force?: boolean;
+    };
+    /**
+     * PluginCredentialsSummaryItem
+     * @description Summary metadata for one plugin declaring ``credentials_model``.
+     */
+    PluginCredentialsSummaryItem: {
+      /** Configured */
+      configured: boolean;
+      /** Error */
+      error?: string | null;
+      /** Fields */
+      fields?: {
+        [key: string]: components["schemas"]["PluginCredentialFieldStatus"];
+      };
+      /** Plugin Id */
+      plugin_id: string;
+      /** Readiness */
+      readiness:
+        "unconfigured" | "incomplete" | "invalid" | "configured" | "corrupt";
+      /** Updated At */
+      updated_at?: string | null;
+    };
+    /**
+     * PluginCredentialsUpdatePayload
+     * @description HTTP payload for writing or replacing a plugin's managed credentials.
+     */
+    PluginCredentialsUpdatePayload: {
+      /**
+       * Credentials
+       * @description Credential field values to write; secret values are never returned.
+       */
+      credentials: {
+        [key: string]: components["schemas"]["JsonValue"];
+      };
+      /**
+       * Replace
+       * @description When true, replace all stored credentials instead of merging with existing fields.
+       * @default false
+       */
+      replace?: boolean;
     };
     /** PluginDiagnostic */
     PluginDiagnostic: {
@@ -5806,10 +8547,22 @@ export interface components {
     /** PluginInfo */
     PluginInfo: {
       /**
+       * Api Compatibility
+       * @default unknown
+       */
+      api_compatibility?:
+        "compatible" | "legacy_deprecated" | "incompatible" | "unknown";
+      /** Api Compatibility Message */
+      api_compatibility_message?: string | null;
+      /**
        * Author
        * @default
        */
       author?: string;
+      /** Code Size Bytes */
+      code_size_bytes?: number | null;
+      /** Data Size Bytes */
+      data_size_bytes?: number | null;
       /**
        * Description
        * @default
@@ -5817,6 +8570,13 @@ export interface components {
       description?: string;
       /** Enabled */
       enabled: boolean;
+      /** Error Message */
+      error_message?: string | null;
+      /**
+       * Has Credentials
+       * @default false
+       */
+      has_credentials?: boolean;
       /**
        * Has Global Settings
        * @default false
@@ -5832,8 +8592,33 @@ export interface components {
        * @default false
        */
       has_settings?: boolean;
+      /** Installed Ref */
+      installed_ref?: string | null;
+      /** Installed Sha256 */
+      installed_sha256?: string | null;
+      /** Installed Source Id */
+      installed_source_id?: string | null;
+      /** Installed Source Name */
+      installed_source_name?: string | null;
+      /**
+       * Overrides Builtin
+       * @default false
+       */
+      overrides_builtin?: boolean;
       /** Permissions */
       permissions?: string[];
+      /** Plugin Api Version */
+      plugin_api_version?: string | null;
+      /**
+       * Plugin Type
+       * @default standalone
+       */
+      plugin_type?: "standalone" | "package";
+      /**
+       * Source
+       * @default user
+       */
+      source?: "builtin" | "user";
       /**
        * Status
        * @default UNKNOWN
@@ -5858,10 +8643,7 @@ export interface components {
             [key: string]: components["schemas"]["JsonValue"];
           }[]
         | null;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "success" | "skipped" | "partial";
     };
     /** PluginSettingsPayload */
@@ -5869,7 +8651,6 @@ export interface components {
       /**
        * Scope
        * @default plugin
-       * @enum {string}
        */
       scope?: "plugin" | "global" | "server";
       /** Server Name */
@@ -5891,6 +8672,96 @@ export interface components {
       enabled: boolean;
     };
     /**
+     * PluginStorageInfo
+     * @description Per-plugin code and data storage breakdown (including orphaned data directories).
+     */
+    PluginStorageInfo: {
+      /**
+       * Code Bytes
+       * @default 0
+       */
+      code_bytes?: number;
+      /**
+       * Data Bytes
+       * @default 0
+       */
+      data_bytes?: number;
+      /**
+       * Installed
+       * @default true
+       */
+      installed?: boolean;
+      /**
+       * Is Orphaned
+       * @default false
+       */
+      is_orphaned?: boolean;
+      /** Plugin Name */
+      plugin_name: string;
+      /**
+       * Source
+       * @default user
+       */
+      source?: "builtin" | "user" | "orphaned";
+      /**
+       * Total Bytes
+       * @default 0
+       */
+      total_bytes?: number;
+    };
+    /**
+     * PluginUploadResponse
+     * @description Response model for uploading a standalone or package plugin.
+     */
+    PluginUploadResponse: {
+      /**
+       * Api Compatibility
+       * @default compatible
+       */
+      api_compatibility?: "compatible" | "legacy_deprecated";
+      /** Api Compatibility Message */
+      api_compatibility_message?: string | null;
+      /**
+       * Author
+       * @default
+       */
+      author?: string;
+      /**
+       * Description
+       * @default
+       */
+      description?: string;
+      /**
+       * Enabled
+       * @default false
+       */
+      enabled?: boolean;
+      /** Message */
+      message?: string | null;
+      /**
+       * Overrides Builtin
+       * @default false
+       */
+      overrides_builtin?: boolean;
+      /** Permissions */
+      permissions?: string[];
+      /** Plugin Api Version */
+      plugin_api_version?: string | null;
+      /** Plugin Name */
+      plugin_name: string;
+      /** Plugin Type */
+      plugin_type: "standalone" | "package";
+      /** Source */
+      source: "user" | "override";
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      /** Version */
+      version: string;
+    };
+    /**
      * PluginValues
      * @description Explicit observations; string dumps and secrets are excluded.
      */
@@ -5898,12 +8769,11 @@ export interface components {
       /**
        * Health
        * @default unknown
-       * @enum {string}
        */
       health?: "ok" | "degraded" | "unknown";
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default plugin_values
        */
       kind: "plugin_values";
       /** Units */
@@ -5919,8 +8789,8 @@ export interface components {
     /** PluginsDiagnostics */
     PluginsDiagnostics: {
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default plugins
        */
       kind: "plugins";
       /** Plugins */
@@ -5995,7 +8865,6 @@ export interface components {
       /**
        * Output Source
        * @default unknown
-       * @enum {string}
        */
       output_source?: "file" | "pipe" | "unknown";
       /** Phase */
@@ -6058,10 +8927,7 @@ export interface components {
       error?: string | null;
       /** Queued Bytes */
       queued_bytes: number;
-      /**
-       * Source
-       * @enum {string}
-       */
+      /** Source */
       source: "file" | "pipe" | "unknown";
     };
     /** ProcessesDiagnostics */
@@ -6074,8 +8940,8 @@ export interface components {
       /** Identity Error */
       identity_error?: string | null;
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default processes
        */
       kind: "processes";
       /** Last Monitor At */
@@ -6124,10 +8990,8 @@ export interface components {
     /**
      * ProfileUpdatePayload
      * @description Request payload for updating user profile details.
-     *
-     *     :ivar full_name: The user's full name.
-     *
-     *     :ivar email: The user's email address.
+     * :ivar full_name: The user's full name.
+     * :ivar email: The user's email address.
      */
     ProfileUpdatePayload: {
       /** Email */
@@ -6156,7 +9020,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -6175,6 +9038,93 @@ export interface components {
        * @description Number of most recent files to keep. Defaults to config if omitted.
        */
       keep?: number | null;
+    };
+    /**
+     * PruneLogsPayload
+     * @description Options for previewing or pruning old rotated application and server logs.
+     */
+    PruneLogsPayload: {
+      /**
+       * Dry Run
+       * @default true
+       */
+      dry_run?: boolean;
+      /**
+       * Include App Logs
+       * @default true
+       */
+      include_app_logs?: boolean;
+      /**
+       * Include Server Logs
+       * @default true
+       */
+      include_server_logs?: boolean;
+      /**
+       * Older Than Days
+       * @default 30
+       */
+      older_than_days?: number;
+    };
+    /**
+     * PruneLogsResponse
+     * @description Result of a log pruning dry-run preview or execution.
+     */
+    PruneLogsResponse: {
+      /** Dry Run */
+      dry_run: boolean;
+      /**
+       * Files Deleted
+       * @default 0
+       */
+      files_deleted?: number;
+      /**
+       * Files Matched
+       * @default 0
+       */
+      files_matched?: number;
+      /** Message */
+      message?: string | null;
+      /**
+       * Reclaimed Bytes
+       * @default 0
+       */
+      reclaimed_bytes?: number;
+      /** Sample Files */
+      sample_files?: string[];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
+    /**
+     * PurgePluginDataResponse
+     * @description Result of previewing or purging a plugin's data directory.
+     */
+    PurgePluginDataResponse: {
+      /** Dry Run */
+      dry_run: boolean;
+      /**
+       * Files Count
+       * @default 0
+       */
+      files_count?: number;
+      /** Is Orphaned */
+      is_orphaned: boolean;
+      /** Message */
+      message?: string | null;
+      /** Name */
+      name: string;
+      /**
+       * Reclaimed Bytes
+       * @default 0
+       */
+      reclaimed_bytes?: number;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
     };
     /** RecentDiagnosticCounts */
     RecentDiagnosticCounts: {
@@ -6199,7 +9149,6 @@ export interface components {
       /**
        * Bucket Seconds
        * @default 10
-       * @constant
        */
       bucket_seconds?: 10;
       /** By Subsystem */
@@ -6226,7 +9175,6 @@ export interface components {
       /**
        * Window Seconds
        * @default 300
-       * @constant
        */
       window_seconds?: 300;
     };
@@ -6252,17 +9200,13 @@ export interface components {
       last_review?: components["schemas"]["RecoveryReportReview"] | null;
       /** Missing Key Count */
       missing_key_count: number;
-      /**
-       * Readiness
-       * @enum {string}
-       */
+      /** Readiness */
       readiness: "ready" | "attention" | "unavailable";
       /** Recovery Pending */
       recovery_pending: boolean;
       /**
        * Report Version
        * @default 1
-       * @constant
        */
       report_version?: 1;
     };
@@ -6278,10 +9222,7 @@ export interface components {
       encrypted: boolean;
       /** Key Available */
       key_available: boolean;
-      /**
-       * Verification Status
-       * @enum {string}
-       */
+      /** Verification Status */
       verification_status: "unverified" | "verified" | "failed";
       /** Verified At */
       verified_at?: string | null;
@@ -6297,10 +9238,7 @@ export interface components {
        * @default 0
        */
       checked_files?: number;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "passed" | "failed" | "running";
     };
     /** RecoveryReportOutcome */
@@ -6340,10 +9278,7 @@ export interface components {
        * @default false
        */
       restarted?: boolean;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "completed" | "failed" | "cancelled";
     };
     /** RecoveryReportResponse */
@@ -6354,7 +9289,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -6400,7 +9334,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -6418,7 +9351,6 @@ export interface components {
       /**
        * Owner Limits Scope
        * @default plugins
-       * @constant
        */
       owner_limits_scope?: "plugins";
       /** Pending */
@@ -6451,7 +9383,26 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
+       */
+      status?: "success" | "skipped" | "partial";
+    };
+    /**
+     * ReloadPacketLimitConfigResponse
+     * @description Response model returned after triggering ``reloadpacketlimitconfig``.
+     */
+    ReloadPacketLimitConfigResponse: {
+      /** Message */
+      message: string;
+      /**
+       * Reloaded
+       * @default false
+       */
+      reloaded?: boolean;
+      /** Server Name */
+      server_name: string;
+      /**
+       * Status
+       * @default success
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -6462,7 +9413,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -6473,37 +9423,100 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
     /** RemoveFromAllowlistResponse */
     RemoveFromAllowlistResponse: {
-      details: components["schemas"]["AllowlistRemovalDetails"];
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
       /** Message */
-      message?: string | null;
+      message: string;
+      /** Server Name */
+      server_name: string;
+      /** Skipped */
+      skipped?: string[];
       /**
        * Status
        * @default success
-       * @constant
        */
-      status?: "success";
+      status?: "success" | "partial" | "skipped" | "failed";
+    };
+    /** RemovePermissionsResponse */
+    RemovePermissionsResponse: {
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
+      /** Message */
+      message: string;
+      /** Server Name */
+      server_name: string;
+      /** Skipped */
+      skipped?: string[];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "partial" | "skipped" | "failed";
+    };
+    /**
+     * RemovePlayersPayload
+     * @description Request model for removing players from the global player database by ID.
+     */
+    RemovePlayersPayload: {
+      /**
+       * Player Ids
+       * @description List of player IDs to remove from the global player database.
+       */
+      player_ids: number[];
+    };
+    /**
+     * RemovePlayersResponse
+     * @description Batch response for removing global players.
+     */
+    RemovePlayersResponse: {
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
+      /** Message */
+      message: string;
+      /** Skipped */
+      skipped?: string[];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "partial" | "skipped" | "failed";
     };
     /** RemoveServerBanResponse */
     RemoveServerBanResponse: {
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
       /** Message */
       message: string;
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
+      /** Skipped */
+      skipped?: string[];
       /**
        * Status
        * @default success
-       * @enum {string}
        */
-      status?: "success" | "skipped" | "partial";
+      status?: "success" | "partial" | "skipped" | "failed";
     };
     /** RenamePasskey */
     RenamePasskey: {
@@ -6521,42 +9534,68 @@ export interface components {
       /** Resource */
       resource: string;
     };
+    /** RestartRequest */
+    RestartRequest: Record<string, never>;
+    /** RestartResponse */
+    RestartResponse: {
+      /**
+       * Debug
+       * @default false
+       */
+      debug?: boolean;
+      /**
+       * Hosting Mode
+       * @default direct
+       */
+      hosting_mode?:
+        "direct" | "detached" | "windows_service" | "external_asgi";
+      /** Instance Id */
+      instance_id: string;
+      phase: components["schemas"]["LifecyclePhase"];
+      /** Pid */
+      pid: number;
+      /**
+       * Reload Enabled
+       * @default false
+       */
+      reload_enabled?: boolean;
+      /** Restart Reason */
+      restart_reason?:
+        "administrator" | "local_cli" | "service" | "signal" | null;
+      /**
+       * Restart Requested
+       * @default false
+       */
+      restart_requested?: boolean;
+      /**
+       * Restart Supported
+       * @default false
+       */
+      restart_supported?: boolean;
+      /** Shutdown Reason */
+      shutdown_reason?:
+        "administrator" | "local_cli" | "service" | "signal" | null;
+      /** Shutdown Requested */
+      shutdown_requested: boolean;
+      /**
+       * Status
+       * @default accepted
+       */
+      status?: "accepted";
+    };
     /** RestartServerResponse */
     RestartServerResponse: {
       /** Message */
       message: string;
-      /**
-       * Outcome
-       * @enum {string}
-       */
+      /** Outcome */
       outcome: "restarted" | "started";
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
-    };
-    /**
-     * RestoreActionPayload
-     * @description Request model for triggering a restore action.
-     */
-    RestoreActionPayload: {
-      /**
-       * Backup File
-       * @description Name of the backup file (basename) to restore from (required if not 'all').
-       */
-      backup_file?: string | null;
-      /**
-       * Restore Type
-       * @description Type of restore: 'world', 'properties', 'allowlist', 'permissions', or 'all'.
-       */
-      restore_type: string;
     };
     /** RestoreRecoveryResponse */
     RestoreRecoveryResponse: {
@@ -6566,7 +9605,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -6592,30 +9630,57 @@ export interface components {
     };
     /** RevokeSessions */
     RevokeSessions: {
-      /**
-       * Mode
-       * @enum {string}
-       */
+      /** Mode */
       mode: "others" | "all";
     };
     /** RevokeTrustedDevices */
     RevokeTrustedDevices: {
-      /**
-       * Mode
-       * @enum {string}
-       */
+      /** Mode */
       mode: "others" | "all";
+    };
+    /**
+     * RotateHostCredentialResponse
+     * @description Response model returned after safely rotating a host credential.
+     */
+    RotateHostCredentialResponse: {
+      /** Active Key Id */
+      active_key_id?: string | null;
+      /** Configured */
+      configured: boolean;
+      /** Fingerprint */
+      fingerprint?: string | null;
+      /** Key Count */
+      key_count?: number | null;
+      /** Kind */
+      kind: "jwt" | "mfa" | "backup";
+      /** Message */
+      message: string;
+      /** Reencrypted Accounts */
+      reencrypted_accounts?: number | null;
+      /** Sessions Revoked */
+      sessions_revoked?: number | null;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "skipped" | "partial";
+      /** Updated At */
+      updated_at?: string | null;
     };
     /** RuntimeDiagnostics */
     RuntimeDiagnostics: {
+      /** Debug */
+      debug?: boolean | null;
       /**
        * Draining Workers
        * @default 0
        */
       draining_workers?: number;
+      /** Hosting Mode */
+      hosting_mode?: string | null;
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default runtime
        */
       kind: "runtime";
       /** Oldest Draining Worker Seconds */
@@ -6638,6 +9703,14 @@ export interface components {
        * @default false
        */
       ready?: boolean;
+      /** Reload Enabled */
+      reload_enabled?: boolean | null;
+      /** Restart Reason */
+      restart_reason?: string | null;
+      /** Restart Requested */
+      restart_requested?: boolean | null;
+      /** Restart Supported */
+      restart_supported?: boolean | null;
       /**
        * Running Workers
        * @default 0
@@ -6662,16 +9735,59 @@ export interface components {
     };
     /** RuntimeStatus */
     RuntimeStatus: {
+      /**
+       * Debug
+       * @default false
+       */
+      debug?: boolean;
+      /**
+       * Hosting Mode
+       * @default direct
+       */
+      hosting_mode?:
+        "direct" | "detached" | "windows_service" | "external_asgi";
       /** Instance Id */
       instance_id: string;
       phase: components["schemas"]["LifecyclePhase"];
       /** Pid */
       pid: number;
+      /**
+       * Reload Enabled
+       * @default false
+       */
+      reload_enabled?: boolean;
+      /** Restart Reason */
+      restart_reason?:
+        "administrator" | "local_cli" | "service" | "signal" | null;
+      /**
+       * Restart Requested
+       * @default false
+       */
+      restart_requested?: boolean;
+      /**
+       * Restart Supported
+       * @default false
+       */
+      restart_supported?: boolean;
       /** Shutdown Reason */
       shutdown_reason?:
-        ("administrator" | "local_cli" | "service" | "signal") | null;
+        "administrator" | "local_cli" | "service" | "signal" | null;
       /** Shutdown Requested */
       shutdown_requested: boolean;
+    };
+    /**
+     * SaveServerIdentityCredentialResponse
+     * @description Response model returned after saving a running server's identity key.
+     */
+    SaveServerIdentityCredentialResponse: {
+      identity: components["schemas"]["ServerIdentityCredentialStatus"];
+      /** Message */
+      message: string;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "skipped" | "partial";
     };
     /** ScanAndUpdatePlayerDbResponse */
     ScanAndUpdatePlayerDbResponse: {
@@ -6681,7 +9797,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "partial";
     };
@@ -6700,17 +9815,15 @@ export interface components {
        * @default true
        */
       enabled?: boolean;
+      execution?: components["schemas"]["ExecutionPolicy"];
       /** Options */
       options?: {
         [key: string]: components["schemas"]["JsonValue"];
       };
-      /** Server Name */
-      server_name: string;
-      /**
-       * Stagger Minutes
-       * @default 15
-       */
-      stagger_minutes?: number;
+      /** Targets */
+      targets?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      } | null;
       /** Task */
       task: string;
       /**
@@ -6746,15 +9859,14 @@ export interface components {
       last_status?: string | null;
       /** Last Success At */
       last_success_at?: string | null;
-      /**
-       * Legacy
-       * @default false
-       */
-      legacy?: boolean;
+      /** Missing Targets */
+      missing_targets?: string[];
       /** Next Attempt At */
       next_attempt_at?: string | null;
       /** Next Run At */
       next_run_at?: string | null;
+      /** Recent Groups */
+      recent_groups?: components["schemas"]["ExecutionGroupSummary"][];
       /**
        * Retry Exhausted
        * @default false
@@ -6762,10 +9874,6 @@ export interface components {
       retry_exhausted?: boolean;
       /** Revision */
       revision?: string | null;
-      /** Runs */
-      runs?: {
-        [key: string]: components["schemas"]["JsonValue"];
-      }[];
       /** Schedule Id */
       schedule_id: string;
     };
@@ -6781,17 +9889,15 @@ export interface components {
        * @default true
        */
       enabled?: boolean;
+      execution?: components["schemas"]["ExecutionPolicy"];
       /** Options */
       options?: {
         [key: string]: components["schemas"]["JsonValue"];
       };
-      /** Server Name */
-      server_name: string;
-      /**
-       * Stagger Minutes
-       * @default 15
-       */
-      stagger_minutes?: number;
+      /** Targets */
+      targets?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      } | null;
       /** Task */
       task: string;
       /**
@@ -6861,15 +9967,11 @@ export interface components {
     SendCommandResponse: {
       /** Message */
       message: string;
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -6879,6 +9981,52 @@ export interface components {
       permissions: string[];
       /** Server Id */
       server_id: string;
+    };
+    /**
+     * ServerIdentityCredentialStatus
+     * @description Non-secret status metadata for one Bedrock server's ``server_identity_key.pem``.
+     */
+    ServerIdentityCredentialStatus: {
+      /** Configured */
+      configured: boolean;
+      /** Curve */
+      curve?: string | null;
+      /** Error */
+      error?: string | null;
+      /** Fingerprint */
+      fingerprint?: string | null;
+      /** Readiness */
+      readiness:
+        "unconfigured" | "incomplete" | "invalid" | "configured" | "corrupt";
+      /** Server Name */
+      server_name: string;
+      /** Server Running */
+      server_running: boolean;
+      /** Updated At */
+      updated_at?: string | null;
+    };
+    /**
+     * ServerIdentityGeneratePayload
+     * @description HTTP payload for generating or rotating a server's P-384 identity PEM key.
+     */
+    ServerIdentityGeneratePayload: {
+      /**
+       * Overwrite
+       * @description When true, replace an existing saved identity key.
+       * @default false
+       */
+      overwrite?: boolean;
+    };
+    /**
+     * ServerIdentityImportPayload
+     * @description HTTP payload for importing an unencrypted P-384 PEM identity key.
+     */
+    ServerIdentityImportPayload: {
+      /**
+       * Pem
+       * @description Unencrypted P-384 (secp384r1) private-key PEM content.
+       */
+      pem: string;
     };
     /** ServerMetrics */
     ServerMetrics: {
@@ -6928,10 +10076,89 @@ export interface components {
       /** @description The new value for the setting. */
       value: components["schemas"]["JsonValue"];
     };
+    /**
+     * ServerStorageBreakdown
+     * @description Detailed disk usage breakdown for one managed server.
+     */
+    ServerStorageBreakdown: {
+      /** Active World Bytes */
+      active_world_bytes: number;
+      /** Active World Name */
+      active_world_name?: string | null;
+      /** Addons Bytes */
+      addons_bytes: number;
+      /** Backups Bytes */
+      backups_bytes: number;
+      /**
+       * Backups Count
+       * @default 0
+       */
+      backups_count?: number;
+      /**
+       * Cached
+       * @default false
+       */
+      cached?: boolean;
+      /**
+       * Computed At
+       * Format: date-time
+       */
+      computed_at: string;
+      /**
+       * Logs Bytes
+       * @default 0
+       */
+      logs_bytes?: number;
+      /**
+       * Other Bytes
+       * @default 0
+       */
+      other_bytes?: number;
+      /** Server Name */
+      server_name: string;
+      /** Total Bytes */
+      total_bytes: number;
+      /** Worlds */
+      worlds?: components["schemas"]["WorldStorageInfo"][];
+      /** Worlds Total Bytes */
+      worlds_total_bytes: number;
+    };
+    /**
+     * ServerStorageSummary
+     * @description Summary of disk usage for one managed server.
+     */
+    ServerStorageSummary: {
+      /** Active World Bytes */
+      active_world_bytes: number;
+      /** Active World Name */
+      active_world_name?: string | null;
+      /** Addons Bytes */
+      addons_bytes: number;
+      /** Backups Bytes */
+      backups_bytes: number;
+      /**
+       * Backups Count
+       * @default 0
+       */
+      backups_count?: number;
+      /** Server Name */
+      server_name: string;
+      /** Total Bytes */
+      total_bytes: number;
+      /** Worlds Total Bytes */
+      worlds_total_bytes: number;
+    };
     /** ServerSummary */
     ServerSummary: {
+      /**
+       * Command Available
+       * @default false
+       */
+      command_available?: boolean;
       /** Epoch */
       epoch?: string | null;
+      /** Last Player Activity At */
+      last_player_activity_at?: string | null;
       /** Name */
       name: string;
       /**
@@ -6946,12 +10173,29 @@ export interface components {
        * @default true
        */
       players_available?: boolean;
+      /**
+       * Process Owned
+       * @default false
+       */
+      process_owned?: boolean;
       /** Revision */
       revision?: number | null;
       /** Status */
       status: string;
+      /**
+       * Unmanaged
+       * @default false
+       */
+      unmanaged?: boolean;
       /** Version */
       version: string;
+    };
+    /** SetAccountPermissions */
+    SetAccountPermissions: {
+      /** Mode */
+      mode: "role" | "custom";
+      /** Permissions */
+      permissions?: string[];
     };
     /** SetGlobalSettingResponse */
     SetGlobalSettingResponse: {
@@ -6960,9 +10204,65 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
+    };
+    /**
+     * SetPacketLimitConfigResponse
+     * @description Response model returned after updating ``packetlimitconfig.json``.
+     */
+    SetPacketLimitConfigResponse: {
+      config: components["schemas"]["PacketLimitConfig"];
+      /** Message */
+      message: string;
+      /** Server Name */
+      server_name: string;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "skipped" | "partial";
+    };
+    /** SetPermissionsResponse */
+    SetPermissionsResponse: {
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
+      /** Message */
+      message: string;
+      /** Server Name */
+      server_name: string;
+      /** Skipped */
+      skipped?: string[];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "partial" | "skipped" | "failed";
+    };
+    /**
+     * SetPlayerCustomValueResponse
+     * @description Response model for writing a player custom key.
+     */
+    SetPlayerCustomValueResponse: {
+      /** Custom */
+      custom?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      };
+      /** Key */
+      key: string;
+      /** Message */
+      message?: string | null;
+      /** Player Id */
+      player_id: number;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
     };
     /** SetPluginSettingResponse */
     SetPluginSettingResponse: {
@@ -6971,7 +10271,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -6982,7 +10281,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -6990,15 +10288,11 @@ export interface components {
     SetPropertiesResponse: {
       /** Message */
       message: string;
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -7006,25 +10300,18 @@ export interface components {
     SetServerAccess: {
       /** Grants */
       grants?: components["schemas"]["ServerGrant"][];
-      /**
-       * Mode
-       * @enum {string}
-       */
+      /** Mode */
       mode: "all" | "assigned";
     };
     /** SetServerSettingResponse */
     SetServerSettingResponse: {
       /** Message */
       message: string;
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -7053,36 +10340,50 @@ export interface components {
     ShutdownRequest: Record<string, never>;
     /** ShutdownResponse */
     ShutdownResponse: {
+      /**
+       * Debug
+       * @default false
+       */
+      debug?: boolean;
+      /**
+       * Hosting Mode
+       * @default direct
+       */
+      hosting_mode?:
+        "direct" | "detached" | "windows_service" | "external_asgi";
       /** Instance Id */
       instance_id: string;
       phase: components["schemas"]["LifecyclePhase"];
       /** Pid */
       pid: number;
+      /**
+       * Reload Enabled
+       * @default false
+       */
+      reload_enabled?: boolean;
+      /** Restart Reason */
+      restart_reason?:
+        "administrator" | "local_cli" | "service" | "signal" | null;
+      /**
+       * Restart Requested
+       * @default false
+       */
+      restart_requested?: boolean;
+      /**
+       * Restart Supported
+       * @default false
+       */
+      restart_supported?: boolean;
       /** Shutdown Reason */
       shutdown_reason?:
-        ("administrator" | "local_cli" | "service" | "signal") | null;
+        "administrator" | "local_cli" | "service" | "signal" | null;
       /** Shutdown Requested */
       shutdown_requested: boolean;
       /**
        * Status
        * @default accepted
-       * @constant
        */
       status?: "accepted";
-    };
-    /** SkippedItem */
-    SkippedItem: {
-      /** Error */
-      error?: null;
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      outcome: "skipped";
-      /** Path */
-      path?: null;
-      /** Reason */
-      reason: string;
     };
     /** SnapshotCopyPayload */
     SnapshotCopyPayload: {
@@ -7120,7 +10421,12 @@ export interface components {
       /** Encrypted */
       encrypted?: boolean | null;
       /** Mode */
-      mode?: ("world" | "selected" | "full") | null;
+      mode?: "world" | "selected" | "full" | null;
+      /**
+       * Stop Start Server
+       * @default false
+       */
+      stop_start_server?: boolean;
     };
     /** SnapshotInspectPayload */
     SnapshotInspectPayload: {
@@ -7129,10 +10435,7 @@ export interface components {
     };
     /** SnapshotManagePayload */
     SnapshotManagePayload: {
-      /**
-       * Action
-       * @enum {string}
-       */
+      /** Action */
       action:
         "verify" | "pin" | "unpin" | "copy" | "test_key" | "annotate" | "drill";
       /** Destination */
@@ -7198,20 +10501,13 @@ export interface components {
     StartServerResponse: {
       /** Message */
       message: string;
-      /**
-       * Outcome
-       * @enum {string}
-       */
+      /** Outcome */
       outcome: "started" | "already_running";
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
@@ -7224,8 +10520,8 @@ export interface components {
       /** Epoch */
       epoch: string;
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default state
        */
       kind: "state";
       /** Observation Revision */
@@ -7241,24 +10537,20 @@ export interface components {
     StopServerResponse: {
       /** Message */
       message: string;
-      /**
-       * Outcome
-       * @enum {string}
-       */
+      /** Outcome */
       outcome: "stopped" | "already_stopped";
-      /**
-       * Server Name
-       * @example example
-       */
+      /** Server Name */
       server_name: string;
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
     };
-    /** StorageDiagnostics */
+    /**
+     * StorageDiagnostics
+     * @description Owned storage write and reload telemetry without querying the database.
+     */
     StorageDiagnostics: {
       /**
        * Active
@@ -7276,8 +10568,8 @@ export interface components {
        */
       failures?: number;
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default storage
        */
       kind: "storage";
       /** Last Duration Ms */
@@ -7351,9 +10643,81 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
+    };
+    /**
+     * TargetExecutionEntry
+     * @description Per-target execution state inside an :class:`ExecutionGroupDetail`.
+     */
+    TargetExecutionEntry: {
+      /**
+       * Attempts
+       * @default 0
+       */
+      attempts?: number;
+      /** Config Revision */
+      config_revision?: string | null;
+      /** Correlation Id */
+      correlation_id?: string | null;
+      /** Error */
+      error?: string | null;
+      /** Execution Id */
+      execution_id: string;
+      /** Finished At */
+      finished_at?: string | null;
+      /** Group Id */
+      group_id: string;
+      /** Idempotency Key */
+      idempotency_key: string;
+      /** Next Retry At */
+      next_retry_at?: string | null;
+      /** Not Before */
+      not_before?: string | null;
+      /** Options Snapshot */
+      options_snapshot?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      } | null;
+      /**
+       * Retry Count
+       * @default 0
+       */
+      retry_count?: number;
+      /** Schedule Id */
+      schedule_id: string;
+      /**
+       * Sequence Index
+       * @default 0
+       */
+      sequence_index?: number;
+      /** Started At */
+      started_at?: string | null;
+      /** Status */
+      status: string;
+      /** Target Key */
+      target_key: string;
+      /** Target Payload */
+      target_payload?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      } | null;
+      /** Task Name */
+      task_name?: string | null;
+    };
+    /**
+     * TargetOption
+     * @description Selectable resource item returned by a target adapter enumerator.
+     */
+    TargetOption: {
+      /** Description */
+      description?: string | null;
+      /** Id */
+      id: string;
+      /** Label */
+      label: string;
+      /** Metadata */
+      metadata?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      };
     };
     /** TaskAcceptedResponse */
     TaskAcceptedResponse: {
@@ -7362,7 +10726,6 @@ export interface components {
       /**
        * Status
        * @default accepted
-       * @constant
        */
       status?: "accepted";
       /** Task Id */
@@ -7407,10 +10770,7 @@ export interface components {
       result?: components["schemas"]["JsonValue"];
       /** Revision */
       revision?: number | null;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status:
         | "queued"
         | "running"
@@ -7437,8 +10797,8 @@ export interface components {
         [key: string]: number;
       };
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default tasks
        */
       kind: "tasks";
       /** Oldest Active Seconds */
@@ -7453,10 +10813,7 @@ export interface components {
     ThemeListResponse: {
       /** Message */
       message?: string | null;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "success" | "skipped" | "partial";
       /** Themes */
       themes?: string[] | null;
@@ -7464,12 +10821,29 @@ export interface components {
     /**
      * ThemeUpdatePayload
      * @description Request payload for updating the user's theme.
-     *
-     *     :ivar theme: The new theme name.
+     * :ivar theme: The new theme name.
      */
     ThemeUpdatePayload: {
       /** Theme */
       theme: string;
+    };
+    /**
+     * ThemeUploadResponse
+     * @description Response model for uploading a custom CSS theme.
+     */
+    ThemeUploadResponse: {
+      /** Filename */
+      filename: string;
+      /** Message */
+      message?: string | null;
+      /** Size Bytes */
+      size_bytes: number;
+      /** Status */
+      status: "success" | "skipped" | "partial";
+      /** Theme Name */
+      theme_name: string;
+      /** Url */
+      url: string;
     };
     /**
      * TokenResponse
@@ -7486,13 +10860,11 @@ export interface components {
       /**
        * Status
        * @default success
-       * @constant
        */
       status?: "success";
       /**
        * Token Type
        * @default bearer
-       * @constant
        */
       token_type?: "bearer";
       /** Trusted Device Expires At */
@@ -7520,7 +10892,6 @@ export interface components {
       /**
        * Delivery Mode
        * @default direct
-       * @constant
        */
       delivery_mode?: "direct";
       /** Disconnects By Reason */
@@ -7543,8 +10914,8 @@ export interface components {
        */
       high_water_mark?: number;
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @default transport
        */
       kind: "transport";
       /** Last Send At */
@@ -7607,7 +10978,6 @@ export interface components {
       /**
        * Status
        * @default success
-       * @enum {string}
        */
       status?: "success" | "skipped" | "partial";
     };
@@ -7627,25 +10997,88 @@ export interface components {
       last_used_at: number;
       /** Name */
       name: string;
-      /**
-       * Status
-       * @enum {string}
-       */
+      /** Status */
       status: "active" | "revoked" | "expired" | "invalidated";
       /** User Agent */
       user_agent: string;
     };
     /**
+     * UpdateLoggingConfigRequest
+     * @description Partial update payload for DB-free bootstrap logging settings.
+     */
+    UpdateLoggingConfigRequest: {
+      /** Console Logging Level */
+      console_logging_level?:
+        "DEBUG" | "INFO" | "WARNING" | "ERROR" | "CRITICAL" | "NOTSET" | null;
+      /** Log Backup Count */
+      log_backup_count?: number | null;
+      /** Log Keep */
+      log_keep?: number | null;
+      /** Log Max Bytes */
+      log_max_bytes?: number | null;
+      /** Logging Level */
+      logging_level?:
+        "DEBUG" | "INFO" | "WARNING" | "ERROR" | "CRITICAL" | "NOTSET" | null;
+    };
+    /**
+     * UpdatePlayerPayload
+     * @description Request model for updating an existing player's gamertag, XUID, alias, or notes.
+     */
+    UpdatePlayerPayload: {
+      /** Alias */
+      alias?: string | null;
+      /** Name */
+      name: string;
+      /** Notes */
+      notes?: string | null;
+      /** Xuid */
+      xuid?: string | null;
+    };
+    /**
+     * UpdatePlayerResponse
+     * @description Response model for updating an existing player.
+     */
+    UpdatePlayerResponse: {
+      /** Message */
+      message?: string | null;
+      player: components["schemas"]["KnownPlayerInfo"];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
+    /**
+     * UpdatePluginCredentialsResponse
+     * @description Write-only response model returned after updating plugin credentials.
+     */
+    UpdatePluginCredentialsResponse: {
+      /** Configured */
+      configured: boolean;
+      /** Fields */
+      fields?: {
+        [key: string]: components["schemas"]["PluginCredentialFieldStatus"];
+      };
+      /** Message */
+      message: string;
+      /** Readiness */
+      readiness:
+        "unconfigured" | "incomplete" | "invalid" | "configured" | "corrupt";
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "skipped" | "partial";
+      /** Updated At */
+      updated_at?: string | null;
+    };
+    /**
      * UpdateUserRolePayload
      * @description Request payload for updating a user's role.
-     *
-     *     :ivar role: The new role.
+     * :ivar role: The new role.
      */
     UpdateUserRolePayload: {
-      /**
-       * Role
-       * @enum {string}
-       */
+      /** Role */
       role: "admin" | "moderator" | "user";
     };
     /**
@@ -7678,9 +11111,11 @@ export interface components {
       /** Is Active */
       is_active: boolean;
       /**
-       * Role
-       * @enum {string}
+       * Permission Mode
+       * @default role
        */
+      permission_mode?: "role" | "custom";
+      /** Role */
       role: "admin" | "moderator" | "user";
       /**
        * Theme
@@ -7727,6 +11162,27 @@ export interface components {
       remember_device?: boolean;
       /** Trusted Device Token */
       trusted_device_token?: string | null;
+    };
+    /**
+     * WorldStorageInfo
+     * @description Disk usage breakdown for a single world folder inside a server.
+     */
+    WorldStorageInfo: {
+      /** Behavior Packs Bytes */
+      behavior_packs_bytes: number;
+      /** Db Size Bytes */
+      db_size_bytes: number;
+      /**
+       * Is Active
+       * @default false
+       */
+      is_active?: boolean;
+      /** Name */
+      name: string;
+      /** Resource Packs Bytes */
+      resource_packs_bytes: number;
+      /** Size Bytes */
+      size_bytes: number;
     };
   };
   responses: never;
@@ -8060,6 +11516,323 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["PasskeyInfo"][];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_account_permissions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AccountPermissionsInfo"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  set_account_permissions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetAccountPermissions"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AccountPermissionsInfo"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  preview_account_permissions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetAccountPermissions"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AccessPreview"];
         };
       };
       /** @description Bad Request */
@@ -12184,9 +15957,12 @@ export interface operations {
       };
     };
   };
-  list_backup_keys: {
+  list_audit_logs: {
     parameters: {
-      query?: never;
+      query?: {
+        limit?: number;
+        offset?: number;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -12199,7 +15975,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["BackupKeysInfo"];
+          "application/json": components["schemas"]["AuditLogResponse"][];
         };
       };
       /** @description Bad Request */
@@ -12285,7 +16061,7 @@ export interface operations {
       };
     };
   };
-  rotate_backup_key: {
+  logout: {
     parameters: {
       query?: never;
       header?: never;
@@ -12300,7 +16076,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["BackupKeyInfo"];
+          "application/json": components["schemas"]["BaseApiResponse"];
         };
       };
       /** @description Bad Request */
@@ -12386,13 +16162,224 @@ export interface operations {
       };
     };
   };
-  download_backup_emergency_kit: {
+  begin_passkey_login: {
     parameters: {
       query?: never;
       header?: never;
-      path: {
-        key_id: string;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json":
+          components["schemas"]["PasskeyLoginOptionsRequest"] | null;
       };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PasskeyOptionsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  complete_passkey_login: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PasskeyLoginVerifyRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TokenResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  reauthenticate: {
+    parameters: {
+      query?: {
+        remember_me?: boolean | null;
+      };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -12403,7 +16390,112 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "text/plain": string;
+          "application/json": components["schemas"]["TokenResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  login: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/x-www-form-urlencoded": components["schemas"]["Body_login"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TokenResponse"];
         };
       };
       /** @description Bad Request */
@@ -13004,6 +17096,1564 @@ export interface operations {
       };
     };
   };
+  list_host_credentials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListHostCredentialsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  download_credential_backup_emergency_kit: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/plain": string;
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  rotate_host_credential: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        credential_kind: "jwt" | "mfa" | "backup";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RotateHostCredentialResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  list_plugin_credentials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListPluginCredentialsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_plugin_credentials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        plugin_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetPluginCredentialsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  update_plugin_credentials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        plugin_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PluginCredentialsUpdatePayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UpdatePluginCredentialsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  delete_plugin_credentials: {
+    parameters: {
+      query?: {
+        /** @description Optional single credential field to remove; omit to delete all managed credentials. */
+        field?: string | null;
+      };
+      header?: never;
+      path: {
+        plugin_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeletePluginCredentialsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  generate_plugin_credentials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        plugin_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PluginCredentialsGeneratePayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeneratePluginCredentialsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  list_server_identity_credentials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListServerIdentityCredentialsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_server_identity_credential: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetServerIdentityCredentialResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  import_server_identity_credential: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ServerIdentityImportPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportServerIdentityCredentialResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  delete_server_identity_credential: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeleteServerIdentityCredentialResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  export_server_identity_credential: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/x-pem-file": string;
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  generate_server_identity_credential: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ServerIdentityGeneratePayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GenerateServerIdentityCredentialResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  save_server_identity_credential: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SaveServerIdentityCredentialResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
   get_application_diagnostics: {
     parameters: {
       query?: never;
@@ -13113,18 +18763,16 @@ export interface operations {
         operation_name?: string | null;
         server_name?: string | null;
         source?: string | null;
-        phase?: ("before" | "after" | "custom" | "lifecycle") | null;
+        phase?: "before" | "after" | "custom" | "lifecycle" | null;
         name?: string | null;
         owner?: string | null;
         correlation_id?: string | null;
         status?:
-          | (
-              | "dispatching"
-              | "completed"
-              | "partial"
-              | "cancelled"
-              | "suppressed"
-            )
+          | "dispatching"
+          | "completed"
+          | "partial"
+          | "cancelled"
+          | "suppressed"
           | null;
         limit?: number;
       };
@@ -13341,7 +18989,7 @@ export interface operations {
         cursor?: string | null;
         owner?: string | null;
         code?: string | null;
-        outcome?: ("completed" | "failed" | "cancelled") | null;
+        outcome?: "completed" | "failed" | "cancelled" | null;
         operation_id?: string | null;
       };
       header?: never;
@@ -13855,6 +19503,217 @@ export interface operations {
       };
     };
   };
+  upload_custom_zip: {
+    parameters: {
+      query?: {
+        /** @description Overwrite an existing custom ZIP with the same filename. */
+        overwrite?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_upload_custom_zip"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CustomZipUploadResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  delete_custom_zip: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        filename: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BaseApiResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
   list_downloads: {
     parameters: {
       query?: never;
@@ -14170,18 +20029,16 @@ export interface operations {
         operation_name?: string | null;
         server_name?: string | null;
         source?: string | null;
-        phase?: ("before" | "after" | "custom" | "lifecycle") | null;
+        phase?: "before" | "after" | "custom" | "lifecycle" | null;
         name?: string | null;
         owner?: string | null;
         correlation_id?: string | null;
         status?:
-          | (
-              | "dispatching"
-              | "completed"
-              | "partial"
-              | "cancelled"
-              | "suppressed"
-            )
+          | "dispatching"
+          | "completed"
+          | "partial"
+          | "cancelled"
+          | "suppressed"
           | null;
         limit?: number;
       };
@@ -14485,7 +20342,7 @@ export interface operations {
       };
     };
   };
-  list_themes: {
+  get_logging_config: {
     parameters: {
       query?: never;
       header?: never;
@@ -14500,7 +20357,651 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["ThemeListResponse"];
+          "application/json": components["schemas"]["LoggingConfigResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  update_logging_config: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateLoggingConfigRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoggingConfigResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  list_log_files: {
+    parameters: {
+      query?: {
+        scope?: "app" | "server";
+        server_name?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListLogFilesResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_log_file_content: {
+    parameters: {
+      query?: {
+        scope?: "app" | "server";
+        server_name?: string | null;
+        before?: number | null;
+        file_id?: string | null;
+      };
+      header?: never;
+      path: {
+        filename: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LogHistoryPage"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  download_log_file: {
+    parameters: {
+      query?: {
+        scope?: "app" | "server";
+        server_name?: string | null;
+      };
+      header?: never;
+      path: {
+        filename: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_log_file_entries: {
+    parameters: {
+      query?: {
+        scope?: "app" | "server";
+        server_name?: string | null;
+        levels?: string[] | null;
+        logger?: string | null;
+        entry_server?: string | null;
+        search?: string | null;
+        since?: string | null;
+        until?: string | null;
+        order?: "desc" | "asc";
+        offset?: number;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        filename: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LogEntriesPageResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  search_log_file: {
+    parameters: {
+      query: {
+        search: string;
+        scope?: "app" | "server";
+        server_name?: string | null;
+        max_matches?: number;
+      };
+      header?: never;
+      path: {
+        filename: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LogRawSearchResponse"];
         };
       };
       /** @description Bad Request */
@@ -14606,6 +21107,947 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["LogHistoryPage"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_marketplace_catalog: {
+    parameters: {
+      query?: {
+        /** @description Optional source ID to filter marketplace entries. */
+        source_id?: string | null;
+        /** @description Optional text search across name, author, description, and tags. */
+        search?: string | null;
+        /** @description Optional item kind filter ('plugin' or 'theme'). */
+        kind?: "plugin" | "theme" | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketplaceCatalogResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  install_marketplace_item: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MarketplaceInstallPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketplaceInstallResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  list_marketplace_sources: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketplaceSourcesListResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  create_marketplace_source: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MarketplaceSourceCreatePayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketplaceSourceResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  sync_all_marketplace_sources: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketplaceSourcesListResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  delete_marketplace_source: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        source_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ActionResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  update_marketplace_source: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        source_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MarketplaceSourceUpdatePayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketplaceSourceResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  sync_marketplace_source: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        source_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketplaceSourceResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  upgrade_marketplace_item: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json":
+          components["schemas"]["MarketplaceUpgradePayload"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketplaceInstallResponse"];
         };
       };
       /** @description Bad Request */
@@ -15101,6 +22543,111 @@ export interface operations {
       };
     };
   };
+  remove_players: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RemovePlayersPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RemovePlayersResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
   scan_players: {
     parameters: {
       query?: never;
@@ -15117,6 +22664,743 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ScanAndUpdatePlayerDbResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_player: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        player_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetPlayerResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  update_player: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        player_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdatePlayerPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UpdatePlayerResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  set_player_custom_value: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        player_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlayerCustomValuePayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetPlayerCustomValueResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_player_custom_value: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        player_id: number;
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetPlayerCustomValueResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  delete_player_custom_value: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        player_id: number;
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeletePlayerCustomValueResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_player_history: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        player_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetPlayerHistoryResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  link_player_user: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        player_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LinkPlayerUserPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LinkPlayerUserResponse"];
         };
       };
       /** @description Bad Request */
@@ -15610,6 +23894,114 @@ export interface operations {
       };
     };
   };
+  upload_plugin: {
+    parameters: {
+      query?: {
+        /** @description Overwrite an existing user plugin with the same name. */
+        overwrite?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_upload_plugin"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PluginUploadResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
   set_plugin_status: {
     parameters: {
       query?: never;
@@ -15632,6 +24024,112 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SetPluginStatusResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  delete_plugin: {
+    parameters: {
+      query?: {
+        /** @description Also permanently delete stored credentials for this plugin. */
+        purge_credentials?: boolean;
+      };
+      header?: never;
+      path: {
+        plugin_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeletePluginResponse"];
         };
       };
       /** @description Bad Request */
@@ -16449,6 +24947,111 @@ export interface operations {
       };
     };
   };
+  restart_web_runtime: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RestartRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RestartResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
   shutdown_web_runtime: {
     parameters: {
       query?: never;
@@ -16469,6 +25072,319 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ShutdownResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_execution_group: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        group_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExecutionGroupDetail"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  control_execution_group: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        group_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ControlExecutionGroupPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExecutionGroupDetail"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  retry_execution_group: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        group_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExecutionGroupDetail"];
         };
       };
       /** @description Bad Request */
@@ -16974,6 +25890,215 @@ export interface operations {
       };
     };
   };
+  list_schedule_groups: {
+    parameters: {
+      query?: {
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        schedule_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListExecutionGroupsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  list_scheduler_targets: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        resource_type: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListTargetOptionsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
   install_server: {
     parameters: {
       query?: never;
@@ -17092,7 +26217,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["AddonActionPayload"];
+        "application/json": components["schemas"]["AddonBatchActionPayload"];
       };
     };
     responses: {
@@ -17199,7 +26324,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["AddonActionPayload"];
+        "application/json": components["schemas"]["AddonBatchActionPayload"];
       };
     };
     responses: {
@@ -17414,7 +26539,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["FileNamePayload"];
+        "application/json": components["schemas"]["AddonInstallPayload"];
       };
     };
     responses: {
@@ -17735,7 +26860,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["AddonActionPayload"];
+        "application/json": components["schemas"]["AddonBatchActionPayload"];
       };
     };
     responses: {
@@ -18274,110 +27399,6 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["TaskAcceptedResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-    };
-  };
-  list_server_backups: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        backup_type: string;
-        server_name: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ListBackupFilesResponse"];
         };
       };
       /** @description Bad Request */
@@ -20679,6 +29700,319 @@ export interface operations {
       };
     };
   };
+  get_packet_limit_config: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetPacketLimitConfigResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  set_packet_limit_config: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PacketLimitConfigPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetPacketLimitConfigResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  reload_packet_limit_config: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReloadPacketLimitConfigResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
   get_permissions: {
     parameters: {
       query?: never;
@@ -20697,6 +30031,113 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["GetPermissionsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  remove_permissions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PermissionsRemovePayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RemovePermissionsResponse"];
         };
       };
       /** @description Bad Request */
@@ -20803,7 +30244,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["PermissionsUpdateResponse"];
+          "application/json": components["schemas"]["SetPermissionsResponse"];
         };
       };
       /** @description Bad Request */
@@ -21511,113 +30952,6 @@ export interface operations {
       };
     };
   };
-  restore_backup: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        server_name: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RestoreActionPayload"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      202: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["TaskAcceptedResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-    };
-  };
   send_command: {
     parameters: {
       query?: never;
@@ -22159,6 +31493,112 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["StopServerResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_server_storage: {
+    parameters: {
+      query?: {
+        /** @description Bypass storage cache and rescan disk. */
+        refresh?: boolean;
+      };
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetServerStorageResponse"];
         };
       };
       /** @description Bad Request */
@@ -23585,6 +33025,426 @@ export interface operations {
       };
     };
   };
+  get_application_storage: {
+    parameters: {
+      query?: {
+        /** @description Bypass storage cache and rescan disk. */
+        refresh?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetApplicationStorageResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  maintain_database_storage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DatabaseMaintenancePayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DatabaseMaintenanceResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  prune_storage_logs: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PruneLogsPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PruneLogsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  purge_plugin_data: {
+    parameters: {
+      query?: {
+        /** @description Preview files and bytes to be deleted without removing data. */
+        dry_run?: boolean;
+      };
+      header?: never;
+      path: {
+        plugin_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PurgePluginDataResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
   list_tasks: {
     parameters: {
       query?: never;
@@ -23704,6 +33564,318 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["TaskSnapshot"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  list_themes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ThemeListResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  upload_theme: {
+    parameters: {
+      query?: {
+        /** @description Overwrite an existing custom theme with the same name. */
+        overwrite?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_upload_theme"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ThemeUploadResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  delete_theme: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        theme_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BaseApiResponse"];
         };
       };
       /** @description Bad Request */
@@ -24306,111 +34478,7 @@ export interface operations {
       };
     };
   };
-  list_audit_logs: {
-    parameters: {
-      query?: {
-        limit?: number;
-        offset?: number;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["AuditLogResponse"][];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-    };
-  };
-  logout: {
+  get_api_versions: {
     parameters: {
       query?: never;
       header?: never;
@@ -24425,426 +34493,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["BaseApiResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-    };
-  };
-  begin_passkey_login: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: {
-      content: {
-        "application/json":
-          components["schemas"]["PasskeyLoginOptionsRequest"] | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PasskeyOptionsResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-    };
-  };
-  complete_passkey_login: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PasskeyLoginVerifyRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["TokenResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-    };
-  };
-  reauthenticate: {
-    parameters: {
-      query?: {
-        remember_me?: boolean | null;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["TokenResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorEnvelope"];
-        };
-      };
-    };
-  };
-  login: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/x-www-form-urlencoded": components["schemas"]["Body_login"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["TokenResponse"];
+          "application/json": components["schemas"]["ApiVersionsResponse"];
         };
       };
       /** @description Bad Request */

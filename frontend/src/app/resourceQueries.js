@@ -106,6 +106,20 @@ const resources = {
       return health;
     },
   },
+  webRuntime: {
+    key: queryKeys.webRuntime,
+    load: (_target, options) => callOperation("get_web_runtime", options),
+    select: (data) => {
+      const status = object(data, "web runtime");
+      if (
+        typeof status.instance_id !== "string" ||
+        !Number.isInteger(status.pid) ||
+        typeof status.phase !== "string"
+      )
+        throw new Error("Invalid web runtime response");
+      return status;
+    },
+  },
   applicationMetrics: {
     key: queryKeys.applicationMetrics,
     load: (_target, options) =>
@@ -192,12 +206,31 @@ const resources = {
         kind === "worlds" ? "list_available_worlds" : "list_available_addons",
         { ...options },
       ),
-    select: (data) => array(data?.files, "content").map((name) => ({ name })),
+    select: (data) => {
+      if (Array.isArray(data?.items) && data.items.length > 0) {
+        return data.items.map((item) => ({
+          name: item.filename,
+          size_bytes: item.size_bytes,
+          modified_at: item.modified_at,
+        }));
+      }
+      return array(data?.files, "content").map((name) => ({ name }));
+    },
   },
   downloads: {
     key: queryKeys.downloads,
     load: (_target, options) => callOperation("list_downloads", { ...options }),
-    select: (data) => array(data?.custom_zips, "downloads"),
+    select: (data) => {
+      if (Array.isArray(data?.items) && data.items.length > 0) {
+        return data.items;
+      }
+      return array(data?.custom_zips, "downloads").map((filename) => ({
+        filename,
+        size_bytes: null,
+        modified_at: null,
+        detected_version: null,
+      }));
+    },
   },
   monitor: {
     key: queryKeys.serverMonitor,
@@ -243,6 +276,47 @@ const resources = {
       settings_schema: data?.settings_schema ?? null,
     }),
   },
+  hostCredentials: {
+    key: queryKeys.hostCredentials,
+    load: (_target, options) => callOperation("list_host_credentials", options),
+    select: (data) => ({
+      jwt: object(data?.jwt, "jwt credentials"),
+      mfa: object(data?.mfa, "mfa credentials"),
+      backup: object(data?.backup, "backup credentials"),
+    }),
+  },
+  serverIdentityCredentials: {
+    key: queryKeys.serverIdentityCredentials,
+    load: (_target, options) =>
+      callOperation("list_server_identity_credentials", options),
+    select: (data) => array(data?.servers, "server identity credentials"),
+  },
+  pluginCredentialsList: {
+    key: queryKeys.pluginCredentialsList,
+    load: (_target, options) =>
+      callOperation("list_plugin_credentials", options),
+    select: (data) => array(data?.plugins, "plugin credentials list"),
+  },
+  pluginCredentials: {
+    key: queryKeys.pluginCredentials,
+    load: (name, options) =>
+      callOperation("get_plugin_credentials", {
+        path: { plugin_name: name },
+        ...options,
+      }),
+    select: (data) => ({
+      readiness:
+        typeof data?.readiness === "string"
+          ? data.readiness
+          : data?.configured
+            ? "configured"
+            : "unconfigured",
+      configured: Boolean(data?.configured),
+      fields: object(data?.fields, "plugin credentials"),
+      credentials_schema: data?.credentials_schema ?? null,
+      updated_at: data?.updated_at ?? null,
+    }),
+  },
   pluginPages: {
     key: queryKeys.pluginPages,
     load: (_target, options) => callOperation("get_plugin_pages", options),
@@ -255,6 +329,25 @@ const resources = {
       Object.entries(object(data?.plugins, "plugins"))
         .map(([name, details]) => ({ name, ...details }))
         .sort((a, b) => a.name.localeCompare(b.name)),
+  },
+  marketplaceSources: {
+    key: queryKeys.marketplaceSources,
+    load: (_target, options) =>
+      callOperation("list_marketplace_sources", { ...options }),
+    select: (data) => array(data?.sources, "marketplace sources"),
+  },
+  marketplaceCatalog: {
+    key: queryKeys.marketplaceCatalog,
+    load: (sourceId, options) =>
+      callOperation("get_marketplace_catalog", {
+        ...(sourceId ? { query: { source_id: sourceId } } : {}),
+        ...options,
+      }),
+    select: (data) => ({
+      bsm_version: String(data?.bsm_version || ""),
+      sources: array(data?.sources, "marketplace sources"),
+      plugins: array(data?.plugins, "marketplace items"),
+    }),
   },
   users: {
     key: queryKeys.users,
@@ -291,26 +384,6 @@ const resources = {
       }),
     select: (data) => array(data?.backups, "server snapshots"),
   },
-  backups: {
-    key: queryKeys.serverBackups,
-    load: (name, options) =>
-      callOperation("list_server_backups", {
-        path: { server_name: name, backup_type: "all" },
-        ...options,
-      }),
-    select: (data) => {
-      const backups = object(data?.backups, "backups");
-      return Object.fromEntries(
-        ["world", "properties", "allowlist", "permissions"].map((category) => {
-          const files = backups[`${category}_backups`];
-          return [
-            category,
-            array(files === undefined ? [] : files, `${category} backups`),
-          ];
-        }),
-      );
-    },
-  },
   settings: {
     key: queryKeys.settings,
     load: (_target, options) => callOperation("get_settings", { ...options }),
@@ -341,6 +414,70 @@ const resources = {
       return data;
     },
   },
+  packetLimitConfig: {
+    key: queryKeys.serverPacketLimitConfig,
+    load: (name, options) =>
+      callOperation("get_packet_limit_config", {
+        path: { server_name: name },
+        ...options,
+      }),
+    select: (data) => ({
+      exists: Boolean(data?.exists),
+      config: object(data?.config, "packet limit config"),
+      raw_content:
+        typeof data?.raw_content === "string" ? data.raw_content : "",
+    }),
+  },
+  applicationStorage: {
+    key: queryKeys.applicationStorage,
+    load: (_target, options) =>
+      callOperation("get_application_storage", { ...options }),
+    select: (data) => object(data, "application storage"),
+  },
+  serverStorage: {
+    key: queryKeys.serverStorage,
+    load: (name, options) =>
+      callOperation("get_server_storage", {
+        path: { server_name: name },
+        ...options,
+      }),
+    select: (data) => object(data?.storage, "server storage"),
+  },
+};
+const memoizeSelect = (select) => {
+  const cache = new WeakMap();
+  return (data) => {
+    if (data !== null && typeof data === "object") {
+      if (cache.has(data)) return cache.get(data);
+      const result = select(data);
+      cache.set(data, result);
+      return result;
+    }
+    return select(data);
+  };
+};
+for (const definition of Object.values(resources)) {
+  definition.select = memoizeSelect(definition.select);
+}
+const hasRequiredTarget = (resource, target) => {
+  if (resource === "scopedPluginSettings")
+    return Boolean(target?.name && target?.scope);
+  if (resource === "access")
+    return Array.isArray(target) && Boolean(target[0] && target[1]);
+  if (
+    resource === "snapshots" ||
+    resource === "backupRecovery" ||
+    resource === "backupHealth" ||
+    resource === "properties" ||
+    resource === "rawProperties" ||
+    resource === "monitor" ||
+    resource === "serverSettings" ||
+    resource === "installedAddons" ||
+    resource === "pluginSettings" ||
+    resource === "diagnosticTrace"
+  )
+    return Boolean(target);
+  return true;
 };
 export function useResourceQuery(resource, target, options = {}) {
   const { user, sessionGeneration } = useAuth();
@@ -379,19 +516,7 @@ export function useResourceQuery(resource, target, options = {}) {
       enabled &&
       (!diagnosticResources.has(resource) || user?.role === "admin") &&
       identity !== null &&
-      (!(
-        resource === "backups" ||
-        resource === "snapshots" ||
-        resource === "backupRecovery" ||
-        resource === "backupHealth" ||
-        resource === "properties" ||
-        resource === "rawProperties" ||
-        resource === "monitor" ||
-        resource === "serverSettings" ||
-        resource === "installedAddons" ||
-        resource === "pluginSettings"
-      ) ||
-        Boolean(target)),
+      hasRequiredTarget(resource, target),
   });
 }
 /** A shared mutation policy: no retries of writes, invalidate only affected resources. */

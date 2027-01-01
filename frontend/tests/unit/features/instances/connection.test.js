@@ -46,24 +46,44 @@ function responder(requests) {
       credentials: options.credentials,
       body: options.body,
     });
-    if (url.endsWith("/api/openapi.json")) return Response.json(accessSchema);
-    if (url.endsWith("/api/account"))
+    if (url.endsWith("/api/versions"))
+      return Response.json({
+        status: "success",
+        latest: "v1",
+        supported: ["v1"],
+        versions: {
+          v1: {
+            status: "current",
+            prefix: "/api/v1",
+            openapi: "/api/v1/openapi.json",
+            websocket: "/api/v1/ws",
+            plugin_ext_prefix: "/api/v1/ext",
+            sunset: null,
+            deprecation_message: null,
+          },
+        },
+        plugin_api_version: "1.0",
+        app_version: "4.0",
+      });
+    if (url.endsWith("/api/v1/openapi.json"))
+      return Response.json(accessSchema);
+    if (url.endsWith("/api/v1/account"))
       return Response.json({
         id: 1,
         username: new URL(url).host,
         ...accessUser("admin"),
       });
-    if (url.endsWith("/api/servers"))
+    if (url.endsWith("/api/v1/servers"))
       return Response.json({
         servers: [{ name: "survival", status: "running", version: "1.0" }],
       });
-    if (url.endsWith("/api/info"))
+    if (url.endsWith("/api/v1/info"))
       return Response.json({
         os_type: "Linux",
         app_version: "4.0",
         splash_text: "Hello",
       });
-    if (url.endsWith("/auth/token"))
+    if (url.endsWith("/api/v1/auth/token"))
       return Response.json({ access_token: "new-token" });
     return Response.json({ status: "success" });
   });
@@ -79,8 +99,8 @@ describe("Independent instance connections", () => {
     await Promise.all([a.start(), b.start()]);
     expect(a.getSnapshot().servers[0].name).toBe("survival");
     expect(b.getSnapshot().servers[0].name).toBe("survival");
-    expect(aPlatform.sockets[0].url).toBe("wss://bsm.test/one/ws");
-    expect(bPlatform.sockets[0].url).toBe("wss://bsm.test/two/ws");
+    expect(aPlatform.sockets[0].url).toBe("wss://bsm.test/one/api/v1/ws");
+    expect(bPlatform.sockets[0].url).toBe("wss://bsm.test/two/api/v1/ws");
     aPlatform.sockets[0].onopen();
     bPlatform.sockets[0].onopen();
     expect(aPlatform.sockets[0].send).toHaveBeenCalledWith(
@@ -92,7 +112,7 @@ describe("Independent instance connections", () => {
     await a.action("survival", "stop_server");
     expect(
       requests.some(
-        (r) => r.url === "https://bsm.test/one/api/server/survival/stop",
+        (r) => r.url === "https://bsm.test/one/api/v1/server/survival/stop",
       ),
     ).toBe(true);
     expect(
@@ -219,7 +239,7 @@ it("forces a new fleet read when an action overlaps an older refresh", async () 
       status = "stopped";
       return Response.json({ status: "success" });
     }
-    if (url.endsWith("/api/servers")) {
+    if (url.endsWith("/api/v1/servers")) {
       const snapshot = status;
       if (hold) {
         hold = false;
@@ -268,7 +288,7 @@ it("keeps accepted tasks pending and recovers completion over HTTP", async () =>
   const fetch = vi.fn((url, options) => {
     if (url.endsWith("/stop"))
       return Response.json({ status: "accepted", task_id: "task-one" });
-    if (url.endsWith("/api/tasks/status/task-one"))
+    if (url.endsWith("/api/v1/tasks/status/task-one"))
       return Response.json({ id: "task-one", status: taskStatus });
     return base(url, options);
   });
@@ -362,7 +382,7 @@ it("confirms a lost action response from fresh server state without repeating th
       status = "running";
       throw new DOMException("Timed out", "TimeoutError");
     }
-    if (url.endsWith("/api/servers"))
+    if (url.endsWith("/api/v1/servers"))
       return Response.json({ servers: [{ name: "survival", status }] });
     return base(url, options);
   });
@@ -423,7 +443,7 @@ it("replaces a request intent with its known backend task without a duplicate pe
   const fetch = vi.fn((url, options) => {
     if (url.endsWith("/stop"))
       return Response.json({ status: "accepted", task_id: "known-task" });
-    if (url.endsWith("/api/tasks/status/known-task"))
+    if (url.endsWith("/api/v1/tasks/status/known-task"))
       return Response.json({ id: "known-task", status: "running" });
     return base(url, options);
   });
@@ -474,7 +494,7 @@ it("preserves an MFA challenge and sends the code only to the selected backend",
   });
   expect(writeToken).not.toHaveBeenCalled();
   await session.login("user", "password", true, "one-time-recovery-code");
-  expect(requests[1].url).toBe("https://mfa.test/auth/token");
+  expect(requests[1].url).toBe("https://mfa.test/api/v1/auth/token");
   expect(new URLSearchParams(requests[1].options.body).get("otp")).toBe(
     "one-time-recovery-code",
   );
@@ -493,14 +513,14 @@ it("rediscovers operation requirements when an instance policy revision changes"
   let revision = "one";
   const base = responder([]);
   const fetch = vi.fn(async (url, options) => {
-    if (url.endsWith("/api/account"))
+    if (url.endsWith("/api/v1/account"))
       return Response.json({
         ...accessUser("admin"),
         id: 1,
         username: "admin",
         policy_revision: revision,
       });
-    if (url.endsWith("/api/openapi.json")) {
+    if (url.endsWith("/api/v1/openapi.json")) {
       const current = structuredClone(accessSchema);
       if (revision === "two")
         for (const item of Object.values(current.paths)) {
@@ -525,6 +545,27 @@ it("rediscovers operation requirements when an instance policy revision changes"
       .required_permissions,
   ).toEqual(["future:start"]);
   expect(
-    fetch.mock.calls.filter(([url]) => url.endsWith("/api/openapi.json")),
+    fetch.mock.calls.filter(([url]) => url.endsWith("/api/v1/openapi.json")),
   ).toHaveLength(2);
+});
+
+it("re-negotiates /api/versions on retry after an initial incompatible response", async () => {
+  let upgraded = false;
+  const requests = [];
+  const baseFetch = responder(requests);
+  const fetch = vi.fn(async (url, options) => {
+    if (url.endsWith("/api/versions") && !upgraded) {
+      return Response.json({ detail: "Not Found" }, { status: 404 });
+    }
+    return baseFetch(url, options);
+  });
+  const session = create("https://upgrade.test", fetch);
+  await session.start();
+  expect(session.getSnapshot().status).toBe("error");
+  expect(session.getSnapshot().error).toMatch(/\/api\/versions/);
+
+  upgraded = true;
+  await session.refresh();
+  expect(session.getSnapshot().status).toBe("online");
+  expect(session.getSnapshot().apiCompatibility?.compatible).toBe(true);
 });

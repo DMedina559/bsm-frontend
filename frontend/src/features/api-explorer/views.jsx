@@ -1,6 +1,7 @@
 import { keyedItems } from "../../utils/keyedItems";
 import React, { useId, useState } from "react";
-import { ChevronRight, Copy, Check, Braces, Search } from "lucide-react";
+import { ChevronRight, Braces, Search } from "lucide-react";
+import { CopyButton as SharedCopyButton } from "../../components/ui";
 import {
   resolve,
   pretty,
@@ -17,30 +18,12 @@ export function Method({ method }) {
   );
 }
 export function CopyButton({ value, label = "Copy JSON" }) {
-  const [copied, setCopied] = useState(false);
-  const [error, setError] = useState("");
   return (
-    <>
-      <button
-        type="button"
-        className="ae-button ae-icon-button"
-        aria-label={label}
-        title={label}
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(value);
-            setCopied(true);
-            setError("");
-          } catch {
-            setError("Copy unavailable");
-          }
-        }}
-      >
-        {copied ? <Check size={15} /> : <Copy size={15} />}
-        {copied ? "Copied" : "Copy"}
-      </button>
-      {error && <small role="status">{error}</small>}
-    </>
+    <SharedCopyButton
+      value={value}
+      ariaLabel={label}
+      className="ae-button ae-icon-button"
+    />
   );
 }
 export function CodeView({ value }) {
@@ -213,20 +196,55 @@ export function SchemaField({
   depth = 0,
 }) {
   const id = useId();
-  let spec = resolve(schema, raw);
+  let spec = objectFields(schema, raw);
   const alternatives = spec.anyOf ?? spec.oneOf;
   if (alternatives?.length === 2 && alternatives.some((s) => s.type === "null"))
-    spec = resolve(
+    spec = objectFields(
       schema,
       alternatives.find((s) => s.type !== "null"),
     );
+  const primarySpecType = Array.isArray(spec.type)
+    ? (spec.type.find((t) => t !== "null") ?? spec.type[0])
+    : spec.type;
   const type = schemaType(schema, spec);
   const properties = Object.entries(spec.properties ?? {}).filter(
     ([, field]) => !field.readOnly,
   );
+  const choices =
+    spec.enum ?? (primarySpecType === "boolean" ? [true, false] : null);
+  const isNumeric =
+    primarySpecType === "integer" || primarySpecType === "number";
+  const [numericDraft, setNumericDraft] = useState(() =>
+    value === undefined ? "" : String(value),
+  );
+  React.useEffect(() => {
+    if (!isNumeric) return;
+    setNumericDraft((previous) => {
+      if (value === undefined) return "";
+      if (typeof value === "string") return value;
+      return previous !== "" && Number(previous) === value
+        ? previous
+        : String(value);
+    });
+  }, [isNumeric, value]);
   const change = (text) => {
-    if (text === "") return onChange(undefined);
-    if (spec.type === "string") return onChange(text);
+    if (text === "") {
+      if (isNumeric) setNumericDraft("");
+      return onChange(undefined);
+    }
+    if (choices) {
+      const matched = choices.find((item) => String(item) === text);
+      return onChange(matched !== undefined ? matched : text);
+    }
+    if (primarySpecType === "string") return onChange(text);
+    if (isNumeric) {
+      setNumericDraft(text);
+      if (/^-?(?:\d+\.?|\.\d+|\d+\.\d+)$/.test(text) && !text.endsWith(".")) {
+        const parsed = Number(text);
+        if (Number.isFinite(parsed)) return onChange(parsed);
+      }
+      return onChange(text);
+    }
     try {
       onChange(JSON.parse(text));
     } catch {
@@ -262,22 +280,23 @@ export function SchemaField({
         ))}
       </fieldset>
     );
-  const choices = spec.enum ?? (spec.type === "boolean" ? [true, false] : null);
   const binary = isBinaryField(schema, raw);
   const stringValue =
     binary || value === undefined
       ? ""
-      : typeof value === "string"
-        ? value
-        : pretty(value);
+      : isNumeric
+        ? numericDraft
+        : typeof value === "string"
+          ? value
+          : pretty(value);
   const complex =
     !binary &&
     !choices &&
-    (spec.type === "array" ||
-      spec.type === "object" ||
+    (primarySpecType === "array" ||
+      primarySpecType === "object" ||
       spec.anyOf ||
       spec.oneOf ||
-      !spec.type);
+      !primarySpecType);
   return (
     <div className="ae-field">
       <label htmlFor={id}>
@@ -335,9 +354,7 @@ export function SchemaField({
         <input
           id={id}
           type={spec.format === "password" ? "password" : "text"}
-          inputMode={
-            ["integer", "number"].includes(spec.type) ? "decimal" : undefined
-          }
+          inputMode={isNumeric ? "decimal" : undefined}
           disabled={disabled}
           placeholder={
             spec.default !== undefined
@@ -532,6 +549,7 @@ function ArrayView({ value, depth }) {
           </span>
           <div>
             <button
+              type="button"
               className="ae-button"
               disabled={current === 0}
               onClick={() => setPage(current - 1)}
@@ -539,6 +557,7 @@ function ArrayView({ value, depth }) {
               Previous
             </button>
             <button
+              type="button"
               className="ae-button"
               disabled={current + 1 >= pages}
               onClick={() => setPage(current + 1)}

@@ -1,15 +1,14 @@
+import { createUrlResolver } from "@bedrock-server-manager/api-client/urls";
+
 export function validateBackendUrl(value, { allowMixedContent = false } = {}) {
-  const url = new URL(value);
-  if (
-    !["http:", "https:"].includes(url.protocol) ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash
-  )
+  try {
+    createUrlResolver(value);
+  } catch {
     throw new Error(
       "Enter an HTTP or HTTPS URL without credentials, a query, or a fragment.",
     );
+  }
+  const url = new URL(value);
   if (
     !allowMixedContent &&
     window.location.protocol === "https:" &&

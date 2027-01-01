@@ -10,7 +10,9 @@ it("displays zero and false without turning them into empty fields", () => {
     </>,
   );
   expect(screen.getByLabelText("port")).toHaveValue(0);
-  expect(screen.getByLabelText("enabled")).toHaveValue("false");
+  const toggle = screen.getByLabelText("enabled");
+  expect(toggle).toHaveAttribute("role", "switch");
+  expect(toggle).not.toBeChecked();
 });
 it("retains numeric validation after clearing a number", () => {
   function Harness() {
@@ -59,7 +61,7 @@ it("uses bounds and units for metric intervals and protects reported server stat
   expect(interval).toHaveAttribute("max", "3600");
   expect(interval).toHaveAttribute("step", "1");
   expect(interval).toHaveAccessibleDescription(/seconds/);
-  expect(screen.getByLabelText("status")).toHaveAttribute("readonly");
+  expect(screen.getByLabelText("Server status")).toHaveAttribute("readonly");
 });
 
 it("edits CORS origins without dropping separators and explains restart behavior", () => {
@@ -105,5 +107,5 @@ it("hides migrated signing credentials from grouped settings even on older respo
   expect(
     screen.queryByLabelText("jwt key initialized", { exact: true }),
   ).toBeNull();
-  expect(screen.getByLabelText("port", { exact: true })).toHaveValue(11325);
+  expect(screen.getByLabelText("Port", { exact: true })).toHaveValue(11325);
 });

@@ -4,6 +4,7 @@ import { getAuthenticationMode } from "../app/connection";
 import { sessionSettings } from "../app/browserStorage";
 import { getAppConfig } from "../app/config";
 import AuthBrand from "../components/AuthBrand";
+import BackendCompatibility from "../components/BackendCompatibility";
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -26,31 +27,29 @@ const Login = () => {
   }, [backend]);
 
   // Where to redirect after login
-  const from = location.state?.from?.pathname || "/";
+  const rawFrom = location.state?.from;
+  const candidateFrom = rawFrom
+    ? `${rawFrom.pathname || ""}${rawFrom.search || ""}${rawFrom.hash || ""}`
+    : "";
+  const from =
+    candidateFrom.startsWith("/") &&
+    !candidateFrom.startsWith("//") &&
+    !candidateFrom.includes("\\")
+      ? candidateFrom
+      : "/";
   useEffect(() => {
     // If user is already logged in, redirect them
     if (user) {
-      navigate("/", {
+      navigate(from, {
         replace: true,
       });
     }
-  }, [user, navigate]);
+  }, [user, navigate, from]);
   return (
-    <div
-      className="container auth-page"
-      style={{
-        maxWidth: "400px",
-        marginTop: "calc(100px * var(--bsm-spacing-scale))",
-      }}
-    >
+    <div className="container auth-page">
       <AuthBrand />
-      <div
-        className="header"
-        style={{
-          flexDirection: "column",
-          gap: "calc(10px * var(--bsm-spacing-scale))",
-        }}
-      >
+      <BackendCompatibility allowAnonymous />
+      <div className="header auth-header">
         <h1 className="auth-title">
           {challenge ? "Verify your sign-in" : "Welcome back"}
         </h1>

@@ -7,7 +7,6 @@ import {
 import RuntimeHistoryProvider from "./contexts/RuntimeHistoryProvider";
 import TimeProvider from "./contexts/TimeProvider";
 import { sessionSettings } from "./app/browserStorage";
-import { application } from "./app/application";
 import { setApiBaseUrl } from "./app/connection";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./app/queryClient";
@@ -27,6 +26,7 @@ import Login from "./pages/Login";
 import Setup from "./pages/Setup";
 import Register from "./pages/Register";
 const ApplicationMonitor = lazy(() => import("./pages/ApplicationMonitor"));
+const Logs = lazy(() => import("./pages/Logs"));
 const Monitor = lazy(() => import("./pages/Monitor"));
 const Overview = lazy(() => import("./pages/Overview"));
 const Scheduler = lazy(() => import("./pages/Scheduler"));
@@ -34,11 +34,13 @@ const Backups = lazy(() => import("./pages/Backups"));
 const ServerProperties = lazy(() => import("./pages/ServerProperties"));
 const BSMSettings = lazy(() => import("./pages/BSMSettings"));
 const Content = lazy(() => import("./pages/Content"));
+const InstalledAddons = lazy(() => import("./pages/InstalledAddons"));
 const Users = lazy(() => import("./pages/Users"));
-const AuditLog = lazy(() => import("./pages/AuditLog"));
+const Credentials = lazy(() => import("./pages/Credentials"));
 const Account = lazy(() => import("./pages/Account"));
 const FrontendSettings = lazy(() => import("./pages/FrontendSettings"));
 const PluginSettings = lazy(() => import("./pages/PluginSettings"));
+const Marketplace = lazy(() => import("./pages/Marketplace"));
 const Plugins = lazy(() => import("./pages/Plugins"));
 const ServerConfig = lazy(() => import("./pages/ServerConfig"));
 const AccessControl = lazy(() => import("./pages/AccessControl"));
@@ -55,7 +57,11 @@ const PrivateRoute = ({ children }) => {
   const location = useLocation();
 
   if (loading) {
-    return <div role="status">Loading…</div>;
+    return (
+      <div className="app-loading" role="status">
+        Loading…
+      </div>
+    );
   }
 
   if (needsSetup) {
@@ -88,6 +94,7 @@ const AppRoutes = () => {
           Choose an instance
         </Link>
         <button
+          type="button"
           className="instance-button"
           onClick={() => {
             selectInstance(null);
@@ -100,7 +107,11 @@ const AppRoutes = () => {
     );
 
   if (loading && location.pathname !== "/instances") {
-    return <div role="status">Loading…</div>;
+    return (
+      <div className="app-loading" role="status">
+        Loading…
+      </div>
+    );
   }
 
   return (
@@ -135,11 +146,22 @@ const AppRoutes = () => {
         <Route path="online-players" element={<OnlinePlayers />} />
         <Route path="bsm-settings" element={<BSMSettings />} />
         <Route path="content" element={<Content />} />
+        <Route path="installed-addons" element={<InstalledAddons />} />
         <Route path="plugins" element={<Plugins />} />
+        <Route path="marketplace" element={<Marketplace />} />
+        <Route
+          path="plugin-marketplace"
+          element={<Navigate to="/marketplace" replace />}
+        />
         <Route path="plugin-settings" element={<PluginSettings />} />
         <Route path="users" element={<Users />} />
+        <Route path="credentials" element={<Credentials />} />
         <Route path="global-players" element={<GlobalPlayers />} />
-        <Route path="audit-log" element={<AuditLog />} />
+        <Route path="logs" element={<Logs />} />
+        <Route
+          path="audit-log"
+          element={<Navigate to="/application-monitor?view=audit" replace />}
+        />
         <Route path="account" element={<Account />} />
         <Route path="frontend-settings" element={<FrontendSettings />} />
         <Route
@@ -210,7 +232,6 @@ const App = () => {
     window.addEventListener("popstate", checkHiddenFlag);
     return () => {
       window.removeEventListener("popstate", checkHiddenFlag);
-      application.dispose();
     };
   }, []);
 

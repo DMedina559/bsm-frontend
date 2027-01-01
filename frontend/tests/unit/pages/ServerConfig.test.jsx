@@ -15,9 +15,9 @@ describe("ServerConfig", () => {
     localStorage.setItem("selectedServer", "TestServer");
 
     api.request.mockImplementation((url) => {
-      if (url === "/api/account")
+      if (url === "/api/v1/account")
         return Promise.resolve({ username: "testuser", role: "admin" });
-      if (url === "/api/servers")
+      if (url === "/api/v1/servers")
         return Promise.resolve({
           status: "success",
           servers: [{ name: "TestServer" }],
@@ -65,18 +65,16 @@ describe("ServerConfig", () => {
       expect(screen.getByDisplayValue("1.0")).toBeInTheDocument();
     });
 
-    // Toggle boolean
-    // Find the select for enabled.
-    // Label is "enabled".
-    const select = screen.getByLabelText("autostart");
-    fireEvent.change(select, { target: { value: "false" } });
+    // Toggle boolean switch
+    const toggle = screen.getByLabelText("Auto-start");
+    fireEvent.click(toggle);
 
     const saveBtn = screen.getByText(/Save Settings/i).closest("button");
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
       expect(api.request).toHaveBeenCalledWith(
-        "/api/server/TestServer/settings/set",
+        "/api/v1/server/TestServer/settings/set",
         expect.objectContaining({ method: "POST" }),
       );
     });
@@ -105,11 +103,11 @@ describe("ServerConfig", () => {
     fireEvent.click(deleteBtn);
 
     expect(await screen.findByRole("dialog")).toHaveTextContent("TestServer");
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete server" }));
 
     // Wait for the API call
     await waitFor(() => {
-      expect(api.del).toHaveBeenCalledWith("/api/server/TestServer/delete");
+      expect(api.del).toHaveBeenCalledWith("/api/v1/server/TestServer/delete");
     });
   });
   it.each([false, true])(
@@ -129,7 +127,7 @@ describe("ServerConfig", () => {
       vi.stubGlobal("WebSocket", Socket);
       render(<ServerConfig />);
       await waitFor(() =>
-        expect(screen.getByLabelText("target version")).toHaveValue("LATEST"),
+        expect(screen.getByLabelText("Target version")).toHaveValue("LATEST"),
       );
       const socket = sockets.at(-1);
       socket.readyState = 1;
@@ -149,7 +147,7 @@ describe("ServerConfig", () => {
         }),
       );
       if (dirty)
-        fireEvent.change(screen.getByLabelText("target version"), {
+        fireEvent.change(screen.getByLabelText("Target version"), {
           target: { value: "local-edit" },
         });
       api.get.mockImplementation((url) =>
@@ -188,7 +186,7 @@ describe("ServerConfig", () => {
         }),
       );
       await waitFor(() =>
-        expect(screen.getByLabelText("target version")).toHaveValue(
+        expect(screen.getByLabelText("Target version")).toHaveValue(
           dirty ? "local-edit" : "PREVIEW",
         ),
       );
@@ -202,7 +200,7 @@ describe("ServerConfig", () => {
           screen.getByText(/Save Settings/i).closest("button"),
         ).toBeDisabled();
         fireEvent.submit(
-          screen.getByLabelText("target version").closest("form"),
+          screen.getByLabelText("Target version").closest("form"),
         );
         expect(
           api.request.mock.calls.filter(([url]) =>

@@ -1,16 +1,39 @@
 import { callOperation } from "../api/operations";
-import { useResourceMutation } from "../app/resourceQueries";
+import { useAccess } from "../app/useAccess";
+import { useResourceMutation, useResourceQuery } from "../app/resourceQueries";
 import { queryKeys } from "../app/queryKeys";
 import Modal from "../components/Modal";
-import React, { useState } from "react";
+import EmptyServerState from "../components/EmptyServerState";
+import { EmptyState } from "../components/ui";
+import React, { useMemo, useState } from "react";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
 
 import { logger } from "../utils/logger";
-import { Users, X, ArrowRightLeft, UserMinus, Ban } from "lucide-react";
+import {
+  buildKickCommand,
+  buildTransferCommand,
+  hasControlCharacters,
+} from "../utils/consoleCommand";
+import { Users, ArrowRightLeft, UserMinus, Ban, Link2 } from "lucide-react";
+import "../styles/players.css";
 const OnlinePlayersWorkspace = () => {
   const { selectedServer, servers } = useServer();
   const { addToast } = useToast();
+  const { access } = useAccess();
+  const canListPlayers = access("list_players").state !== "denied";
+  const globalPlayersQuery = useResourceQuery("globalPlayers", undefined, {
+    enabled: Boolean(selectedServer) && canListPlayers,
+  });
+  const directoryLookup = useMemo(() => {
+    const byXuid = new Map();
+    const byName = new Map();
+    for (const entry of globalPlayersQuery.data ?? []) {
+      if (entry.xuid) byXuid.set(String(entry.xuid).trim(), entry);
+      if (entry.name) byName.set(entry.name.trim().toLowerCase(), entry);
+    }
+    return { byXuid, byName };
+  }, [globalPlayersQuery.data]);
 
   // Modals state
   const [kickModalOpen, setKickModalOpen] = useState(false);
@@ -82,9 +105,13 @@ const OnlinePlayersWorkspace = () => {
       await writeOperation("add_server_ban", {
         path: { server_name: selectedServer },
         body: {
-          player_name: selectedPlayer,
-          xuid: selectedPlayerXuid,
-          reason: banReason || null,
+          players: [
+            {
+              name: selectedPlayer,
+              xuid: selectedPlayerXuid,
+              reason: banReason || null,
+            },
+          ],
         },
       });
       addToast(`${selectedPlayer} has been banned.`, "success");
@@ -100,9 +127,21 @@ const OnlinePlayersWorkspace = () => {
   };
   const handleKickPlayer = async () => {
     if (!selectedServer || !selectedPlayer) return;
-    const commandToExecute = kickReason.trim()
-      ? `kick "${selectedPlayer}" ${kickReason}`
-      : `kick "${selectedPlayer}"`;
+    if (
+      hasControlCharacters(selectedPlayer) ||
+      hasControlCharacters(kickReason)
+    ) {
+      addToast(
+        "Player name and kick reason cannot contain line breaks.",
+        "error",
+      );
+      return;
+    }
+    const commandToExecute = buildKickCommand(selectedPlayer, kickReason);
+    if (!commandToExecute) {
+      addToast("Invalid player name.", "error");
+      return;
+    }
     logger.info(`[OnlinePlayers] Kicking player`, {
       player: selectedPlayer,
       server: selectedServer,
@@ -128,28 +167,26 @@ const OnlinePlayersWorkspace = () => {
     }
   };
   const handleTransferPlayer = async () => {
-    if (!selectedServer || !selectedPlayer || !transferHost) {
+    const trimmedHost = transferHost.trim();
+    if (!selectedServer || !selectedPlayer || !trimmedHost) {
       addToast("Hostname/IP is required for transfer.", "error");
       return;
     }
     const port = Number(transferPort);
-    if (
-      !Number.isInteger(port) ||
-      port < 1 ||
-      port > 65535 ||
-      /[\s"\\]/.test(transferHost)
-    ) {
+    const commandToExecute = hasControlCharacters(selectedPlayer)
+      ? null
+      : buildTransferCommand(selectedPlayer, trimmedHost, port);
+    if (!commandToExecute) {
       addToast(
         "Enter a valid hostname or IP and a port from 1 to 65535.",
         "error",
       );
       return;
     }
-    const commandToExecute = `transfer "${selectedPlayer}" ${transferHost} ${transferPort}`;
     logger.info(`[OnlinePlayers] Transferring player`, {
       player: selectedPlayer,
-      host: transferHost,
-      port: transferPort,
+      host: trimmedHost,
+      port,
       server: selectedServer,
     });
 
@@ -176,166 +213,90 @@ const OnlinePlayersWorkspace = () => {
   };
   if (!selectedServer) {
     return (
-      <div className="container">
-        <div
-          className="message-box message-warning"
-          style={{
-            textAlign: "center",
-            marginTop: "calc(50px * var(--bsm-spacing-scale))",
-            padding: "calc(20px * var(--bsm-spacing-scale))",
-            border: "1px solid orange",
-            color: "orange",
-          }}
-        >
-          Please select a server from the sidebar.
-        </div>
-      </div>
+      <EmptyServerState message="Please select a server from the sidebar." />
     );
   }
   return (
     <div className="container">
       <div className="header">
         <h1>Online Players: {selectedServer}</h1>
-        <div
-          className="status-text"
-          style={{
-            color: "var(--text-color-secondary)",
-          }}
-        >
-          <Users
-            size={16}
-            style={{
-              marginRight: "calc(5px * var(--bsm-spacing-scale))",
-              verticalAlign: "middle",
-            }}
-          />
+        <div className="status-badge status-badge-success">
+          <Users size={14} aria-hidden="true" />
           {players.length} Online
         </div>
       </div>
 
-      <div
-        style={{
-          background: "var(--container-background-color, #333)",
-          padding: "calc(20px * var(--bsm-spacing-scale))",
-          borderRadius: "8px",
-          border: "1px solid var(--border-color, #555)",
-        }}
-      >
+      <div className="players-panel">
         {players.length === 0 ? (
-          <div
-            style={{
-              color: "var(--text-color-secondary)",
-              fontStyle: "italic",
-              textAlign: "center",
-              padding: "calc(20px * var(--bsm-spacing-scale))",
-            }}
-          >
-            {currentServerObj?.players_available === false
-              ? "Player data is currently unavailable."
-              : "No players currently online."}
-          </div>
+          <EmptyState
+            icon={<Users size={22} />}
+            title={
+              currentServerObj?.players_available === false
+                ? "Player data is currently unavailable."
+                : "No players currently online."
+            }
+          />
         ) : (
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "calc(10px * var(--bsm-spacing-scale))",
-            }}
-          >
-            {players.map((player) => (
-              <div
-                key={player.xuid || player.uuid || player.name}
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  background: "var(--bsm-surface-raised)",
-                  padding: "calc(15px * var(--bsm-spacing-scale))",
-                  borderRadius: "4px",
-                  border: "1px solid var(--border-color)",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "calc(15px * var(--bsm-spacing-scale))",
-                  }}
-                >
-                  <span
-                    style={{
-                      fontWeight: "bold",
-                      fontSize: "var(--bsm-body-size)",
-                    }}
-                  >
-                    {player.name}
-                  </span>
-                  {(player.xuid || player.uuid) && (
-                    <span
-                      style={{
-                        fontSize: "var(--bsm-small-size)",
-                        color: "var(--text-color-secondary)",
-                        fontFamily: "var(--bsm-mono)",
-                      }}
-                    >
-                      XUID: {player.xuid || player.uuid}
-                    </span>
-                  )}
-                </div>
+          <div className="online-players-list">
+            {players.map((player) => {
+              const xuid = player.xuid || player.uuid || "";
+              const known =
+                (xuid && directoryLookup.byXuid.get(String(xuid).trim())) ||
+                (player.name &&
+                  directoryLookup.byName.get(
+                    player.name.trim().toLowerCase(),
+                  )) ||
+                null;
+              return (
+                <div key={xuid || player.name} className="online-player-row">
+                  <div className="online-player-identity">
+                    <div className="online-player-primary">
+                      <span className="online-player-name">{player.name}</span>
+                      {known?.alias && (
+                        <span className="online-player-alias">
+                          {known.alias}
+                        </span>
+                      )}
+                      {known?.linked_username && (
+                        <span className="online-player-linked">
+                          <Link2 size={11} aria-hidden="true" />@
+                          {known.linked_username}
+                        </span>
+                      )}
+                    </div>
+                    {xuid && <span className="mono-text">XUID: {xuid}</span>}
+                  </div>
 
-                <div className="table-actions table-actions-right">
-                  <button
-                    className="action-button secondary"
-                    onClick={() => handleOpenTransferModal(player.name)}
-                    disabled={loadingAction}
-                    type="button"
-                    style={{
-                      padding:
-                        "calc(5px * var(--bsm-spacing-scale)) calc(12px * var(--bsm-spacing-scale))",
-                      fontSize: "var(--bsm-small-size)",
-                    }}
-                  >
-                    <ArrowRightLeft size={14} /> Transfer
-                  </button>
-                  <button
-                    className="action-button danger-button"
-                    onClick={() => handleOpenKickModal(player.name)}
-                    disabled={loadingAction}
-                    type="button"
-                    style={{
-                      padding:
-                        "calc(5px * var(--bsm-spacing-scale)) calc(12px * var(--bsm-spacing-scale))",
-                      fontSize: "var(--bsm-small-size)",
-                    }}
-                  >
-                    <UserMinus size={14} /> Kick
-                  </button>
-                  <button
-                    className="action-button danger-button"
-                    onClick={() =>
-                      handleOpenBanModal(
-                        player.name,
-                        player.xuid || player.uuid,
-                      )
-                    }
-                    disabled={loadingAction || !(player.xuid || player.uuid)}
-                    title={
-                      !(player.xuid || player.uuid)
-                        ? "XUID required to ban"
-                        : "Ban Player"
-                    }
-                    type="button"
-                    style={{
-                      padding:
-                        "calc(5px * var(--bsm-spacing-scale)) calc(12px * var(--bsm-spacing-scale))",
-                      fontSize: "var(--bsm-small-size)",
-                    }}
-                  >
-                    <Ban size={14} /> Ban
-                  </button>
+                  <div className="online-player-actions">
+                    <button
+                      className="action-button secondary compact"
+                      onClick={() => handleOpenTransferModal(player.name)}
+                      disabled={loadingAction}
+                      type="button"
+                    >
+                      <ArrowRightLeft size={14} aria-hidden="true" /> Transfer
+                    </button>
+                    <button
+                      className="action-button danger-button compact"
+                      onClick={() => handleOpenKickModal(player.name)}
+                      disabled={loadingAction}
+                      type="button"
+                    >
+                      <UserMinus size={14} aria-hidden="true" /> Kick
+                    </button>
+                    <button
+                      className="action-button danger-button compact"
+                      onClick={() => handleOpenBanModal(player.name, xuid)}
+                      disabled={loadingAction || !xuid}
+                      title={!xuid ? "XUID required to ban" : "Ban Player"}
+                      type="button"
+                    >
+                      <Ban size={14} aria-hidden="true" /> Ban
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -347,45 +308,12 @@ const OnlinePlayersWorkspace = () => {
           onClose={closeModals}
           closeDisabled={loadingAction}
         >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: "calc(15px * var(--bsm-spacing-scale))",
-              borderBottom: "1px solid var(--border-color, #555)",
-              paddingBottom: "calc(10px * var(--bsm-spacing-scale))",
-            }}
-          ></div>
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "calc(15px * var(--bsm-spacing-scale))",
-            }}
-          >
-            <div
-              style={{
-                background:
-                  "color-mix(in srgb, var(--bsm-danger) 10%, var(--bsm-surface))",
-                border: "1px solid var(--bsm-danger)",
-                padding: "calc(10px * var(--bsm-spacing-scale))",
-                borderRadius: "4px",
-                color: "var(--bsm-danger)",
-                fontSize: "var(--bsm-small-size)",
-              }}
-            >
+          <div className="online-modal-body">
+            <div className="online-modal-warning">
               Warning: This will prevent the player from joining the server.
             </div>
-            <div>
-              <label
-                style={{
-                  display: "block",
-                  marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                  color: "var(--text-color)",
-                }}
-                htmlFor="onlineplayers-field-1"
-              >
+            <div className="online-modal-field">
+              <label className="form-label" htmlFor="onlineplayers-field-1">
                 Reason (Optional)
               </label>
               <input
@@ -394,23 +322,11 @@ const OnlinePlayersWorkspace = () => {
                 onChange={(e) => setBanReason(e.target.value)}
                 className="form-input"
                 placeholder="e.g. Breaking rules"
-                style={{
-                  width: "100%",
-                  padding: "calc(8px * var(--bsm-spacing-scale))",
-                  boxSizing: "border-box",
-                }}
                 autoFocus
                 id="onlineplayers-field-1"
               />
             </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: "calc(10px * var(--bsm-spacing-scale))",
-                marginTop: "calc(10px * var(--bsm-spacing-scale))",
-              }}
-            >
+            <div className="modal-actions">
               <button
                 className="action-button secondary"
                 onClick={closeModals}
@@ -438,32 +354,9 @@ const OnlinePlayersWorkspace = () => {
           onClose={closeModals}
           closeDisabled={loadingAction}
         >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: "calc(15px * var(--bsm-spacing-scale))",
-              borderBottom: "1px solid var(--border-color, #555)",
-              paddingBottom: "calc(10px * var(--bsm-spacing-scale))",
-            }}
-          ></div>
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "calc(15px * var(--bsm-spacing-scale))",
-            }}
-          >
-            <div>
-              <label
-                style={{
-                  display: "block",
-                  marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                  color: "var(--text-color-secondary)",
-                }}
-                htmlFor="onlineplayers-field-2"
-              >
+          <div className="online-modal-body">
+            <div className="online-modal-field">
+              <label className="form-label" htmlFor="onlineplayers-field-2">
                 Reason (Optional)
               </label>
               <input
@@ -472,23 +365,11 @@ const OnlinePlayersWorkspace = () => {
                 onChange={(e) => setKickReason(e.target.value)}
                 className="form-input"
                 placeholder="e.g. Breaking rules"
-                style={{
-                  width: "100%",
-                  padding: "calc(8px * var(--bsm-spacing-scale))",
-                  boxSizing: "border-box",
-                }}
                 autoFocus
                 id="onlineplayers-field-2"
               />
             </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: "calc(10px * var(--bsm-spacing-scale))",
-                marginTop: "calc(10px * var(--bsm-spacing-scale))",
-              }}
-            >
+            <div className="modal-actions">
               <button
                 className="action-button secondary"
                 onClick={closeModals}
@@ -516,32 +397,9 @@ const OnlinePlayersWorkspace = () => {
           onClose={closeModals}
           closeDisabled={loadingAction}
         >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: "calc(15px * var(--bsm-spacing-scale))",
-              borderBottom: "1px solid var(--border-color, #555)",
-              paddingBottom: "calc(10px * var(--bsm-spacing-scale))",
-            }}
-          ></div>
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "calc(15px * var(--bsm-spacing-scale))",
-            }}
-          >
-            <div>
-              <label
-                style={{
-                  display: "block",
-                  marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                  color: "var(--text-color-secondary)",
-                }}
-                htmlFor="onlineplayers-field-3"
-              >
+          <div className="online-modal-body">
+            <div className="online-modal-field">
+              <label className="form-label" htmlFor="onlineplayers-field-3">
                 Hostname or IP *
               </label>
               <input
@@ -550,24 +408,12 @@ const OnlinePlayersWorkspace = () => {
                 onChange={(e) => setTransferHost(e.target.value)}
                 className="form-input"
                 placeholder="play.example.com"
-                style={{
-                  width: "100%",
-                  padding: "calc(8px * var(--bsm-spacing-scale))",
-                  boxSizing: "border-box",
-                }}
                 autoFocus
                 id="onlineplayers-field-3"
               />
             </div>
-            <div>
-              <label
-                style={{
-                  display: "block",
-                  marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                  color: "var(--text-color-secondary)",
-                }}
-                htmlFor="onlineplayers-field-4"
-              >
+            <div className="online-modal-field">
+              <label className="form-label" htmlFor="onlineplayers-field-4">
                 Port *
               </label>
               <input
@@ -575,22 +421,10 @@ const OnlinePlayersWorkspace = () => {
                 value={transferPort}
                 onChange={(e) => setTransferPort(e.target.value)}
                 className="form-input"
-                style={{
-                  width: "100%",
-                  padding: "calc(8px * var(--bsm-spacing-scale))",
-                  boxSizing: "border-box",
-                }}
                 id="onlineplayers-field-4"
               />
             </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: "calc(10px * var(--bsm-spacing-scale))",
-                marginTop: "calc(10px * var(--bsm-spacing-scale))",
-              }}
-            >
+            <div className="modal-actions">
               <button
                 className="action-button secondary"
                 onClick={closeModals}

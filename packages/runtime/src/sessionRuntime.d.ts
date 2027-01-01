@@ -4,4 +4,6 @@ export interface SessionModule {
   createSessionRuntime(): SessionRuntime;
   sessionRuntime: SessionRuntime;
 }
-export function createSessionRuntimeModule(): SessionModule;
+export function createSessionRuntimeModule(dependencies?: {
+  logger?: import("./contracts.js").Logger;
+}): SessionModule;

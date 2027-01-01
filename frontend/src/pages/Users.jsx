@@ -1,15 +1,18 @@
 import { useAccess } from "../app/useAccess";
+import AccountPermissionsEditor from "../components/access/AccountPermissionsEditor";
 import Sessions from "../components/access/Sessions";
 import Passkeys from "../components/access/Passkeys";
 import ServerAccessEditor from "../components/access/ServerAccessEditor";
 import "../styles/access.css";
+import "../styles/users.css";
 import { callOperation } from "../api/operations";
 import QueryStatus from "../components/QueryStatus";
 import { queryKeys } from "../app/queryKeys";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
+import { LoadingState } from "../components/ui";
 import { useDialog } from "../contexts/DialogContext";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useToast } from "../contexts/ToastContext";
 
 import {
@@ -23,11 +26,15 @@ import {
   Ban,
   Lock,
   Unlock,
+  Link2,
+  Unlink,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { logger } from "../utils/logger";
+const PERSONAL_PERMISSIONS = new Set(["account:read", "account:manage"]);
+
 const Users = () => {
-  const { can } = useAccess();
+  const { can, policyQuery } = useAccess();
   const { confirmAction } = useDialog();
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -41,6 +48,12 @@ const Users = () => {
   const [inviteRole, setInviteRole] = useState(
     /** @type {"admin" | "moderator" | "user"} */ ("user"),
   );
+  const [invitePermissionMode, setInvitePermissionMode] = useState(
+    /** @type {"role" | "custom"} */ ("role"),
+  );
+  const [invitePermissions, setInvitePermissions] = useState(
+    /** @type {string[]} */ ([]),
+  );
   const [generatedLink, setGeneratedLink] = useState(null);
   const [copied, setCopied] = useState(false);
 
@@ -49,11 +62,12 @@ const Users = () => {
     /** @type {"admin" | "moderator" | "user"} */ ("user"),
   );
   const [editActive, setEditActive] = useState(true);
+  const [playerToLinkId, setPlayerToLinkId] = useState("");
   const { addToast } = useToast();
   const write = useResourceMutation(
     ({ id, options }, { session }) =>
       callOperation(id, { ...options, session }),
-    [queryKeys.users()],
+    [queryKeys.users(), queryKeys.globalPlayers()],
   );
   /** @type {typeof callOperation} */
   const writeOperation = (id, ...args) =>
@@ -65,6 +79,26 @@ const Users = () => {
   const resourceQuery = useResourceQuery("users", undefined);
   const users = resourceQuery.data ?? [];
   const loading = resourceQuery.isFetching;
+  const canListPlayers = can("list_players");
+  const canLinkPlayers = can("link_player_user") && canListPlayers;
+  const globalPlayersQuery = useResourceQuery("globalPlayers", undefined, {
+    enabled: canListPlayers,
+  });
+  const globalPlayers = useMemo(
+    () => globalPlayersQuery.data ?? [],
+    [globalPlayersQuery.data],
+  );
+  const linkedPlayersByUserId = useMemo(() => {
+    const map = new Map();
+    for (const player of globalPlayers) {
+      if (player.user_id != null) {
+        const list = map.get(player.user_id) ?? [];
+        list.push(player);
+        map.set(player.user_id, list);
+      }
+    }
+    return map;
+  }, [globalPlayers]);
   const fetchUsers = async () => {
     const result = await resourceQuery.refetch();
     if (result.error) addToast(result.error.message, "error");
@@ -90,9 +124,12 @@ const Users = () => {
       }
     }
     if (
-      !(await confirmAction(
-        `Are you sure you want to delete user ${userToDelete.username}?`,
-      ))
+      !(await confirmAction({
+        title: "Delete user",
+        message: `Are you sure you want to delete user ${userToDelete.username}?`,
+        confirmLabel: "Delete user",
+        variant: "danger",
+      }))
     )
       return;
 
@@ -118,11 +155,17 @@ const Users = () => {
       const response = await writeOperation("generate_registration_token", {
         body: {
           role: inviteRole,
+          ...(invitePermissionMode === "custom"
+            ? {
+                permission_mode: /** @type {"custom"} */ ("custom"),
+                permissions: invitePermissions,
+              }
+            : {}),
         },
       });
       logger.debug("[Users] Generate token response", {
-        response,
         inviteRole,
+        hasRegistrationUrl: Boolean(response?.registration_url),
       });
       if (response && response.registration_url) {
         let finalLink = response.registration_url;
@@ -154,7 +197,42 @@ const Users = () => {
     setEditingUser(user);
     setEditRole(user.role);
     setEditActive(user.is_active);
+    setPlayerToLinkId("");
     setShowEditModal(true);
+  };
+  const handleLinkPlayer = async () => {
+    if (!editingUser || !playerToLinkId) return;
+    const playerId = Number(playerToLinkId);
+    if (!Number.isInteger(playerId)) return;
+    try {
+      const response = await writeOperation("link_player_user", {
+        path: { player_id: playerId },
+        body: { user_id: editingUser.id },
+      });
+      setPlayerToLinkId("");
+      addToast(
+        response?.message || `Linked player to ${editingUser.username}.`,
+        "success",
+      );
+    } catch (error) {
+      addToast(error.message || "Failed to link player.", "error");
+    }
+  };
+  const handleUnlinkPlayer = async (player) => {
+    if (!editingUser || typeof player?.id !== "number") return;
+    try {
+      const response = await writeOperation("link_player_user", {
+        path: { player_id: player.id },
+        body: { user_id: null },
+      });
+      addToast(
+        response?.message ||
+          `Unlinked ${player.name} from ${editingUser.username}.`,
+        "success",
+      );
+    } catch (error) {
+      addToast(error.message || "Failed to unlink player.", "error");
+    }
   };
   const saveUserChanges = async () => {
     if (!editingUser) return;
@@ -170,6 +248,9 @@ const Users = () => {
             role: editRole,
           },
         });
+        setEditingUser((previous) =>
+          previous ? { ...previous, role: editRole } : previous,
+        );
         updated = true;
       }
 
@@ -182,6 +263,9 @@ const Users = () => {
             disable: "disable_user",
           })[endpoint],
           { path: { user_id: editingUser.id } },
+        );
+        setEditingUser((previous) =>
+          previous ? { ...previous, is_active: editActive } : previous,
         );
         updated = true;
       }
@@ -225,19 +309,33 @@ const Users = () => {
     setShowInviteModal(false);
     setGeneratedLink(null);
     setInviteRole("user");
+    setInvitePermissionMode("role");
+    setInvitePermissions([]);
+  };
+  const inviteRolePreset =
+    policyQuery.data?.role_permissions?.[inviteRole] ?? [];
+  const displayedInvitePermissions =
+    invitePermissionMode === "role" ? inviteRolePreset : invitePermissions;
+  const allPolicyPermissions = Object.keys(
+    policyQuery.data?.permissions ?? {},
+  ).sort();
+  const toggleInvitePermission = (permission) => {
+    if (PERSONAL_PERMISSIONS.has(permission)) return;
+    const base =
+      invitePermissionMode === "role" ? inviteRolePreset : invitePermissions;
+    const next = base.includes(permission)
+      ? base.filter((item) => item !== permission)
+      : [...new Set([...base, permission])].sort();
+    setInvitePermissionMode("custom");
+    setInvitePermissions(next);
   };
   const canManageUsers = can("update_user_role");
   return (
-    <div className="container">
+    <div className="container users-page">
       <QueryStatus query={resourceQuery} />
       <div className="header">
         <h1>User Management</h1>
-        <div
-          style={{
-            display: "flex",
-            gap: "calc(10px * var(--bsm-spacing-scale))",
-          }}
-        >
+        <div className="header-actions">
           <button
             className="action-button secondary"
             onClick={handleRefresh}
@@ -246,11 +344,9 @@ const Users = () => {
           >
             <RefreshCw
               size={16}
-              style={{
-                marginRight: "calc(5px * var(--bsm-spacing-scale))",
-              }}
+              aria-hidden="true"
               className={loading ? "spin" : ""}
-            />{" "}
+            />
             Refresh
           </button>
           {can("generate_registration_token") && (
@@ -260,12 +356,7 @@ const Users = () => {
               disabled={actionLoading}
               type="button"
             >
-              <UserPlus
-                size={16}
-                style={{
-                  marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                }}
-              />{" "}
+              <UserPlus size={16} aria-hidden="true" />
               Invite User
             </button>
           )}
@@ -273,148 +364,124 @@ const Users = () => {
       </div>
 
       {loading && users.length === 0 ? (
-        <div
-          style={{
-            textAlign: "center",
-            padding: "calc(40px * var(--bsm-spacing-scale))",
-          }}
-        >
-          <div className="spinner"></div> Loading users…
-        </div>
+        <LoadingState label="Loading users…" />
       ) : (
         <div className="table-responsive-wrapper">
-          <table
-            className="server-table"
-            style={{
-              width: "100%",
-            }}
-          >
+          <table className="server-table responsive-card-table">
             <thead>
               <tr>
                 <th>Username</th>
                 <th>Role</th>
+                {canListPlayers && <th>Linked Players</th>}
                 <th>Status</th>
                 <th className="actions-column">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {users.map((user) => (
-                <tr
-                  key={user.id}
-                  style={{
-                    opacity: user.is_active ? 1 : 0.6,
-                  }}
-                >
-                  <td>
-                    <span
-                      style={{
-                        fontWeight: "bold",
-                      }}
-                    >
-                      {user.username}
-                    </span>
-                    {currentUser && currentUser.id === user.id && (
-                      <span
-                        style={{
-                          marginLeft: "calc(5px * var(--bsm-spacing-scale))",
-                          fontSize: "var(--bsm-small-size)",
-                          color: "var(--primary-color)",
-                        }}
-                      >
-                        (You)
+              {users.map((user) => {
+                const linkedPlayers = linkedPlayersByUserId.get(user.id) ?? [];
+                return (
+                  <tr
+                    key={user.id}
+                    className={
+                      user.is_active ? undefined : "users-row-inactive"
+                    }
+                  >
+                    <td data-label="Username">
+                      <span>
+                        <span className="users-name">{user.username}</span>
+                        {currentUser && currentUser.id === user.id && (
+                          <span className="users-self-tag">(You)</span>
+                        )}
                       </span>
-                    )}
-                  </td>
-                  <td>
-                    <span className={`badge badge-${user.role}`}>
-                      <Shield
-                        size={12}
-                        style={{
-                          marginRight: "calc(4px * var(--bsm-spacing-scale))",
-                        }}
-                      />{" "}
-                      {user.role}
-                    </span>
-                  </td>
-                  <td>
-                    {user.is_active ? (
+                    </td>
+                    <td data-label="Role">
                       <span
-                        className="status-indicator status-running"
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "calc(5px * var(--bsm-spacing-scale))",
-                        }}
+                        className={`badge badge-${user.role} users-role-badge`}
                       >
-                        <Check size={14} /> Active
+                        <Shield size={12} aria-hidden="true" />
+                        {user.role}
                       </span>
-                    ) : (
-                      <span
-                        className="status-indicator status-stopped"
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "calc(5px * var(--bsm-spacing-scale))",
-                        }}
-                      >
-                        <Ban size={14} /> Disabled
-                      </span>
-                    )}
-                  </td>
-                  <td className="actions-column">
-                    <div className="table-actions table-actions-right">
-                      {canManageUsers && (
-                        <>
-                          <button
-                            className="action-button secondary"
-                            onClick={() => openEditModal(user)}
-                            title="Edit User"
-                            style={{
-                              padding:
-                                "calc(5px * var(--bsm-spacing-scale)) calc(12px * var(--bsm-spacing-scale))",
-                              fontSize: "var(--bsm-small-size)",
-                            }}
-                            disabled={
-                              actionLoading || user.id === currentUser?.id
-                            }
-                            type="button"
-                            aria-label="Edit User"
-                          >
-                            <UserCog size={14} /> Edit
-                          </button>
-                          <button
-                            className="action-button danger-button"
-                            onClick={() => handleDelete(user)}
-                            title="Delete User"
-                            style={{
-                              padding:
-                                "calc(5px * var(--bsm-spacing-scale)) calc(12px * var(--bsm-spacing-scale))",
-                              fontSize: "var(--bsm-small-size)",
-                            }}
-                            disabled={
-                              actionLoading || user.id === currentUser?.id
-                            }
-                            type="button"
-                            aria-label="Delete User"
-                          >
-                            <Trash2 size={14} /> Delete
-                          </button>
-                        </>
+                      {user.permission_mode === "custom" && (
+                        <span className="badge users-role-badge">Custom</span>
                       )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    {canListPlayers && (
+                      <td data-label="Linked Players">
+                        {linkedPlayers.length > 0 ? (
+                          <div className="users-linked-players">
+                            {linkedPlayers.map((player) => (
+                              <span
+                                key={player.id}
+                                className="users-linked-player-pill"
+                                title={
+                                  player.alias
+                                    ? `${player.name} (${player.alias})`
+                                    : player.name
+                                }
+                              >
+                                <Link2 size={11} aria-hidden="true" />
+                                {player.name}
+                                {player.alias ? ` (${player.alias})` : ""}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="users-muted-text">—</span>
+                        )}
+                      </td>
+                    )}
+                    <td data-label="Status">
+                      {user.is_active ? (
+                        <span className="status-indicator status-running users-status-indicator">
+                          <Check size={14} aria-hidden="true" /> Active
+                        </span>
+                      ) : (
+                        <span className="status-indicator status-stopped users-status-indicator">
+                          <Ban size={14} aria-hidden="true" /> Disabled
+                        </span>
+                      )}
+                    </td>
+                    <td className="actions-column" data-label="Actions">
+                      <div className="table-actions table-actions-right">
+                        {canManageUsers && (
+                          <>
+                            <button
+                              className="action-button secondary compact"
+                              onClick={() => openEditModal(user)}
+                              title="Edit User"
+                              disabled={
+                                actionLoading || user.id === currentUser?.id
+                              }
+                              type="button"
+                              aria-label={`Edit ${user.username}`}
+                            >
+                              <UserCog size={14} aria-hidden="true" /> Edit
+                            </button>
+                            <button
+                              className="action-button danger-button compact"
+                              onClick={() => handleDelete(user)}
+                              title="Delete User"
+                              disabled={
+                                actionLoading || user.id === currentUser?.id
+                              }
+                              type="button"
+                              aria-label={`Delete ${user.username}`}
+                            >
+                              <Trash2 size={14} aria-hidden="true" /> Delete
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
               {users.length === 0 && (
-                <tr>
+                <tr className="no-servers-row">
                   <td
-                    colSpan="4"
-                    style={{
-                      textAlign: "center",
-                      padding: "calc(20px * var(--bsm-spacing-scale))",
-                      fontStyle: "italic",
-                      color: "var(--text-color-secondary)",
-                    }}
+                    colSpan={canListPlayers ? 5 : 4}
+                    className="empty-state-box"
                   >
                     No users found.
                   </td>
@@ -434,54 +501,88 @@ const Users = () => {
         >
           {!generatedLink ? (
             <form onSubmit={handleGenerateLink}>
-              <div
-                style={{
-                  marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-                  textAlign: "left",
-                }}
-              >
-                <p
-                  style={{
-                    marginBottom: "calc(15px * var(--bsm-spacing-scale))",
-                    color: "var(--text-color-secondary)",
-                    lineHeight: "1.5",
-                  }}
-                >
+              <div className="users-modal-section">
+                <p className="users-modal-description">
                   Generate a secure registration link to send to a new user.
                   This link will be valid for 24 hours.
                 </p>
-                <label
-                  className="form-label"
-                  style={{
-                    display: "block",
-                    marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                  }}
-                  htmlFor="users-field-1"
-                >
-                  Select Role
-                </label>
-                <select
-                  className="form-input"
-                  value={inviteRole}
-                  onChange={(e) => setInviteRole(e.target.value)}
-                  style={{
-                    width: "100%",
-                  }}
-                  id="users-field-1"
-                >
-                  <option value="user">User (Read Only)</option>
-                  <option value="moderator">Moderator</option>
-                  <option value="admin">Admin</option>
-                </select>
+                <div className="users-modal-field">
+                  <label className="form-label" htmlFor="users-field-1">
+                    Select Role
+                  </label>
+                  <select
+                    className="form-input"
+                    value={inviteRole}
+                    onChange={(e) => setInviteRole(e.target.value)}
+                    id="users-field-1"
+                  >
+                    <option value="user">User (Read Only)</option>
+                    <option value="moderator">Moderator</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+                {can("set_account_permissions") &&
+                  allPolicyPermissions.length > 0 && (
+                    <div className="users-modal-field">
+                      <label
+                        className="form-label"
+                        htmlFor="users-invite-permission-mode"
+                      >
+                        Permissions
+                      </label>
+                      <select
+                        className="form-input"
+                        id="users-invite-permission-mode"
+                        value={invitePermissionMode}
+                        onChange={(e) => {
+                          const nextMode =
+                            e.target.value === "custom" ? "custom" : "role";
+                          setInvitePermissionMode(nextMode);
+                          if (
+                            nextMode === "custom" &&
+                            invitePermissions.length === 0
+                          ) {
+                            setInvitePermissions([...inviteRolePreset].sort());
+                          }
+                        }}
+                      >
+                        <option value="role">
+                          Inherit role ({inviteRole})
+                        </option>
+                        <option value="custom">Custom permissions</option>
+                      </select>
+                      <details open={invitePermissionMode === "custom"}>
+                        <summary>
+                          Select permissions (
+                          {displayedInvitePermissions.length} selected)
+                        </summary>
+                        <div className="access-choice-list">
+                          {allPolicyPermissions.map((permission) => {
+                            const lockedPersonal =
+                              PERSONAL_PERMISSIONS.has(permission);
+                            const checked =
+                              lockedPersonal ||
+                              displayedInvitePermissions.includes(permission);
+                            return (
+                              <label key={permission}>
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  disabled={actionLoading || lockedPersonal}
+                                  onChange={() =>
+                                    toggleInvitePermission(permission)
+                                  }
+                                />
+                                {permission}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </details>
+                    </div>
+                  )}
               </div>
-              <div
-                className="modal-actions"
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: "calc(10px * var(--bsm-spacing-scale))",
-                }}
-              >
+              <div className="modal-actions">
                 <button
                   type="button"
                   className="action-button secondary"
@@ -499,35 +600,17 @@ const Users = () => {
               </div>
             </form>
           ) : (
-            <div
-              style={{
-                textAlign: "left",
-              }}
-            >
-              <p
-                style={{
-                  marginBottom: "calc(10px * var(--bsm-spacing-scale))",
-                  color: "var(--success-color)",
-                  fontWeight: "bold",
-                }}
-              >
+            <div className="users-modal-section">
+              <p className="users-invite-success">
                 Link generated successfully!
               </p>
-              <div
-                style={{
-                  display: "flex",
-                  gap: "calc(10px * var(--bsm-spacing-scale))",
-                  marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-                }}
-              >
+              <div className="users-invite-link-row">
                 <input
                   type="text"
                   className="form-input"
                   value={generatedLink}
+                  aria-label="Generated invite link"
                   readOnly
-                  style={{
-                    flexGrow: 1,
-                  }}
                 />
                 <button
                   className="action-button"
@@ -536,16 +619,14 @@ const Users = () => {
                   type="button"
                   aria-label="Copy to clipboard"
                 >
-                  {copied ? <Check size={16} /> : <Copy size={16} />}
+                  {copied ? (
+                    <Check size={16} aria-hidden="true" />
+                  ) : (
+                    <Copy size={16} aria-hidden="true" />
+                  )}
                 </button>
               </div>
-              <div
-                className="modal-actions"
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                }}
-              >
+              <div className="modal-actions">
                 <button
                   type="button"
                   className="action-button secondary"
@@ -567,7 +648,7 @@ const Users = () => {
           closeDisabled={actionLoading}
         >
           {can("list_account_login_sessions") &&
-            editingUser.id !== currentUser.id && (
+            editingUser.id !== currentUser?.id && (
               <>
                 <Sessions
                   key={`sessions-${editingUser.id}`}
@@ -579,43 +660,33 @@ const Users = () => {
                 />
               </>
             )}
+          {can("get_account_permissions") &&
+            editingUser.id !== currentUser?.id && (
+              <AccountPermissionsEditor
+                key={`perms-${editingUser.id}`}
+                userId={editingUser.id}
+                userRole={editingUser.role}
+                onSaved={fetchUsers}
+              />
+            )}
           {can("get_account_server_access") &&
             editingUser.role !== "admin" &&
-            editingUser.id !== currentUser.id && (
+            editingUser.id !== currentUser?.id && (
               <ServerAccessEditor
                 key={editingUser.id}
                 userId={editingUser.id}
                 userRole={editingUser.role}
               />
             )}
-          <div
-            style={{
-              marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-              textAlign: "left",
-            }}
-          >
-            <div
-              style={{
-                marginBottom: "calc(15px * var(--bsm-spacing-scale))",
-              }}
-            >
-              <label
-                className="form-label"
-                style={{
-                  display: "block",
-                  marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                }}
-                htmlFor="users-field-2"
-              >
+          <div className="users-modal-section">
+            <div className="users-modal-field">
+              <label className="form-label" htmlFor="users-field-2">
                 Role
               </label>
               <select
                 className="form-input"
                 value={editRole}
                 onChange={(e) => setEditRole(e.target.value)}
-                style={{
-                  width: "100%",
-                }}
                 disabled={editingUser.id === currentUser?.id || actionLoading}
                 id="users-field-2"
               >
@@ -625,67 +696,104 @@ const Users = () => {
               </select>
             </div>
 
-            <div>
-              <label
-                className="form-label"
-                style={{
-                  display: "block",
-                  marginBottom: "calc(5px * var(--bsm-spacing-scale))",
-                }}
-              >
-                Account Status
-              </label>
+            <div className="users-modal-field">
+              <label className="form-label">Account Status</label>
               <button
                 type="button"
-                className={`action-button ${editActive ? "success-button" : "danger-button"}`}
+                className={`action-button users-status-toggle-btn ${editActive ? "success-button" : "danger-button"}`}
                 onClick={() => setEditActive(!editActive)}
-                style={{
-                  width: "100%",
-                  justifyContent: "center",
-                }}
                 disabled={editingUser.id === currentUser?.id || actionLoading}
               >
                 {editActive ? (
                   <>
-                    <Unlock
-                      size={16}
-                      style={{
-                        marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                      }}
-                    />{" "}
+                    <Unlock size={16} aria-hidden="true" />
                     Account Active
                   </>
                 ) : (
                   <>
-                    <Lock
-                      size={16}
-                      style={{
-                        marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                      }}
-                    />{" "}
+                    <Lock size={16} aria-hidden="true" />
                     Account Disabled
                   </>
                 )}
               </button>
-              <small
-                style={{
-                  display: "block",
-                  marginTop: "calc(5px * var(--bsm-spacing-scale))",
-                  color: "var(--text-color-secondary)",
-                }}
-              >
+              <small className="users-status-help">
                 {editActive ? "User can log in." : "User cannot log in."}
               </small>
             </div>
+
+            {canLinkPlayers && (
+              <div className="users-modal-field">
+                <label
+                  className="form-label"
+                  htmlFor="users-link-player-select"
+                >
+                  Linked Minecraft Players
+                </label>
+                <div className="users-linked-editor-list">
+                  {(linkedPlayersByUserId.get(editingUser.id) ?? []).length >
+                  0 ? (
+                    (linkedPlayersByUserId.get(editingUser.id) ?? []).map(
+                      (player) => (
+                        <div
+                          key={player.id}
+                          className="users-linked-editor-item"
+                        >
+                          <span>
+                            <strong>{player.name}</strong>
+                            {player.alias ? ` (${player.alias})` : ""}
+                          </span>
+                          <button
+                            type="button"
+                            className="action-button secondary compact"
+                            onClick={() => handleUnlinkPlayer(player)}
+                            disabled={actionLoading}
+                            aria-label={`Unlink ${player.name}`}
+                          >
+                            <Unlink size={12} aria-hidden="true" /> Unlink
+                          </button>
+                        </div>
+                      ),
+                    )
+                  ) : (
+                    <small className="users-status-help">
+                      No Minecraft players linked to this user.
+                    </small>
+                  )}
+                </div>
+                <div className="users-linked-editor-add">
+                  <select
+                    id="users-link-player-select"
+                    className="form-input"
+                    value={playerToLinkId}
+                    onChange={(e) => setPlayerToLinkId(e.target.value)}
+                    disabled={actionLoading}
+                  >
+                    <option value="">Select player to link…</option>
+                    {globalPlayers
+                      .filter((player) => player.user_id !== editingUser.id)
+                      .map((player) => (
+                        <option key={player.id} value={String(player.id)}>
+                          {player.name}
+                          {player.alias ? ` (${player.alias})` : ""}
+                          {player.linked_username
+                            ? ` · linked to @${player.linked_username}`
+                            : ""}
+                        </option>
+                      ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="action-button secondary compact"
+                    onClick={handleLinkPlayer}
+                    disabled={actionLoading || !playerToLinkId}
+                  >
+                    <Link2 size={14} aria-hidden="true" /> Link
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
-          <div
-            className="modal-actions"
-            style={{
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: "calc(10px * var(--bsm-spacing-scale))",
-            }}
-          >
+          <div className="modal-actions">
             <button
               type="button"
               className="action-button secondary"
@@ -708,50 +816,6 @@ const Users = () => {
           </div>
         </Modal>
       )}
-
-      <style>{`
-        .badge {
-            display: inline-flex;
-            align-items: center;
-            padding: calc(2px * var(--bsm-spacing-scale)) calc(8px * var(--bsm-spacing-scale));
-            border-radius: 12px;
-            font-size: 0.85em;
-            font-weight: 500;
-        }
-        .badge-admin { background-color: rgba(255, 193, 7, 0.2); color: #ffc107; border: 1px solid rgba(255, 193, 7, 0.4); }
-        .badge-moderator { background-color: rgba(33, 150, 243, 0.2); color: #2196f3; border: 1px solid rgba(33, 150, 243, 0.4); }
-        .badge-user { background-color: rgba(158, 158, 158, 0.2); color: #9e9e9e; border: 1px solid rgba(158, 158, 158, 0.4); }
-
-        .modal-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.7);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-        }
-        .modal-content {
-            background: var(--container-background-color);
-            padding: calc(25px * var(--bsm-spacing-scale));
-            border-radius: 8px;
-            width: 100%;
-            border: 1px solid var(--border-color);
-            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
-            text-align: center;
-        }
-        .success-button {
-            background-color: var(--success-color);
-            color: white;
-            border: none;
-        }
-        .success-button:hover {
-            background-color: #45a049;
-        }
-      `}</style>
     </div>
   );
 };

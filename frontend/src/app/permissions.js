@@ -13,14 +13,35 @@ export function runtimeOperations(schema) {
   return buildOperationRegistry(schema);
 }
 
+function isQueryCondition(condition) {
+  return (
+    typeof condition === "string" &&
+    (condition.startsWith("topic=") ||
+      condition.startsWith("scope=") ||
+      condition.startsWith("kind="))
+  );
+}
+
+function isAccountAlternative(item) {
+  return (
+    Array.isArray(item?.schemes) &&
+    (item.schemes.includes("OAuth2PasswordBearer") ||
+      item.schemes.includes("APIKeyCookie"))
+  );
+}
+
 function alternativeMatches(condition, query) {
-  // Contextual log policies advertise the topic boundary, not a single scope.
+  // Contextual log policies advertise the topic or scope boundary.
   if (condition === "topic=server_log:<server>")
     return (
       typeof query?.topic === "string" && query.topic.startsWith("server_log:")
     );
   if (condition === "topic=app_log or app_logs")
     return ["app_log", "app_logs"].includes(query?.topic);
+  if (condition === "scope=server") return query?.scope === "server";
+  if (condition === "scope=app") return query?.scope === "app";
+  if (condition === "kind=plugin") return query?.kind === "plugin";
+  if (condition === "kind=theme") return query?.kind === "theme";
   return false;
 }
 
@@ -29,9 +50,18 @@ export function operationPermissions(operations, id, { query } = {}) {
   if (access?.version !== 1 || !Array.isArray(access.required_permissions))
     return null;
   if (access.credential_alternatives?.length) {
-    const alternative = access.credential_alternatives.find((item) =>
+    let alternative = access.credential_alternatives.find((item) =>
       alternativeMatches(item.condition, query),
     );
+    if (
+      !alternative &&
+      !query &&
+      access.credential_alternatives.every(
+        (item) => !isQueryCondition(item.condition),
+      )
+    ) {
+      alternative = access.credential_alternatives.find(isAccountAlternative);
+    }
     if (!alternative || !Array.isArray(alternative.permissions)) return null;
     return [
       ...new Set([...access.required_permissions, ...alternative.permissions]),
@@ -78,7 +108,8 @@ export function operationAccess(
     return unknown;
   if (
     access.resource_scope === "server" ||
-    query?.topic?.startsWith("server_log:")
+    query?.topic?.startsWith("server_log:") ||
+    query?.scope === "server"
   ) {
     if (!serverName) return { state: "conditional", permissions: required };
     if (user.server_access === "assigned") {
@@ -110,7 +141,7 @@ export function operationAccess(
 }
 
 // Presets describe intended operations; scope names always come from live metadata.
-export const TOKEN_PRESETS = {
+const TOKEN_PRESETS = {
   monitoring: [
     "get_account",
     "get_application_health",

@@ -20,7 +20,7 @@ it("validates only against the requested backend, without cookies or persistence
   expect(result.account.credential_expires_at).toBeNull();
   expect(result.account.credential_name).toBe("Dashboard");
   const [url, options] = fetch.mock.calls[0];
-  expect(url).toBe("https://backend.test/prefix/api/account");
+  expect(url).toBe("https://backend.test/prefix/api/v1/account");
   expect(options.credentials).toBe("omit");
   expect(new Headers(options.headers).get("Authorization")).toBe(
     "Bearer bsm_it_example",

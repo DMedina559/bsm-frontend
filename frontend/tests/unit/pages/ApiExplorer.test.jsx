@@ -20,7 +20,7 @@ const schema = {
   openapi: "3.1.0",
   info: { title: "Example", version: "1" },
   paths: {
-    "/api/plugin/{name}": {
+    "/api/v1/plugin/{name}": {
       post: {
         operationId: "plugin_example",
         tags: ["Example plugin"],
@@ -103,13 +103,13 @@ it("rejects external references, malformed documents and unsafe paths", () => {
   expect(() =>
     inspectSchema({
       ...schema,
-      paths: { "//example.com/api": schema.paths["/api/plugin/{name}"] },
+      paths: { "//example.com/api": schema.paths["/api/v1/plugin/{name}"] },
     }),
   ).toThrow(/path/i);
   expect(() =>
     inspectSchema({
       ...schema,
-      paths: { "/api/test": { $ref: "https://example.com/schema" } },
+      paths: { "/api/v1/test": { $ref: "https://example.com/schema" } },
     }),
   ).toThrow(/External/);
 });
@@ -159,7 +159,7 @@ describe("API Explorer", () => {
         screen.getByRole("heading", { name: "Response" }),
       ).toBeInTheDocument(),
     );
-    expect(request.mock.calls[1][0]).toBe("/api/plugin/alpha");
+    expect(request.mock.calls[1][0]).toBe("/api/v1/plugin/alpha");
     expect(request.mock.calls[1][1].body).toEqual({ enabled: true });
     expect(
       screen.getByText("202", { selector: ".ae-status" }),
@@ -229,7 +229,7 @@ it("allows a direct hidden=true URL before the application persists the flag", (
 it("keeps the selected operation and request fields when the live policy refreshes", async () => {
   sessionSettings.setItem("show_hidden_flag", "true");
   const document = structuredClone(schema);
-  document.paths["/api/second"] = {
+  document.paths["/api/v1/second"] = {
     get: {
       operationId: "second",
       parameters: [{ in: "query", name: "search", schema: { type: "string" } }],
@@ -288,7 +288,7 @@ it("supports multipart file uploads and binary response downloads", async () => 
     openapi: "3.1.0",
     info: { title: "Transfers", version: "1" },
     paths: {
-      "/api/content/upload": {
+      "/api/v1/content/upload": {
         post: {
           operationId: "upload_content_file",
           tags: ["Content"],
@@ -317,7 +317,7 @@ it("supports multipart file uploads and binary response downloads", async () => 
           responses: { 200: { description: "Uploaded" } },
         },
       },
-      "/api/content/download": {
+      "/api/v1/content/download": {
         get: {
           operationId: "download_content_file",
           tags: ["Content"],
@@ -396,7 +396,7 @@ it("supports multipart file uploads and binary response downloads", async () => 
     ).toBeInTheDocument(),
   );
   expect(request.mock.calls[1][0]).toBe(
-    "/api/content/upload?content_type=worlds",
+    "/api/v1/content/upload?content_type=worlds",
   );
   expect(request.mock.calls[1][1].body).toBeInstanceOf(FormData);
   expect(request.mock.calls[1][1].body.get("file")).toBe(file);

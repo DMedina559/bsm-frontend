@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   fieldValue,
+  hostingModeLabel,
   isPidKey,
   labelFor,
   pluginStatusLabel,
@@ -46,6 +47,11 @@ describe("diagnostics format utilities", () => {
     expect(fieldValue("last_error_type", null)).toBe("No error reported");
     expect(fieldValue("stage", null)).toBe("No stage reported");
     expect(fieldValue("shutdown_reason", null)).toBe("No reason reported");
+    expect(fieldValue("restart_reason", null)).toBe("No reason reported");
+    expect(fieldValue("hosting_mode", "windows_service")).toBe(
+      "Windows service",
+    );
+    expect(hostingModeLabel("external_asgi")).toBe("External ASGI");
     expect(fieldValue("correlation_id", null)).toBe("No correlation ID");
     expect(fieldValue("status", "unknown")).toBe("Status not reported");
     expect(pluginStatusLabel("UNKNOWN")).toBe("Status not reported");

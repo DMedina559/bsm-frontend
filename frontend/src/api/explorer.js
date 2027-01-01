@@ -1,8 +1,8 @@
 import { createApiClient } from "@bedrock-server-manager/api-client";
+import { loadAccessSchema } from "./access";
 import { request } from "./transport";
 
-export const loadExplorerSchema = (signal) =>
-  request("/api/openapi.json", { signal });
+export const loadExplorerSchema = (signal) => loadAccessSchema({ signal });
 export const createExplorerClient = (schema) =>
   createApiClient({ request }).createOperationClient(schema);
 

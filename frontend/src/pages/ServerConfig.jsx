@@ -1,9 +1,11 @@
 import ScopedPluginSettings from "../features/plugins/ScopedPluginSettings";
+import { StickySaveBar } from "../components/ui";
 import DraftConflictNotice from "../components/DraftConflictNotice";
 import { callOperation } from "../api/operations";
 import { queryKeys } from "../app/queryKeys";
 import { useEditableDraft } from "../app/useEditableDraft";
 import QueryStatus from "../components/QueryStatus";
+import EmptyServerState from "../components/EmptyServerState";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import SettingsGroups from "../components/SettingsGroups";
 import {
@@ -17,6 +19,7 @@ import { CheckCircle, Download, RefreshCw, Save, Trash2 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
+import "../styles/server-forms.css";
 
 const EMPTY_SETTINGS = {};
 const ServerConfig = () => {
@@ -34,6 +37,7 @@ const ServerConfig = () => {
     savedSnapshot,
     markSaved,
   } = draft;
+  const initialLoading = resourceQuery.isPending;
   const loading = resourceQuery.isFetching;
   const [loadError, setLoadError] = useState(null);
   const [newKey, setNewKey] = useState("");
@@ -45,12 +49,22 @@ const ServerConfig = () => {
   const write = useResourceMutation(
     async ({ id, options, entries }, { session }) => {
       if (entries) {
-        for (const [key, value] of entries)
-          await callOperation("set_server_setting", {
-            path: { server_name: selectedServer },
-            body: { key, value },
-            session,
-          });
+        const committed = [];
+        try {
+          for (const [key, value] of entries) {
+            await callOperation("set_server_setting", {
+              path: { server_name: selectedServer },
+              body: { key, value },
+              session,
+            });
+            committed.push([key, value]);
+          }
+        } catch (error) {
+          if (committed.length > 0 && error && typeof error === "object") {
+            error.committedEntries = committed;
+          }
+          throw error;
+        }
         return;
       }
       return callOperation(id, { ...options, session });
@@ -87,10 +101,18 @@ const ServerConfig = () => {
       markSaved(settings);
       addToast("Server settings saved successfully.", "success");
     } catch (error) {
+      if (error?.committedEntries?.length) {
+        let partial = JSON.parse(savedSnapshot ?? "{}");
+        for (const [key, value] of error.committedEntries) {
+          partial = updateSetting(partial, key, value);
+        }
+        markSaved(partial);
+      }
       addToast(error.message || "Failed to save settings.", "error");
     }
   };
   const handleFinishSetup = async () => {
+    let startFailed = false;
     if (
       await confirmAction(
         "Setup complete! Would you like to start the server now?",
@@ -103,11 +125,14 @@ const ServerConfig = () => {
         });
         addToast(response?.message || "Server started.", "success");
       } catch (error) {
+        startFailed = true;
         addToast("Failed to start server: " + error.message, "error");
       }
     }
     navigate("/");
-    addToast("Server setup complete!", "success");
+    if (!startFailed) {
+      addToast("Server setup complete!", "success");
+    }
   };
   const handleUpdateServer = async () => {
     if (!selectedServer) return;
@@ -129,9 +154,12 @@ const ServerConfig = () => {
   };
   const handleDeleteServer = async () => {
     if (!selectedServer) return;
-    const confirmed = await confirmAction(
-      `Are you sure you want to delete server "${selectedServer}"?\n\nThis action cannot be undone. All server data will be permanently lost.`,
-    );
+    const confirmed = await confirmAction({
+      title: `Delete server "${selectedServer}"`,
+      message: `Are you sure you want to delete server "${selectedServer}"?\n\nThis action cannot be undone. All server data will be permanently lost.`,
+      confirmLabel: "Delete server",
+      variant: "danger",
+    });
     if (!confirmed) return;
 
     addToast(`Deleting server "${selectedServer}"...`, "info");
@@ -161,29 +189,37 @@ const ServerConfig = () => {
       );
       return;
     }
-    const fullKey = `custom.${newKey.trim()}`;
+    const trimmedKey = newKey.trim();
+    const fullKey = `custom.${trimmedKey}`;
+    const segments = trimmedKey.split(".");
+    let cursor = settings?.custom;
+    let exists = Boolean(cursor && typeof cursor === "object");
+    for (const segment of segments) {
+      if (
+        !exists ||
+        !cursor ||
+        typeof cursor !== "object" ||
+        !Object.hasOwn(cursor, segment)
+      ) {
+        exists = false;
+        break;
+      }
+      cursor = cursor[segment];
+    }
+    if (exists) {
+      addToast(
+        `${fullKey} already exists. Edit it in the Custom settings section above.`,
+        "warning",
+      );
+      return;
+    }
     handleChange(fullKey, newValue);
     setNewKey("");
     setNewValue("");
     addToast(`Added ${fullKey} to pending changes.`, "info");
   };
   if (!selectedServer) {
-    return (
-      <div className="container">
-        <div
-          className="message-box message-warning"
-          style={{
-            textAlign: "center",
-            marginTop: "calc(50px * var(--bsm-spacing-scale))",
-            padding: "calc(20px * var(--bsm-spacing-scale))",
-            border: "1px solid orange",
-            color: "orange",
-          }}
-        >
-          Please select a server to configure.
-        </div>
-      </div>
-    );
+    return <EmptyServerState message="Please select a server to configure." />;
   }
   return (
     <div className="container">
@@ -191,40 +227,41 @@ const ServerConfig = () => {
       <DraftConflictNotice draft={draft} />
       <div className="header">
         <h1>Server Settings: {selectedServer}</h1>
-        <div
-          style={{
-            display: "flex",
-            gap: "calc(10px * var(--bsm-spacing-scale))",
-          }}
-        >
+        <div className="header-actions">
           {!setupFlow && (
-            <button
-              className="action-button secondary"
-              onClick={handleRefresh}
-              disabled={loading || saving}
-              type="button"
-            >
-              <RefreshCw
-                size={16}
-                style={{
-                  marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                }}
-              />{" "}
-              Refresh
-            </button>
+            <>
+              <button
+                className="action-button secondary"
+                onClick={handleUpdateServer}
+                disabled={saving}
+                type="button"
+              >
+                <Download size={16} aria-hidden="true" />
+                Update Server
+              </button>
+              <button
+                className="action-button secondary"
+                onClick={handleRefresh}
+                disabled={loading || saving}
+                type="button"
+              >
+                <RefreshCw
+                  size={16}
+                  aria-hidden="true"
+                  className={loading ? "spin" : ""}
+                />
+                Refresh
+              </button>
+            </>
           )}
           {setupFlow && (
             <button
               className="action-button success-button"
               onClick={handleFinishSetup}
+              disabled={saving}
               type="button"
             >
-              <CheckCircle
-                size={16}
-                style={{
-                  marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                }}
-              />{" "}
+              <CheckCircle size={16} aria-hidden="true" />
               Finish Setup
             </button>
           )}
@@ -232,12 +269,7 @@ const ServerConfig = () => {
       </div>
 
       {setupFlow && (
-        <div
-          className="message-box message-info"
-          style={{
-            marginBottom: "calc(20px * var(--bsm-spacing-scale))",
-          }}
-        >
+        <div className="message-box message-info server-setup-banner">
           <strong>Setup Wizard (Step 5/5):</strong> Configure settings for this
           server.
         </div>
@@ -254,81 +286,19 @@ const ServerConfig = () => {
         </p>
       )}
       {loading && Object.keys(settings).length === 0 ? (
-        <div
-          role="status"
-          style={{
-            textAlign: "center",
-            padding: "calc(20px * var(--bsm-spacing-scale))",
-          }}
-        >
+        <div role="status" className="server-loading-state">
           Loading settings…
         </div>
       ) : (
-        <div
-          className="grid"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "calc(20px * var(--bsm-spacing-scale))",
-          }}
-        >
-          {!setupFlow && (
-            <div
-              style={{
-                padding: "calc(15px * var(--bsm-spacing-scale))",
-                background: "var(--border-color)",
-                borderRadius: "5px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <div
-                style={{
-                  color: "var(--text-color)",
-                }}
-              >
-                <strong>Quick Actions:</strong>
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  gap: "calc(10px * var(--bsm-spacing-scale))",
-                }}
-              >
-                <button
-                  className="action-button"
-                  onClick={handleUpdateServer}
-                  type="button"
-                >
-                  <Download
-                    size={16}
-                    style={{
-                      marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                    }}
-                  />{" "}
-                  Update Server
-                </button>
-                <button
-                  className="action-button danger-button"
-                  onClick={handleDeleteServer}
-                  type="button"
-                >
-                  <Trash2
-                    size={16}
-                    style={{
-                      marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                    }}
-                  />{" "}
-                  Delete Server
-                </button>
-              </div>
-            </div>
-          )}
-
-          <form onSubmit={handleSave} className="form-group" aria-busy={saving}>
+        <div className="server-page-stack">
+          <form
+            id="server-config-form"
+            onSubmit={handleSave}
+            className="form-group"
+            aria-busy={saving}
+          >
             <fieldset
-              disabled={loading || saving || !!loadError}
+              disabled={initialLoading || saving || !!loadError}
               className="form-fields"
             >
               <SettingsGroups
@@ -338,35 +308,10 @@ const ServerConfig = () => {
               />
 
               {/* Custom Settings Entry */}
-              <div
-                style={{
-                  background: "var(--container-background-color)",
-                  padding: "calc(20px * var(--bsm-spacing-scale))",
-                  border: "1px solid var(--border-color)",
-                  marginTop: "calc(20px * var(--bsm-spacing-scale))",
-                }}
-              >
-                <h3
-                  style={{
-                    marginTop: 0,
-                  }}
-                >
-                  Add Custom Setting
-                </h3>
-                <div
-                  style={{
-                    display: "flex",
-                    gap: "calc(10px * var(--bsm-spacing-scale))",
-                    alignItems: "flex-end",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <div
-                    style={{
-                      flex: 1,
-                      minWidth: "200px",
-                    }}
-                  >
+              <div className="custom-entry-card">
+                <h3>Add Custom Setting</h3>
+                <div className="custom-entry-row">
+                  <div className="custom-entry-field">
                     <label
                       className="form-label"
                       htmlFor="serverconfig-field-1"
@@ -382,12 +327,7 @@ const ServerConfig = () => {
                       id="serverconfig-field-1"
                     />
                   </div>
-                  <div
-                    style={{
-                      flex: 1,
-                      minWidth: "200px",
-                    }}
-                  >
+                  <div className="custom-entry-field">
                     <label
                       className="form-label"
                       htmlFor="serverconfig-field-2"
@@ -407,9 +347,6 @@ const ServerConfig = () => {
                     className="action-button secondary"
                     onClick={handleAddCustom}
                     disabled={!newKey.trim()}
-                    style={{
-                      marginBottom: "calc(2px * var(--bsm-spacing-scale))",
-                    }}
                     type="button"
                   >
                     Add
@@ -417,32 +354,60 @@ const ServerConfig = () => {
                 </div>
               </div>
 
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  marginTop: "calc(20px * var(--bsm-spacing-scale))",
-                }}
-              >
-                <button
-                  type="submit"
-                  className="action-button"
-                  disabled={
-                    loading || saving || !!loadError || draft.conflicted
-                  }
-                >
-                  <Save
-                    size={16}
-                    style={{
-                      marginRight: "calc(5px * var(--bsm-spacing-scale))",
-                    }}
-                  />{" "}
-                  Save Settings
-                </button>
-              </div>
+              {!(
+                savedSnapshot !== null &&
+                JSON.stringify(settings) !== savedSnapshot
+              ) && (
+                <div className="server-form-footer">
+                  <button
+                    type="submit"
+                    className="action-button"
+                    disabled={
+                      initialLoading ||
+                      saving ||
+                      !!loadError ||
+                      draft.conflicted
+                    }
+                  >
+                    <Save size={16} aria-hidden="true" />
+                    Save Settings
+                  </button>
+                </div>
+              )}
             </fieldset>
           </form>
           <ScopedPluginSettings scope="server" serverName={selectedServer} />
+          {!setupFlow && (
+            <section className="server-danger-zone" aria-label="Danger zone">
+              <div>
+                <h3>Danger Zone</h3>
+                <p className="form-help-text">
+                  Permanently remove this server and its configuration. Make
+                  sure you have a recent backup before deleting.
+                </p>
+              </div>
+              <button
+                className="action-button danger-button"
+                onClick={handleDeleteServer}
+                disabled={saving}
+                type="button"
+              >
+                <Trash2 size={16} aria-hidden="true" />
+                Delete Server
+              </button>
+            </section>
+          )}
+          <StickySaveBar
+            dirty={
+              savedSnapshot !== null &&
+              JSON.stringify(settings) !== savedSnapshot
+            }
+            saving={saving}
+            disabled={initialLoading || !!loadError || draft.conflicted}
+            formId="server-config-form"
+            saveLabel="Save Settings"
+            onDiscard={handleRefresh}
+          />
         </div>
       )}
     </div>

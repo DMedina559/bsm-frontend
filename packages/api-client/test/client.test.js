@@ -30,7 +30,7 @@ test("client authenticates and serializes operations against a real HTTP server 
       requests.map((r) => r.auth),
       ["Bearer one", "Bearer two"],
     );
-    assert.ok(requests.every((r) => r.url.startsWith("/prefix/api/")));
+    assert.ok(requests.every((r) => r.url.startsWith("/prefix/api/v1/")));
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
@@ -39,8 +39,8 @@ test("client authenticates and serializes operations against a real HTTP server 
 test("URL resolution rejects foreign credentials and retains ingress prefixes", () => {
   const resolve = createUrlResolver("https://bsm.example/ingress/test/");
   assert.equal(
-    resolve("/api/servers"),
-    "https://bsm.example/ingress/test/api/servers",
+    resolve("/api/v1/servers"),
+    "https://bsm.example/ingress/test/api/v1/servers",
   );
   for (const target of [
     "https://other.example/api",
@@ -66,7 +66,7 @@ test("HTTP errors preserve committed operation results", async () => {
       ),
   });
   await assert.rejects(
-    transport.request("/api/test"),
+    transport.request("/api/v1/test"),
     (error) =>
       error instanceof ApiError &&
       error.committed &&
@@ -90,7 +90,7 @@ test("an expired session cannot send credentials after an asynchronous credentia
       return Response.json({});
     },
   });
-  const pending = transport.request("/api/test");
+  const pending = transport.request("/api/v1/test");
   controller.abort();
   release("old-token");
   await assert.rejects(pending, { name: "AbortError" });
@@ -104,7 +104,7 @@ test("contract metadata and capability inspection use the same schema interpreta
     openapi: "3.1.0",
     info: { version: "4.0.0" },
     paths: {
-      "/api/ping": { get: { operationId: "ping", responses: { 200: {} } } },
+      "/api/v1/ping": { get: { operationId: "ping", responses: { 200: {} } } },
     },
   };
   assert.match(contractMetadata.schemaHash, /^[a-f0-9]{64}$/);
@@ -139,7 +139,7 @@ test("health preserves runtime identity and degraded observations with user auth
         baseUrl: "https://bsm.example/prefix",
         getToken: () => "user-token",
         fetch: async (url, options) => {
-          assert.equal(url, "https://bsm.example/prefix/api/health");
+          assert.equal(url, "https://bsm.example/prefix/api/v1/health");
           const headers = new Headers(options.headers);
           assert.equal(headers.get("Authorization"), "Bearer user-token");
           assert.equal(headers.has("X-BSM-Readiness-Token"), false);
@@ -175,7 +175,7 @@ test("global diagnostic activity serializes cross-chain filters", async () => {
       limit: 5,
     },
   });
-  assert.match(calls[0][0], /\/api\/diagnostics\/activity\?/);
+  assert.match(calls[0][0], /\/api\/v1\/diagnostics\/activity\?/);
   const url = new URL(calls[0][0], "http://backend");
   assert.equal(url.searchParams.get("server_name"), "alpha beta");
   assert.equal(url.searchParams.get("sequence_id"), "sequence");
@@ -212,7 +212,10 @@ test("scheduler operations serialize server filters and configuration", async ()
   await client.callOperation("list_schedules", {
     query: { server_name: "alpha" },
   });
-  assert.equal(seen.at(-1).url, "/api/scheduler/schedules?server_name=alpha");
+  assert.equal(
+    seen.at(-1).url,
+    "/api/v1/scheduler/schedules?server_name=alpha",
+  );
   const body = { task: "verify", server_name: "alpha", enabled: false };
   await client.callOperation("save_schedule", {
     path: { schedule_id: "weekly" },
@@ -291,7 +294,7 @@ test("query serialization works without the optional URLSearchParams size proper
     const dynamic = client.createOperationClient({
       openapi: "3.1.0",
       paths: {
-        "/api/example": {
+        "/api/v1/example": {
           get: {
             operationId: "example",
             parameters: [
@@ -304,7 +307,7 @@ test("query serialization works without the optional URLSearchParams size proper
     });
     assert.equal(
       dynamic.resolveOperationUrl("example", { query: { name: "A B" } }),
-      "/api/example?name=A+B",
+      "/api/v1/example?name=A+B",
     );
   } finally {
     if (descriptor)
@@ -331,7 +334,7 @@ test("multipart serialization preserves React Native URI files and prebuilt Form
     const dynamic = client.createOperationClient({
       openapi: "3.1.0",
       paths: {
-        "/api/upload": {
+        "/api/v1/upload": {
           post: {
             operationId: "upload",
             requestBody: {
@@ -361,4 +364,124 @@ test("multipart serialization preserves React Native URI files and prebuilt Form
   } finally {
     globalThis.FormData = original;
   }
+});
+
+test("URL resolution rejects backslash traversal and malformed percent-encoding", () => {
+  const resolve = createUrlResolver("https://bsm.example/ingress/");
+  for (const target of [
+    "/\\evil.example/api",
+    "\\evil.example/api",
+    "/api/v1/%E0%A4%A",
+    "/api/v1/../../outside",
+  ]) {
+    assert.throws(() => resolve(target));
+  }
+});
+
+test("operation registry isolates prototype keys and follows chained $ref pointers", async () => {
+  const { buildOperationRegistry } =
+    await import("@bedrock-server-manager/api-client/operationRegistry");
+  const registry = buildOperationRegistry({
+    paths: {
+      "/api/v1/demo": {
+        post: {
+          operationId: "demo",
+          requestBody: { $ref: "#/components/requestBodies/AliasBody" },
+          responses: { 200: { description: "OK" } },
+        },
+      },
+    },
+    components: {
+      requestBodies: {
+        AliasBody: { $ref: "#/components/requestBodies/RealBody" },
+        RealBody: {
+          required: true,
+          content: {
+            "application/json": { schema: { type: "object" } },
+          },
+        },
+      },
+    },
+  });
+  assert.equal(Object.getPrototypeOf(registry), null);
+  assert.equal(registry.toString, undefined);
+  assert.deepEqual(registry.demo.bodyTypes, ["application/json"]);
+  assert.equal(registry.demo.bodyRequired, true);
+});
+
+test("negotiateApiVersion evaluates supported, deprecated, unsupported, and 404 backends", async () => {
+  const okClient = createApiClient({
+    request: async (url) => {
+      assert.equal(url, "/api/versions");
+      return {
+        status: "success",
+        latest: "v1",
+        supported: ["v1"],
+        plugin_api_version: "1.0",
+        versions: {
+          v1: {
+            status: "current",
+            prefix: "/api/v1",
+            openapi: "/api/v1/openapi.json",
+            websocket: "/api/v1/ws",
+            plugin_ext_prefix: "/api/v1/ext",
+            sunset: null,
+            deprecation_message: null,
+          },
+        },
+      };
+    },
+  });
+  const ok = await okClient.negotiateApiVersion();
+  assert.equal(ok.compatible, true);
+  assert.equal(ok.deprecated, false);
+  assert.equal(ok.pluginApiVersion, "1.0");
+
+  const deprecatedClient = createApiClient({
+    request: async () => ({
+      status: "success",
+      latest: "v2",
+      supported: ["v1", "v2"],
+      plugin_api_version: "1.0",
+      versions: {
+        v1: {
+          status: "deprecated",
+          prefix: "/api/v1",
+          openapi: "/api/v1/openapi.json",
+          websocket: "/api/v1/ws",
+          plugin_ext_prefix: "/api/v1/ext",
+          sunset: "Wed, 01 Jul 2027 00:00:00 GMT",
+          deprecation_message: "Upgrade to v2",
+        },
+      },
+    }),
+  });
+  const dep = await deprecatedClient.negotiateApiVersion();
+  assert.equal(dep.compatible, true);
+  assert.equal(dep.deprecated, true);
+  assert.equal(dep.sunset, "Wed, 01 Jul 2027 00:00:00 GMT");
+  assert.equal(dep.reason, "Upgrade to v2");
+
+  const missingClient = createApiClient({
+    request: async () => {
+      const error = new Error("Not Found");
+      error.status = 404;
+      throw error;
+    },
+  });
+  const legacy = await missingClient.negotiateApiVersion();
+  assert.equal(legacy.compatible, false);
+  assert.match(legacy.reason, /\/api\/versions/);
+
+  const v2OnlyClient = createApiClient({
+    request: async () => ({
+      status: "success",
+      latest: "v2",
+      supported: ["v2"],
+      versions: { v2: { status: "current", prefix: "/api/v2" } },
+    }),
+  });
+  const mismatch = await v2OnlyClient.negotiateApiVersion();
+  assert.equal(mismatch.compatible, false);
+  assert.match(mismatch.reason, /v2/);
 });

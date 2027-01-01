@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ToggleSwitch } from "./ui";
 import { useAuth } from "../contexts/AuthContext";
 import { getPreferenceIdentity } from "../app/backendIdentity";
 import { usePreference } from "../app/usePreference";
@@ -16,18 +17,14 @@ export default function RecoverySettings() {
         when the backend is unreachable. Cached information is always marked as
         stale.
       </p>
-      <label>
-        <input
-          type="checkbox"
-          checked={enabled}
-          onChange={(event) => {
-            setEnabled(event.target.checked);
-            if (!event.target.checked)
-              void browserRecords.clear(scope, "draft");
-          }}
-        />{" "}
-        Recover unsaved settings and properties
-      </label>
+      <ToggleSwitch
+        checked={enabled}
+        label="Recover unsaved settings and properties"
+        onChange={(checked) => {
+          setEnabled(checked);
+          if (!checked) void browserRecords.clear(scope, "draft");
+        }}
+      />
       <p className="form-help-text">
         Stores recognized, non-sensitive fields in this browser for up to 7
         days. Restore edits explicitly after reloading. Passwords, secrets,

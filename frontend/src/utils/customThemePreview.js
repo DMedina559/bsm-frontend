@@ -35,8 +35,14 @@ function compare(a, b) {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
   return 0;
 }
-function resolveVariables(value, tokens, seen = new Set()) {
-  if (seen.size > 20) return null;
+function resolveVariables(
+  value,
+  tokens,
+  seen = new Set(),
+  budget = { steps: 0 },
+) {
+  if (seen.size > 20 || value.length > 4096 || ++budget.steps > 100)
+    return null;
   const start = value.indexOf("var(");
   if (start < 0) return value;
   let depth = 1,
@@ -58,13 +64,12 @@ function resolveVariables(value, tokens, seen = new Set()) {
     replacement,
     tokens,
     new Set([...seen, name]),
+    budget,
   );
   if (resolved == null) return null;
-  return resolveVariables(
-    value.slice(0, start) + resolved + value.slice(end),
-    tokens,
-    seen,
-  );
+  const combined = value.slice(0, start) + resolved + value.slice(end);
+  if (combined.length > 4096) return null;
+  return resolveVariables(combined, tokens, seen, budget);
 }
 
 /** Read theme colors as data. Never install CSS, imports, images, or font rules. */

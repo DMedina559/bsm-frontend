@@ -1,5 +1,5 @@
 import { localSettings, sessionSettings } from "../app/browserStorage";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   getApiBaseUrl,
   setApiBaseUrl,
@@ -14,6 +14,13 @@ const RemoteConfigModal = ({ isOpen, onClose }) => {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState(null);
   const { confirmAction } = useDialog();
+  useEffect(() => {
+    if (isOpen) {
+      setRemoteUrl(getApiBaseUrl() || import.meta.env.VITE_API_URL || "");
+      setError(null);
+      setIsSaving(false);
+    }
+  }, [isOpen]);
   const apply = (value) => {
     setApiBaseUrl(value);
     // A different backend must not receive the previous backend's bearer token.

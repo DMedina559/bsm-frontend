@@ -102,6 +102,9 @@ export function createApplicationStateModule({
               ...(typeof server.players_available === "boolean"
                 ? { players_available: server.players_available }
                 : {}),
+              ...(server.last_player_activity_at !== undefined
+                ? { last_player_activity_at: server.last_player_activity_at }
+                : {}),
             },
             options,
           );
@@ -278,6 +281,7 @@ export function createApplicationStateModule({
         players: data.players,
         player_count: data.player_count,
         players_available: true,
+        last_player_activity_at: new Date().toISOString(),
       };
       if (
         !stateReconciler.accept(["players", data.server_name], patch, {
@@ -300,10 +304,12 @@ export function createApplicationStateModule({
               }
             : current,
       );
+      void recover([queryKeys.globalPlayers()]);
       return true;
     }
     if (message.topic === "event:after_server_players_change") {
       refreshFleet();
+      void recover([queryKeys.globalPlayers()]);
       return false;
     }
     const resolvedStatus =
@@ -580,11 +586,12 @@ export function createApplicationStateModule({
       },
       (tasks) => {
         if (!tasks) return tasks;
+        const matches = (task) => (task.id ?? task.task_id) === id;
         // "unknown" is frontend recovery state, not a backend TaskSnapshot.
         if (snapshot.status === "unknown")
-          return tasks.filter((task) => task.id !== id);
-        return tasks.some((task) => task.id === id)
-          ? tasks.map((task) => (task.id === id ? snapshot : task))
+          return tasks.filter((task) => !matches(task));
+        return tasks.some(matches)
+          ? tasks.map((task) => (matches(task) ? snapshot : task))
           : [...tasks, snapshot];
       },
     );

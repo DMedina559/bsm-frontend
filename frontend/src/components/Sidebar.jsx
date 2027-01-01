@@ -1,3 +1,4 @@
+import { FLEET_GROUP, SELECTED_SERVER_GROUP } from "../utils/navigation";
 import { navigationLabel } from "../utils/navigationLabel";
 import { useAccess } from "../app/useAccess";
 import { sessionSettings } from "../app/browserStorage";
@@ -24,9 +25,11 @@ import {
   ScrollText,
   LogOut,
   Package,
+  Layers,
   User,
   Plug,
   Shield,
+  KeyRound,
   RefreshCw,
   PlusSquare,
   Gamepad2,
@@ -36,6 +39,7 @@ import {
   Settings2,
   Code,
   Search,
+  Store,
 } from "lucide-react";
 import "../styles/sidebar.css";
 const Sidebar = ({ mobileOpen, setMobileOpen }) => {
@@ -61,6 +65,14 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
   );
   const appVersion = infoQuery.data?.app_version || "Unknown";
   const splashText = infoQuery.data?.splash_text || "";
+  const showHidden = sessionSettings.getItem("show_hidden_flag") === "true";
+  const marketplaceQuery = useResourceQuery("marketplaceCatalog", undefined, {
+    enabled: can("get_marketplace_catalog"),
+    staleTime: 5 * 60 * 1000,
+  });
+  const pluginUpdatesCount = (marketplaceQuery.data?.plugins ?? []).filter(
+    (entry) => entry.update_available,
+  ).length;
   const [query, setQuery] = useState("");
   const effectiveCollapsed = isCollapsed && !mobileOpen;
   const toggleSidebar = () => setIsCollapsed(!isCollapsed);
@@ -71,20 +83,26 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
     if (await refreshServers()) addToast("Server list refreshed", "success");
     else addToast("Server list could not be refreshed", "error");
   };
+  const canViewLogs =
+    can("list_log_files", undefined, { query: { scope: "app" } }) ||
+    can("get_log_history", undefined, { query: { topic: "app_log" } }) ||
+    (Array.isArray(servers) &&
+      servers.some(
+        (srv) =>
+          can("list_log_files", srv.name, { query: { scope: "server" } }) ||
+          can("get_log_history", srv.name, {
+            query: { topic: `server_log:${srv.name}` },
+          }),
+      ));
   const groups = [
     {
-      label: "Fleet",
+      label: FLEET_GROUP,
       items: [
         {
           path: "/",
           label: "Overview",
           icon: LayoutDashboard,
           end: true,
-        },
-        {
-          path: "/application-monitor",
-          label: "Application Monitor",
-          icon: Activity,
         },
         ...(can("install_server")
           ? [
@@ -95,10 +113,24 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
               },
             ]
           : []),
+        {
+          path: "/application-monitor",
+          label: "Application Monitor",
+          icon: Activity,
+        },
+        ...(canViewLogs
+          ? [
+              {
+                path: "/logs",
+                label: "Logs",
+                icon: ScrollText,
+              },
+            ]
+          : []),
       ],
     },
     {
-      label: "Selected Server",
+      label: SELECTED_SERVER_GROUP,
       items: [
         {
           path: "/monitor",
@@ -142,6 +174,12 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           icon: Package,
           server: true,
         },
+        {
+          path: "/installed-addons",
+          label: "Installed Addons",
+          icon: Layers,
+          server: true,
+        },
       ],
     },
     {
@@ -157,9 +195,15 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           label: "Settings",
           icon: Settings,
         },
+        {
+          path: "/marketplace",
+          label: "BSM Marketplace",
+          icon: Store,
+          badge: pluginUpdatesCount > 0 ? pluginUpdatesCount : null,
+        },
       ],
     },
-    ...(sessionSettings.getItem("show_hidden_flag") === "true"
+    ...(showHidden
       ? [
           {
             label: "Experimental",
@@ -182,9 +226,9 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           icon: Users,
         },
         {
-          path: "/audit-log",
-          label: "Logs & Tasks",
-          icon: ScrollText,
+          path: "/credentials",
+          label: "Credentials",
+          icon: KeyRound,
         },
       ],
     },
@@ -213,6 +257,8 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
     "/application-monitor": [
       "get_application_metrics",
       "get_application_diagnostics",
+      "list_tasks",
+      "list_audit_logs",
     ],
     "/server-install": "install_server",
     "/monitor": "get_server_process_info",
@@ -222,12 +268,14 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
     "/access-control": ["get_allowlist", "get_permissions", "get_server_bans"],
     "/backups": "list_server_snapshots",
     "/content": "list_available_worlds",
+    "/installed-addons": "list_server_addons",
     "/global-players": "list_players",
     "/bsm-settings": "get_settings",
     "/scheduler": "list_schedules",
     "/users": "list_users",
-    "/audit-log": "list_audit_logs",
+    "/credentials": ["list_host_credentials", "list_plugin_credentials"],
     "/plugins": "list_plugins",
+    "/marketplace": "get_marketplace_catalog",
     "/plugin-settings": "list_plugins",
   };
   const filtered = groups
@@ -253,13 +301,6 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
       aria-label="Main navigation"
       className={`sidebar-nav ${effectiveCollapsed ? "collapsed" : ""} ${mobileOpen ? "mobile-open" : ""}`}
     >
-      {accessLoading && <p role="status">Loading access permissions…</p>}
-      {accessError && (
-        <p role="status">
-          Access permissions could not be loaded. Protected controls are
-          unavailable.
-        </p>
-      )}
       <header className="sidebar-header">
         <img
           className="sidebar-brand-icon"
@@ -298,6 +339,17 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           )}
         </button>
       </header>
+      {accessLoading && (
+        <p className="sidebar-status" role="status">
+          Loading access permissions…
+        </p>
+      )}
+      {accessError && (
+        <p className="sidebar-status sidebar-status-error" role="status">
+          Access permissions could not be loaded. Protected controls are
+          unavailable.
+        </p>
+      )}
       {!effectiveCollapsed && (
         <>
           {splashText && <p className="sidebar-splash">{splashText}</p>}
@@ -387,7 +439,17 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
                   {effectiveCollapsed ? (
                     <span className="sr-only">{item.label}</span>
                   ) : (
-                    <span className="nav-label">{item.label}</span>
+                    <>
+                      <span className="nav-label">{item.label}</span>
+                      {item.badge != null && (
+                        <span
+                          className="nav-badge"
+                          aria-label={`${item.badge} updates available`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </>
                   )}
                 </NavLink>
               );
@@ -403,9 +465,13 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           to="/frontend-settings"
           className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
           onClick={handleNavClick}
-          title={navigationLabel("Frontend settings")}
+          title={
+            effectiveCollapsed
+              ? navigationLabel("Frontend settings")
+              : undefined
+          }
         >
-          <Settings2 size={18} />
+          <Settings2 size={18} aria-hidden="true" />
           {effectiveCollapsed ? (
             <span className="sr-only">
               {navigationLabel("Frontend settings")}
@@ -418,8 +484,9 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           to="/account"
           className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
           onClick={handleNavClick}
+          title={effectiveCollapsed ? "Account" : undefined}
         >
-          <User size={18} />
+          <User size={18} aria-hidden="true" />
           {effectiveCollapsed ? (
             <span className="sr-only">Account</span>
           ) : (
@@ -432,9 +499,10 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
             handleNavClick();
             logout();
           }}
+          title={effectiveCollapsed ? "Logout" : undefined}
           type="button"
         >
-          <LogOut size={18} />
+          <LogOut size={18} aria-hidden="true" />
           {effectiveCollapsed ? (
             <span className="sr-only">Logout</span>
           ) : (

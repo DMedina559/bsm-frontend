@@ -38,7 +38,7 @@ describe("Destination cleanup", () => {
     api.post.mockResolvedValue({ status: "accepted", task_id: "cleanup" });
     api.get.mockImplementation((url) =>
       Promise.resolve(
-        url === "/api/tasks/status/cleanup"
+        url === "/api/v1/tasks/status/cleanup"
           ? {
               id: "cleanup",
               status: "completed",
@@ -68,17 +68,17 @@ describe("Destination cleanup", () => {
     // Allow busy CI workers to finish both before asserting the review result.
     await screen.findByText("old.bsmbackup", {}, { timeout: 10000 });
     expect(api.post).toHaveBeenCalledWith(
-      "/api/server/test/backup-destinations/nas/cleanup",
+      "/api/v1/server/test/backup-destinations/nas/cleanup",
       { token: null },
     );
     fireEvent.click(
       screen.getByRole("button", { name: "Delete reviewed copies" }),
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete 1 copy" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
-        "/api/server/test/backup-destinations/nas/cleanup",
+        "/api/v1/server/test/backup-destinations/nas/cleanup",
         { token: "reviewed" },
       ),
     );

@@ -1,6 +1,6 @@
 import { useAccess } from "../../app/useAccess";
 import { trustedDeviceOptions } from "../../app/trustedDevices";
-import { getScopeCategory } from "../../utils/scopeCategory";
+import ScopeBadge from "../ScopeBadge";
 import RememberedDevices from "./RememberedDevices";
 import React, { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -83,16 +83,24 @@ function SecondFactor({ status, identity, sessionGeneration }) {
   async function run(action) {
     if (
       action === "disable" &&
-      !(await confirmAction(
-        "Disable two-factor authentication and sign out other sessions?",
-      ))
+      !(await confirmAction({
+        title: "Disable two-factor authentication",
+        message:
+          "Disable two-factor authentication and sign out other sessions?",
+        confirmLabel: "Disable 2FA",
+        variant: "danger",
+      }))
     )
       return;
     if (
       action === "rotate" &&
-      !(await confirmAction(
-        "Replace every existing recovery code? Save the new codes before leaving this page.",
-      ))
+      !(await confirmAction({
+        title: "Replace recovery codes",
+        message:
+          "Replace every existing recovery code? Save the new codes before leaving this page.",
+        confirmLabel: "Replace codes",
+        variant: "danger",
+      }))
     )
       return;
     const abort = new AbortController();
@@ -147,6 +155,7 @@ function SecondFactor({ status, identity, sessionGeneration }) {
   async function downloadCodes() {
     if (savingCodes || savingCodesRef.current) return;
     savingCodesRef.current = true;
+    setSavingCodes(true);
     const controller = new AbortController();
     saveControllerRef.current = controller;
     const content =
@@ -321,6 +330,7 @@ function SecondFactor({ status, identity, sessionGeneration }) {
       <div className="form-actions">
         {!status?.enabled && !enrollment && (
           <button
+            type="button"
             className="action-button primary-button"
             disabled={busy || savingCodes}
             onClick={() => run("enroll")}
@@ -331,6 +341,7 @@ function SecondFactor({ status, identity, sessionGeneration }) {
         {status?.enabled && (
           <>
             <button
+              type="button"
               className="action-button secondary"
               disabled={busy || savingCodes}
               onClick={() => run("rotate")}
@@ -338,6 +349,7 @@ function SecondFactor({ status, identity, sessionGeneration }) {
               Replace recovery codes
             </button>
             <button
+              type="button"
               className="action-button danger"
               disabled={
                 busy ||
@@ -424,13 +436,7 @@ function EffectiveAccess({ user, identity, sessionGeneration }) {
         <summary>Account permissions ({permissions.length})</summary>
         <ul className="security-permissions">
           {permissions.map((value) => (
-            <li
-              key={value}
-              data-scope={value}
-              data-category={getScopeCategory(value)}
-            >
-              <code>{value}</code>
-            </li>
+            <ScopeBadge key={value} scope={value} />
           ))}
         </ul>
       </details>
@@ -442,13 +448,7 @@ function EffectiveAccess({ user, identity, sessionGeneration }) {
             </summary>
             <ul className="security-permissions">
               {server.permissions.map((value) => (
-                <li
-                  key={value}
-                  data-scope={value}
-                  data-category={getScopeCategory(value)}
-                >
-                  <code>{value}</code>
-                </li>
+                <ScopeBadge key={value} scope={value} />
               ))}
             </ul>
           </details>
@@ -482,6 +482,14 @@ export default function AccountSecurity({ children }) {
     window.addEventListener("bsm:security-notice", refresh);
     return () => window.removeEventListener("bsm:security-notice", refresh);
   }, [identity, sessionGeneration]);
+  const securityTabs = [
+    ["sessions", "Sessions"],
+    ["integrations", "Integrations"],
+    ["access", "My access"],
+    ["activity", "Activity"],
+    ["sign-in", "Password & MFA"],
+  ];
+  const tabsRef = useRef({});
   const [tab, setTab] = useState(
     user?.mfa_enrollment_required ? "sign-in" : "sessions",
   );
@@ -529,7 +537,7 @@ export default function AccountSecurity({ children }) {
         </p>
       )}
       <div className="section-heading">
-        <ShieldCheck size={22} />
+        <ShieldCheck size={22} aria-hidden="true" />
         <div>
           <h2 id="account-security-heading">Security</h2>
           <p>
@@ -537,6 +545,7 @@ export default function AccountSecurity({ children }) {
           </p>
         </div>
         <button
+          type="button"
           className="action-button secondary"
           onClick={() =>
             window.dispatchEvent(
@@ -554,21 +563,33 @@ export default function AccountSecurity({ children }) {
         role="tablist"
         aria-label="Account security"
       >
-        {[
-          ["sessions", "Sessions"],
-          ["integrations", "Integrations"],
-          ["access", "My access"],
-          ["activity", "Activity"],
-          ["sign-in", "Password & MFA"],
-        ].map(([id, label]) => (
+        {securityTabs.map(([id, label], index) => (
           <button
             key={id}
+            ref={(element) => {
+              tabsRef.current[id] = element;
+            }}
             id={`security-tab-${id}`}
             type="button"
             role="tab"
+            tabIndex={tab === id ? 0 : -1}
             aria-selected={tab === id}
             aria-controls="security-tab-panel"
             onClick={() => setTab(id)}
+            onKeyDown={(event) => {
+              const count = securityTabs.length;
+              let nextIndex = null;
+              if (event.key === "ArrowRight") nextIndex = (index + 1) % count;
+              else if (event.key === "ArrowLeft")
+                nextIndex = (index - 1 + count) % count;
+              else if (event.key === "Home") nextIndex = 0;
+              else if (event.key === "End") nextIndex = count - 1;
+              if (nextIndex === null) return;
+              event.preventDefault();
+              const [nextId] = securityTabs[nextIndex];
+              setTab(nextId);
+              tabsRef.current[nextId]?.focus();
+            }}
           >
             {label}
           </button>

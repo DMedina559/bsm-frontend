@@ -18,6 +18,7 @@ describe("getScopeCategory", () => {
     expect(getScopeCategory("worlds:manage")).toBe("content");
     expect(getScopeCategory("content:read")).toBe("content");
     expect(getScopeCategory("addons:manage")).toBe("content");
+    expect(getScopeCategory("downloads:manage")).toBe("content");
     expect(getScopeCategory("downloads:prune")).toBe("content");
   });
 

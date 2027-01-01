@@ -1,16 +1,17 @@
 import { useAccess } from "../app/useAccess";
 import { useStableCallback } from "../app/useStableCallback";
 import { callOperation } from "../api/operations";
-import { useResourceMutation } from "../app/resourceQueries";
+import { useResourceMutation, useResourceQuery } from "../app/resourceQueries";
 import { queryKeys } from "../app/queryKeys";
 import { usePreference } from "../app/usePreference";
 import "./Overview.css";
 import ApplicationHealth from "../components/metrics/ApplicationHealth";
 import ApplicationMetricsSummary from "../components/metrics/ApplicationMetricsSummary";
 import { ConnectedServerCard as ServerCard } from "../components/server/ServerCard";
+import UnmanagedProcessAlert from "../components/server/UnmanagedProcessAlert";
 import OverviewFleetMetrics from "./OverviewFleetMetrics";
 import { useDialog } from "../contexts/DialogContext";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
 import { getApiProxyBasePath } from "../utils/basePath";
@@ -19,7 +20,22 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { logger } from "../utils/logger";
 import { sortServers, SERVER_SORTS } from "../utils/serverSort";
-import { RefreshCw, LayoutGrid, List, Grid2X2 } from "lucide-react";
+import {
+  DEFAULT_SERVER_CARD_FIELDS,
+  SERVER_CARD_FIELD_ITEMS,
+  normalizeServerCardFields,
+} from "../utils/serverCardFields";
+import {
+  Activity,
+  RefreshCw,
+  LayoutGrid,
+  List,
+  Grid2X2,
+  Server,
+  Plus,
+  SlidersHorizontal,
+} from "lucide-react";
+import { CardGridSkeleton, EmptyState } from "../components/ui";
 const LAYOUTS = [
   { id: "grid", label: "Grid", Icon: LayoutGrid },
   { id: "compact", label: "Compact", Icon: Grid2X2 },
@@ -41,13 +57,53 @@ const Overview = () => {
   const { isConnected, reconnect } = useWebSocket();
   const navigate = useNavigate();
   const [refreshing, setRefreshing] = useState(false);
+  const storageQuery = useResourceQuery("applicationStorage", undefined, {
+    enabled: can("get_application_storage"),
+    retry: false,
+  });
+  const storageByServer = new Map(
+    (storageQuery.data?.servers ?? []).map((item) => [item.server_name, item]),
+  );
   const [layout, updateLayout] = usePreference("overviewLayout", "grid");
   const [sort, setSort] = usePreference("serverSort", {
     key: "name",
     direction: "asc",
   });
+  const [rawCardFields, setCardFields] = usePreference(
+    "serverCardFields",
+    DEFAULT_SERVER_CARD_FIELDS,
+  );
+  const cardFields = normalizeServerCardFields(rawCardFields);
+  const [showCardFieldsMenu, setShowCardFieldsMenu] = useState(false);
+  const cardFieldsMenuRef = useRef(null);
   const sortedServers = sortServers(servers, sort.key, sort.direction);
+  const unmanagedServers = sortedServers.filter(
+    (server) => server.unmanaged === true,
+  );
   const updateSort = (patch) => setSort({ ...sort, ...patch });
+  const toggleCardField = (key) =>
+    setCardFields({ ...cardFields, [key]: !cardFields[key] });
+
+  useEffect(() => {
+    if (!showCardFieldsMenu) return undefined;
+    const handlePointerDown = (event) => {
+      if (
+        cardFieldsMenuRef.current &&
+        !cardFieldsMenuRef.current.contains(event.target)
+      ) {
+        setShowCardFieldsMenu(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setShowCardFieldsMenu(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [showCardFieldsMenu]);
 
   const write = useResourceMutation(
     ({ id, options }, { session }) =>
@@ -136,9 +192,11 @@ const Overview = () => {
       reconnect();
     }
     if (
-      !(await confirmAction(
-        `Are you sure you want to update ${serverName}? The server will stop if running.`,
-      ))
+      !(await confirmAction({
+        title: `Update ${serverName}`,
+        message: `Are you sure you want to update ${serverName}? The server will stop if running.`,
+        confirmLabel: "Update server",
+      }))
     )
       return;
     logger.info("[Overview] Initiating server update", {
@@ -194,6 +252,76 @@ const Overview = () => {
       );
     }
   });
+  const handleStopUnmanaged = useStableCallback(async (serverName) => {
+    if (!isConnected) {
+      reconnect();
+    }
+    if (isServerPending(serverName)) return;
+    if (
+      !(await confirmAction({
+        title: `Stop unmanaged process for ${serverName}`,
+        message: `Terminate the external Bedrock process for ${serverName}? Because BSM has no stdin control channel, it will signal the OS process to stop. If another service or supervisor started it, disable it there first so it does not respawn.`,
+        confirmLabel: "Stop process",
+        danger: true,
+      }))
+    ) {
+      return;
+    }
+    addToast(`Stopping unmanaged process for ${serverName}...`, "info");
+    try {
+      const response = await writeOperation("stop_server", {
+        path: { server_name: serverName },
+      });
+      addToast(
+        response?.message || `Stopped unmanaged process for ${serverName}.`,
+        "success",
+      );
+    } catch (error) {
+      logger.error("[Overview] Failed to stop unmanaged process", {
+        error,
+        server: serverName,
+      });
+      addToast(
+        error.message || `Failed to stop unmanaged process for ${serverName}.`,
+        "error",
+      );
+    }
+  });
+  const handleRestartUnmanaged = useStableCallback(async (serverName) => {
+    if (!isConnected) {
+      reconnect();
+    }
+    if (isServerPending(serverName)) return;
+    if (
+      !(await confirmAction({
+        title: `Restart ${serverName} under BSM`,
+        message: `Stop the unmanaged process for ${serverName} and start a fresh BSM-managed instance? This restores console commands, live backups, ban enforcement, player tracking, and live logs.`,
+        confirmLabel: "Restart under BSM",
+        danger: true,
+      }))
+    ) {
+      return;
+    }
+    addToast(`Restarting ${serverName} under BSM management...`, "info");
+    try {
+      const response = await writeOperation("restart_server", {
+        path: { server_name: serverName },
+      });
+      addToast(
+        response?.message || `${serverName} restarted under BSM management.`,
+        "success",
+      );
+    } catch (error) {
+      logger.error("[Overview] Failed to restart unmanaged process", {
+        error,
+        server: serverName,
+      });
+      addToast(
+        error.message || `Failed to restart ${serverName} under BSM.`,
+        "error",
+      );
+    }
+  });
   const unavailable = (loading || error) && servers.length === 0;
   return (
     <div className="container workspace-overview">
@@ -201,39 +329,72 @@ const Overview = () => {
         <div className="overview-heading-copy">
           <h1>Overview</h1>
         </div>
-        <button
-          className="action-button secondary overview-refresh"
-          onClick={handleRefresh}
-          disabled={refreshing}
-          type="button"
-        >
-          <RefreshCw size={16} aria-hidden="true" />
-          {refreshing ? "Refreshing..." : "Refresh"}
-        </button>
+        <div className="overview-heading-actions">
+          {can("install_server") && (
+            <Link
+              to="/server-install"
+              className="action-button primary-button overview-install-cta"
+            >
+              <Plus size={16} aria-hidden="true" />
+              Install Server
+            </Link>
+          )}
+          <button
+            className="action-button secondary overview-refresh"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            type="button"
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </button>
+        </div>
       </header>
 
-      <div className="overview-dashboard-top">
-        <section
-          className="workspace-hero overview-intro"
-          aria-label="Application overview"
-        >
-          <Link
-            to="/application-monitor"
-            className="overview-monitor-link"
-            aria-label="Open application monitor"
-            title="Application Monitor"
-          >
-            <img
-              src={`${getApiProxyBasePath()}/app/image/icon/web-app-manifest-512x512.png`}
-              alt=""
-            />
-          </Link>
-          <h2>Bedrock Server Manager</h2>
-          <ApplicationHealth />
+      <UnmanagedProcessAlert
+        servers={unmanagedServers}
+        canStop={can("stop_server")}
+        canRestart={can("restart_server")}
+        isServerPending={isServerPending}
+        onStopProcess={handleStopUnmanaged}
+        onRestartManaged={handleRestartUnmanaged}
+      />
+
+      <section
+        className="overview-monitor-card overview-intro"
+        aria-label="Application overview"
+      >
+        <div className="overview-monitor-header">
+          <div className="overview-monitor-brand">
+            <Link
+              to="/application-monitor"
+              className="overview-monitor-link"
+              aria-label="Open application monitor"
+              title="Application Monitor"
+            >
+              <img
+                src={`${getApiProxyBasePath()}/app/image/icon/web-app-manifest-512x512.png`}
+                alt=""
+              />
+            </Link>
+            <h2>Bedrock Server Manager</h2>
+          </div>
+          <div className="overview-monitor-header-right">
+            <Link
+              to="/application-monitor"
+              className="action-button secondary overview-monitor-cta"
+            >
+              <Activity size={14} aria-hidden="true" />
+              Monitor
+            </Link>
+            <ApplicationHealth />
+          </div>
+        </div>
+        <div className="overview-monitor-body">
+          <OverviewFleetMetrics servers={servers} unavailable={unavailable} />
           {can("get_application_metrics") && <ApplicationMetricsSummary />}
-        </section>
-        <OverviewFleetMetrics servers={servers} unavailable={unavailable} />
-      </div>
+        </div>
+      </section>
       <div className="fleet-heading">
         <h2>Server fleet</h2>
         <div className="fleet-sort-controls">
@@ -255,6 +416,63 @@ const Overview = () => {
                 <span>{label}</span>
               </button>
             ))}
+          </div>
+          <div className="overview-card-fields-menu" ref={cardFieldsMenuRef}>
+            <button
+              type="button"
+              className="action-button secondary compact overview-card-fields-trigger"
+              aria-haspopup="true"
+              aria-expanded={showCardFieldsMenu}
+              onClick={() => setShowCardFieldsMenu((open) => !open)}
+              title="Choose which fields appear on server cards"
+            >
+              <SlidersHorizontal size={14} aria-hidden="true" />
+              <span>Fields</span>
+            </button>
+            {showCardFieldsMenu && (
+              <div
+                className="overview-card-fields-popover"
+                role="region"
+                aria-label="Server card fields"
+              >
+                <div className="overview-card-fields-header">
+                  <strong>Card fields</strong>
+                  <button
+                    type="button"
+                    className="overview-card-fields-reset"
+                    onClick={() => setCardFields(DEFAULT_SERVER_CARD_FIELDS)}
+                  >
+                    Reset
+                  </button>
+                </div>
+                <div className="overview-card-fields-list">
+                  {SERVER_CARD_FIELD_ITEMS.map((item) => {
+                    const checked = item.mandatory
+                      ? true
+                      : Boolean(cardFields[item.key]);
+                    return (
+                      <label
+                        key={item.key}
+                        className={`overview-card-fields-option ${item.mandatory ? "is-locked" : ""}`.trim()}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={item.mandatory}
+                          onChange={() => toggleCardField(item.key)}
+                        />
+                        <span>{item.label}</span>
+                        {item.mandatory && (
+                          <span className="overview-card-fields-required">
+                            Required
+                          </span>
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
           <span className="overview-server-count">
             {servers.length} servers
@@ -297,16 +515,28 @@ const Overview = () => {
         </div>
       )}
       {loading && servers.length === 0 ? (
-        <p role="status">Loading server fleet…</p>
+        <CardGridSkeleton count={4} label="Loading server fleet..." />
       ) : error && servers.length === 0 ? null : servers.length === 0 ? (
-        <div className="message-box message-info overview-empty">
-          <h3>No servers found.</h3>
-          {can("install_server") && (
-            <p>
-              Go to &quot;Install Server&quot; in the sidebar to create one.
-            </p>
-          )}
-        </div>
+        <EmptyState
+          className="overview-empty"
+          icon={<Server size={20} />}
+          title="No servers found."
+          description={
+            can("install_server")
+              ? "Install your first Bedrock server to start managing worlds, backups, and players."
+              : "No servers are currently available for your account."
+          }
+          action={
+            can("install_server") ? (
+              <Link
+                to="/server-install"
+                className="action-button primary-button"
+              >
+                Install Server
+              </Link>
+            ) : null
+          }
+        />
       ) : (
         <div
           className={`server-grid overview-server-grid overview-layout-${layout}`}
@@ -315,6 +545,8 @@ const Overview = () => {
             <ServerCard
               key={server.name}
               serverName={server.name}
+              cardFields={cardFields}
+              storage={storageByServer.get(server.name) ?? null}
               busy={Boolean(offlineSnapshot) || isServerPending(server.name)}
               onOpen={handleServerClick}
               onAction={handleAction}

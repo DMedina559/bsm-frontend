@@ -34,6 +34,7 @@ export function prepareRelease(
       "--no-git-tag-version",
       "--ignore-scripts",
       "--allow-same-version",
+      "--package-lock-only",
     ],
     { cwd: root, stdio: "inherit" },
   );
