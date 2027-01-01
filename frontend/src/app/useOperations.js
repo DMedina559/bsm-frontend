@@ -1,10 +1,6 @@
-import { useSyncExternalStore } from "react";
+import { useOperationsStore } from "@bedrock-server-manager/react/useOperationsStore";
 import { operationCoordinator } from "./operationCoordinator";
-const subscribe = (notify) => operationCoordinator.subscribe(notify);
+
 export function useOperations() {
-  return useSyncExternalStore(
-    subscribe,
-    operationCoordinator.list,
-    operationCoordinator.list,
-  );
+  return useOperationsStore(operationCoordinator);
 }

@@ -1,19 +1,9 @@
 import { use, useMemo } from "react";
+import { useTimeFormatter } from "@bedrock-server-manager/react/useTimeFormatter";
 import { TimeContext } from "../contexts/TimeContext";
-import { formatTimestamp, timestampDetails } from "../utils/time";
+
 export function useTimeFormat() {
   const context = use(TimeContext);
-  return useMemo(
-    () => ({
-      ...context,
-      format: (value, options = {}) =>
-        formatTimestamp(value, { timezone: context.timezone, ...options }),
-      date: (value) =>
-        formatTimestamp(value, { timezone: context.timezone, kind: "date" }),
-      time: (value) =>
-        formatTimestamp(value, { timezone: context.timezone, kind: "time" }),
-      details: timestampDetails,
-    }),
-    [context],
-  );
+  const formatter = useTimeFormatter(context.timezone);
+  return useMemo(() => ({ ...context, ...formatter }), [context, formatter]);
 }

@@ -35,7 +35,7 @@ export default [
   },
   {
     files: ["packages/**/*.js"],
-    ignores: ["packages/*/dist/**"],
+    ignores: ["packages/*/dist/**", "packages/react/**"],
     rules: {
       "no-restricted-globals": ["error", ...browserGlobals],
       "no-restricted-properties": [
@@ -58,6 +58,28 @@ export default [
             "@tanstack/react-query",
             "@tanstack/react-query/*",
           ],
+        },
+      ],
+    },
+    languageOptions: { globals: { process: "readonly", Buffer: "readonly" } },
+  },
+  {
+    files: ["packages/react/**/*.js"],
+    ignores: ["packages/react/dist/**"],
+    rules: {
+      "no-restricted-globals": ["error", ...browserGlobals],
+      "no-restricted-properties": [
+        "error",
+        ...browserGlobals.map((property) => ({
+          object: "globalThis",
+          property,
+          message: "Browser APIs belong in the frontend platform adapter.",
+        })),
+      ],
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: ["**/frontend/**", "react-dom", "react-dom/*"],
         },
       ],
     },

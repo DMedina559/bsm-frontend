@@ -1,0 +1,102 @@
+{
+  "name": "@bedrock-server-manager/domain",
+  "version": "0.1.0",
+  "description": "Shared Bedrock Server Manager pure domain utilities, settings metadata, validators, and Plugin UI schema/validation",
+  "type": "module",
+  "private": false,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    "./metricUnits": {
+      "types": "./dist/metricUnits.d.ts",
+      "default": "./dist/metricUnits.js"
+    },
+    "./time": {
+      "types": "./dist/time.d.ts",
+      "default": "./dist/time.js"
+    },
+    "./fleetStatus": {
+      "types": "./dist/fleetStatus.d.ts",
+      "default": "./dist/fleetStatus.js"
+    },
+    "./serverSort": {
+      "types": "./dist/serverSort.d.ts",
+      "default": "./dist/serverSort.js"
+    },
+    "./serverCardFields": {
+      "types": "./dist/serverCardFields.d.ts",
+      "default": "./dist/serverCardFields.js"
+    },
+    "./backupContents": {
+      "types": "./dist/backupContents.d.ts",
+      "default": "./dist/backupContents.js"
+    },
+    "./xuid": {
+      "types": "./dist/xuid.d.ts",
+      "default": "./dist/xuid.js"
+    },
+    "./logWindow": {
+      "types": "./dist/logWindow.d.ts",
+      "default": "./dist/logWindow.js"
+    },
+    "./settingsFields": {
+      "types": "./dist/settingsFields.d.ts",
+      "default": "./dist/settingsFields.js"
+    },
+    "./settings": {
+      "types": "./dist/settings.d.ts",
+      "default": "./dist/settings.js"
+    },
+    "./scopeCategory": {
+      "types": "./dist/scopeCategory.d.ts",
+      "default": "./dist/scopeCategory.js"
+    },
+    "./urlValidation": {
+      "types": "./dist/urlValidation.d.ts",
+      "default": "./dist/urlValidation.js"
+    },
+    "./consoleCommand": {
+      "types": "./dist/consoleCommand.d.ts",
+      "default": "./dist/consoleCommand.js"
+    },
+    "./keyedItems": {
+      "types": "./dist/keyedItems.d.ts",
+      "default": "./dist/keyedItems.js"
+    },
+    "./pluginUi": {
+      "types": "./dist/pluginUi.d.ts",
+      "default": "./dist/pluginUi.js"
+    },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@bedrock-server-manager/api-client": "*",
+    "ajv": "^8.20.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DMedina559/bsm-frontend.git",
+    "directory": "packages/domain"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "test": "npm run build && node ../../scripts/test-packages.mjs domain",
+    "lint": "eslint src test",
+    "prepack": "npm run build",
+    "typecheck": "tsc --noEmit --strict --module NodeNext --moduleResolution NodeNext test/consumer.mts",
+    "check": "npm run build && npm run lint && npm run typecheck && npm test",
+    "prepublishOnly": "npm run check"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

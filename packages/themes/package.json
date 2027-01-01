@@ -1,0 +1,58 @@
+{
+  "name": "@bedrock-server-manager/themes",
+  "version": "0.1.0",
+  "description": "Shared Bedrock Server Manager theme palettes, color derivation, appearance normalization, and CSS theme import/export",
+  "type": "module",
+  "private": false,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    "./theme": {
+      "types": "./dist/theme.d.ts",
+      "default": "./dist/theme.js"
+    },
+    "./themeColors": {
+      "types": "./dist/themeColors.d.ts",
+      "default": "./dist/themeColors.js"
+    },
+    "./palettes": {
+      "types": "./dist/palettes.d.ts",
+      "default": "./dist/palettes.js"
+    },
+    "./themeCssImport": {
+      "types": "./dist/themeCssImport.d.ts",
+      "default": "./dist/themeCssImport.js"
+    },
+    "./themePalettes.json": "./dist/themePalettes.json",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "css-tree": "3.2.1"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DMedina559/bsm-frontend.git",
+    "directory": "packages/themes"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "test": "npm run build && node ../../scripts/test-packages.mjs themes",
+    "lint": "eslint src test",
+    "prepack": "npm run build",
+    "typecheck": "tsc --noEmit --strict --module NodeNext --moduleResolution NodeNext test/consumer.mts",
+    "check": "npm run build && npm run lint && npm run typecheck && npm test",
+    "prepublishOnly": "npm run check"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

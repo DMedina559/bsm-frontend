@@ -60,7 +60,14 @@ export default defineConfig(({ mode }) => {
       emptyOutDir: true,
     },
     server: {
+      host: env.VITE_HOST || "0.0.0.0",
       proxy: {
+        "/api/v1/ws": {
+          target: wsTarget,
+          ws: true,
+          changeOrigin: false,
+          secure: false,
+        },
         "^/(api|auth|users|setup|server|plugin|plugins|content|audit-log|register|static|themes|openapi\\.json)":
           {
             target,
@@ -69,7 +76,7 @@ export default defineConfig(({ mode }) => {
         "/ws": {
           target: wsTarget,
           ws: true,
-          changeOrigin: true,
+          changeOrigin: false,
           secure: false,
         },
       },
