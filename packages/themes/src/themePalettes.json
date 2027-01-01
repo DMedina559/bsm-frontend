@@ -1,0 +1,190 @@
+{
+  "yellow": {
+    "dark": {
+      "background": "#1b170a",
+      "card": "#2d2613",
+      "inputBg": "#221d0f",
+      "text": "#fff8dc",
+      "muted": "#cec198",
+      "border": "#64572f",
+      "tint": "#edcf77",
+      "primary": "#785c12"
+    },
+    "light": {
+      "background": "#faf6e7",
+      "card": "#fffdf3",
+      "inputBg": "#fffbee",
+      "text": "#463c20",
+      "muted": "#665a34",
+      "border": "#d6c795",
+      "tint": "#edcf77",
+      "primary": "#785c12"
+    }
+  },
+  "gradient": {
+    "dark": {
+      "background": "#111024",
+      "card": "#1d1b38",
+      "inputBg": "#15132c",
+      "text": "#f1eeff",
+      "muted": "#beb8df",
+      "border": "#4b456e",
+      "tint": "#abacff",
+      "primary": "#5553ac"
+    },
+    "light": {
+      "background": "#f1effb",
+      "card": "#faf8ff",
+      "inputBg": "#fdfbff",
+      "text": "#30274e",
+      "muted": "#6b5d85",
+      "border": "#cbbfe0",
+      "tint": "#abacff",
+      "primary": "#5553ac"
+    }
+  },
+  "pink": {
+    "dark": {
+      "background": "#1c1020",
+      "card": "#2e1b34",
+      "inputBg": "#24152b",
+      "text": "#fdf0ff",
+      "muted": "#d0b5d4",
+      "border": "#65456c",
+      "tint": "#eba9e5",
+      "primary": "#8a377e"
+    },
+    "light": {
+      "background": "#faf0fa",
+      "card": "#fff9ff",
+      "inputBg": "#fdf5fd",
+      "text": "#49294b",
+      "muted": "#704e73",
+      "border": "#d9bddd",
+      "tint": "#eba9e5",
+      "primary": "#8a377e"
+    }
+  },
+  "default": {
+    "dark": {
+      "background": "#030b0d",
+      "card": "#082223",
+      "inputBg": "#101f22",
+      "text": "#edfff8",
+      "muted": "#a8c3bc",
+      "border": "#215548",
+      "tint": "#00ed95",
+      "primary": "#087b57"
+    }
+  },
+  "light": {
+    "dark": {
+      "background": "#171b22",
+      "card": "#222832",
+      "inputBg": "#1b2029",
+      "text": "#f4f7fc",
+      "muted": "#bac4d4",
+      "border": "#465468",
+      "tint": "#087b57",
+      "primary": "#087b57"
+    },
+    "light": {
+      "background": "#f7f8fc",
+      "card": "#ffffff",
+      "inputBg": "#f9faff",
+      "text": "#202b40",
+      "muted": "#53627b",
+      "border": "#c3cede",
+      "tint": "#087b57",
+      "primary": "#087b57"
+    }
+  },
+  "red": {
+    "dark": {
+      "background": "#211110",
+      "card": "#35201d",
+      "inputBg": "#291714",
+      "text": "#fff1e9",
+      "muted": "#d7b9ad",
+      "border": "#745044",
+      "tint": "#ffac98",
+      "primary": "#a53632"
+    },
+    "light": {
+      "background": "#fcf2ed",
+      "card": "#fffaf6",
+      "inputBg": "#fff8f2",
+      "text": "#4e3028",
+      "muted": "#785346",
+      "border": "#dfbfb0",
+      "tint": "#ffac98",
+      "primary": "#a53632"
+    }
+  },
+  "blue": {
+    "dark": {
+      "background": "#091323",
+      "card": "#12243b",
+      "inputBg": "#0d1c30",
+      "text": "#edf5ff",
+      "muted": "#adc5df",
+      "border": "#355674",
+      "tint": "#89bdff",
+      "primary": "#245fa6"
+    },
+    "light": {
+      "background": "#edf4fc",
+      "card": "#f9fcff",
+      "inputBg": "#f4f9ff",
+      "text": "#213852",
+      "muted": "#46617c",
+      "border": "#b5cde4",
+      "tint": "#89bdff",
+      "primary": "#245fa6"
+    }
+  },
+  "green": {
+    "dark": {
+      "background": "#0e170c",
+      "card": "#1a2915",
+      "inputBg": "#121e0f",
+      "text": "#eef7e9",
+      "muted": "#b8caaa",
+      "border": "#455c37",
+      "tint": "#8dd978",
+      "primary": "#39712c"
+    },
+    "light": {
+      "background": "#f1f6eb",
+      "card": "#fbfdf7",
+      "inputBg": "#f7faf0",
+      "text": "#293921",
+      "muted": "#5b6e4c",
+      "border": "#c3d2b4",
+      "tint": "#8dd978",
+      "primary": "#39712c"
+    }
+  },
+  "black": {
+    "dark": {
+      "background": "#090a0d",
+      "card": "#15171d",
+      "inputBg": "#0e1015",
+      "text": "#f4f5f8",
+      "muted": "#b4b9c7",
+      "border": "#3f4452",
+      "tint": "#becac4",
+      "primary": "#4c5d55"
+    },
+    "light": {
+      "background": "#f1f2f5",
+      "card": "#fafbfc",
+      "inputBg": "#ffffff",
+      "text": "#20232c",
+      "muted": "#565d70",
+      "border": "#bfc5d0",
+      "tint": "#becac4",
+      "primary": "#4c5d55"
+    }
+  }
+}
