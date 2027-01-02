@@ -486,6 +486,19 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           )}
         </NavLink>
         <NavLink
+          to="/my-player"
+          className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+          onClick={handleNavClick}
+          title={effectiveCollapsed ? "My Player" : undefined}
+        >
+          <User size={18} aria-hidden="true" />
+          {effectiveCollapsed ? (
+            <span className="sr-only">My Player</span>
+          ) : (
+            <span>My Player</span>
+          )}
+        </NavLink>
+        <NavLink
           to="/account"
           className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
           onClick={handleNavClick}

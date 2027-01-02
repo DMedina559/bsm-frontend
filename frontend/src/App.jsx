@@ -47,6 +47,7 @@ const AccessControl = lazy(() => import("./pages/AccessControl"));
 const ServerInstall = lazy(() => import("./pages/ServerInstall"));
 const GlobalPlayers = lazy(() => import("./pages/GlobalPlayers"));
 const PlayerDetail = lazy(() => import("./pages/PlayerDetail"));
+const MyPlayerProfile = lazy(() => import("./pages/MyPlayerProfile"));
 const OnlinePlayers = lazy(() => import("./pages/OnlinePlayers"));
 const DynamicPage = lazy(() => import("./pages/DynamicPage"));
 const ApiExplorer = lazy(() => import("./pages/ApiExplorer"));
@@ -159,6 +160,7 @@ const AppRoutes = () => {
         <Route path="credentials" element={<Credentials />} />
         <Route path="global-players" element={<GlobalPlayers />} />
         <Route path="players/:playerId" element={<PlayerDetail />} />
+        <Route path="my-player" element={<MyPlayerProfile />} />
         <Route path="logs" element={<Logs />} />
         <Route
           path="audit-log"

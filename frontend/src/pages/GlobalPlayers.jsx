@@ -155,6 +155,7 @@ const GlobalPlayers = () => {
   const [newGroupName, setNewGroupName] = useState("");
   const [newGroupColor, setNewGroupColor] = useState("#3b82f6");
   const [newGroupDesc, setNewGroupDesc] = useState("");
+  const [newGroupIsPublic, setNewGroupIsPublic] = useState(false);
   const [applyGroup, setApplyGroup] = useState(/** @type {any} */ (null));
   const [applyAction, setApplyAction] = useState(
     /** @type {"allowlist_add" | "allowlist_remove" | "permissions_set" | "permissions_remove" | "ban_add" | "ban_remove"} */ (
@@ -408,15 +409,34 @@ const GlobalPlayers = () => {
           name: cleanName,
           color: newGroupColor || null,
           description: newGroupDesc.trim() || null,
+          is_public: newGroupIsPublic,
           player_ids: selectedIds,
         },
       });
       addToast(`Created player group "${cleanName}".`, "success");
       setNewGroupName("");
       setNewGroupDesc("");
+      setNewGroupIsPublic(false);
       await loadPlayerGroups();
     } catch (error) {
       addToast(error.message || "Failed to create player group.", "error");
+    }
+  };
+
+  const handleToggleGroupPublic = async (group) => {
+    const nextPublic = !group.is_public;
+    try {
+      await writeOperation("update_player_group", {
+        path: { group_id: group.id },
+        body: { is_public: nextPublic },
+      });
+      addToast(
+        `Group "${group.name}" is now ${nextPublic ? "public on player profiles" : "private (admin only)"}.`,
+        "success",
+      );
+      await loadPlayerGroups();
+    } catch (error) {
+      addToast(error.message || "Failed to update group visibility.", "error");
     }
   };
 
@@ -1513,6 +1533,17 @@ const GlobalPlayers = () => {
                   onChange={(e) => setNewGroupDesc(e.target.value)}
                   placeholder="Optional description…"
                 />
+                <label
+                  className="checkbox-inline"
+                  title="Show this group badge on players' self-service profiles"
+                >
+                  <input
+                    type="checkbox"
+                    checked={newGroupIsPublic}
+                    onChange={(e) => setNewGroupIsPublic(e.target.checked)}
+                  />
+                  <span>Public</span>
+                </label>
                 <button
                   type="submit"
                   className="action-button primary-button compact"
@@ -1552,6 +1583,15 @@ const GlobalPlayers = () => {
                       {grp.member_count} member
                       {grp.member_count === 1 ? "" : "s"}
                     </span>
+                    <span
+                      className={`global-players-badge ${
+                        grp.is_public
+                          ? "global-players-badge-success"
+                          : "global-players-badge-muted"
+                      }`}
+                    >
+                      {grp.is_public ? "Public" : "Private"}
+                    </span>
                   </div>
                   {grp.description && (
                     <p className="player-group-card-desc">{grp.description}</p>
@@ -1573,6 +1613,19 @@ const GlobalPlayers = () => {
                     </button>
                     {canManageGroups && (
                       <>
+                        <button
+                          type="button"
+                          className="action-button secondary compact"
+                          disabled={actionLoading}
+                          onClick={() => void handleToggleGroupPublic(grp)}
+                          title={
+                            grp.is_public
+                              ? "Hide this group from player self-service profiles"
+                              : "Show this group on player self-service profiles"
+                          }
+                        >
+                          {grp.is_public ? "Make Private" : "Make Public"}
+                        </button>
                         <button
                           type="button"
                           className="action-button primary-button compact"

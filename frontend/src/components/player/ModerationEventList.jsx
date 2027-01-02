@@ -29,6 +29,7 @@ export function ModerationEventList({
   canManage = false,
   disabled = false,
   onUpdateStatus = null,
+  showActor = true,
 }) {
   const { primaryEvents, timelineByParent } = useMemo(() => {
     const parentIds = new Set(
@@ -158,9 +159,11 @@ export function ModerationEventList({
             </div>
 
             <div className="moderation-event-card-footer">
-              <span className="moderation-event-actor">
-                By {ev.actor_username || "system"}
-              </span>
+              {showActor && (
+                <span className="moderation-event-actor">
+                  By {ev.actor_username || "system"}
+                </span>
+              )}
               {isResolvable && evStatus === "voided" && (
                 <span className="moderation-event-scope">
                   Permanently voided

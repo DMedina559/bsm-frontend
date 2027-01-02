@@ -2774,6 +2774,11 @@
             ],
             "title": "Description"
           },
+          "is_public": {
+            "default": false,
+            "title": "Is Public",
+            "type": "boolean"
+          },
           "name": {
             "maxLength": 80,
             "minLength": 1,
@@ -3115,6 +3120,16 @@
           "purge_expired_sessions": {
             "default": false,
             "title": "Purge Expired Sessions",
+            "type": "boolean"
+          },
+          "purge_player_moderation_events": {
+            "default": false,
+            "title": "Purge Player Moderation Events",
+            "type": "boolean"
+          },
+          "purge_player_moderation_voided_only": {
+            "default": false,
+            "title": "Purge Player Moderation Voided Only",
             "type": "boolean"
           },
           "purge_player_name_history": {
@@ -6471,6 +6486,38 @@
         },
         "required": ["bans"],
         "title": "GetGlobalBansResponse",
+        "type": "object"
+      },
+      "GetMyPlayerProfileResponse": {
+        "additionalProperties": false,
+        "description": "Response model for the authenticated user's linked player profile(s).",
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/MyPlayerProfile"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "GetMyPlayerProfileResponse",
         "type": "object"
       },
       "GetPacketLimitConfigResponse": {
@@ -10372,6 +10419,388 @@
         "title": "MfaCredentialStatus",
         "type": "object"
       },
+      "MyPlayerBanInfo": {
+        "additionalProperties": false,
+        "description": "Player-facing ban summary excluding staff identifiers and internal schedule IDs.",
+        "properties": {
+          "banned_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Banned At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "is_global": {
+            "default": false,
+            "title": "Is Global",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "server_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Name"
+          }
+        },
+        "title": "MyPlayerBanInfo",
+        "type": "object"
+      },
+      "MyPlayerInfo": {
+        "additionalProperties": false,
+        "description": "Player-facing profile summary excluding administrative alias, notes, and private plugin data.",
+        "properties": {
+          "active_warnings": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Active Warnings",
+            "type": "integer"
+          },
+          "first_seen_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seen At"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerGroupBadge"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_online": {
+            "default": false,
+            "title": "Is Online",
+            "type": "boolean"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "last_server": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Server"
+          },
+          "linked_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Username"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "online_servers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Online Servers",
+            "type": "array"
+          },
+          "public_custom": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Public Custom",
+            "type": "object"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "xuid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xuid"
+          }
+        },
+        "required": ["id", "name"],
+        "title": "MyPlayerInfo",
+        "type": "object"
+      },
+      "MyPlayerModerationEventInfo": {
+        "additionalProperties": false,
+        "description": "Player-facing moderation event excluding staff usernames and internal resolution notes.",
+        "properties": {
+          "action": {
+            "enum": [
+              "ban",
+              "unban",
+              "kick",
+              "warn",
+              "dispute",
+              "void",
+              "restore"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "server_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Name"
+          },
+          "status": {
+            "default": "active",
+            "enum": ["active", "disputed", "voided"],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["id", "action", "created_at"],
+        "title": "MyPlayerModerationEventInfo",
+        "type": "object"
+      },
+      "MyPlayerProfile": {
+        "additionalProperties": false,
+        "description": "Self-service player profile view for an authenticated user's linked player.",
+        "properties": {
+          "global_ban": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MyPlayerBanInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "moderation_events": {
+            "items": {
+              "$ref": "#/components/schemas/MyPlayerModerationEventInfo"
+            },
+            "title": "Moderation Events",
+            "type": "array"
+          },
+          "name_history": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerNameHistoryEntry"
+            },
+            "title": "Name History",
+            "type": "array"
+          },
+          "per_server": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerServerPlaytime"
+            },
+            "title": "Per Server",
+            "type": "array"
+          },
+          "player": {
+            "$ref": "#/components/schemas/MyPlayerInfo"
+          },
+          "recent_sessions": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerSessionInfo"
+            },
+            "title": "Recent Sessions",
+            "type": "array"
+          },
+          "server_access": {
+            "items": {
+              "$ref": "#/components/schemas/MyPlayerServerAccessInfo"
+            },
+            "title": "Server Access",
+            "type": "array"
+          },
+          "total_playtime_seconds": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Total Playtime Seconds",
+            "type": "integer"
+          },
+          "total_sessions": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Total Sessions",
+            "type": "integer"
+          }
+        },
+        "required": ["player"],
+        "title": "MyPlayerProfile",
+        "type": "object"
+      },
+      "MyPlayerServerAccessInfo": {
+        "additionalProperties": false,
+        "description": "Player-facing per-server access summary excluding internal schedule IDs.",
+        "properties": {
+          "allowlisted": {
+            "default": false,
+            "title": "Allowlisted",
+            "type": "boolean"
+          },
+          "ban_expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ban Expires At"
+          },
+          "ban_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ban Reason"
+          },
+          "banned": {
+            "default": false,
+            "title": "Banned",
+            "type": "boolean"
+          },
+          "ignores_player_limit": {
+            "default": false,
+            "title": "Ignores Player Limit",
+            "type": "boolean"
+          },
+          "permission_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permission Level"
+          },
+          "server_name": {
+            "title": "Server Name",
+            "type": "string"
+          }
+        },
+        "required": ["server_name"],
+        "title": "MyPlayerServerAccessInfo",
+        "type": "object"
+      },
       "OperationActivity": {
         "additionalProperties": false,
         "description": "Bounded, metadata-only global activity; recent results are not durable.",
@@ -10986,6 +11415,11 @@
             "title": "Id",
             "type": "integer"
           },
+          "is_public": {
+            "default": false,
+            "title": "Is Public",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -11028,6 +11462,11 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "is_public": {
+            "default": false,
+            "title": "Is Public",
+            "type": "boolean"
           },
           "member_count": {
             "minimum": 0.0,
@@ -13067,6 +13506,67 @@
         },
         "required": ["dry_run"],
         "title": "PruneLogsResponse",
+        "type": "object"
+      },
+      "PrunePlayerModerationPayload": {
+        "additionalProperties": false,
+        "description": "Request payload for pruning old or voided player moderation events.",
+        "properties": {
+          "dry_run": {
+            "default": false,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "older_than_days": {
+            "default": 0,
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Older Than Days",
+            "type": "integer"
+          },
+          "voided_only": {
+            "default": false,
+            "title": "Voided Only",
+            "type": "boolean"
+          }
+        },
+        "title": "PrunePlayerModerationPayload",
+        "type": "object"
+      },
+      "PrunePlayerModerationResponse": {
+        "additionalProperties": false,
+        "description": "Response model for pruning player moderation events.",
+        "properties": {
+          "dry_run": {
+            "default": false,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "pruned_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Pruned Count",
+            "type": "integer"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "PrunePlayerModerationResponse",
         "type": "object"
       },
       "PurgePluginDataResponse": {
@@ -17819,6 +18319,17 @@
               }
             ],
             "title": "Description"
+          },
+          "is_public": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Public"
           },
           "name": {
             "anyOf": [
@@ -36579,6 +37090,278 @@
           "classification": "permission",
           "integration_tokens": "supported",
           "required_permissions": ["players:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/players/me": {
+      "get": {
+        "description": "Return the authenticated user's linked player profile(s), stats, server access, and moderation log.",
+        "operationId": "get_my_player_profile",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetMyPlayerProfileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["account:read"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Get My Player Profile Endpoint",
+        "tags": ["Player Management"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["user", "moderator", "admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["account:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/players/moderation/prune": {
+      "post": {
+        "description": "Preview or prune old/voided player moderation log entries.",
+        "operationId": "prune_player_moderation_events",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrunePlayerModerationPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrunePlayerModerationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["bans:manage"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Post Prune Player Moderation Events",
+        "tags": ["Player Management"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["bans:manage"],
           "resource_scope": "global",
           "version": 1
         }
