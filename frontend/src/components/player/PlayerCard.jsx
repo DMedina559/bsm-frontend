@@ -222,6 +222,26 @@ function PlayerCard({
           </div>
         )}
 
+        {!compact &&
+          Array.isArray(player.groups) &&
+          player.groups.length > 0 && (
+            <div className="player-card-groups">
+              {player.groups.map((grp) => (
+                <span
+                  key={grp.id}
+                  className="player-card-group-chip"
+                  style={
+                    grp.color
+                      ? { borderColor: grp.color, color: grp.color }
+                      : undefined
+                  }
+                >
+                  {grp.name}
+                </span>
+              ))}
+            </div>
+          )}
+
         {!compact && player.notes && (
           <div className="player-card-notes" title={player.notes}>
             <FileText size={12} aria-hidden="true" />

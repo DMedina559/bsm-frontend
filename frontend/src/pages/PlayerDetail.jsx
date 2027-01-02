@@ -13,10 +13,12 @@ import {
   RefreshCw,
   Save,
   Server,
+  Shield,
   ShieldAlert,
   Tag,
   Trash2,
   UserMinus,
+  Users,
 } from "lucide-react";
 import { callOperation } from "../api/operations";
 import { queryKeys } from "../app/queryKeys";
@@ -51,6 +53,10 @@ const PlayerDetail = () => {
   const { addToast } = useToast();
 
   const canViewHistory = access("get_player_history").state !== "denied";
+  const canViewAccess = access("get_player_access").state !== "denied";
+  const canManageAccess = access("update_player_access").state !== "denied";
+  const canViewGroups = access("list_player_groups").state !== "denied";
+  const canManageGroups = access("set_player_group_members").state !== "denied";
   const canViewModeration = access("get_player_moderation").state !== "denied";
   const canWarn = access("add_player_warning").state !== "denied";
   const canViewGlobalBans = access("get_global_bans").state !== "denied";
@@ -61,10 +67,14 @@ const PlayerDetail = () => {
   const canRemove = access("remove_players").state !== "denied";
 
   const [activeTab, setActiveTab] = useState(
-    /** @type {"overview" | "moderation" | "settings"} */ ("overview"),
+    /** @type {"overview" | "access" | "moderation" | "settings"} */ (
+      "overview"
+    ),
   );
   const [player, setPlayer] = useState(/** @type {any} */ (null));
   const [history, setHistory] = useState(/** @type {any} */ (null));
+  const [accessMatrix, setAccessMatrix] = useState(/** @type {any[]} */ ([]));
+  const [allGroups, setAllGroups] = useState(/** @type {any[]} */ ([]));
   const [moderationEvents, setModerationEvents] = useState(
     /** @type {any[]} */ ([]),
   );
@@ -136,30 +146,51 @@ const PlayerDetail = () => {
         setEditUserId(rec.user_id != null ? String(rec.user_id) : "");
       }
 
-      const [histRes, modRes, bansRes] = await Promise.allSettled([
-        canViewHistory
-          ? callOperation("get_player_history", {
-              path: { player_id: playerId },
-              query: { limit: 100 },
-            })
-          : Promise.resolve(null),
-        canViewModeration
-          ? callOperation("get_player_moderation", {
-              path: { player_id: playerId },
-              query: { limit: 100, offset: 0 },
-            })
-          : Promise.resolve(null),
-        canViewGlobalBans
-          ? callOperation("get_global_bans", {
-              query: { include_expired: false },
-            })
-          : Promise.resolve(null),
-      ]);
+      const [histRes, modRes, bansRes, accessRes, groupsRes] =
+        await Promise.allSettled([
+          canViewHistory
+            ? callOperation("get_player_history", {
+                path: { player_id: playerId },
+                query: { limit: 100 },
+              })
+            : Promise.resolve(null),
+          canViewModeration
+            ? callOperation("get_player_moderation", {
+                path: { player_id: playerId },
+                query: { limit: 100, offset: 0 },
+              })
+            : Promise.resolve(null),
+          canViewGlobalBans
+            ? callOperation("get_global_bans", {
+                query: { include_expired: false },
+              })
+            : Promise.resolve(null),
+          canViewAccess
+            ? callOperation("get_player_access", {
+                path: { player_id: playerId },
+              })
+            : Promise.resolve(null),
+          canViewGroups
+            ? callOperation("list_player_groups", {})
+            : Promise.resolve(null),
+        ]);
 
       if (histRes.status === "fulfilled") setHistory(histRes.value);
       if (modRes.status === "fulfilled") {
         setModerationEvents(
           Array.isArray(modRes.value?.events) ? modRes.value.events : [],
+        );
+      }
+      if (accessRes.status === "fulfilled") {
+        setAccessMatrix(
+          Array.isArray(accessRes.value?.servers)
+            ? accessRes.value.servers
+            : [],
+        );
+      }
+      if (groupsRes.status === "fulfilled") {
+        setAllGroups(
+          Array.isArray(groupsRes.value?.groups) ? groupsRes.value.groups : [],
         );
       }
       if (bansRes.status === "fulfilled" && rec?.xuid) {
@@ -175,7 +206,14 @@ const PlayerDetail = () => {
     } finally {
       setLoading(false);
     }
-  }, [playerId, canViewHistory, canViewModeration, canViewGlobalBans]);
+  }, [
+    playerId,
+    canViewHistory,
+    canViewModeration,
+    canViewGlobalBans,
+    canViewAccess,
+    canViewGroups,
+  ]);
 
   useEffect(() => {
     void loadAll();
@@ -268,6 +306,52 @@ const PlayerDetail = () => {
       navigate("/global-players");
     } catch (err) {
       addToast(err.message || "Failed to remove player.", "error");
+    }
+  };
+
+  const handleUpdateServerAccess = async (serverName, patch) => {
+    if (!player) return;
+    try {
+      const res = await writeOperation("update_player_access", {
+        path: { player_id: player.id },
+        body: {
+          servers: [{ server_name: serverName, ...patch }],
+        },
+      });
+      if (res?.errors && Object.keys(res.errors).length > 0) {
+        addToast(Object.values(res.errors)[0], "error");
+      } else {
+        addToast(`Updated ${player.name} access on ${serverName}.`, "success");
+      }
+      if (Array.isArray(res?.servers)) {
+        setAccessMatrix(res.servers);
+      } else {
+        await loadAll();
+      }
+    } catch (err) {
+      addToast(err.message || "Failed to update server access.", "error");
+    }
+  };
+
+  const handleToggleGroupMembership = async (group) => {
+    if (!player) return;
+    const isMember = (group.member_ids || []).includes(player.id);
+    try {
+      await writeOperation("set_player_group_members", {
+        path: { group_id: group.id },
+        body: isMember
+          ? { remove_player_ids: [player.id] }
+          : { add_player_ids: [player.id] },
+      });
+      addToast(
+        isMember
+          ? `Removed ${player.name} from ${group.name}.`
+          : `Added ${player.name} to ${group.name}.`,
+        "success",
+      );
+      await loadAll();
+    } catch (err) {
+      addToast(err.message || "Failed to update group membership.", "error");
     }
   };
 
@@ -564,6 +648,18 @@ const PlayerDetail = () => {
         >
           <History size={14} aria-hidden="true" /> Overview &amp; Sessions
         </button>
+        {canViewAccess && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "access"}
+            className={`player-detail-tab${activeTab === "access" ? " is-active" : ""}`}
+            onClick={() => setActiveTab("access")}
+          >
+            <Shield size={14} aria-hidden="true" /> Server Access (
+            {accessMatrix.length})
+          </button>
+        )}
         <button
           type="button"
           role="tab"
@@ -719,6 +815,152 @@ const PlayerDetail = () => {
             ) : (
               <p className="global-players-history-empty">
                 No sessions recorded yet.
+              </p>
+            )}
+          </section>
+        </div>
+      )}
+
+      {activeTab === "access" && canViewAccess && (
+        <div className="player-detail-section-stack">
+          {allGroups.length > 0 && (
+            <section className="player-detail-panel">
+              <h2>
+                <Users size={15} aria-hidden="true" /> Player Groups
+              </h2>
+              <div className="player-fleet-server-players">
+                {allGroups.map((grp) => {
+                  const isMember = (grp.member_ids || []).includes(player.id);
+                  return (
+                    <button
+                      key={grp.id}
+                      type="button"
+                      disabled={busy || !canManageGroups}
+                      className={`player-fleet-live-chip${isMember ? " is-member" : ""}`}
+                      style={
+                        isMember && grp.color
+                          ? { borderColor: grp.color, color: grp.color }
+                          : undefined
+                      }
+                      onClick={() => void handleToggleGroupMembership(grp)}
+                      title={
+                        isMember
+                          ? `Remove from ${grp.name}`
+                          : `Add to ${grp.name}`
+                      }
+                    >
+                      {isMember ? "✓ " : "+ "}
+                      {grp.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          <section className="player-detail-panel">
+            <h2>
+              <Shield size={15} aria-hidden="true" /> Cross-Server Access Matrix
+            </h2>
+            {accessMatrix.length > 0 ? (
+              <div className="table-responsive-wrapper">
+                <table className="server-table">
+                  <thead>
+                    <tr>
+                      <th>Server</th>
+                      <th>Allowlist</th>
+                      <th>Permission</th>
+                      <th>Ban Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {accessMatrix.map((row) => (
+                      <tr key={row.server_name}>
+                        <td>
+                          <button
+                            type="button"
+                            className="player-card-server-pill"
+                            onClick={() => handleOpenServer(row.server_name)}
+                          >
+                            <Server size={12} aria-hidden="true" />{" "}
+                            {row.server_name}
+                          </button>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className={`action-button compact ${row.allowlisted ? "primary-button" : "secondary"}`}
+                            disabled={busy || !canManageAccess}
+                            onClick={() =>
+                              void handleUpdateServerAccess(row.server_name, {
+                                allowlisted: !row.allowlisted,
+                              })
+                            }
+                          >
+                            {row.allowlisted ? "Allowlisted" : "Not Listed"}
+                          </button>
+                        </td>
+                        <td>
+                          <select
+                            className="form-input"
+                            aria-label={`Permission on ${row.server_name}`}
+                            disabled={busy || !canManageAccess || !player.xuid}
+                            value={row.permission_level || "none"}
+                            onChange={(e) =>
+                              void handleUpdateServerAccess(row.server_name, {
+                                permission_level: e.target.value,
+                              })
+                            }
+                          >
+                            <option value="none">Default (None)</option>
+                            <option value="visitor">Visitor</option>
+                            <option value="member">Member</option>
+                            <option value="operator">Operator</option>
+                          </select>
+                        </td>
+                        <td>
+                          {row.banned ? (
+                            <button
+                              type="button"
+                              className="action-button danger-button compact"
+                              disabled={
+                                busy || !canManageAccess || !player.xuid
+                              }
+                              onClick={() =>
+                                void handleUpdateServerAccess(row.server_name, {
+                                  banned: false,
+                                  ban_reason: "Unbanned from access matrix",
+                                })
+                              }
+                            >
+                              Banned (Unban)
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="action-button secondary compact"
+                              disabled={
+                                busy || !canManageAccess || !player.xuid
+                              }
+                              onClick={() =>
+                                void handleUpdateServerAccess(row.server_name, {
+                                  banned: true,
+                                  ban_reason: "Banned from access matrix",
+                                })
+                              }
+                            >
+                              Not Banned (Ban)
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="global-players-history-empty">
+                No configured servers found.
               </p>
             )}
           </section>

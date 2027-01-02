@@ -1063,6 +1063,22 @@
   margin-top: auto;
 }
 
+.player-card-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.player-card-group-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--bsm-border);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
 @media (max-width: 768px) {
   .global-players-panel {
     padding: calc(12px * var(--bsm-spacing-scale));

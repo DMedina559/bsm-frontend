@@ -100,6 +100,8 @@ const GlobalPlayers = () => {
   const canWarnPlayers = access("add_player_warning").state !== "denied";
   const canViewGlobalBans = access("get_global_bans").state !== "denied";
   const canManageGlobalBans = access("add_global_ban").state !== "denied";
+  const canViewGroups = access("list_player_groups").state !== "denied";
+  const canManageGroups = access("create_player_group").state !== "denied";
   const canLinkUsers = access("link_player_user").state !== "denied";
   const canListUsers = access("list_users").state !== "denied";
   const hasRowActions =
@@ -138,6 +140,29 @@ const GlobalPlayers = () => {
   // Fleet global bans & per-player moderation modal state
   const [globalBans, setGlobalBans] = useState(/** @type {any[]} */ ([]));
   const [showGlobalBans, setShowGlobalBans] = useState(false);
+
+  // Managed player groups & bulk apply state
+  const [playerGroups, setPlayerGroups] = useState(/** @type {any[]} */ ([]));
+  const [showGroupsPanel, setShowGroupsPanel] = useState(false);
+  const [groupFilterId, setGroupFilterId] = useState(
+    /** @type {number | null} */ (null),
+  );
+  const [newGroupName, setNewGroupName] = useState("");
+  const [newGroupColor, setNewGroupColor] = useState("#3b82f6");
+  const [newGroupDesc, setNewGroupDesc] = useState("");
+  const [applyGroup, setApplyGroup] = useState(/** @type {any} */ (null));
+  const [applyAction, setApplyAction] = useState(
+    /** @type {"allowlist_add" | "allowlist_remove" | "permissions_set" | "permissions_remove" | "ban_add" | "ban_remove"} */ (
+      "allowlist_add"
+    ),
+  );
+  const [applyServers, setApplyServers] = useState(
+    /** @type {string[]} */ ([]),
+  );
+  const [applyPermission, setApplyPermission] = useState(
+    /** @type {"visitor" | "member" | "operator"} */ ("member"),
+  );
+  const [applyReason, setApplyReason] = useState("");
   const [moderationPlayer, setModerationPlayer] = useState(
     /** @type {any} */ (null),
   );
@@ -318,6 +343,12 @@ const GlobalPlayers = () => {
       if (statusFilter === "online" && !player.isOnline) return false;
       if (statusFilter === "pending" && player.xuid) return false;
       if (statusFilter === "linked" && !player.linkedUsername) return false;
+      if (
+        groupFilterId !== null &&
+        !(player.groups || []).some((g) => g.id === groupFilterId)
+      ) {
+        return false;
+      }
       if (!query) return true;
       return (
         player.name.toLowerCase().includes(query) ||
@@ -326,10 +357,13 @@ const GlobalPlayers = () => {
         player.notes.toLowerCase().includes(query) ||
         player.linkedUsername.toLowerCase().includes(query) ||
         (player.last_server || "").toLowerCase().includes(query) ||
-        player.onlineServers.some((srv) => srv.toLowerCase().includes(query))
+        player.onlineServers.some((srv) => srv.toLowerCase().includes(query)) ||
+        (player.groups || []).some((g) =>
+          (g.name || "").toLowerCase().includes(query),
+        )
       );
     });
-  }, [enrichedPlayers, searchQuery, statusFilter]);
+  }, [enrichedPlayers, searchQuery, statusFilter, groupFilterId]);
 
   const loadGlobalBans = useCallback(async () => {
     if (!canViewGlobalBans) return;
@@ -343,9 +377,110 @@ const GlobalPlayers = () => {
     }
   }, [canViewGlobalBans]);
 
+  const loadPlayerGroups = useCallback(async () => {
+    if (!canViewGroups) return;
+    try {
+      const res = await callOperation("list_player_groups", {});
+      setPlayerGroups(Array.isArray(res?.groups) ? res.groups : []);
+    } catch {
+      // Ignore if endpoint is unavailable or unauthorized
+    }
+  }, [canViewGroups]);
+
   useEffect(() => {
     void loadGlobalBans();
-  }, [loadGlobalBans]);
+    void loadPlayerGroups();
+  }, [loadGlobalBans, loadPlayerGroups]);
+
+  const handleCreateGroup = async (e) => {
+    e.preventDefault();
+    const cleanName = newGroupName.trim();
+    if (!cleanName) return;
+    try {
+      await writeOperation("create_player_group", {
+        body: {
+          name: cleanName,
+          color: newGroupColor || null,
+          description: newGroupDesc.trim() || null,
+          player_ids: selectedIds,
+        },
+      });
+      addToast(`Created player group "${cleanName}".`, "success");
+      setNewGroupName("");
+      setNewGroupDesc("");
+      await loadPlayerGroups();
+    } catch (error) {
+      addToast(error.message || "Failed to create player group.", "error");
+    }
+  };
+
+  const handleDeleteGroup = async (group) => {
+    const confirmed = await confirmAction({
+      title: `Delete group "${group.name}"?`,
+      message: "Players themselves will not be deleted.",
+      confirmLabel: "Delete Group",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+    try {
+      await writeOperation("delete_player_group", {
+        path: { group_id: group.id },
+      });
+      addToast(`Deleted group "${group.name}".`, "success");
+      if (groupFilterId === group.id) setGroupFilterId(null);
+      await loadPlayerGroups();
+    } catch (error) {
+      addToast(error.message || "Failed to delete group.", "error");
+    }
+  };
+
+  const handleAddSelectedToGroup = async (groupId) => {
+    if (!groupId || selectedIds.length === 0) return;
+    try {
+      await writeOperation("set_player_group_members", {
+        path: { group_id: Number(groupId) },
+        body: { add_player_ids: selectedIds },
+      });
+      addToast(`Added ${selectedIds.length} player(s) to group.`, "success");
+      setSelectedIds([]);
+      await loadPlayerGroups();
+    } catch (error) {
+      addToast(error.message || "Failed to update group members.", "error");
+    }
+  };
+
+  const handleOpenApplyGroup = (group) => {
+    setApplyGroup(group);
+    setApplyAction("allowlist_add");
+    setApplyServers((servers ?? []).map((s) => s.name));
+    setApplyPermission("member");
+    setApplyReason("");
+  };
+
+  const handleSubmitApplyGroup = async () => {
+    if (!applyGroup || applyServers.length === 0) return;
+    try {
+      const res = await writeOperation("apply_player_group", {
+        path: { group_id: applyGroup.id },
+        body: {
+          servers: applyServers,
+          action: applyAction,
+          ...(applyAction === "permissions_set"
+            ? { permission: applyPermission }
+            : {}),
+          ...(applyReason.trim() ? { reason: applyReason.trim() } : {}),
+        },
+      });
+      addToast(
+        res?.message ||
+          `Applied group "${applyGroup.name}" across ${applyServers.length} server(s).`,
+        "success",
+      );
+      setApplyGroup(null);
+    } catch (error) {
+      addToast(error.message || "Failed to apply group.", "error");
+    }
+  };
 
   const globalBanByXuid = useMemo(() => {
     const map = new Map();
@@ -1159,6 +1294,25 @@ const GlobalPlayers = () => {
               </span>
             </button>
           )}
+          {canViewGroups && (
+            <button
+              type="button"
+              className={`player-fleet-kpi-card player-fleet-kpi-interactive${showGroupsPanel ? " is-active" : ""}`}
+              onClick={() => setShowGroupsPanel((prev) => !prev)}
+            >
+              <span className="player-fleet-kpi-label">
+                <Tag size={14} aria-hidden="true" /> Player Groups
+              </span>
+              <strong className="player-fleet-kpi-value">
+                {playerGroups.length}
+              </strong>
+              <span className="player-fleet-kpi-sub">
+                {showGroupsPanel
+                  ? "Hide groups & bulk apply"
+                  : "Manage groups & bulk apply"}
+              </span>
+            </button>
+          )}
         </div>
 
         {activeFleetServers.length > 0 && (
@@ -1261,6 +1415,112 @@ const GlobalPlayers = () => {
                         Unban
                       </button>
                     )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {canViewGroups && showGroupsPanel && (
+          <div className="player-fleet-global-bans">
+            <div className="player-fleet-live-header">
+              <Tag size={14} aria-hidden="true" />
+              <strong>Managed Player Groups ({playerGroups.length})</strong>
+            </div>
+            {canManageGroups && (
+              <form
+                onSubmit={handleCreateGroup}
+                className="player-fleet-mod-form-row"
+              >
+                <input
+                  type="text"
+                  className="form-input"
+                  value={newGroupName}
+                  onChange={(e) => setNewGroupName(e.target.value)}
+                  placeholder="New group name (e.g. Staff, VIP)…"
+                  required
+                />
+                <input
+                  type="color"
+                  aria-label="Group color"
+                  value={newGroupColor}
+                  onChange={(e) => setNewGroupColor(e.target.value)}
+                />
+                <input
+                  type="text"
+                  className="form-input"
+                  value={newGroupDesc}
+                  onChange={(e) => setNewGroupDesc(e.target.value)}
+                  placeholder="Optional description…"
+                />
+                <button
+                  type="submit"
+                  className="action-button primary-button compact"
+                  disabled={actionLoading || !newGroupName.trim()}
+                >
+                  <Plus size={14} aria-hidden="true" /> Create
+                </button>
+              </form>
+            )}
+            {playerGroups.length === 0 ? (
+              <p className="global-players-muted-text">
+                No player groups yet. Create one to organize players and
+                bulk-apply allowlist, permissions, or bans across servers.
+              </p>
+            ) : (
+              <div className="player-fleet-bans-list">
+                {playerGroups.map((grp) => (
+                  <div key={grp.id} className="player-fleet-ban-row">
+                    <div className="player-fleet-ban-info">
+                      <span
+                        className="player-card-group-chip"
+                        style={
+                          grp.color
+                            ? { borderColor: grp.color, color: grp.color }
+                            : undefined
+                        }
+                      >
+                        {grp.name}
+                      </span>
+                      <span className="player-fleet-ban-meta">
+                        {grp.member_count} member
+                        {grp.member_count === 1 ? "" : "s"}
+                        {grp.description ? ` · ${grp.description}` : ""}
+                      </span>
+                    </div>
+                    <div className="table-actions">
+                      <button
+                        type="button"
+                        className={`action-button secondary compact${groupFilterId === grp.id ? " is-active" : ""}`}
+                        onClick={() =>
+                          setGroupFilterId((prev) =>
+                            prev === grp.id ? null : grp.id,
+                          )
+                        }
+                      >
+                        {groupFilterId === grp.id ? "Clear Filter" : "Filter"}
+                      </button>
+                      {canManageGroups && (
+                        <>
+                          <button
+                            type="button"
+                            className="action-button primary-button compact"
+                            disabled={actionLoading || grp.member_count === 0}
+                            onClick={() => handleOpenApplyGroup(grp)}
+                          >
+                            Apply to Servers
+                          </button>
+                          <button
+                            type="button"
+                            className="action-button danger-button compact"
+                            disabled={actionLoading}
+                            onClick={() => void handleDeleteGroup(grp)}
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1554,6 +1814,26 @@ const GlobalPlayers = () => {
               {selectedPlayers.length} selected
             </span>
             <div className="global-players-bulk-actions">
+              {canManageGroups && playerGroups.length > 0 && (
+                <select
+                  className="form-input player-fleet-duration-select"
+                  aria-label="Add selected players to group"
+                  defaultValue=""
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      void handleAddSelectedToGroup(e.target.value);
+                      e.target.value = "";
+                    }
+                  }}
+                >
+                  <option value="">Add to group…</option>
+                  {playerGroups.map((g) => (
+                    <option key={g.id} value={String(g.id)}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              )}
               <button
                 type="button"
                 className="action-button danger-button compact"
@@ -2648,6 +2928,126 @@ const GlobalPlayers = () => {
                 onClick={handleSubmitQuickAction}
               >
                 Confirm
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(applyGroup)}
+        onClose={() => setApplyGroup(null)}
+        closeDisabled={actionLoading}
+        title={
+          applyGroup
+            ? `Apply Group "${applyGroup.name}" to Servers`
+            : "Apply Group"
+        }
+      >
+        {applyGroup && (
+          <div className="online-modal-body">
+            <div className="online-modal-field">
+              <label className="form-label" htmlFor="pf-apply-action">
+                Action
+              </label>
+              <select
+                id="pf-apply-action"
+                className="form-input"
+                value={applyAction}
+                onChange={(e) =>
+                  setApplyAction(
+                    /** @type {"allowlist_add" | "allowlist_remove" | "permissions_set" | "permissions_remove" | "ban_add" | "ban_remove"} */ (
+                      e.target.value
+                    ),
+                  )
+                }
+              >
+                <option value="allowlist_add">Add to Allowlist</option>
+                <option value="allowlist_remove">Remove from Allowlist</option>
+                <option value="permissions_set">Set Permission Level</option>
+                <option value="permissions_remove">Remove Permissions</option>
+                <option value="ban_add">Ban on Selected Servers</option>
+                <option value="ban_remove">Unban on Selected Servers</option>
+              </select>
+            </div>
+            {applyAction === "permissions_set" && (
+              <div className="online-modal-field">
+                <label className="form-label" htmlFor="pf-apply-perm">
+                  Permission Level
+                </label>
+                <select
+                  id="pf-apply-perm"
+                  className="form-input"
+                  value={applyPermission}
+                  onChange={(e) =>
+                    setApplyPermission(
+                      /** @type {"visitor" | "member" | "operator"} */ (
+                        e.target.value
+                      ),
+                    )
+                  }
+                >
+                  <option value="visitor">Visitor</option>
+                  <option value="member">Member</option>
+                  <option value="operator">Operator</option>
+                </select>
+              </div>
+            )}
+            {(applyAction === "ban_add" || applyAction === "ban_remove") && (
+              <div className="online-modal-field">
+                <label className="form-label" htmlFor="pf-apply-reason">
+                  Reason (Optional)
+                </label>
+                <input
+                  id="pf-apply-reason"
+                  type="text"
+                  className="form-input"
+                  value={applyReason}
+                  onChange={(e) => setApplyReason(e.target.value)}
+                  placeholder="Optional reason…"
+                />
+              </div>
+            )}
+            <div className="online-modal-field">
+              <span className="form-label">Target Servers</span>
+              <div className="player-fleet-server-players">
+                {(servers ?? []).map((srv) => {
+                  const checked = applyServers.includes(srv.name);
+                  return (
+                    <label key={srv.name} className="player-fleet-live-chip">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setApplyServers((prev) =>
+                            checked
+                              ? prev.filter((s) => s !== srv.name)
+                              : [...prev, srv.name],
+                          )
+                        }
+                      />
+                      <span>{srv.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="action-button secondary"
+                onClick={() => setApplyGroup(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="action-button primary-button"
+                disabled={actionLoading || applyServers.length === 0}
+                onClick={() => void handleSubmitApplyGroup()}
+              >
+                Apply ({applyGroup.member_count} member
+                {applyGroup.member_count === 1 ? "" : "s"})
               </button>
             </div>
           </div>
