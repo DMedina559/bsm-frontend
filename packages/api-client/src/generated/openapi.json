@@ -9840,9 +9840,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "target_player_id"
-        ],
+        "required": ["target_player_id"],
         "title": "MergePlayerPayload",
         "type": "object"
       },
@@ -9875,10 +9873,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "merged_from_id",
-          "player"
-        ],
+        "required": ["merged_from_id", "player"],
         "title": "MergePlayerResponse",
         "type": "object"
       },
@@ -36362,11 +36357,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "enum": [
-                    "online",
-                    "offline",
-                    "pending"
-                  ],
+                  "enum": ["online", "offline", "pending"],
                   "type": "string"
                 },
                 {
@@ -36426,12 +36417,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "enum": [
-                    "name",
-                    "last_seen",
-                    "first_seen",
-                    "warnings"
-                  ],
+                  "enum": ["name", "last_seen", "first_seen", "warnings"],
                   "type": "string"
                 },
                 {
@@ -38260,9 +38246,7 @@
         },
         "security": [
           {
-            "OAuth2PasswordBearer": [
-              "players:manage"
-            ]
+            "OAuth2PasswordBearer": ["players:manage"]
           },
           {
             "APIKeyCookie": []
@@ -38272,21 +38256,14 @@
           }
         ],
         "summary": "Post Merge Players",
-        "tags": [
-          "Player Management"
-        ],
+        "tags": ["Player Management"],
         "x-bsm-access": {
           "additional_checks": [],
-          "allowed_roles": [
-            "moderator",
-            "admin"
-          ],
+          "allowed_roles": ["moderator", "admin"],
           "authentication": "required",
           "classification": "permission",
           "integration_tokens": "supported",
-          "required_permissions": [
-            "players:manage"
-          ],
+          "required_permissions": ["players:manage"],
           "resource_scope": "global",
           "version": 1
         }
