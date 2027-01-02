@@ -184,7 +184,8 @@ const AccessControl = () => {
           ...(action === "permissions_set"
             ? { permission: groupPermissionLevel }
             : {}),
-          ...(action === "ban_add" && groupBanReason.trim()
+          ...((action === "ban_add" || action === "ban_remove") &&
+          groupBanReason.trim()
             ? { reason: groupBanReason.trim() }
             : {}),
         },
@@ -194,7 +195,7 @@ const AccessControl = () => {
           `Applied group "${group?.name || groupId}" to ${selectedServer}.`,
         "success",
       );
-      if (action === "ban_add") {
+      if (action === "ban_add" || action === "ban_remove") {
         setGroupBanReason("");
       }
     } catch (error) {
@@ -1650,7 +1651,7 @@ const AccessControl = () => {
                     className="form-label"
                     htmlFor="access-apply-group-reason"
                   >
-                    Ban Reason (Optional)
+                    Ban / Unban Reason (Optional)
                   </label>
                   <input
                     id="access-apply-group-reason"
@@ -1658,7 +1659,7 @@ const AccessControl = () => {
                     className="form-input"
                     value={groupBanReason}
                     onChange={(e) => setGroupBanReason(e.target.value)}
-                    placeholder="Optional reason for group ban…"
+                    placeholder="Optional reason for group ban or unban…"
                   />
                 </div>
                 <button

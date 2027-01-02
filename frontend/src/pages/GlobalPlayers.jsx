@@ -589,16 +589,15 @@ const GlobalPlayers = () => {
 
   const handleUpdateModerationStatus = async (eventId, nextStatus) => {
     if (!moderationPlayer || typeof moderationPlayer.id !== "number") return;
-    let resolutionNote = null;
-    if (nextStatus === "disputed" || nextStatus === "voided") {
-      const promptMsg =
-        nextStatus === "voided"
-          ? "Voiding is permanent and cannot be restored. Optional note:"
-          : "Optional note for disputing this event:";
-      const prompted = window.prompt(promptMsg, "");
-      if (prompted === null) return;
-      resolutionNote = prompted.trim() || null;
-    }
+    const promptMsg =
+      nextStatus === "voided"
+        ? "Voiding is permanent and cannot be restored. Optional reason:"
+        : nextStatus === "disputed"
+          ? "Optional reason for disputing this event:"
+          : "Optional reason for restoring this event:";
+    const prompted = window.prompt(promptMsg, "");
+    if (prompted === null) return;
+    const resolutionNote = prompted.trim() || null;
     try {
       await writeOperation("update_player_moderation_event", {
         path: { player_id: moderationPlayer.id, event_id: eventId },
@@ -663,9 +662,15 @@ const GlobalPlayers = () => {
   };
 
   const handleRemoveGlobalBan = async (xuid, name) => {
+    const prompted = window.prompt(
+      `Optional reason for removing global ban on ${name || xuid}:`,
+      "",
+    );
+    if (prompted === null) return;
+    const reason = prompted.trim() || "Unbanned from Player Fleet";
     try {
       await writeOperation("remove_global_ban", {
-        body: { players: [xuid], reason: "Unbanned from Player Fleet" },
+        body: { players: [xuid], reason },
       });
       addToast(`Removed global ban for ${name || xuid}.`, "success");
       await loadGlobalBans();

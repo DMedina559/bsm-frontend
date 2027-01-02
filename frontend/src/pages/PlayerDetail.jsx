@@ -375,16 +375,15 @@ const PlayerDetail = () => {
 
   const handleUpdateModerationStatus = async (eventId, nextStatus) => {
     if (!player) return;
-    let resolutionNote = null;
-    if (nextStatus === "disputed" || nextStatus === "voided") {
-      const promptMsg =
-        nextStatus === "voided"
-          ? "Voiding is permanent and cannot be restored. Optional note:"
-          : "Optional note for disputing this event:";
-      const prompted = window.prompt(promptMsg, "");
-      if (prompted === null) return;
-      resolutionNote = prompted.trim() || null;
-    }
+    const promptMsg =
+      nextStatus === "voided"
+        ? "Voiding is permanent and cannot be restored. Optional reason:"
+        : nextStatus === "disputed"
+          ? "Optional reason for disputing this event:"
+          : "Optional reason for restoring this event:";
+    const prompted = window.prompt(promptMsg, "");
+    if (prompted === null) return;
+    const resolutionNote = prompted.trim() || null;
     try {
       await writeOperation("update_player_moderation_event", {
         path: { player_id: player.id, event_id: eventId },
@@ -444,11 +443,17 @@ const PlayerDetail = () => {
 
   const handleRemoveGlobalBan = async () => {
     if (!player?.xuid) return;
+    const prompted = window.prompt(
+      `Optional reason for removing global ban on ${player.name || player.xuid}:`,
+      "",
+    );
+    if (prompted === null) return;
+    const reason = prompted.trim() || "Unbanned from player profile";
     try {
       await writeOperation("remove_global_ban", {
         body: {
           players: [player.xuid],
-          reason: "Unbanned from player profile",
+          reason,
         },
       });
       addToast(`Removed global ban for ${player.name}.`, "success");
@@ -976,12 +981,19 @@ const PlayerDetail = () => {
                               disabled={
                                 busy || !canManageAccess || !player.xuid
                               }
-                              onClick={() =>
+                              onClick={() => {
+                                const prompted = window.prompt(
+                                  `Optional reason for unbanning ${player.name || player.xuid} on ${row.server_name}:`,
+                                  "",
+                                );
+                                if (prompted === null) return;
                                 void handleUpdateServerAccess(row.server_name, {
                                   banned: false,
-                                  ban_reason: "Unbanned from access matrix",
-                                })
-                              }
+                                  ban_reason:
+                                    prompted.trim() ||
+                                    "Unbanned from access matrix",
+                                });
+                              }}
                             >
                               Banned (Unban)
                             </button>
