@@ -100,14 +100,16 @@
 
 .player-detail-tabs {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
+  overflow-x: auto;
   border-bottom: 1px solid var(--bsm-border);
   padding-bottom: 8px;
 }
 
 .player-detail-tab {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
@@ -118,6 +120,7 @@
   cursor: pointer;
   font-size: var(--bsm-small-size);
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .player-detail-tab:hover {

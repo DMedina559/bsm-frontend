@@ -26,6 +26,7 @@ import { useAccess } from "../app/useAccess";
 import { useResourceMutation, useResourceQuery } from "../app/resourceQueries";
 import Modal from "../components/Modal";
 import Timestamp from "../components/Timestamp";
+import { ModerationEventList } from "../components/player/ModerationEventList";
 import { EmptyState, LoadingState } from "../components/ui";
 import { useDialog } from "../contexts/DialogContext";
 import { useServer } from "../contexts/ServerContext";
@@ -41,6 +42,7 @@ import {
   defaultCustomBanDateTime,
   resolveBanExpiry,
 } from "../utils/banDuration";
+import "./GlobalPlayers.css";
 import "./PlayerDetail.css";
 
 const PlayerDetail = () => {
@@ -1104,121 +1106,12 @@ const PlayerDetail = () => {
 
           <section className="player-detail-panel">
             <h2>Moderation History ({moderationEvents.length})</h2>
-            {moderationEvents.length > 0 ? (
-              <div className="table-responsive-wrapper">
-                <table className="server-table">
-                  <thead>
-                    <tr>
-                      <th>Action</th>
-                      <th>Status</th>
-                      <th>Scope</th>
-                      <th>Reason</th>
-                      <th>Actor</th>
-                      <th>When</th>
-                      {canWarn && <th>Resolve</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {moderationEvents.map((ev) => {
-                      const evStatus = ev.status || "active";
-                      return (
-                        <tr
-                          key={ev.id}
-                          className={
-                            evStatus === "voided" ? "moderation-row-voided" : ""
-                          }
-                        >
-                          <td>
-                            <span className="global-players-badge global-players-badge-muted">
-                              {ev.action}
-                            </span>
-                          </td>
-                          <td>
-                            <span
-                              className={`moderation-status-badge moderation-status-${evStatus}`}
-                            >
-                              {evStatus}
-                            </span>
-                            {(ev.resolution_note || ev.resolved_by) && (
-                              <div className="moderation-resolution-meta">
-                                {ev.resolution_note || ""}
-                                {ev.resolved_by ? ` (${ev.resolved_by})` : ""}
-                              </div>
-                            )}
-                          </td>
-                          <td>{ev.server_name || "Global"}</td>
-                          <td>
-                            {ev.reason || "—"}
-                            {ev.expires_at
-                              ? ` (expires ${formatRelativeTime(ev.expires_at)})`
-                              : ""}
-                          </td>
-                          <td>{ev.actor_username || "—"}</td>
-                          <td>
-                            <Timestamp value={ev.created_at} />
-                          </td>
-                          {canWarn && (
-                            <td>
-                              <div className="moderation-status-actions">
-                                {evStatus !== "disputed" && (
-                                  <button
-                                    type="button"
-                                    className="action-button secondary-button compact"
-                                    disabled={busy}
-                                    onClick={() =>
-                                      handleUpdateModerationStatus(
-                                        ev.id,
-                                        "disputed",
-                                      )
-                                    }
-                                  >
-                                    Dispute
-                                  </button>
-                                )}
-                                {evStatus !== "voided" && (
-                                  <button
-                                    type="button"
-                                    className="action-button secondary-button compact"
-                                    disabled={busy}
-                                    onClick={() =>
-                                      handleUpdateModerationStatus(
-                                        ev.id,
-                                        "voided",
-                                      )
-                                    }
-                                  >
-                                    Void
-                                  </button>
-                                )}
-                                {evStatus !== "active" && (
-                                  <button
-                                    type="button"
-                                    className="action-button secondary-button compact"
-                                    disabled={busy}
-                                    onClick={() =>
-                                      handleUpdateModerationStatus(
-                                        ev.id,
-                                        "active",
-                                      )
-                                    }
-                                  >
-                                    Restore
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-                          )}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="global-players-history-empty">
-                No moderation events recorded for this player.
-              </p>
-            )}
+            <ModerationEventList
+              events={moderationEvents}
+              canManage={canWarn}
+              disabled={busy}
+              onUpdateStatus={handleUpdateModerationStatus}
+            />
           </section>
         </div>
       )}

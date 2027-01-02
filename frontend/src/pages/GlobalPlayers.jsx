@@ -5,6 +5,7 @@ import { usePreference } from "../app/usePreference";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
 import PlayerCard from "../components/player/PlayerCard";
+import { ModerationEventList } from "../components/player/ModerationEventList";
 import QueryStatus from "../components/QueryStatus";
 import TaskOutcome from "../components/TaskOutcome";
 import Timestamp from "../components/Timestamp";
@@ -2762,124 +2763,13 @@ const GlobalPlayers = () => {
                   <p className="global-players-history-empty">
                     {moderationError}
                   </p>
-                ) : moderationEvents.length > 0 ? (
-                  <div className="table-responsive-wrapper global-players-history-table-wrap">
-                    <table className="server-table global-players-history-table">
-                      <thead>
-                        <tr>
-                          <th>Action</th>
-                          <th>Status</th>
-                          <th>Scope</th>
-                          <th>Reason</th>
-                          <th>Actor</th>
-                          <th>When</th>
-                          {canWarnPlayers && <th>Resolve</th>}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {moderationEvents.map((ev) => {
-                          const evStatus = ev.status || "active";
-                          return (
-                            <tr
-                              key={ev.id}
-                              className={
-                                evStatus === "voided"
-                                  ? "moderation-row-voided"
-                                  : ""
-                              }
-                            >
-                              <td>
-                                <span className="global-players-badge global-players-badge-muted">
-                                  {ev.action}
-                                </span>
-                              </td>
-                              <td>
-                                <span
-                                  className={`moderation-status-badge moderation-status-${evStatus}`}
-                                >
-                                  {evStatus}
-                                </span>
-                                {(ev.resolution_note || ev.resolved_by) && (
-                                  <div className="moderation-resolution-meta">
-                                    {ev.resolution_note || ""}
-                                    {ev.resolved_by
-                                      ? ` (${ev.resolved_by})`
-                                      : ""}
-                                  </div>
-                                )}
-                              </td>
-                              <td>{ev.server_name || "Global"}</td>
-                              <td>
-                                {ev.reason || "—"}
-                                {ev.expires_at
-                                  ? ` (expires ${formatRelativeTime(ev.expires_at)})`
-                                  : ""}
-                              </td>
-                              <td>{ev.actor_username || "—"}</td>
-                              <td>
-                                <Timestamp value={ev.created_at} />
-                              </td>
-                              {canWarnPlayers && (
-                                <td>
-                                  <div className="moderation-status-actions">
-                                    {evStatus !== "disputed" && (
-                                      <button
-                                        type="button"
-                                        className="action-button secondary-button compact"
-                                        disabled={actionLoading}
-                                        onClick={() =>
-                                          handleUpdateModerationStatus(
-                                            ev.id,
-                                            "disputed",
-                                          )
-                                        }
-                                      >
-                                        Dispute
-                                      </button>
-                                    )}
-                                    {evStatus !== "voided" && (
-                                      <button
-                                        type="button"
-                                        className="action-button secondary-button compact"
-                                        disabled={actionLoading}
-                                        onClick={() =>
-                                          handleUpdateModerationStatus(
-                                            ev.id,
-                                            "voided",
-                                          )
-                                        }
-                                      >
-                                        Void
-                                      </button>
-                                    )}
-                                    {evStatus !== "active" && (
-                                      <button
-                                        type="button"
-                                        className="action-button secondary-button compact"
-                                        disabled={actionLoading}
-                                        onClick={() =>
-                                          handleUpdateModerationStatus(
-                                            ev.id,
-                                            "active",
-                                          )
-                                        }
-                                      >
-                                        Restore
-                                      </button>
-                                    )}
-                                  </div>
-                                </td>
-                              )}
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
                 ) : (
-                  <p className="global-players-history-empty">
-                    No moderation events recorded for this player.
-                  </p>
+                  <ModerationEventList
+                    events={moderationEvents}
+                    canManage={canWarnPlayers}
+                    disabled={actionLoading}
+                    onUpdateStatus={handleUpdateModerationStatus}
+                  />
                 )}
               </div>
             )}
