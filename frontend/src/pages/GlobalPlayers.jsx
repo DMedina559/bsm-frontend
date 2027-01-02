@@ -583,10 +583,11 @@ const GlobalPlayers = () => {
     if (!moderationPlayer || typeof moderationPlayer.id !== "number") return;
     let resolutionNote = null;
     if (nextStatus === "disputed" || nextStatus === "voided") {
-      const prompted = window.prompt(
-        `Optional note for marking this event as ${nextStatus}:`,
-        "",
-      );
+      const promptMsg =
+        nextStatus === "voided"
+          ? "Voiding is permanent and cannot be restored. Optional note:"
+          : "Optional note for disputing this event:";
+      const prompted = window.prompt(promptMsg, "");
       if (prompted === null) return;
       resolutionNote = prompted.trim() || null;
     }

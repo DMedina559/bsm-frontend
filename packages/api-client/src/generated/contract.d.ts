@@ -8974,7 +8974,8 @@ export interface components {
      */
     PlayerModerationEventInfo: {
       /** Action */
-      action: "ban" | "unban" | "kick" | "warn";
+      action:
+        "ban" | "unban" | "kick" | "warn" | "dispute" | "void" | "restore";
       /** Actor User Id */
       actor_user_id?: number | null;
       /** Actor Username */
@@ -25459,7 +25460,15 @@ export interface operations {
   get_player_moderation: {
     parameters: {
       query?: {
-        action?: "ban" | "unban" | "kick" | "warn" | null;
+        action?:
+          | "ban"
+          | "unban"
+          | "kick"
+          | "warn"
+          | "dispute"
+          | "void"
+          | "restore"
+          | null;
         limit?: number;
         offset?: number;
       };

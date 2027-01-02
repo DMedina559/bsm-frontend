@@ -11638,7 +11638,10 @@
               "ban",
               "unban",
               "kick",
-              "warn"
+              "warn",
+              "dispute",
+              "void",
+              "restore"
             ],
             "title": "Action",
             "type": "string"
@@ -39994,7 +39997,10 @@
                     "ban",
                     "unban",
                     "kick",
-                    "warn"
+                    "warn",
+                    "dispute",
+                    "void",
+                    "restore"
                   ],
                   "type": "string"
                 },
