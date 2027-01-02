@@ -3416,6 +3416,16 @@
             "title": "Purge Expired Sessions",
             "type": "boolean"
           },
+          "purge_player_moderation_events": {
+            "default": false,
+            "title": "Purge Player Moderation Events",
+            "type": "boolean"
+          },
+          "purge_player_moderation_voided_only": {
+            "default": false,
+            "title": "Purge Player Moderation Voided Only",
+            "type": "boolean"
+          },
           "purge_player_name_history": {
             "default": false,
             "title": "Purge Player Name History",

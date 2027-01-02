@@ -75,6 +75,10 @@ export default function ApplicationStoragePanel() {
     purge_scheduler_history: true,
     purge_expired_sessions: true,
     purge_auth_events: false,
+    purge_player_sessions: false,
+    purge_player_name_history: false,
+    purge_player_moderation_events: false,
+    purge_player_moderation_voided_only: false,
     vacuum: true,
   });
   const [dbPreview, setDbPreview] = useState(null);
@@ -184,6 +188,9 @@ export default function ApplicationStoragePanel() {
       !body.purge_scheduler_history &&
       !body.purge_expired_sessions &&
       !body.purge_auth_events &&
+      !body.purge_player_sessions &&
+      !body.purge_player_name_history &&
+      !body.purge_player_moderation_events &&
       !body.vacuum
     ) {
       addToast("Select at least one database maintenance option.", "warning");
@@ -681,6 +688,17 @@ export default function ApplicationStoragePanel() {
                   ["purge_expired_sessions", "Expired / revoked sessions"],
                   ["purge_audit_logs", "Audit logs"],
                   ["purge_auth_events", "Auth security events"],
+                  ["purge_player_sessions", "Player sessions"],
+                  ["purge_player_name_history", "Player name history"],
+                  ["purge_player_moderation_events", "Player moderation logs"],
+                  ...(dbOptions.purge_player_moderation_events
+                    ? [
+                        [
+                          "purge_player_moderation_voided_only",
+                          "Voided moderation logs only",
+                        ],
+                      ]
+                    : []),
                   ...(compactionLabelFor(storage.database?.dialect)
                     ? [
                         [

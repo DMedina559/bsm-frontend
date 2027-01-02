@@ -102,8 +102,6 @@ const GlobalPlayers = () => {
   const canWarnPlayers = access("add_player_warning").state !== "denied";
   const canViewGlobalBans = access("get_global_bans").state !== "denied";
   const canManageGlobalBans = access("add_global_ban").state !== "denied";
-  const canPruneModeration =
-    access("prune_player_moderation_events").state !== "denied";
   const canViewGroups = access("list_player_groups").state !== "denied";
   const canManageGroups = access("create_player_group").state !== "denied";
   const canLinkUsers = access("link_player_user").state !== "denied";
@@ -148,11 +146,6 @@ const GlobalPlayers = () => {
 
   // Fleet global bans & per-player moderation modal state
   const [globalBans, setGlobalBans] = useState(/** @type {any[]} */ ([]));
-  const [pruneDays, setPruneDays] = useState("90");
-  const [pruneVoidedOnly, setPruneVoidedOnly] = useState(false);
-  const [prunePreviewCount, setPrunePreviewCount] = useState(
-    /** @type {number | null} */ (null),
-  );
 
   // Managed player groups & bulk apply state
   const [playerGroups, setPlayerGroups] = useState(/** @type {any[]} */ ([]));
@@ -688,48 +681,6 @@ const GlobalPlayers = () => {
       }
     } catch (error) {
       addToast(error.message || "Failed to remove global ban.", "error");
-    }
-  };
-
-  const handlePruneModeration = async (dryRun) => {
-    const days = Math.max(0, Number.parseInt(pruneDays, 10) || 0);
-    if (days <= 0 && !pruneVoidedOnly) {
-      addToast(
-        "Enter days > 0 or enable 'Voided events only' to prune.",
-        "error",
-      );
-      return;
-    }
-    if (!dryRun) {
-      const ok = await confirmAction({
-        title: "Prune moderation log entries?",
-        message: pruneVoidedOnly
-          ? `Permanently delete voided moderation events${days > 0 ? ` older than ${days} days` : ""}?`
-          : `Permanently delete all moderation events older than ${days} days?`,
-        confirmLabel: "Prune Logs",
-        variant: "danger",
-      });
-      if (!ok) return;
-    }
-    try {
-      const res = await writeOperation("prune_player_moderation_events", {
-        body: {
-          older_than_days: days,
-          voided_only: pruneVoidedOnly,
-          dry_run: dryRun,
-        },
-      });
-      const count = res?.pruned_count ?? 0;
-      if (dryRun) {
-        setPrunePreviewCount(count);
-        addToast(`Preview: ${count} moderation event(s) match.`, "info");
-      } else {
-        setPrunePreviewCount(null);
-        addToast(`Pruned ${count} moderation event(s).`, "success");
-        await fetchPlayers();
-      }
-    } catch (error) {
-      addToast(error.message || "Failed to prune moderation events.", "error");
     }
   };
 
@@ -1692,63 +1643,6 @@ const GlobalPlayers = () => {
                   )}
                 </div>
               ))}
-            </div>
-          )}
-
-          {canPruneModeration && (
-            <div className="player-fleet-mod-form">
-              <div className="player-fleet-live-header">
-                <Trash2 size={14} aria-hidden="true" />
-                <strong>Moderation Log Pruning</strong>
-              </div>
-              <div className="player-fleet-mod-form-row">
-                <input
-                  type="number"
-                  min={0}
-                  max={3650}
-                  className="form-input player-fleet-duration-select"
-                  aria-label="Prune moderation events older than days"
-                  value={pruneDays}
-                  onChange={(e) => {
-                    setPruneDays(e.target.value);
-                    setPrunePreviewCount(null);
-                  }}
-                  placeholder="Days (e.g. 90)"
-                />
-                <label className="player-fleet-select-all">
-                  <input
-                    type="checkbox"
-                    checked={pruneVoidedOnly}
-                    onChange={(e) => {
-                      setPruneVoidedOnly(e.target.checked);
-                      setPrunePreviewCount(null);
-                    }}
-                  />
-                  <span>Voided events only</span>
-                </label>
-                <button
-                  type="button"
-                  className="action-button secondary compact"
-                  disabled={actionLoading}
-                  onClick={() => void handlePruneModeration(true)}
-                >
-                  Preview
-                </button>
-                <button
-                  type="button"
-                  className="action-button danger-button compact"
-                  disabled={actionLoading}
-                  onClick={() => void handlePruneModeration(false)}
-                >
-                  Prune Logs
-                </button>
-              </div>
-              {prunePreviewCount !== null && (
-                <p className="global-players-muted-text">
-                  Preview: {prunePreviewCount} moderation event
-                  {prunePreviewCount === 1 ? "" : "s"} would be deleted.
-                </p>
-              )}
             </div>
           )}
         </div>

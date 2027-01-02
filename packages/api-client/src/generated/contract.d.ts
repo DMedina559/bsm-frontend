@@ -5770,6 +5770,16 @@ export interface components {
        */
       purge_expired_sessions?: boolean;
       /**
+       * Purge Player Moderation Events
+       * @default false
+       */
+      purge_player_moderation_events?: boolean;
+      /**
+       * Purge Player Moderation Voided Only
+       * @default false
+       */
+      purge_player_moderation_voided_only?: boolean;
+      /**
        * Purge Player Name History
        * @default false
        */
