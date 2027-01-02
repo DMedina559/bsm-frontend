@@ -4185,6 +4185,101 @@
     "bodyTypes": ["application/json"],
     "responseType": "json"
   },
+  "get_player_activity": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["players:read"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["moderator", "admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["players:read"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/v1/players/analytics/activity",
+    "parameters": [
+      {
+        "name": "server_name",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "inactive_days",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "inactive_limit",
+        "in": "query",
+        "required": false
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
+  "get_player_leaderboard": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["players:read"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["moderator", "admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["players:read"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "GET",
+    "path": "/api/v1/players/analytics/leaderboard",
+    "parameters": [
+      {
+        "name": "metric",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "server_name",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "window_days",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false
+      }
+    ],
+    "bodyRequired": false,
+    "bodyTypes": [],
+    "responseType": "json"
+  },
   "list_players": {
     "security": [
       {
@@ -4559,6 +4654,26 @@
       },
       {
         "name": "limit",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "offset",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "server_name",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "since",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "until",
         "in": "query",
         "required": false
       }
