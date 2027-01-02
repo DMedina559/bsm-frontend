@@ -609,6 +609,7 @@ const GlobalPlayers = () => {
       addToast(`Moderation event marked as ${nextStatus}.`, "success");
       await Promise.all([
         loadPlayerModeration(moderationPlayer.id),
+        loadGlobalBans(),
         fetchPlayers(),
       ]);
     } catch (error) {
