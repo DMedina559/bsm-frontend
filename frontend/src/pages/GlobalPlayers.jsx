@@ -1,16 +1,24 @@
 import { callOperation } from "../api/operations";
 import { queryKeys } from "../app/queryKeys";
 import { useAccess } from "../app/useAccess";
+import { usePreference } from "../app/usePreference";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
+import PlayerCard from "../components/player/PlayerCard";
 import QueryStatus from "../components/QueryStatus";
 import TaskOutcome from "../components/TaskOutcome";
 import Timestamp from "../components/Timestamp";
-import { LoadingState, SearchInput } from "../components/ui";
+import { EmptyState, LoadingState, SearchInput } from "../components/ui";
 import { useDialog } from "../contexts/DialogContext";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
+import { useNavigate } from "react-router-dom";
 import { isValidXuid, XUID_ERROR_MESSAGE } from "../utils/xuid";
+import {
+  BAN_DURATION_PRESETS,
+  defaultCustomBanDateTime,
+  resolveBanExpiry,
+} from "../utils/banDuration";
 import {
   formatDuration,
   formatRelativeTime,
@@ -29,21 +37,28 @@ import React, {
   useState,
 } from "react";
 import {
+  AlertTriangle,
+  Ban,
   Clock,
   Download,
   FileText,
+  Grid2X2,
   History,
+  LayoutGrid,
   Link2,
+  List,
   Pencil,
   Plus,
   RefreshCw,
   Save,
   Scan,
   Server,
+  ShieldAlert,
   Tag,
   Trash2,
   Upload,
   UserPlus,
+  Users,
   X,
 } from "lucide-react";
 import "./GlobalPlayers.css";
@@ -59,20 +74,41 @@ const formatDisconnectReason = (reason) => {
   return "";
 };
 
+const PLAYER_LAYOUTS = [
+  { id: "grid", label: "Grid", Icon: LayoutGrid },
+  { id: "compact", label: "Compact", Icon: Grid2X2 },
+  { id: "list", label: "List", Icon: List },
+];
+
 const GlobalPlayers = () => {
   const { confirmAction } = useDialog();
   const { access } = useAccess();
-  const { servers } = useServer();
+  const { servers, setSelectedServer } = useServer();
   const { addToast } = useToast();
+  const navigate = useNavigate();
+  const [viewLayout, setViewLayout] = usePreference(
+    "playerFleetLayout",
+    "grid",
+  );
 
   const canScanPlayers = access("scan_players").state !== "denied";
   const canAddPlayers = access("add_players").state !== "denied";
   const canEditPlayers = access("update_player").state !== "denied";
   const canRemovePlayers = access("remove_players").state !== "denied";
   const canViewHistory = access("get_player_history").state !== "denied";
+  const canViewModeration = access("get_player_moderation").state !== "denied";
+  const canWarnPlayers = access("add_player_warning").state !== "denied";
+  const canViewGlobalBans = access("get_global_bans").state !== "denied";
+  const canManageGlobalBans = access("add_global_ban").state !== "denied";
   const canLinkUsers = access("link_player_user").state !== "denied";
   const canListUsers = access("list_users").state !== "denied";
-  const hasRowActions = canViewHistory || canEditPlayers || canRemovePlayers;
+  const hasRowActions =
+    canViewHistory ||
+    canViewModeration ||
+    canWarnPlayers ||
+    canManageGlobalBans ||
+    canEditPlayers ||
+    canRemovePlayers;
 
   const resourceQuery = useResourceQuery("globalPlayers");
   const players = useMemo(() => resourceQuery.data ?? [], [resourceQuery.data]);
@@ -98,6 +134,37 @@ const GlobalPlayers = () => {
   const [historyData, setHistoryData] = useState(/** @type {any} */ (null));
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
+
+  // Fleet global bans & per-player moderation modal state
+  const [globalBans, setGlobalBans] = useState(/** @type {any[]} */ ([]));
+  const [showGlobalBans, setShowGlobalBans] = useState(false);
+  const [moderationPlayer, setModerationPlayer] = useState(
+    /** @type {any} */ (null),
+  );
+  const [moderationEvents, setModerationEvents] = useState(
+    /** @type {any[]} */ ([]),
+  );
+  const [moderationLoading, setModerationLoading] = useState(false);
+  const [moderationError, setModerationError] = useState("");
+  const [warnReason, setWarnReason] = useState("");
+  const [globalBanReason, setGlobalBanReason] = useState("");
+  const [globalBanDuration, setGlobalBanDuration] = useState("");
+  const [globalBanCustomExpiry, setGlobalBanCustomExpiry] = useState("");
+
+  // Quick live action modal state (Message / Kick / Transfer from PlayerCard)
+  const [quickAction, setQuickAction] = useState(
+    /** @type {{ type: "kick" | "message" | "transfer", player: any, serverName: string } | null} */ (
+      null
+    ),
+  );
+  const [quickKickReason, setQuickKickReason] = useState("");
+  const [quickMessageText, setQuickMessageText] = useState("");
+  const [quickMessageMode, setQuickMessageMode] = useState(
+    /** @type {"tell" | "title" | "actionbar"} */ ("tell"),
+  );
+  const [quickTransferServer, setQuickTransferServer] = useState("");
+  const [quickTransferHost, setQuickTransferHost] = useState("");
+  const [quickTransferPort, setQuickTransferPort] = useState("19132");
 
   // Edit player modal state
   const [editingPlayer, setEditingPlayer] = useState(
@@ -263,6 +330,251 @@ const GlobalPlayers = () => {
       );
     });
   }, [enrichedPlayers, searchQuery, statusFilter]);
+
+  const loadGlobalBans = useCallback(async () => {
+    if (!canViewGlobalBans) return;
+    try {
+      const res = await callOperation("get_global_bans", {
+        query: { include_expired: false },
+      });
+      setGlobalBans(Array.isArray(res?.bans) ? res.bans : []);
+    } catch {
+      // Ignore if endpoint is unavailable or unauthorized
+    }
+  }, [canViewGlobalBans]);
+
+  useEffect(() => {
+    void loadGlobalBans();
+  }, [loadGlobalBans]);
+
+  const globalBanByXuid = useMemo(() => {
+    const map = new Map();
+    for (const b of globalBans) {
+      if (b?.xuid) map.set(String(b.xuid).trim(), b);
+    }
+    return map;
+  }, [globalBans]);
+
+  const activeFleetServers = useMemo(() => {
+    return (servers ?? [])
+      .filter((srv) => srv?.running && (srv.players?.length || 0) > 0)
+      .map((srv) => ({
+        name: srv.name,
+        players: (srv.players ?? []).map((p) => {
+          const xuid = p.xuid ? String(p.xuid).trim() : "";
+          const known =
+            (xuid && existingIndex.byXuid.get(xuid)) ||
+            existingIndex.byName.get(normalizeName(p.name)) ||
+            null;
+          return {
+            name: p.name,
+            xuid,
+            alias: known?.alias || "",
+            last_seen_at: known?.last_seen_at || null,
+            playerRecord: known,
+          };
+        }),
+      }));
+  }, [servers, existingIndex]);
+
+  const loadPlayerModeration = useCallback(
+    async (playerId) => {
+      if (!canViewModeration || typeof playerId !== "number") return;
+      setModerationLoading(true);
+      setModerationError("");
+      try {
+        const res = await callOperation("get_player_moderation", {
+          path: { player_id: playerId },
+          query: { limit: 50, offset: 0 },
+        });
+        setModerationEvents(Array.isArray(res?.events) ? res.events : []);
+      } catch (error) {
+        setModerationError(
+          error.message || "Failed to load moderation history.",
+        );
+        setModerationEvents([]);
+      } finally {
+        setModerationLoading(false);
+      }
+    },
+    [canViewModeration],
+  );
+
+  const handleOpenModeration = (player) => {
+    setModerationPlayer(player);
+    setWarnReason("");
+    setGlobalBanReason("");
+    setGlobalBanDuration("");
+    setGlobalBanCustomExpiry("");
+    setModerationEvents([]);
+    setModerationError("");
+    if (typeof player?.id === "number") {
+      void loadPlayerModeration(player.id);
+    }
+  };
+
+  const handleCloseModeration = () => {
+    setModerationPlayer(null);
+    setModerationEvents([]);
+    setModerationError("");
+  };
+
+  const handleIssueWarning = async (e) => {
+    e.preventDefault();
+    if (!moderationPlayer || typeof moderationPlayer.id !== "number") return;
+    const reason = warnReason.trim();
+    if (!reason) {
+      addToast("Warning reason is required.", "error");
+      return;
+    }
+    try {
+      await writeOperation("add_player_warning", {
+        path: { player_id: moderationPlayer.id },
+        body: { reason },
+      });
+      addToast(`Warning recorded for ${moderationPlayer.name}.`, "success");
+      setWarnReason("");
+      await loadPlayerModeration(moderationPlayer.id);
+    } catch (error) {
+      addToast(error.message || "Failed to record warning.", "error");
+    }
+  };
+
+  const handleGlobalBanPlayer = async () => {
+    if (!moderationPlayer?.xuid) {
+      addToast("Verified XUID is required to globally ban a player.", "error");
+      return;
+    }
+    const { fields: expiryFields, error: expiryError } = resolveBanExpiry(
+      globalBanDuration,
+      globalBanCustomExpiry,
+    );
+    if (expiryError) {
+      addToast(expiryError, "error");
+      return;
+    }
+    const isTemporary = Boolean(
+      expiryFields.duration_seconds || expiryFields.expires_at,
+    );
+    try {
+      await writeOperation("add_global_ban", {
+        body: {
+          players: [
+            {
+              name: moderationPlayer.name,
+              xuid: moderationPlayer.xuid,
+              reason: globalBanReason.trim() || null,
+              ...expiryFields,
+            },
+          ],
+        },
+      });
+      addToast(
+        `${moderationPlayer.name} globally banned${isTemporary ? " (auto-unban scheduled)" : ""}.`,
+        "success",
+      );
+      setGlobalBanReason("");
+      setGlobalBanDuration("");
+      setGlobalBanCustomExpiry("");
+      await loadGlobalBans();
+      if (typeof moderationPlayer.id === "number") {
+        await loadPlayerModeration(moderationPlayer.id);
+      }
+    } catch (error) {
+      addToast(error.message || "Failed to apply global ban.", "error");
+    }
+  };
+
+  const handleRemoveGlobalBan = async (xuid, name) => {
+    try {
+      await writeOperation("remove_global_ban", {
+        body: { players: [xuid], reason: "Unbanned from Player Fleet" },
+      });
+      addToast(`Removed global ban for ${name || xuid}.`, "success");
+      await loadGlobalBans();
+      if (moderationPlayer && typeof moderationPlayer.id === "number") {
+        await loadPlayerModeration(moderationPlayer.id);
+      }
+    } catch (error) {
+      addToast(error.message || "Failed to remove global ban.", "error");
+    }
+  };
+
+  const handleOpenProfile = useCallback(
+    (player) => {
+      if (typeof player?.id === "number") {
+        navigate(`/players/${player.id}`);
+      }
+    },
+    [navigate],
+  );
+
+  const handleOpenServer = useCallback(
+    async (serverName) => {
+      if ((await setSelectedServer(serverName)) !== false) {
+        navigate("/monitor");
+      }
+    },
+    [setSelectedServer, navigate],
+  );
+
+  const handleOpenQuickAction = useCallback((type, player, serverName) => {
+    setQuickAction({ type, player, serverName });
+    setQuickKickReason("");
+    setQuickMessageText("");
+    setQuickMessageMode("tell");
+    setQuickTransferServer("");
+    setQuickTransferHost("");
+    setQuickTransferPort("19132");
+  }, []);
+
+  const handleSubmitQuickAction = async () => {
+    if (!quickAction) return;
+    const { type, player, serverName } = quickAction;
+    try {
+      if (type === "kick") {
+        await writeOperation("kick_server_players", {
+          path: { server_name: serverName },
+          body: {
+            players: [player.name],
+            reason: quickKickReason.trim() || null,
+          },
+        });
+        addToast(`Kicked ${player.name} from ${serverName}.`, "success");
+      } else if (type === "message") {
+        await writeOperation("message_server_players", {
+          path: { server_name: serverName },
+          body: {
+            players: [player.name],
+            message: quickMessageText.trim(),
+            mode: quickMessageMode,
+          },
+        });
+        addToast(`Message sent to ${player.name}.`, "success");
+      } else if (type === "transfer") {
+        const parsedPort = quickTransferPort.trim()
+          ? Number(quickTransferPort)
+          : null;
+        await writeOperation("transfer_server_players", {
+          path: { server_name: serverName },
+          body: {
+            players: [player.name],
+            ...(quickTransferServer
+              ? { target_server: quickTransferServer }
+              : {}),
+            ...(quickTransferHost.trim()
+              ? { host: quickTransferHost.trim() }
+              : {}),
+            ...(parsedPort !== null ? { port: parsedPort } : {}),
+          },
+        });
+        addToast(`Transfer initiated for ${player.name}.`, "success");
+      }
+      setQuickAction(null);
+    } catch (error) {
+      addToast(error.message || `Failed to ${type} ${player.name}.`, "error");
+    }
+  };
 
   const loadPlayerHistory = useCallback(async (playerId) => {
     setHistoryLoading(true);
@@ -717,7 +1029,7 @@ const GlobalPlayers = () => {
         <TaskOutcome result={outcomeResult} error={outcomeError} />
       )}
       <div className="header">
-        <h1>Global Player Database</h1>
+        <h1>Player Fleet</h1>
         <div className="header-actions">
           {canAddPlayers && (
             <>
@@ -799,6 +1111,163 @@ const GlobalPlayers = () => {
           </button>
         </div>
       </div>
+
+      <section
+        className="player-fleet-overview"
+        aria-label="Player fleet overview"
+      >
+        <div className="player-fleet-kpi-grid">
+          <div className="player-fleet-kpi-card">
+            <span className="player-fleet-kpi-label">
+              <Users size={14} aria-hidden="true" /> Online Now
+            </span>
+            <strong className="player-fleet-kpi-value">
+              {playerStats.online}
+            </strong>
+            <span className="player-fleet-kpi-sub">
+              across {activeFleetServers.length} active server
+              {activeFleetServers.length === 1 ? "" : "s"}
+            </span>
+          </div>
+          <div className="player-fleet-kpi-card">
+            <span className="player-fleet-kpi-label">
+              <Server size={14} aria-hidden="true" /> Known Players
+            </span>
+            <strong className="player-fleet-kpi-value">
+              {playerStats.total}
+            </strong>
+            <span className="player-fleet-kpi-sub">
+              {playerStats.linked} linked · {playerStats.pending} pending
+            </span>
+          </div>
+          {canViewGlobalBans && (
+            <button
+              type="button"
+              className={`player-fleet-kpi-card player-fleet-kpi-interactive${showGlobalBans ? " is-active" : ""}`}
+              onClick={() => setShowGlobalBans((prev) => !prev)}
+            >
+              <span className="player-fleet-kpi-label">
+                <Ban size={14} aria-hidden="true" /> Global Bans
+              </span>
+              <strong className="player-fleet-kpi-value">
+                {globalBans.length}
+              </strong>
+              <span className="player-fleet-kpi-sub">
+                {showGlobalBans
+                  ? "Hide global bans"
+                  : "Inspect active global bans"}
+              </span>
+            </button>
+          )}
+        </div>
+
+        {activeFleetServers.length > 0 && (
+          <div className="player-fleet-live-strip">
+            <div className="player-fleet-live-header">
+              <span className="global-players-badge-online-dot" />
+              <strong>Live Presence Across Fleet</strong>
+            </div>
+            <div className="player-fleet-live-grid">
+              {activeFleetServers.map((srv) => (
+                <div key={srv.name} className="player-fleet-server-card">
+                  <div className="player-fleet-server-card-head">
+                    <span className="player-fleet-server-name">
+                      <Server size={13} aria-hidden="true" /> {srv.name}
+                    </span>
+                    <span className="global-players-count-pill">
+                      {srv.players.length} online
+                    </span>
+                  </div>
+                  <div className="player-fleet-server-players">
+                    {srv.players.map((p) => (
+                      <button
+                        key={`${srv.name}-${p.xuid || p.name}`}
+                        type="button"
+                        className="player-fleet-live-chip"
+                        onClick={() => {
+                          if (p.playerRecord && canViewHistory) {
+                            handleOpenHistory(p.playerRecord);
+                          } else {
+                            setSearchQuery(p.name);
+                          }
+                        }}
+                        title={
+                          p.last_seen_at
+                            ? `Active since ${timestampDetails(p.last_seen_at)}`
+                            : `Online on ${srv.name}`
+                        }
+                      >
+                        <span className="player-fleet-live-chip-name">
+                          {p.name}
+                        </span>
+                        {p.alias && (
+                          <span className="player-fleet-live-chip-alias">
+                            ({p.alias})
+                          </span>
+                        )}
+                        {p.last_seen_at && (
+                          <span className="player-fleet-live-chip-time">
+                            {formatRelativeTime(p.last_seen_at)}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {canViewGlobalBans && showGlobalBans && (
+          <div className="player-fleet-global-bans">
+            <div className="player-fleet-live-header">
+              <Ban size={14} aria-hidden="true" />
+              <strong>Active Global Bans ({globalBans.length})</strong>
+            </div>
+            {globalBans.length === 0 ? (
+              <p className="global-players-muted-text">
+                No active global bans across your fleet.
+              </p>
+            ) : (
+              <div className="player-fleet-bans-list">
+                {globalBans.map((ban) => (
+                  <div key={ban.xuid} className="player-fleet-ban-row">
+                    <div className="player-fleet-ban-info">
+                      <strong>{ban.player_name}</strong>
+                      <span className="mono-text">{ban.xuid}</span>
+                      {ban.reason && (
+                        <span className="player-fleet-ban-reason">
+                          {ban.reason}
+                        </span>
+                      )}
+                      <span className="player-fleet-ban-meta">
+                        {ban.expires_at
+                          ? `Expires ${formatRelativeTime(ban.expires_at)}`
+                          : "Permanent"}
+                        {ban.banned_by ? ` · by ${ban.banned_by}` : ""}
+                        {ban.unban_schedule_id ? " · auto-unban scheduled" : ""}
+                      </span>
+                    </div>
+                    {canManageGlobalBans && (
+                      <button
+                        type="button"
+                        className="action-button secondary compact"
+                        disabled={actionLoading}
+                        onClick={() =>
+                          handleRemoveGlobalBan(ban.xuid, ban.player_name)
+                        }
+                      >
+                        Unban
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
 
       <div className="global-players-panel">
         {canAddPlayers && (
@@ -1031,9 +1500,47 @@ const GlobalPlayers = () => {
               ))}
             </div>
           </div>
-          <span className="global-players-count-pill">
-            Showing {filteredPlayers.length} of {players.length}
-          </span>
+          <div className="player-fleet-toolbar-right">
+            {viewLayout !== "list" &&
+              canRemovePlayers &&
+              visibleIds.length > 0 && (
+                <label className="player-fleet-select-all">
+                  <input
+                    type="checkbox"
+                    checked={allVisibleSelected}
+                    onChange={toggleSelectAll}
+                    disabled={actionLoading}
+                    aria-label="Select all players"
+                  />
+                  <span>Select all</span>
+                </label>
+              )}
+            <div
+              className="layout-toggle"
+              role="group"
+              aria-label="Player fleet layout"
+            >
+              {PLAYER_LAYOUTS.map((item) => {
+                const LayoutIcon = item.Icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`action-button secondary compact${viewLayout === item.id ? " is-active" : ""}`}
+                    aria-pressed={viewLayout === item.id}
+                    onClick={() => setViewLayout(item.id)}
+                    title={`${item.label} view`}
+                  >
+                    <LayoutIcon size={14} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <span className="global-players-count-pill">
+              Showing {filteredPlayers.length} of {players.length}
+            </span>
+          </div>
         </div>
 
         {/* Bulk Actions Bar */}
@@ -1068,9 +1575,89 @@ const GlobalPlayers = () => {
           </div>
         )}
 
-        {/* Player List */}
+        {/* Player Fleet Cards or List Table */}
         {initialLoading ? (
           <LoadingState label="Loading players…" />
+        ) : viewLayout !== "list" ? (
+          filteredPlayers.length > 0 ? (
+            <div
+              className={`server-grid overview-server-grid player-fleet-card-grid overview-layout-${viewLayout}`}
+            >
+              {filteredPlayers.map((player) => {
+                const rowKey =
+                  player.id != null
+                    ? `id:${player.id}`
+                    : player.xuid
+                      ? `xuid:${player.xuid}`
+                      : `name:${normalizeName(player.name)}`;
+                const primaryServer = player.onlineServers?.[0] || null;
+                return (
+                  <PlayerCard
+                    key={rowKey}
+                    player={player}
+                    globalBan={
+                      player.xuid
+                        ? (globalBanByXuid.get(player.xuid) ?? null)
+                        : null
+                    }
+                    compact={viewLayout === "compact"}
+                    selected={
+                      typeof player.id === "number" &&
+                      selectedIdSet.has(player.id)
+                    }
+                    canSelect={canRemovePlayers}
+                    canViewHistory={canViewHistory}
+                    canViewModeration={
+                      canViewModeration || canWarnPlayers || canManageGlobalBans
+                    }
+                    canEdit={canEditPlayers}
+                    canRemove={canRemovePlayers}
+                    canMessage={
+                      Boolean(primaryServer) &&
+                      access("message_server_players", primaryServer).state !==
+                        "denied"
+                    }
+                    canKick={
+                      Boolean(primaryServer) &&
+                      access("kick_server_players", primaryServer).state !==
+                        "denied"
+                    }
+                    canTransfer={
+                      Boolean(primaryServer) &&
+                      access("transfer_server_players", primaryServer).state !==
+                        "denied"
+                    }
+                    busy={actionLoading}
+                    onToggleSelect={toggleSelectRow}
+                    onOpenProfile={handleOpenProfile}
+                    onOpenServer={handleOpenServer}
+                    onOpenHistory={handleOpenHistory}
+                    onOpenModeration={handleOpenModeration}
+                    onEdit={handleEditPlayer}
+                    onRemove={handleRemovePlayer}
+                    onMessage={(p, srv) =>
+                      handleOpenQuickAction("message", p, srv)
+                    }
+                    onKick={(p, srv) => handleOpenQuickAction("kick", p, srv)}
+                    onTransfer={(p, srv) =>
+                      handleOpenQuickAction("transfer", p, srv)
+                    }
+                  />
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<Users size={22} />}
+              title={
+                searchQuery.trim()
+                  ? `No players match "${searchQuery.trim()}".`
+                  : statusFilter !== "all"
+                    ? `No ${statusFilter} players found.`
+                    : "No players found in database. Scan logs or add manually."
+              }
+            />
+          )
         ) : (
           <div className="table-responsive-wrapper">
             <table className="server-table responsive-card-table">
@@ -1265,6 +1852,22 @@ const GlobalPlayers = () => {
                                   >
                                     <History size={14} aria-hidden="true" />{" "}
                                     History
+                                  </button>
+                                )}
+                              {(canViewModeration ||
+                                canWarnPlayers ||
+                                canManageGlobalBans) &&
+                                typeof player.id === "number" && (
+                                  <button
+                                    type="button"
+                                    className="action-button secondary compact"
+                                    onClick={() => handleOpenModeration(player)}
+                                    disabled={actionLoading}
+                                    title={`Moderation & warnings for ${player.name || player.xuid}`}
+                                    aria-label={`Moderation for ${player.name || player.xuid}`}
+                                  >
+                                    <ShieldAlert size={14} aria-hidden="true" />{" "}
+                                    Moderation
                                   </button>
                                 )}
                               {canEditPlayers && (
@@ -1696,6 +2299,357 @@ const GlobalPlayers = () => {
                 </div>
               </>
             )}
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(moderationPlayer)}
+        onClose={handleCloseModeration}
+        title={
+          moderationPlayer
+            ? `Moderation — ${moderationPlayer.name || moderationPlayer.xuid}`
+            : "Moderation"
+        }
+        size="large"
+      >
+        {moderationPlayer && (
+          <div className="global-players-history-modal">
+            {moderationPlayer.xuid &&
+              globalBanByXuid.has(moderationPlayer.xuid) && (
+                <div className="player-fleet-mod-banner">
+                  <div>
+                    <strong>Globally Banned</strong>
+                    <span>
+                      {" "}
+                      —{" "}
+                      {globalBanByXuid.get(moderationPlayer.xuid)?.reason ||
+                        "No reason recorded"}
+                    </span>
+                  </div>
+                  {canManageGlobalBans && (
+                    <button
+                      type="button"
+                      className="action-button secondary compact"
+                      disabled={actionLoading}
+                      onClick={() =>
+                        handleRemoveGlobalBan(
+                          moderationPlayer.xuid,
+                          moderationPlayer.name,
+                        )
+                      }
+                    >
+                      Remove Global Ban
+                    </button>
+                  )}
+                </div>
+              )}
+
+            {canWarnPlayers && (
+              <form
+                onSubmit={handleIssueWarning}
+                className="player-fleet-mod-form"
+              >
+                <label
+                  className="form-label"
+                  htmlFor="player-fleet-warn-reason"
+                >
+                  <AlertTriangle size={13} aria-hidden="true" /> Issue Warning /
+                  Strike
+                </label>
+                <div className="player-fleet-mod-form-row">
+                  <input
+                    id="player-fleet-warn-reason"
+                    type="text"
+                    className="form-input"
+                    value={warnReason}
+                    onChange={(e) => setWarnReason(e.target.value)}
+                    placeholder="Reason for administrative warning..."
+                  />
+                  <button
+                    type="submit"
+                    className="action-button primary-button compact"
+                    disabled={actionLoading || !warnReason.trim()}
+                  >
+                    Record Warning
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {canManageGlobalBans &&
+              moderationPlayer.xuid &&
+              !globalBanByXuid.has(moderationPlayer.xuid) && (
+                <div className="player-fleet-mod-form">
+                  <label
+                    className="form-label"
+                    htmlFor="player-fleet-gban-reason"
+                  >
+                    <Ban size={13} aria-hidden="true" /> Apply Global Ban (All
+                    Servers)
+                  </label>
+                  <div className="player-fleet-mod-form-row">
+                    <select
+                      className="form-input player-fleet-duration-select"
+                      aria-label="Global ban duration"
+                      value={globalBanDuration}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setGlobalBanDuration(next);
+                        if (next === "custom" && !globalBanCustomExpiry) {
+                          setGlobalBanCustomExpiry(defaultCustomBanDateTime());
+                        }
+                      }}
+                    >
+                      {BAN_DURATION_PRESETS.map((preset) => (
+                        <option key={preset.label} value={preset.value}>
+                          {preset.label}
+                        </option>
+                      ))}
+                    </select>
+                    {globalBanDuration === "custom" && (
+                      <input
+                        type="datetime-local"
+                        className="form-input"
+                        aria-label="Global ban unban date and time"
+                        value={globalBanCustomExpiry}
+                        onChange={(e) =>
+                          setGlobalBanCustomExpiry(e.target.value)
+                        }
+                        required
+                      />
+                    )}
+                    <input
+                      id="player-fleet-gban-reason"
+                      type="text"
+                      className="form-input"
+                      value={globalBanReason}
+                      onChange={(e) => setGlobalBanReason(e.target.value)}
+                      placeholder="Optional ban reason..."
+                    />
+                    <button
+                      type="button"
+                      className="action-button danger-button compact"
+                      disabled={actionLoading}
+                      onClick={handleGlobalBanPlayer}
+                    >
+                      Global Ban
+                    </button>
+                  </div>
+                </div>
+              )}
+
+            {canViewModeration && (
+              <div className="global-players-history-section">
+                <h3 className="global-players-history-section-title">
+                  Moderation History ({moderationEvents.length})
+                </h3>
+                {moderationLoading ? (
+                  <LoadingState message="Loading moderation history..." />
+                ) : moderationError ? (
+                  <p className="global-players-history-empty">
+                    {moderationError}
+                  </p>
+                ) : moderationEvents.length > 0 ? (
+                  <div className="table-responsive-wrapper global-players-history-table-wrap">
+                    <table className="server-table global-players-history-table">
+                      <thead>
+                        <tr>
+                          <th>Action</th>
+                          <th>Scope</th>
+                          <th>Reason</th>
+                          <th>Actor</th>
+                          <th>When</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {moderationEvents.map((ev) => (
+                          <tr key={ev.id}>
+                            <td>
+                              <span className="global-players-badge global-players-badge-muted">
+                                {ev.action}
+                              </span>
+                            </td>
+                            <td>{ev.server_name || "Global"}</td>
+                            <td>
+                              {ev.reason || "—"}
+                              {ev.expires_at
+                                ? ` (expires ${formatRelativeTime(ev.expires_at)})`
+                                : ""}
+                            </td>
+                            <td>{ev.actor_username || "—"}</td>
+                            <td>
+                              <Timestamp value={ev.created_at} />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="global-players-history-empty">
+                    No moderation events recorded for this player.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(quickAction)}
+        onClose={() => setQuickAction(null)}
+        closeDisabled={actionLoading}
+        title={
+          quickAction
+            ? quickAction.type === "kick"
+              ? `Kick ${quickAction.player.name}`
+              : quickAction.type === "message"
+                ? `Message ${quickAction.player.name}`
+                : `Transfer ${quickAction.player.name}`
+            : ""
+        }
+      >
+        {quickAction && (
+          <div className="online-modal-body">
+            {quickAction.type === "kick" && (
+              <div className="online-modal-field">
+                <label className="form-label" htmlFor="pf-quick-kick-reason">
+                  Reason (Optional)
+                </label>
+                <input
+                  id="pf-quick-kick-reason"
+                  type="text"
+                  className="form-input"
+                  value={quickKickReason}
+                  onChange={(e) => setQuickKickReason(e.target.value)}
+                  placeholder="e.g. AFK"
+                  autoFocus
+                />
+              </div>
+            )}
+
+            {quickAction.type === "message" && (
+              <>
+                <div className="online-modal-field">
+                  <label className="form-label" htmlFor="pf-quick-msg-mode">
+                    Delivery Mode
+                  </label>
+                  <select
+                    id="pf-quick-msg-mode"
+                    className="form-input"
+                    value={quickMessageMode}
+                    onChange={(e) =>
+                      setQuickMessageMode(
+                        /** @type {"tell" | "title" | "actionbar"} */ (
+                          e.target.value
+                        ),
+                      )
+                    }
+                  >
+                    <option value="tell">Private Whisper (/tell)</option>
+                    <option value="title">Screen Title (/title)</option>
+                    <option value="actionbar">Action Bar</option>
+                  </select>
+                </div>
+                <div className="online-modal-field">
+                  <label className="form-label" htmlFor="pf-quick-msg-text">
+                    Message *
+                  </label>
+                  <input
+                    id="pf-quick-msg-text"
+                    type="text"
+                    className="form-input"
+                    value={quickMessageText}
+                    onChange={(e) => setQuickMessageText(e.target.value)}
+                    placeholder="Enter message..."
+                    autoFocus
+                  />
+                </div>
+              </>
+            )}
+
+            {quickAction.type === "transfer" && (
+              <>
+                <div className="online-modal-field">
+                  <label className="form-label" htmlFor="pf-quick-transfer-srv">
+                    Target Fleet Server (Optional)
+                  </label>
+                  <select
+                    id="pf-quick-transfer-srv"
+                    className="form-input"
+                    value={quickTransferServer}
+                    onChange={(e) => setQuickTransferServer(e.target.value)}
+                  >
+                    <option value="">Custom host &amp; port</option>
+                    {(servers ?? [])
+                      .filter((s) => s.name !== quickAction.serverName)
+                      .map((s) => (
+                        <option key={s.name} value={s.name}>
+                          {s.name} ({s.running ? "Running" : "Stopped"})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                <div className="online-modal-field">
+                  <label
+                    className="form-label"
+                    htmlFor="pf-quick-transfer-host"
+                  >
+                    Hostname or IP
+                  </label>
+                  <input
+                    id="pf-quick-transfer-host"
+                    type="text"
+                    className="form-input"
+                    value={quickTransferHost}
+                    onChange={(e) => setQuickTransferHost(e.target.value)}
+                    placeholder="play.example.com"
+                  />
+                </div>
+                <div className="online-modal-field">
+                  <label
+                    className="form-label"
+                    htmlFor="pf-quick-transfer-port"
+                  >
+                    Port
+                  </label>
+                  <input
+                    id="pf-quick-transfer-port"
+                    type="text"
+                    className="form-input"
+                    value={quickTransferPort}
+                    onChange={(e) => setQuickTransferPort(e.target.value)}
+                  />
+                </div>
+              </>
+            )}
+
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="action-button secondary"
+                onClick={() => setQuickAction(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={`action-button ${quickAction.type === "kick" ? "danger-button" : "primary-button"}`}
+                disabled={
+                  actionLoading ||
+                  (quickAction.type === "message" &&
+                    !quickMessageText.trim()) ||
+                  (quickAction.type === "transfer" &&
+                    !quickTransferServer &&
+                    !quickTransferHost.trim())
+                }
+                onClick={handleSubmitQuickAction}
+              >
+                Confirm
+              </button>
+            </div>
           </div>
         )}
       </Modal>

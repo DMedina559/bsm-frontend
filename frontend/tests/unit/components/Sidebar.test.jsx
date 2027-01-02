@@ -91,7 +91,7 @@ describe("Sidebar", () => {
       group("Global").getByRole("link", { name: "Settings" }),
     ).toHaveAttribute("href", "/bsm-settings");
     expect(
-      group("Global").getByRole("link", { name: "Players" }),
+      group("Fleet").getByRole("link", { name: "Players" }),
     ).toHaveAttribute("href", "/global-players");
     expect(
       group("Plugins").getByRole("link", { name: "Settings" }),

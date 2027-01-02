@@ -104,6 +104,16 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
           icon: LayoutDashboard,
           end: true,
         },
+        {
+          path: "/global-players",
+          label: "Players",
+          icon: Gamepad2,
+          badge:
+            servers.reduce(
+              (sum, srv) => sum + (srv.running ? srv.players?.length || 0 : 0),
+              0,
+            ) || null,
+        },
         ...(can("install_server")
           ? [
               {
@@ -185,11 +195,6 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
     {
       label: "Global",
       items: [
-        {
-          path: "/global-players",
-          label: "Players",
-          icon: Gamepad2,
-        },
         {
           path: "/bsm-settings",
           label: "Settings",

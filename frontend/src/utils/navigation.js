@@ -85,9 +85,9 @@ export const PAGE_INFO = {
     "Manage host encryption keys and plugin credentials.",
   ],
   "/global-players": [
-    "Global",
-    "Players",
-    "Known players across your server fleet.",
+    FLEET_GROUP,
+    "Player Fleet",
+    "Live presence, activity, global bans, and known players across your server fleet.",
   ],
   "/audit-log": [
     "Administration",
