@@ -10582,10 +10582,7 @@
             "title": "Xuid"
           }
         },
-        "required": [
-          "id",
-          "name"
-        ],
+        "required": ["id", "name"],
         "title": "MyPlayerInfo",
         "type": "object"
       },
@@ -10660,20 +10657,12 @@
           },
           "status": {
             "default": "active",
-            "enum": [
-              "active",
-              "disputed",
-              "voided"
-            ],
+            "enum": ["active", "disputed", "voided"],
             "title": "Status",
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "action",
-          "created_at"
-        ],
+        "required": ["id", "action", "created_at"],
         "title": "MyPlayerModerationEventInfo",
         "type": "object"
       },
@@ -10803,9 +10792,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "server_name"
-        ],
+        "required": ["server_name"],
         "title": "MyPlayerServerAccessInfo",
         "type": "object"
       },
