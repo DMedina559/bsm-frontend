@@ -98,6 +98,12 @@ const PlayerDetail = () => {
   const [editNotes, setEditNotes] = useState("");
   const [editUserId, setEditUserId] = useState("");
 
+  // Merge duplicate player state
+  const [mergeCandidates, setMergeCandidates] = useState(
+    /** @type {any[]} */ ([]),
+  );
+  const [mergeTargetId, setMergeTargetId] = useState("");
+
   // Moderation form state
   const [warnReason, setWarnReason] = useState("");
   const [banReason, setBanReason] = useState("");
@@ -249,6 +255,54 @@ const PlayerDetail = () => {
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (activeTab !== "settings" || !canEdit || !Number.isFinite(playerId)) {
+      return;
+    }
+    let cancelled = false;
+    callOperation("list_players")
+      .then((res) => {
+        if (!cancelled) {
+          setMergeCandidates(
+            (res?.players ?? []).filter((p) => p.id !== playerId),
+          );
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setMergeCandidates([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, canEdit, playerId]);
+
+  const handleMergePlayer = async () => {
+    if (!player || !mergeTargetId) return;
+    const targetId = Number(mergeTargetId);
+    const target = mergeCandidates.find((p) => p.id === targetId);
+    const confirmed = await confirmAction({
+      title: `Merge "${player.name}" into "${target?.name || `#${targetId}`}"?`,
+      message:
+        "All sessions, lifetime playtime stats, moderation history, group memberships, and name history will be transferred to the target player, and this duplicate record will be permanently deleted.",
+      confirmLabel: "Merge Player",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+    try {
+      const res = await writeOperation("merge_players", {
+        path: { player_id: player.id },
+        body: { target_player_id: targetId },
+      });
+      addToast(
+        res?.message || `Merged into ${target?.name || `#${targetId}`}.`,
+        "success",
+      );
+      navigate(`/players/${targetId}`);
+    } catch (err) {
+      addToast(err.message || "Failed to merge players.", "error");
+    }
+  };
 
   const liveOnlineServers = useMemo(() => {
     if (!player) return [];
@@ -1276,97 +1330,133 @@ const PlayerDetail = () => {
       )}
 
       {activeTab === "settings" && canEdit && (
-        <section className="player-detail-panel">
-          <h2>Identity, Notes &amp; Linked Account</h2>
-          <form
-            onSubmit={handleSaveMetadata}
-            className="player-detail-edit-form"
-          >
-            <div className="player-detail-edit-grid">
-              <div>
-                <label className="form-label" htmlFor="pd-name">
-                  Gamertag *
-                </label>
-                <input
-                  id="pd-name"
-                  type="text"
-                  className="form-input"
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  required
-                />
-              </div>
-              <div>
-                <label className="form-label" htmlFor="pd-xuid">
-                  XUID
-                </label>
-                <input
-                  id="pd-xuid"
-                  type="text"
-                  className="form-input"
-                  value={editXuid}
-                  onChange={(e) => setEditXuid(e.target.value)}
-                  placeholder="Optional 16-digit XUID"
-                />
-              </div>
-              <div>
-                <label className="form-label" htmlFor="pd-alias">
-                  Alias
-                </label>
-                <input
-                  id="pd-alias"
-                  type="text"
-                  className="form-input"
-                  value={editAlias}
-                  onChange={(e) => setEditAlias(e.target.value)}
-                  placeholder="Administrative nickname"
-                />
-              </div>
-              {canLinkUsers && (
+        <div className="player-detail-section-stack">
+          <section className="player-detail-panel">
+            <h2>Identity, Notes &amp; Linked Account</h2>
+            <form
+              onSubmit={handleSaveMetadata}
+              className="player-detail-edit-form"
+            >
+              <div className="player-detail-edit-grid">
                 <div>
-                  <label className="form-label" htmlFor="pd-user">
-                    Linked BSM Account
+                  <label className="form-label" htmlFor="pd-name">
+                    Gamertag *
                   </label>
-                  <select
-                    id="pd-user"
+                  <input
+                    id="pd-name"
+                    type="text"
                     className="form-input"
-                    value={editUserId}
-                    onChange={(e) => setEditUserId(e.target.value)}
-                  >
-                    <option value="">Not linked</option>
-                    {users.map((u) => (
-                      <option key={u.id} value={String(u.id)}>
-                        {u.username} ({u.role})
-                      </option>
-                    ))}
-                  </select>
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    required
+                  />
                 </div>
-              )}
-            </div>
-            <div>
-              <label className="form-label" htmlFor="pd-notes">
-                Notes
-              </label>
-              <textarea
-                id="pd-notes"
-                rows={4}
+                <div>
+                  <label className="form-label" htmlFor="pd-xuid">
+                    XUID
+                  </label>
+                  <input
+                    id="pd-xuid"
+                    type="text"
+                    className="form-input"
+                    value={editXuid}
+                    onChange={(e) => setEditXuid(e.target.value)}
+                    placeholder="Optional 16-digit XUID"
+                  />
+                </div>
+                <div>
+                  <label className="form-label" htmlFor="pd-alias">
+                    Alias
+                  </label>
+                  <input
+                    id="pd-alias"
+                    type="text"
+                    className="form-input"
+                    value={editAlias}
+                    onChange={(e) => setEditAlias(e.target.value)}
+                    placeholder="Administrative nickname"
+                  />
+                </div>
+                {canLinkUsers && (
+                  <div>
+                    <label className="form-label" htmlFor="pd-user">
+                      Linked BSM Account
+                    </label>
+                    <select
+                      id="pd-user"
+                      className="form-input"
+                      value={editUserId}
+                      onChange={(e) => setEditUserId(e.target.value)}
+                    >
+                      <option value="">Not linked</option>
+                      {users.map((u) => (
+                        <option key={u.id} value={String(u.id)}>
+                          {u.username} ({u.role})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="form-label" htmlFor="pd-notes">
+                  Notes
+                </label>
+                <textarea
+                  id="pd-notes"
+                  rows={4}
+                  className="form-input"
+                  value={editNotes}
+                  onChange={(e) => setEditNotes(e.target.value)}
+                  placeholder="Administrative notes..."
+                />
+              </div>
+              <div>
+                <button
+                  type="submit"
+                  className="action-button primary-button"
+                  disabled={busy}
+                >
+                  <Save size={14} aria-hidden="true" /> Save Changes
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section className="player-detail-panel">
+            <h2>Merge Duplicate Player</h2>
+            <p className="global-players-muted-text">
+              Combine this record into another player profile. Sessions,
+              lifetime playtime, moderation events, groups, and past gamertags
+              will be transferred to the selected target player.
+            </p>
+            <div className="player-fleet-mod-form-row">
+              <select
                 className="form-input"
-                value={editNotes}
-                onChange={(e) => setEditNotes(e.target.value)}
-                placeholder="Administrative notes..."
-              />
-            </div>
-            <div>
-              <button
-                type="submit"
-                className="action-button primary-button"
-                disabled={busy}
+                aria-label="Target player to merge into"
+                value={mergeTargetId}
+                onChange={(e) => setMergeTargetId(e.target.value)}
               >
-                <Save size={14} aria-hidden="true" /> Save Changes
+                <option value="">Select target player…</option>
+                {mergeCandidates.map((cand) => (
+                  <option key={cand.id} value={String(cand.id)}>
+                    {cand.name}
+                    {cand.alias ? ` (${cand.alias})` : ""}
+                    {cand.xuid ? ` · ${cand.xuid}` : " · Pending"}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="action-button danger-button compact"
+                disabled={busy || !mergeTargetId}
+                onClick={() => void handleMergePlayer()}
+              >
+                Merge into Target
               </button>
             </div>
-          </form>
-        </section>
+          </section>
+        </div>
       )}
 
       <Modal

@@ -2041,7 +2041,7 @@ export interface paths {
     };
     /**
      * Get All Players
-     * @description Return the list of all known and pending players from the central database.
+     * @description Return known and pending players with optional search, filtering, sorting, and pagination.
      */
     get: operations["list_players"];
     put?: never;
@@ -2082,7 +2082,7 @@ export interface paths {
     get?: never;
     /**
      * Put Scan Players
-     * @description Scans all server logs to discover and update the central player database.
+     * @description Scans all server logs (and optionally allowlists) to discover and update the central player database.
      */
     put: operations["scan_players"];
     post?: never;
@@ -2198,6 +2198,26 @@ export interface paths {
     get: operations["get_player_history"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/players/{player_id}/merge": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Merge Players
+     * @description Atomically merge a duplicate source player into a target player record.
+     */
+    post: operations["merge_players"];
     delete?: never;
     options?: never;
     head?: never;
@@ -6861,6 +6881,11 @@ export interface components {
        * @default success
        */
       status?: "success";
+      /**
+       * Total
+       * @default 0
+       */
+      total?: number;
     };
     /** GetAllServerSettingsResponse */
     GetAllServerSettingsResponse: {
@@ -8595,6 +8620,30 @@ export interface components {
        * @description Optional item kind ('plugin' or 'theme') to upgrade.
        */
       kind?: "plugin" | "theme" | null;
+    };
+    /**
+     * MergePlayerPayload
+     * @description Request payload for merging a source player record into a target player record.
+     */
+    MergePlayerPayload: {
+      /** Target Player Id */
+      target_player_id: number;
+    };
+    /**
+     * MergePlayerResponse
+     * @description Response model for merging two duplicate player records.
+     */
+    MergePlayerResponse: {
+      /** Merged From Id */
+      merged_from_id: number;
+      /** Message */
+      message?: string | null;
+      player: components["schemas"]["KnownPlayerInfo"];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
     };
     /**
      * MessagePlayersPayload
@@ -24664,7 +24713,16 @@ export interface operations {
   };
   list_players: {
     parameters: {
-      query?: never;
+      query?: {
+        q?: string | null;
+        status?: "online" | "offline" | "pending" | null;
+        group_id?: number | null;
+        server_name?: string | null;
+        linked_only?: boolean;
+        sort?: "name" | "last_seen" | "first_seen" | "warnings" | null;
+        limit?: number | null;
+        offset?: number;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -24870,7 +24928,9 @@ export interface operations {
   };
   scan_players: {
     parameters: {
-      query?: never;
+      query?: {
+        include_allowlist?: boolean;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -25728,6 +25788,113 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["GetPlayerHistoryResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  merge_players: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        player_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MergePlayerPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MergePlayerResponse"];
         };
       };
       /** @description Bad Request */
