@@ -5,6 +5,7 @@ import { usePreference } from "../app/usePreference";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
 import PlayerCard from "../components/player/PlayerCard";
+import { ModerationEventList } from "../components/player/ModerationEventList";
 import QueryStatus from "../components/QueryStatus";
 import TaskOutcome from "../components/TaskOutcome";
 import Timestamp from "../components/Timestamp";
@@ -100,6 +101,8 @@ const GlobalPlayers = () => {
   const canWarnPlayers = access("add_player_warning").state !== "denied";
   const canViewGlobalBans = access("get_global_bans").state !== "denied";
   const canManageGlobalBans = access("add_global_ban").state !== "denied";
+  const canViewGroups = access("list_player_groups").state !== "denied";
+  const canManageGroups = access("create_player_group").state !== "denied";
   const canLinkUsers = access("link_player_user").state !== "denied";
   const canListUsers = access("list_users").state !== "denied";
   const hasRowActions =
@@ -135,9 +138,36 @@ const GlobalPlayers = () => {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
 
+  // Top-level Player Fleet tab: players | groups | bans
+  const [fleetTab, setFleetTab] = useState(
+    /** @type {"players" | "groups" | "bans"} */ ("players"),
+  );
+
   // Fleet global bans & per-player moderation modal state
   const [globalBans, setGlobalBans] = useState(/** @type {any[]} */ ([]));
-  const [showGlobalBans, setShowGlobalBans] = useState(false);
+
+  // Managed player groups & bulk apply state
+  const [playerGroups, setPlayerGroups] = useState(/** @type {any[]} */ ([]));
+  const [groupFilterId, setGroupFilterId] = useState(
+    /** @type {number | null} */ (null),
+  );
+  const [newGroupName, setNewGroupName] = useState("");
+  const [newGroupColor, setNewGroupColor] = useState("#3b82f6");
+  const [newGroupDesc, setNewGroupDesc] = useState("");
+  const [applyGroup, setApplyGroup] = useState(/** @type {any} */ (null));
+  const [applyAction, setApplyAction] = useState(
+    /** @type {"allowlist_add" | "allowlist_remove" | "permissions_set" | "permissions_remove" | "ban_add" | "ban_remove"} */ (
+      "allowlist_add"
+    ),
+  );
+  const [applyServers, setApplyServers] = useState(
+    /** @type {string[]} */ ([]),
+  );
+  const [applyPermission, setApplyPermission] = useState(
+    /** @type {"visitor" | "member" | "operator"} */ ("member"),
+  );
+  const [applyIgnoresLimit, setApplyIgnoresLimit] = useState(false);
+  const [applyReason, setApplyReason] = useState("");
   const [moderationPlayer, setModerationPlayer] = useState(
     /** @type {any} */ (null),
   );
@@ -318,6 +348,12 @@ const GlobalPlayers = () => {
       if (statusFilter === "online" && !player.isOnline) return false;
       if (statusFilter === "pending" && player.xuid) return false;
       if (statusFilter === "linked" && !player.linkedUsername) return false;
+      if (
+        groupFilterId !== null &&
+        !(player.groups || []).some((g) => g.id === groupFilterId)
+      ) {
+        return false;
+      }
       if (!query) return true;
       return (
         player.name.toLowerCase().includes(query) ||
@@ -326,10 +362,13 @@ const GlobalPlayers = () => {
         player.notes.toLowerCase().includes(query) ||
         player.linkedUsername.toLowerCase().includes(query) ||
         (player.last_server || "").toLowerCase().includes(query) ||
-        player.onlineServers.some((srv) => srv.toLowerCase().includes(query))
+        player.onlineServers.some((srv) => srv.toLowerCase().includes(query)) ||
+        (player.groups || []).some((g) =>
+          (g.name || "").toLowerCase().includes(query),
+        )
       );
     });
-  }, [enrichedPlayers, searchQuery, statusFilter]);
+  }, [enrichedPlayers, searchQuery, statusFilter, groupFilterId]);
 
   const loadGlobalBans = useCallback(async () => {
     if (!canViewGlobalBans) return;
@@ -343,9 +382,114 @@ const GlobalPlayers = () => {
     }
   }, [canViewGlobalBans]);
 
+  const loadPlayerGroups = useCallback(async () => {
+    if (!canViewGroups) return;
+    try {
+      const res = await callOperation("list_player_groups", {});
+      setPlayerGroups(Array.isArray(res?.groups) ? res.groups : []);
+    } catch {
+      // Ignore if endpoint is unavailable or unauthorized
+    }
+  }, [canViewGroups]);
+
   useEffect(() => {
     void loadGlobalBans();
-  }, [loadGlobalBans]);
+    void loadPlayerGroups();
+  }, [loadGlobalBans, loadPlayerGroups]);
+
+  const handleCreateGroup = async (e) => {
+    e.preventDefault();
+    const cleanName = newGroupName.trim();
+    if (!cleanName) return;
+    try {
+      await writeOperation("create_player_group", {
+        body: {
+          name: cleanName,
+          color: newGroupColor || null,
+          description: newGroupDesc.trim() || null,
+          player_ids: selectedIds,
+        },
+      });
+      addToast(`Created player group "${cleanName}".`, "success");
+      setNewGroupName("");
+      setNewGroupDesc("");
+      await loadPlayerGroups();
+    } catch (error) {
+      addToast(error.message || "Failed to create player group.", "error");
+    }
+  };
+
+  const handleDeleteGroup = async (group) => {
+    const confirmed = await confirmAction({
+      title: `Delete group "${group.name}"?`,
+      message: "Players themselves will not be deleted.",
+      confirmLabel: "Delete Group",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+    try {
+      await writeOperation("delete_player_group", {
+        path: { group_id: group.id },
+      });
+      addToast(`Deleted group "${group.name}".`, "success");
+      if (groupFilterId === group.id) setGroupFilterId(null);
+      await loadPlayerGroups();
+    } catch (error) {
+      addToast(error.message || "Failed to delete group.", "error");
+    }
+  };
+
+  const handleAddSelectedToGroup = async (groupId) => {
+    if (!groupId || selectedIds.length === 0) return;
+    try {
+      await writeOperation("set_player_group_members", {
+        path: { group_id: Number(groupId) },
+        body: { add_player_ids: selectedIds },
+      });
+      addToast(`Added ${selectedIds.length} player(s) to group.`, "success");
+      setSelectedIds([]);
+      await loadPlayerGroups();
+    } catch (error) {
+      addToast(error.message || "Failed to update group members.", "error");
+    }
+  };
+
+  const handleOpenApplyGroup = (group) => {
+    setApplyGroup(group);
+    setApplyAction("allowlist_add");
+    setApplyServers((servers ?? []).map((s) => s.name));
+    setApplyPermission("member");
+    setApplyIgnoresLimit(false);
+    setApplyReason("");
+  };
+
+  const handleSubmitApplyGroup = async () => {
+    if (!applyGroup || applyServers.length === 0) return;
+    try {
+      const res = await writeOperation("apply_player_group", {
+        path: { group_id: applyGroup.id },
+        body: {
+          servers: applyServers,
+          action: applyAction,
+          ...(applyAction === "allowlist_add"
+            ? { ignores_player_limit: applyIgnoresLimit }
+            : {}),
+          ...(applyAction === "permissions_set"
+            ? { permission: applyPermission }
+            : {}),
+          ...(applyReason.trim() ? { reason: applyReason.trim() } : {}),
+        },
+      });
+      addToast(
+        res?.message ||
+          `Applied group "${applyGroup.name}" across ${applyServers.length} server(s).`,
+        "success",
+      );
+      setApplyGroup(null);
+    } catch (error) {
+      addToast(error.message || "Failed to apply group.", "error");
+    }
+  };
 
   const globalBanByXuid = useMemo(() => {
     const map = new Map();
@@ -434,9 +578,42 @@ const GlobalPlayers = () => {
       });
       addToast(`Warning recorded for ${moderationPlayer.name}.`, "success");
       setWarnReason("");
-      await loadPlayerModeration(moderationPlayer.id);
+      await Promise.all([
+        loadPlayerModeration(moderationPlayer.id),
+        fetchPlayers(),
+      ]);
     } catch (error) {
       addToast(error.message || "Failed to record warning.", "error");
+    }
+  };
+
+  const handleUpdateModerationStatus = async (eventId, nextStatus) => {
+    if (!moderationPlayer || typeof moderationPlayer.id !== "number") return;
+    const promptMsg =
+      nextStatus === "voided"
+        ? "Voiding is permanent and cannot be restored. Optional reason:"
+        : nextStatus === "disputed"
+          ? "Optional reason for disputing this event:"
+          : "Optional reason for restoring this event:";
+    const prompted = window.prompt(promptMsg, "");
+    if (prompted === null) return;
+    const resolutionNote = prompted.trim() || null;
+    try {
+      await writeOperation("update_player_moderation_event", {
+        path: { player_id: moderationPlayer.id, event_id: eventId },
+        body: {
+          status: nextStatus,
+          ...(resolutionNote ? { resolution_note: resolutionNote } : {}),
+        },
+      });
+      addToast(`Moderation event marked as ${nextStatus}.`, "success");
+      await Promise.all([
+        loadPlayerModeration(moderationPlayer.id),
+        loadGlobalBans(),
+        fetchPlayers(),
+      ]);
+    } catch (error) {
+      addToast(error.message || "Failed to update moderation status.", "error");
     }
   };
 
@@ -486,9 +663,15 @@ const GlobalPlayers = () => {
   };
 
   const handleRemoveGlobalBan = async (xuid, name) => {
+    const prompted = window.prompt(
+      `Optional reason for removing global ban on ${name || xuid}:`,
+      "",
+    );
+    if (prompted === null) return;
+    const reason = prompted.trim() || "Unbanned from Player Fleet";
     try {
       await writeOperation("remove_global_ban", {
-        body: { players: [xuid], reason: "Unbanned from Player Fleet" },
+        body: { players: [xuid], reason },
       });
       addToast(`Removed global ban for ${name || xuid}.`, "success");
       await loadGlobalBans();
@@ -1143,8 +1326,10 @@ const GlobalPlayers = () => {
           {canViewGlobalBans && (
             <button
               type="button"
-              className={`player-fleet-kpi-card player-fleet-kpi-interactive${showGlobalBans ? " is-active" : ""}`}
-              onClick={() => setShowGlobalBans((prev) => !prev)}
+              className={`player-fleet-kpi-card player-fleet-kpi-interactive${fleetTab === "bans" ? " is-active" : ""}`}
+              onClick={() =>
+                setFleetTab((prev) => (prev === "bans" ? "players" : "bans"))
+              }
             >
               <span className="player-fleet-kpi-label">
                 <Ban size={14} aria-hidden="true" /> Global Bans
@@ -1153,9 +1338,32 @@ const GlobalPlayers = () => {
                 {globalBans.length}
               </strong>
               <span className="player-fleet-kpi-sub">
-                {showGlobalBans
-                  ? "Hide global bans"
+                {fleetTab === "bans"
+                  ? "Viewing global bans"
                   : "Inspect active global bans"}
+              </span>
+            </button>
+          )}
+          {canViewGroups && (
+            <button
+              type="button"
+              className={`player-fleet-kpi-card player-fleet-kpi-interactive${fleetTab === "groups" ? " is-active" : ""}`}
+              onClick={() =>
+                setFleetTab((prev) =>
+                  prev === "groups" ? "players" : "groups",
+                )
+              }
+            >
+              <span className="player-fleet-kpi-label">
+                <Tag size={14} aria-hidden="true" /> Player Groups
+              </span>
+              <strong className="player-fleet-kpi-value">
+                {playerGroups.length}
+              </strong>
+              <span className="player-fleet-kpi-sub">
+                {fleetTab === "groups"
+                  ? "Managing player groups"
+                  : "Manage groups & bulk apply"}
               </span>
             </button>
           )}
@@ -1218,710 +1426,929 @@ const GlobalPlayers = () => {
             </div>
           </div>
         )}
-
-        {canViewGlobalBans && showGlobalBans && (
-          <div className="player-fleet-global-bans">
-            <div className="player-fleet-live-header">
-              <Ban size={14} aria-hidden="true" />
-              <strong>Active Global Bans ({globalBans.length})</strong>
-            </div>
-            {globalBans.length === 0 ? (
-              <p className="global-players-muted-text">
-                No active global bans across your fleet.
-              </p>
-            ) : (
-              <div className="player-fleet-bans-list">
-                {globalBans.map((ban) => (
-                  <div key={ban.xuid} className="player-fleet-ban-row">
-                    <div className="player-fleet-ban-info">
-                      <strong>{ban.player_name}</strong>
-                      <span className="mono-text">{ban.xuid}</span>
-                      {ban.reason && (
-                        <span className="player-fleet-ban-reason">
-                          {ban.reason}
-                        </span>
-                      )}
-                      <span className="player-fleet-ban-meta">
-                        {ban.expires_at
-                          ? `Expires ${formatRelativeTime(ban.expires_at)}`
-                          : "Permanent"}
-                        {ban.banned_by ? ` · by ${ban.banned_by}` : ""}
-                        {ban.unban_schedule_id ? " · auto-unban scheduled" : ""}
-                      </span>
-                    </div>
-                    {canManageGlobalBans && (
-                      <button
-                        type="button"
-                        className="action-button secondary compact"
-                        disabled={actionLoading}
-                        onClick={() =>
-                          handleRemoveGlobalBan(ban.xuid, ban.player_name)
-                        }
-                      >
-                        Unban
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
       </section>
 
-      <div className="global-players-panel">
-        {canAddPlayers && (
-          <>
-            {/* Collapsible Add Form */}
-            {showAddForm && (
-              <form
-                onSubmit={handleStageSingle}
-                className="global-players-add-form"
-              >
-                <div className="global-players-form-field global-players-form-field-wide">
-                  <label className="form-label" htmlFor="globalplayers-name">
-                    Player Name (Gamertag)
-                  </label>
-                  <input
-                    ref={nameInputRef}
-                    type="text"
-                    className="form-input"
-                    value={playerName}
-                    onChange={(e) => setPlayerName(e.target.value)}
-                    placeholder="Enter Gamertag..."
-                    required
-                    id="globalplayers-name"
-                  />
-                </div>
+      <div className="tabs player-fleet-tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={fleetTab === "players"}
+          className={`tab-button${fleetTab === "players" ? " active" : ""}`}
+          onClick={() => setFleetTab("players")}
+        >
+          Players ({players.length})
+        </button>
+        {canViewGroups && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={fleetTab === "groups"}
+            className={`tab-button${fleetTab === "groups" ? " active" : ""}`}
+            onClick={() => setFleetTab("groups")}
+          >
+            Groups ({playerGroups.length})
+          </button>
+        )}
+        {canViewGlobalBans && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={fleetTab === "bans"}
+            className={`tab-button${fleetTab === "bans" ? " active" : ""}`}
+            onClick={() => setFleetTab("bans")}
+          >
+            Global Bans ({globalBans.length})
+          </button>
+        )}
+      </div>
 
-                <div className="global-players-form-field">
-                  <label className="form-label" htmlFor="globalplayers-xuid">
-                    XUID (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={20}
-                    className="form-input"
-                    value={playerXuid}
-                    onChange={(e) => setPlayerXuid(e.target.value)}
-                    placeholder="Pending until first join..."
-                    id="globalplayers-xuid"
-                  />
-                </div>
-
-                <div className="global-players-form-field">
-                  <label className="form-label" htmlFor="globalplayers-alias">
-                    Alias (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={80}
-                    className="form-input"
-                    value={playerAlias}
-                    onChange={(e) => setPlayerAlias(e.target.value)}
-                    placeholder="Nickname or real name..."
-                    id="globalplayers-alias"
-                  />
-                </div>
-
-                <div className="global-players-form-field global-players-form-field-wide">
-                  <label className="form-label" htmlFor="globalplayers-notes">
-                    Admin Notes (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={2000}
-                    className="form-input"
-                    value={playerNotes}
-                    onChange={(e) => setPlayerNotes(e.target.value)}
-                    placeholder="Internal administrative notes..."
-                    id="globalplayers-notes"
-                  />
-                </div>
-
+      {fleetTab === "groups" && canViewGroups && (
+        <div className="global-players-panel player-fleet-tab-panel">
+          {canManageGroups && (
+            <form
+              onSubmit={handleCreateGroup}
+              className="player-fleet-mod-form"
+            >
+              <label className="form-label" htmlFor="player-fleet-new-group">
+                <Tag size={14} aria-hidden="true" /> Create Player Group
+              </label>
+              <div className="player-fleet-mod-form-row">
+                <input
+                  id="player-fleet-new-group"
+                  type="text"
+                  className="form-input"
+                  value={newGroupName}
+                  onChange={(e) => setNewGroupName(e.target.value)}
+                  placeholder="Group name (e.g. Staff, VIP)…"
+                  required
+                />
+                <input
+                  type="color"
+                  className="player-group-color-input"
+                  aria-label="Group color"
+                  value={newGroupColor}
+                  onChange={(e) => setNewGroupColor(e.target.value)}
+                />
+                <input
+                  type="text"
+                  className="form-input"
+                  value={newGroupDesc}
+                  onChange={(e) => setNewGroupDesc(e.target.value)}
+                  placeholder="Optional description…"
+                />
                 <button
                   type="submit"
-                  className="action-button primary-button global-players-submit-btn"
-                  disabled={loading || actionLoading || !playerName.trim()}
+                  className="action-button primary-button compact"
+                  disabled={actionLoading || !newGroupName.trim()}
                 >
-                  <Plus size={16} aria-hidden="true" /> Add
+                  <Plus size={14} aria-hidden="true" /> Create Group
                 </button>
-              </form>
-            )}
+              </div>
+            </form>
+          )}
 
-            {/* Staged Batch Additions */}
-            {stagedEntries.length > 0 && (
-              <div
-                className="global-players-staged-panel"
-                role="region"
-                aria-label="Staged players"
-              >
-                <div className="global-players-staged-header">
-                  <div className="global-players-staged-title">
-                    <span>Pending additions</span>
+          {playerGroups.length === 0 ? (
+            <p className="global-players-history-empty">
+              No player groups yet. Create one above to organize players and
+              bulk-apply allowlist, permissions, or bans across servers.
+            </p>
+          ) : (
+            <div className="player-groups-grid">
+              {playerGroups.map((grp) => (
+                <article
+                  key={grp.id}
+                  className="player-group-card"
+                  style={grp.color ? { borderLeftColor: grp.color } : undefined}
+                >
+                  <div className="player-group-card-head">
+                    <span
+                      className="player-card-group-chip"
+                      style={
+                        grp.color
+                          ? { borderColor: grp.color, color: grp.color }
+                          : undefined
+                      }
+                    >
+                      {grp.name}
+                    </span>
                     <span className="global-players-count-pill">
-                      {stagedEntries.length} staged
+                      {grp.member_count} member
+                      {grp.member_count === 1 ? "" : "s"}
                     </span>
                   </div>
-                  <div className="global-players-staged-actions">
+                  {grp.description && (
+                    <p className="player-group-card-desc">{grp.description}</p>
+                  )}
+                  <div className="player-group-card-actions">
+                    <button
+                      type="button"
+                      className={`action-button secondary compact${groupFilterId === grp.id ? " is-active" : ""}`}
+                      onClick={() => {
+                        setGroupFilterId((prev) =>
+                          prev === grp.id ? null : grp.id,
+                        );
+                        setFleetTab("players");
+                      }}
+                    >
+                      {groupFilterId === grp.id
+                        ? "Clear Filter"
+                        : "View Members"}
+                    </button>
+                    {canManageGroups && (
+                      <>
+                        <button
+                          type="button"
+                          className="action-button primary-button compact"
+                          disabled={actionLoading || grp.member_count === 0}
+                          onClick={() => handleOpenApplyGroup(grp)}
+                        >
+                          Apply to Servers
+                        </button>
+                        <button
+                          type="button"
+                          className="action-button danger-button compact"
+                          disabled={actionLoading}
+                          onClick={() => void handleDeleteGroup(grp)}
+                        >
+                          Delete
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {fleetTab === "bans" && canViewGlobalBans && (
+        <div className="global-players-panel player-fleet-tab-panel">
+          <div className="player-fleet-live-header">
+            <Ban size={14} aria-hidden="true" />
+            <strong>Active Global Bans ({globalBans.length})</strong>
+          </div>
+          {globalBans.length === 0 ? (
+            <p className="global-players-history-empty">
+              No active global bans across your fleet.
+            </p>
+          ) : (
+            <div className="player-fleet-bans-list">
+              {globalBans.map((ban) => (
+                <div key={ban.xuid} className="player-fleet-ban-row">
+                  <div className="player-fleet-ban-info">
+                    <strong>{ban.player_name}</strong>
+                    <span className="mono-text">{ban.xuid}</span>
+                    {ban.reason && (
+                      <span className="player-fleet-ban-reason">
+                        {ban.reason}
+                      </span>
+                    )}
+                    <span className="player-fleet-ban-meta">
+                      {ban.expires_at
+                        ? `Expires ${formatRelativeTime(ban.expires_at)}`
+                        : "Permanent"}
+                      {ban.banned_by ? ` · by ${ban.banned_by}` : ""}
+                      {ban.unban_schedule_id ? " · auto-unban scheduled" : ""}
+                    </span>
+                  </div>
+                  {canManageGlobalBans && (
                     <button
                       type="button"
                       className="action-button secondary compact"
-                      onClick={() => setStagedEntries([])}
-                      disabled={addLoading}
+                      disabled={actionLoading}
+                      onClick={() =>
+                        handleRemoveGlobalBan(ban.xuid, ban.player_name)
+                      }
                     >
-                      Clear
+                      Unban
                     </button>
-                    <button
-                      type="button"
-                      className="action-button primary-button compact"
-                      onClick={handleSaveStaged}
-                      disabled={addLoading}
-                    >
-                      <Save size={14} aria-hidden="true" /> Save (
-                      {stagedEntries.length})
-                    </button>
-                  </div>
-                </div>
-                <ul className="global-players-staged-list">
-                  {stagedEntries.map((entry) => {
-                    const existing =
-                      (entry.xuid && existingIndex.byXuid.get(entry.xuid)) ||
-                      existingIndex.byName.get(normalizeName(entry.name));
-                    const isUnchanged =
-                      existing &&
-                      existing.name === entry.name &&
-                      (!entry.alias || existing.alias === entry.alias) &&
-                      (!entry.notes || existing.notes === entry.notes);
-                    const isUpdate = existing && !isUnchanged;
-                    return (
-                      <li
-                        key={entry.key}
-                        className="global-players-staged-item"
-                      >
-                        <span>
-                          <strong>{entry.name}</strong>
-                          {entry.alias ? (
-                            <span className="global-players-staged-alias">
-                              {" "}
-                              ({entry.alias})
-                            </span>
-                          ) : null}
-                          <span className="global-players-staged-item-meta">
-                            {" "}
-                            · {entry.xuid || "Pending XUID"}
-                          </span>
-                        </span>
-                        {isUpdate && (
-                          <span className="global-players-badge global-players-badge-success">
-                            Update
-                          </span>
-                        )}
-                        {isUnchanged && (
-                          <span className="global-players-badge global-players-badge-muted">
-                            Unchanged
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          className="global-players-staged-remove"
-                          onClick={() => handleRemoveStaged(entry.key)}
-                          disabled={addLoading}
-                          aria-label={`Remove ${entry.name} from staged`}
-                          title={`Remove ${entry.name}`}
-                        >
-                          <X size={13} aria-hidden="true" />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-          </>
-        )}
-
-        {/* Search, Quick Filters & Count Toolbar */}
-        <div className="global-players-toolbar">
-          <div className="global-players-toolbar-left">
-            <SearchInput
-              className="global-players-search"
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Search by gamertag, alias, XUID, user, or notes…"
-              ariaLabel="Filter global players"
-              clearLabel="Clear player search"
-            />
-            <div
-              className="global-players-filter-pills"
-              role="group"
-              aria-label="Filter players by status"
-            >
-              {[
-                { key: "all", label: "All", count: playerStats.total },
-                {
-                  key: "online",
-                  label: "Online",
-                  count: playerStats.online,
-                  dot: playerStats.online > 0,
-                },
-                {
-                  key: "pending",
-                  label: "Pending",
-                  count: playerStats.pending,
-                },
-                { key: "linked", label: "Linked", count: playerStats.linked },
-              ].map((pill) => (
-                <button
-                  key={pill.key}
-                  type="button"
-                  className={`global-players-filter-pill${statusFilter === pill.key ? " is-active" : ""}`}
-                  aria-pressed={statusFilter === pill.key}
-                  onClick={() =>
-                    setStatusFilter(
-                      /** @type {"all" | "online" | "pending" | "linked"} */ (
-                        pill.key
-                      ),
-                    )
-                  }
-                >
-                  {pill.dot && (
-                    <span
-                      className="global-players-filter-dot"
-                      aria-hidden="true"
-                    />
                   )}
-                  <span>{pill.label}</span>
-                  <span className="global-players-filter-count">
-                    {pill.count}
-                  </span>
-                </button>
+                </div>
               ))}
             </div>
-          </div>
-          <div className="player-fleet-toolbar-right">
-            {viewLayout !== "list" &&
-              canRemovePlayers &&
-              visibleIds.length > 0 && (
-                <label className="player-fleet-select-all">
-                  <input
-                    type="checkbox"
-                    checked={allVisibleSelected}
-                    onChange={toggleSelectAll}
-                    disabled={actionLoading}
-                    aria-label="Select all players"
-                  />
-                  <span>Select all</span>
-                </label>
-              )}
-            <div
-              className="layout-toggle"
-              role="group"
-              aria-label="Player fleet layout"
-            >
-              {PLAYER_LAYOUTS.map((item) => {
-                const LayoutIcon = item.Icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`action-button secondary compact${viewLayout === item.id ? " is-active" : ""}`}
-                    aria-pressed={viewLayout === item.id}
-                    onClick={() => setViewLayout(item.id)}
-                    title={`${item.label} view`}
-                  >
-                    <LayoutIcon size={14} aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <span className="global-players-count-pill">
-              Showing {filteredPlayers.length} of {players.length}
-            </span>
-          </div>
+          )}
         </div>
+      )}
 
-        {/* Bulk Actions Bar */}
-        {canRemovePlayers && selectedPlayers.length > 0 && (
-          <div
-            className="global-players-bulk-bar"
-            role="region"
-            aria-label="Bulk actions"
-          >
-            <span className="global-players-bulk-count">
-              {selectedPlayers.length} selected
-            </span>
-            <div className="global-players-bulk-actions">
-              <button
-                type="button"
-                className="action-button danger-button compact"
-                onClick={handleBulkRemove}
-                disabled={actionLoading}
-              >
-                <Trash2 size={14} aria-hidden="true" /> Remove Selected (
-                {selectedPlayers.length})
-              </button>
-              <button
-                type="button"
-                className="action-button secondary compact"
-                onClick={() => setSelectedIds([])}
-                disabled={actionLoading}
-              >
-                Clear
-              </button>
-            </div>
-          </div>
-        )}
+      {fleetTab === "players" && (
+        <div className="global-players-panel">
+          {canAddPlayers && (
+            <>
+              {/* Collapsible Add Form */}
+              {showAddForm && (
+                <form
+                  onSubmit={handleStageSingle}
+                  className="global-players-add-form"
+                >
+                  <div className="global-players-form-field global-players-form-field-wide">
+                    <label className="form-label" htmlFor="globalplayers-name">
+                      Player Name (Gamertag)
+                    </label>
+                    <input
+                      ref={nameInputRef}
+                      type="text"
+                      className="form-input"
+                      value={playerName}
+                      onChange={(e) => setPlayerName(e.target.value)}
+                      placeholder="Enter Gamertag..."
+                      required
+                      id="globalplayers-name"
+                    />
+                  </div>
 
-        {/* Player Fleet Cards or List Table */}
-        {initialLoading ? (
-          <LoadingState label="Loading players…" />
-        ) : viewLayout !== "list" ? (
-          filteredPlayers.length > 0 ? (
-            <div
-              className={`server-grid overview-server-grid player-fleet-card-grid overview-layout-${viewLayout}`}
-            >
-              {filteredPlayers.map((player) => {
-                const rowKey =
-                  player.id != null
-                    ? `id:${player.id}`
-                    : player.xuid
-                      ? `xuid:${player.xuid}`
-                      : `name:${normalizeName(player.name)}`;
-                const primaryServer = player.onlineServers?.[0] || null;
-                return (
-                  <PlayerCard
-                    key={rowKey}
-                    player={player}
-                    globalBan={
-                      player.xuid
-                        ? (globalBanByXuid.get(player.xuid) ?? null)
-                        : null
-                    }
-                    compact={viewLayout === "compact"}
-                    selected={
-                      typeof player.id === "number" &&
-                      selectedIdSet.has(player.id)
-                    }
-                    canSelect={canRemovePlayers}
-                    canViewHistory={canViewHistory}
-                    canViewModeration={
-                      canViewModeration || canWarnPlayers || canManageGlobalBans
-                    }
-                    canEdit={canEditPlayers}
-                    canRemove={canRemovePlayers}
-                    canMessage={
-                      Boolean(primaryServer) &&
-                      access("message_server_players", primaryServer).state !==
-                        "denied"
-                    }
-                    canKick={
-                      Boolean(primaryServer) &&
-                      access("kick_server_players", primaryServer).state !==
-                        "denied"
-                    }
-                    canTransfer={
-                      Boolean(primaryServer) &&
-                      access("transfer_server_players", primaryServer).state !==
-                        "denied"
-                    }
-                    busy={actionLoading}
-                    onToggleSelect={toggleSelectRow}
-                    onOpenProfile={handleOpenProfile}
-                    onOpenServer={handleOpenServer}
-                    onOpenHistory={handleOpenHistory}
-                    onOpenModeration={handleOpenModeration}
-                    onEdit={handleEditPlayer}
-                    onRemove={handleRemovePlayer}
-                    onMessage={(p, srv) =>
-                      handleOpenQuickAction("message", p, srv)
-                    }
-                    onKick={(p, srv) => handleOpenQuickAction("kick", p, srv)}
-                    onTransfer={(p, srv) =>
-                      handleOpenQuickAction("transfer", p, srv)
-                    }
-                  />
-                );
-              })}
-            </div>
-          ) : (
-            <EmptyState
-              icon={<Users size={22} />}
-              title={
-                searchQuery.trim()
-                  ? `No players match "${searchQuery.trim()}".`
-                  : statusFilter !== "all"
-                    ? `No ${statusFilter} players found.`
-                    : "No players found in database. Scan logs or add manually."
-              }
-            />
-          )
-        ) : (
-          <div className="table-responsive-wrapper">
-            <table className="server-table responsive-card-table">
-              <thead>
-                <tr>
-                  {canRemovePlayers && (
-                    <th className="global-players-select-col">
-                      <input
-                        type="checkbox"
-                        checked={allVisibleSelected}
-                        onChange={toggleSelectAll}
-                        disabled={visibleIds.length === 0 || actionLoading}
-                        aria-label="Select all players"
-                      />
-                    </th>
-                  )}
-                  <th>Player</th>
-                  <th>XUID</th>
-                  <th>Linked User</th>
-                  <th>Activity</th>
-                  {hasRowActions && <th className="actions-column">Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {filteredPlayers.length > 0 ? (
-                  filteredPlayers.map((player) => {
-                    const isSelected = selectedIdSet.has(player.id);
-                    return (
-                      <tr key={player.id ?? player.xuid ?? player.name}>
-                        {canRemovePlayers && (
-                          <td
-                            className="global-players-select-col"
-                            data-label="Select"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              onChange={() => toggleSelectRow(player.id)}
-                              disabled={
-                                typeof player.id !== "number" || actionLoading
-                              }
-                              aria-label={`Select ${player.name || player.xuid}`}
-                            />
-                          </td>
-                        )}
-                        <td data-label="Player">
-                          <div className="global-players-player-cell">
-                            <div className="global-players-name-row">
-                              <span className="global-players-name">
-                                {player.name || "Unknown"}
+                  <div className="global-players-form-field">
+                    <label className="form-label" htmlFor="globalplayers-xuid">
+                      XUID (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={20}
+                      className="form-input"
+                      value={playerXuid}
+                      onChange={(e) => setPlayerXuid(e.target.value)}
+                      placeholder="Pending until first join..."
+                      id="globalplayers-xuid"
+                    />
+                  </div>
+
+                  <div className="global-players-form-field">
+                    <label className="form-label" htmlFor="globalplayers-alias">
+                      Alias (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={80}
+                      className="form-input"
+                      value={playerAlias}
+                      onChange={(e) => setPlayerAlias(e.target.value)}
+                      placeholder="Nickname or real name..."
+                      id="globalplayers-alias"
+                    />
+                  </div>
+
+                  <div className="global-players-form-field global-players-form-field-wide">
+                    <label className="form-label" htmlFor="globalplayers-notes">
+                      Admin Notes (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={2000}
+                      className="form-input"
+                      value={playerNotes}
+                      onChange={(e) => setPlayerNotes(e.target.value)}
+                      placeholder="Internal administrative notes..."
+                      id="globalplayers-notes"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="action-button primary-button global-players-submit-btn"
+                    disabled={loading || actionLoading || !playerName.trim()}
+                  >
+                    <Plus size={16} aria-hidden="true" /> Add
+                  </button>
+                </form>
+              )}
+
+              {/* Staged Batch Additions */}
+              {stagedEntries.length > 0 && (
+                <div
+                  className="global-players-staged-panel"
+                  role="region"
+                  aria-label="Staged players"
+                >
+                  <div className="global-players-staged-header">
+                    <div className="global-players-staged-title">
+                      <span>Pending additions</span>
+                      <span className="global-players-count-pill">
+                        {stagedEntries.length} staged
+                      </span>
+                    </div>
+                    <div className="global-players-staged-actions">
+                      <button
+                        type="button"
+                        className="action-button secondary compact"
+                        onClick={() => setStagedEntries([])}
+                        disabled={addLoading}
+                      >
+                        Clear
+                      </button>
+                      <button
+                        type="button"
+                        className="action-button primary-button compact"
+                        onClick={handleSaveStaged}
+                        disabled={addLoading}
+                      >
+                        <Save size={14} aria-hidden="true" /> Save (
+                        {stagedEntries.length})
+                      </button>
+                    </div>
+                  </div>
+                  <ul className="global-players-staged-list">
+                    {stagedEntries.map((entry) => {
+                      const existing =
+                        (entry.xuid && existingIndex.byXuid.get(entry.xuid)) ||
+                        existingIndex.byName.get(normalizeName(entry.name));
+                      const isUnchanged =
+                        existing &&
+                        existing.name === entry.name &&
+                        (!entry.alias || existing.alias === entry.alias) &&
+                        (!entry.notes || existing.notes === entry.notes);
+                      const isUpdate = existing && !isUnchanged;
+                      return (
+                        <li
+                          key={entry.key}
+                          className="global-players-staged-item"
+                        >
+                          <span>
+                            <strong>{entry.name}</strong>
+                            {entry.alias ? (
+                              <span className="global-players-staged-alias">
+                                {" "}
+                                ({entry.alias})
                               </span>
-                              {player.isOnline && (
-                                <span
-                                  className="global-players-badge global-players-badge-success"
-                                  title={`Online on ${player.onlineServers.join(", ")}`}
-                                >
-                                  <span
-                                    className="global-players-badge-online-dot"
-                                    aria-hidden="true"
-                                  />
-                                  {player.onlineServers.length > 0
-                                    ? `Online · ${player.onlineServers.join(", ")}`
-                                    : "Online"}
-                                </span>
-                              )}
-                              {!player.xuid && (
-                                <span
-                                  className="global-players-badge global-players-badge-muted"
-                                  title="XUID will be populated automatically when this player joins a server"
-                                >
-                                  Pending
-                                </span>
-                              )}
-                            </div>
-                            {player.alias && (
-                              <span className="global-players-alias-sublabel">
-                                {player.alias}
-                              </span>
-                            )}
-                            {player.notes && (
-                              <span
-                                className="global-players-notes-preview"
-                                title={player.notes}
-                              >
-                                <FileText size={12} aria-hidden="true" />
-                                <span>{player.notes}</span>
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td data-label="XUID">
-                          <span className="global-players-xuid-text">
-                            {player.xuid || "Pending"}
-                          </span>
-                        </td>
-                        <td data-label="Linked User">
-                          {player.linkedUsername ? (
-                            <span className="global-players-badge global-players-badge-accent">
-                              <Link2 size={11} aria-hidden="true" />@
-                              {player.linkedUsername}
+                            ) : null}
+                            <span className="global-players-staged-item-meta">
+                              {" "}
+                              · {entry.xuid || "Pending XUID"}
                             </span>
-                          ) : (
-                            <span className="global-players-muted-text">—</span>
+                          </span>
+                          {isUpdate && (
+                            <span className="global-players-badge global-players-badge-success">
+                              Update
+                            </span>
                           )}
-                        </td>
-                        <td data-label="Activity">
-                          {canViewHistory && typeof player.id === "number" ? (
-                            <button
-                              type="button"
-                              className="global-players-activity-cell global-players-activity-trigger"
-                              onClick={() => handleOpenHistory(player)}
-                              title={`View session history for ${player.name || player.xuid}`}
+                          {isUnchanged && (
+                            <span className="global-players-badge global-players-badge-muted">
+                              Unchanged
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            className="global-players-staged-remove"
+                            onClick={() => handleRemoveStaged(entry.key)}
+                            disabled={addLoading}
+                            aria-label={`Remove ${entry.name} from staged`}
+                            title={`Remove ${entry.name}`}
+                          >
+                            <X size={13} aria-hidden="true" />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Search, Quick Filters & Count Toolbar */}
+          <div className="global-players-toolbar">
+            <div className="global-players-toolbar-left">
+              <SearchInput
+                className="global-players-search"
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="Search by gamertag, alias, XUID, user, or notes…"
+                ariaLabel="Filter global players"
+                clearLabel="Clear player search"
+              />
+              <div
+                className="global-players-filter-pills"
+                role="group"
+                aria-label="Filter players by status"
+              >
+                {[
+                  { key: "all", label: "All", count: playerStats.total },
+                  {
+                    key: "online",
+                    label: "Online",
+                    count: playerStats.online,
+                    dot: playerStats.online > 0,
+                  },
+                  {
+                    key: "pending",
+                    label: "Pending",
+                    count: playerStats.pending,
+                  },
+                  { key: "linked", label: "Linked", count: playerStats.linked },
+                ].map((pill) => (
+                  <button
+                    key={pill.key}
+                    type="button"
+                    className={`global-players-filter-pill${statusFilter === pill.key ? " is-active" : ""}`}
+                    aria-pressed={statusFilter === pill.key}
+                    onClick={() =>
+                      setStatusFilter(
+                        /** @type {"all" | "online" | "pending" | "linked"} */ (
+                          pill.key
+                        ),
+                      )
+                    }
+                  >
+                    {pill.dot && (
+                      <span
+                        className="global-players-filter-dot"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{pill.label}</span>
+                    <span className="global-players-filter-count">
+                      {pill.count}
+                    </span>
+                  </button>
+                ))}
+                {groupFilterId !== null && (
+                  <button
+                    type="button"
+                    className="global-players-filter-pill is-active"
+                    onClick={() => setGroupFilterId(null)}
+                    title="Clear group filter"
+                  >
+                    <Tag size={12} aria-hidden="true" />
+                    <span>
+                      Group:{" "}
+                      {playerGroups.find((g) => g.id === groupFilterId)?.name ||
+                        `#${groupFilterId}`}
+                    </span>
+                    <X size={12} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="player-fleet-toolbar-right">
+              {viewLayout !== "list" &&
+                canRemovePlayers &&
+                visibleIds.length > 0 && (
+                  <label className="player-fleet-select-all">
+                    <input
+                      type="checkbox"
+                      checked={allVisibleSelected}
+                      onChange={toggleSelectAll}
+                      disabled={actionLoading}
+                      aria-label="Select all players"
+                    />
+                    <span>Select all</span>
+                  </label>
+                )}
+              <div
+                className="layout-toggle"
+                role="group"
+                aria-label="Player fleet layout"
+              >
+                {PLAYER_LAYOUTS.map((item) => {
+                  const LayoutIcon = item.Icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`action-button secondary compact${viewLayout === item.id ? " is-active" : ""}`}
+                      aria-pressed={viewLayout === item.id}
+                      onClick={() => setViewLayout(item.id)}
+                      title={`${item.label} view`}
+                    >
+                      <LayoutIcon size={14} aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="global-players-count-pill">
+                Showing {filteredPlayers.length} of {players.length}
+              </span>
+            </div>
+          </div>
+
+          {/* Bulk Actions Bar */}
+          {(canRemovePlayers || canManageGroups) &&
+            selectedPlayers.length > 0 && (
+              <div
+                className="global-players-bulk-bar"
+                role="region"
+                aria-label="Bulk actions"
+              >
+                <span className="global-players-bulk-count">
+                  {selectedPlayers.length} selected
+                </span>
+                <div className="global-players-bulk-actions">
+                  {canManageGroups &&
+                    (playerGroups.length > 0 ? (
+                      <select
+                        className="form-input player-fleet-duration-select"
+                        aria-label="Add selected players to group"
+                        defaultValue=""
+                        onChange={(e) => {
+                          if (e.target.value) {
+                            void handleAddSelectedToGroup(e.target.value);
+                            e.target.value = "";
+                          }
+                        }}
+                      >
+                        <option value="">Add to group…</option>
+                        {playerGroups.map((g) => (
+                          <option key={g.id} value={String(g.id)}>
+                            {g.name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <button
+                        type="button"
+                        className="action-button secondary-button compact"
+                        onClick={() => setFleetTab("groups")}
+                        disabled={actionLoading}
+                      >
+                        <Tag size={14} aria-hidden="true" /> Create Group…
+                      </button>
+                    ))}
+                  {canRemovePlayers && (
+                    <button
+                      type="button"
+                      className="action-button danger-button compact"
+                      onClick={handleBulkRemove}
+                      disabled={actionLoading}
+                    >
+                      <Trash2 size={14} aria-hidden="true" /> Remove Selected (
+                      {selectedPlayers.length})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="action-button secondary compact"
+                    onClick={() => setSelectedIds([])}
+                    disabled={actionLoading}
+                  >
+                    Clear
+                  </button>
+                </div>
+              </div>
+            )}
+
+          {/* Player Fleet Cards or List Table */}
+          {initialLoading ? (
+            <LoadingState label="Loading players…" />
+          ) : viewLayout !== "list" ? (
+            filteredPlayers.length > 0 ? (
+              <div
+                className={`server-grid overview-server-grid player-fleet-card-grid overview-layout-${viewLayout}`}
+              >
+                {filteredPlayers.map((player) => {
+                  const rowKey =
+                    player.id != null
+                      ? `id:${player.id}`
+                      : player.xuid
+                        ? `xuid:${player.xuid}`
+                        : `name:${normalizeName(player.name)}`;
+                  const primaryServer = player.onlineServers?.[0] || null;
+                  return (
+                    <PlayerCard
+                      key={rowKey}
+                      player={player}
+                      globalBan={
+                        player.xuid
+                          ? (globalBanByXuid.get(player.xuid) ?? null)
+                          : null
+                      }
+                      compact={viewLayout === "compact"}
+                      selected={
+                        typeof player.id === "number" &&
+                        selectedIdSet.has(player.id)
+                      }
+                      canSelect={canRemovePlayers}
+                      canViewHistory={canViewHistory}
+                      canViewModeration={
+                        canViewModeration ||
+                        canWarnPlayers ||
+                        canManageGlobalBans
+                      }
+                      canEdit={canEditPlayers}
+                      canRemove={canRemovePlayers}
+                      canMessage={
+                        Boolean(primaryServer) &&
+                        access("message_server_players", primaryServer)
+                          .state !== "denied"
+                      }
+                      canKick={
+                        Boolean(primaryServer) &&
+                        access("kick_server_players", primaryServer).state !==
+                          "denied"
+                      }
+                      canTransfer={
+                        Boolean(primaryServer) &&
+                        access("transfer_server_players", primaryServer)
+                          .state !== "denied"
+                      }
+                      busy={actionLoading}
+                      onToggleSelect={toggleSelectRow}
+                      onOpenProfile={handleOpenProfile}
+                      onOpenServer={handleOpenServer}
+                      onOpenHistory={handleOpenHistory}
+                      onOpenModeration={handleOpenModeration}
+                      onEdit={handleEditPlayer}
+                      onRemove={handleRemovePlayer}
+                      onMessage={(p, srv) =>
+                        handleOpenQuickAction("message", p, srv)
+                      }
+                      onKick={(p, srv) => handleOpenQuickAction("kick", p, srv)}
+                      onTransfer={(p, srv) =>
+                        handleOpenQuickAction("transfer", p, srv)
+                      }
+                    />
+                  );
+                })}
+              </div>
+            ) : (
+              <EmptyState
+                icon={<Users size={22} />}
+                title={
+                  searchQuery.trim()
+                    ? `No players match "${searchQuery.trim()}".`
+                    : statusFilter !== "all"
+                      ? `No ${statusFilter} players found.`
+                      : "No players found in database. Scan logs or add manually."
+                }
+              />
+            )
+          ) : (
+            <div className="table-responsive-wrapper">
+              <table className="server-table responsive-card-table">
+                <thead>
+                  <tr>
+                    {canRemovePlayers && (
+                      <th className="global-players-select-col">
+                        <input
+                          type="checkbox"
+                          checked={allVisibleSelected}
+                          onChange={toggleSelectAll}
+                          disabled={visibleIds.length === 0 || actionLoading}
+                          aria-label="Select all players"
+                        />
+                      </th>
+                    )}
+                    <th>Player</th>
+                    <th>XUID</th>
+                    <th>Linked User</th>
+                    <th>Activity</th>
+                    {hasRowActions && (
+                      <th className="actions-column">Actions</th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredPlayers.length > 0 ? (
+                    filteredPlayers.map((player) => {
+                      const isSelected = selectedIdSet.has(player.id);
+                      return (
+                        <tr key={player.id ?? player.xuid ?? player.name}>
+                          {canRemovePlayers && (
+                            <td
+                              className="global-players-select-col"
+                              data-label="Select"
                             >
-                              {player.isOnline ? (
-                                <span className="global-players-activity-primary">
-                                  Active on{" "}
-                                  {player.onlineServers.join(", ") || "server"}
-                                </span>
-                              ) : player.last_seen_at ? (
-                                <>
-                                  <span
-                                    className="global-players-activity-primary"
-                                    title={timestampDetails(
-                                      player.last_seen_at,
-                                    )}
-                                  >
-                                    {formatRelativeTime(player.last_seen_at)}
-                                  </span>
-                                  {player.last_server && (
-                                    <span className="global-players-activity-secondary">
-                                      on {player.last_server}
-                                    </span>
-                                  )}
-                                </>
-                              ) : player.last_server ? (
-                                <span className="global-players-activity-secondary">
-                                  Seen on {player.last_server}
-                                </span>
-                              ) : (
-                                <span className="global-players-muted-text">
-                                  Never seen
-                                </span>
-                              )}
-                            </button>
-                          ) : (
-                            <div className="global-players-activity-cell">
-                              {player.isOnline ? (
-                                <span className="global-players-activity-primary">
-                                  Active on{" "}
-                                  {player.onlineServers.join(", ") || "server"}
-                                </span>
-                              ) : player.last_seen_at ? (
-                                <>
-                                  <span
-                                    className="global-players-activity-primary"
-                                    title={timestampDetails(
-                                      player.last_seen_at,
-                                    )}
-                                  >
-                                    {formatRelativeTime(player.last_seen_at)}
-                                  </span>
-                                  {player.last_server && (
-                                    <span className="global-players-activity-secondary">
-                                      on {player.last_server}
-                                    </span>
-                                  )}
-                                </>
-                              ) : player.last_server ? (
-                                <span className="global-players-activity-secondary">
-                                  Seen on {player.last_server}
-                                </span>
-                              ) : (
-                                <span className="global-players-muted-text">
-                                  Never seen
-                                </span>
-                              )}
-                            </div>
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => toggleSelectRow(player.id)}
+                                disabled={
+                                  typeof player.id !== "number" || actionLoading
+                                }
+                                aria-label={`Select ${player.name || player.xuid}`}
+                              />
+                            </td>
                           )}
-                        </td>
-                        {hasRowActions && (
-                          <td className="actions-column" data-label="Actions">
-                            <div className="table-actions table-actions-right">
-                              {canViewHistory &&
-                                typeof player.id === "number" && (
-                                  <button
-                                    type="button"
-                                    className="action-button secondary compact"
-                                    onClick={() => handleOpenHistory(player)}
-                                    disabled={actionLoading}
-                                    title={`View history for ${player.name || player.xuid}`}
-                                    aria-label={`History for ${player.name || player.xuid}`}
+                          <td data-label="Player">
+                            <div className="global-players-player-cell">
+                              <div className="global-players-name-row">
+                                <span className="global-players-name">
+                                  {player.name || "Unknown"}
+                                </span>
+                                {player.isOnline && (
+                                  <span
+                                    className="global-players-badge global-players-badge-success"
+                                    title={`Online on ${player.onlineServers.join(", ")}`}
                                   >
-                                    <History size={14} aria-hidden="true" />{" "}
-                                    History
-                                  </button>
+                                    <span
+                                      className="global-players-badge-online-dot"
+                                      aria-hidden="true"
+                                    />
+                                    {player.onlineServers.length > 0
+                                      ? `Online · ${player.onlineServers.join(", ")}`
+                                      : "Online"}
+                                  </span>
                                 )}
-                              {(canViewModeration ||
-                                canWarnPlayers ||
-                                canManageGlobalBans) &&
-                                typeof player.id === "number" && (
-                                  <button
-                                    type="button"
-                                    className="action-button secondary compact"
-                                    onClick={() => handleOpenModeration(player)}
-                                    disabled={actionLoading}
-                                    title={`Moderation & warnings for ${player.name || player.xuid}`}
-                                    aria-label={`Moderation for ${player.name || player.xuid}`}
+                                {!player.xuid && (
+                                  <span
+                                    className="global-players-badge global-players-badge-muted"
+                                    title="XUID will be populated automatically when this player joins a server"
                                   >
-                                    <ShieldAlert size={14} aria-hidden="true" />{" "}
-                                    Moderation
-                                  </button>
+                                    Pending
+                                  </span>
                                 )}
-                              {canEditPlayers && (
-                                <button
-                                  type="button"
-                                  className="action-button secondary compact"
-                                  onClick={() => handleEditPlayer(player)}
-                                  disabled={actionLoading}
-                                  title={`Edit ${player.name || player.xuid}`}
-                                  aria-label={`Edit ${player.name || player.xuid}`}
-                                >
-                                  <Pencil size={14} aria-hidden="true" /> Edit
-                                </button>
+                              </div>
+                              {player.alias && (
+                                <span className="global-players-alias-sublabel">
+                                  {player.alias}
+                                </span>
                               )}
-                              {canRemovePlayers && (
-                                <button
-                                  type="button"
-                                  className="action-button danger-button compact"
-                                  onClick={() => handleRemovePlayer(player)}
-                                  disabled={
-                                    typeof player.id !== "number" ||
-                                    actionLoading
-                                  }
-                                  title={`Remove ${player.name || player.xuid}`}
-                                  aria-label={`Remove ${player.name || player.xuid}`}
+                              {player.notes && (
+                                <span
+                                  className="global-players-notes-preview"
+                                  title={player.notes}
                                 >
-                                  <Trash2 size={14} aria-hidden="true" /> Remove
-                                </button>
+                                  <FileText size={12} aria-hidden="true" />
+                                  <span>{player.notes}</span>
+                                </span>
                               )}
                             </div>
                           </td>
-                        )}
-                      </tr>
-                    );
-                  })
-                ) : (
-                  <tr className="no-servers-row">
-                    <td
-                      colSpan={totalColumns}
-                      className="global-players-empty-cell"
-                    >
-                      {searchQuery.trim()
-                        ? `No players match "${searchQuery.trim()}".`
-                        : statusFilter !== "all"
-                          ? `No ${statusFilter} players found.`
-                          : "No players found in database. Scan logs or add manually."}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                          <td data-label="XUID">
+                            <span className="global-players-xuid-text">
+                              {player.xuid || "Pending"}
+                            </span>
+                          </td>
+                          <td data-label="Linked User">
+                            {player.linkedUsername ? (
+                              <span className="global-players-badge global-players-badge-accent">
+                                <Link2 size={11} aria-hidden="true" />@
+                                {player.linkedUsername}
+                              </span>
+                            ) : (
+                              <span className="global-players-muted-text">
+                                —
+                              </span>
+                            )}
+                          </td>
+                          <td data-label="Activity">
+                            {canViewHistory && typeof player.id === "number" ? (
+                              <button
+                                type="button"
+                                className="global-players-activity-cell global-players-activity-trigger"
+                                onClick={() => handleOpenHistory(player)}
+                                title={`View session history for ${player.name || player.xuid}`}
+                              >
+                                {player.isOnline ? (
+                                  <span className="global-players-activity-primary">
+                                    Active on{" "}
+                                    {player.onlineServers.join(", ") ||
+                                      "server"}
+                                  </span>
+                                ) : player.last_seen_at ? (
+                                  <>
+                                    <span
+                                      className="global-players-activity-primary"
+                                      title={timestampDetails(
+                                        player.last_seen_at,
+                                      )}
+                                    >
+                                      {formatRelativeTime(player.last_seen_at)}
+                                    </span>
+                                    {player.last_server && (
+                                      <span className="global-players-activity-secondary">
+                                        on {player.last_server}
+                                      </span>
+                                    )}
+                                  </>
+                                ) : player.last_server ? (
+                                  <span className="global-players-activity-secondary">
+                                    Seen on {player.last_server}
+                                  </span>
+                                ) : (
+                                  <span className="global-players-muted-text">
+                                    Never seen
+                                  </span>
+                                )}
+                              </button>
+                            ) : (
+                              <div className="global-players-activity-cell">
+                                {player.isOnline ? (
+                                  <span className="global-players-activity-primary">
+                                    Active on{" "}
+                                    {player.onlineServers.join(", ") ||
+                                      "server"}
+                                  </span>
+                                ) : player.last_seen_at ? (
+                                  <>
+                                    <span
+                                      className="global-players-activity-primary"
+                                      title={timestampDetails(
+                                        player.last_seen_at,
+                                      )}
+                                    >
+                                      {formatRelativeTime(player.last_seen_at)}
+                                    </span>
+                                    {player.last_server && (
+                                      <span className="global-players-activity-secondary">
+                                        on {player.last_server}
+                                      </span>
+                                    )}
+                                  </>
+                                ) : player.last_server ? (
+                                  <span className="global-players-activity-secondary">
+                                    Seen on {player.last_server}
+                                  </span>
+                                ) : (
+                                  <span className="global-players-muted-text">
+                                    Never seen
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </td>
+                          {hasRowActions && (
+                            <td className="actions-column" data-label="Actions">
+                              <div className="table-actions table-actions-right">
+                                {canViewHistory &&
+                                  typeof player.id === "number" && (
+                                    <button
+                                      type="button"
+                                      className="action-button secondary compact"
+                                      onClick={() => handleOpenHistory(player)}
+                                      disabled={actionLoading}
+                                      title={`View history for ${player.name || player.xuid}`}
+                                      aria-label={`History for ${player.name || player.xuid}`}
+                                    >
+                                      <History size={14} aria-hidden="true" />{" "}
+                                      History
+                                    </button>
+                                  )}
+                                {(canViewModeration ||
+                                  canWarnPlayers ||
+                                  canManageGlobalBans) &&
+                                  typeof player.id === "number" && (
+                                    <button
+                                      type="button"
+                                      className="action-button secondary compact"
+                                      onClick={() =>
+                                        handleOpenModeration(player)
+                                      }
+                                      disabled={actionLoading}
+                                      title={`Moderation & warnings for ${player.name || player.xuid}`}
+                                      aria-label={`Moderation for ${player.name || player.xuid}`}
+                                    >
+                                      <ShieldAlert
+                                        size={14}
+                                        aria-hidden="true"
+                                      />{" "}
+                                      Moderation
+                                    </button>
+                                  )}
+                                {canEditPlayers && (
+                                  <button
+                                    type="button"
+                                    className="action-button secondary compact"
+                                    onClick={() => handleEditPlayer(player)}
+                                    disabled={actionLoading}
+                                    title={`Edit ${player.name || player.xuid}`}
+                                    aria-label={`Edit ${player.name || player.xuid}`}
+                                  >
+                                    <Pencil size={14} aria-hidden="true" /> Edit
+                                  </button>
+                                )}
+                                {canRemovePlayers && (
+                                  <button
+                                    type="button"
+                                    className="action-button danger-button compact"
+                                    onClick={() => handleRemovePlayer(player)}
+                                    disabled={
+                                      typeof player.id !== "number" ||
+                                      actionLoading
+                                    }
+                                    title={`Remove ${player.name || player.xuid}`}
+                                    aria-label={`Remove ${player.name || player.xuid}`}
+                                  >
+                                    <Trash2 size={14} aria-hidden="true" />{" "}
+                                    Remove
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          )}
+                        </tr>
+                      );
+                    })
+                  ) : (
+                    <tr className="no-servers-row">
+                      <td
+                        colSpan={totalColumns}
+                        className="global-players-empty-cell"
+                      >
+                        {searchQuery.trim()
+                          ? `No players match "${searchQuery.trim()}".`
+                          : statusFilter !== "all"
+                            ? `No ${statusFilter} players found.`
+                            : "No players found in database. Scan logs or add manually."}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
 
       <Modal
         isOpen={Boolean(editingPlayer)}
@@ -2450,46 +2877,13 @@ const GlobalPlayers = () => {
                   <p className="global-players-history-empty">
                     {moderationError}
                   </p>
-                ) : moderationEvents.length > 0 ? (
-                  <div className="table-responsive-wrapper global-players-history-table-wrap">
-                    <table className="server-table global-players-history-table">
-                      <thead>
-                        <tr>
-                          <th>Action</th>
-                          <th>Scope</th>
-                          <th>Reason</th>
-                          <th>Actor</th>
-                          <th>When</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {moderationEvents.map((ev) => (
-                          <tr key={ev.id}>
-                            <td>
-                              <span className="global-players-badge global-players-badge-muted">
-                                {ev.action}
-                              </span>
-                            </td>
-                            <td>{ev.server_name || "Global"}</td>
-                            <td>
-                              {ev.reason || "—"}
-                              {ev.expires_at
-                                ? ` (expires ${formatRelativeTime(ev.expires_at)})`
-                                : ""}
-                            </td>
-                            <td>{ev.actor_username || "—"}</td>
-                            <td>
-                              <Timestamp value={ev.created_at} />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
                 ) : (
-                  <p className="global-players-history-empty">
-                    No moderation events recorded for this player.
-                  </p>
+                  <ModerationEventList
+                    events={moderationEvents}
+                    canManage={canWarnPlayers}
+                    disabled={actionLoading}
+                    onUpdateStatus={handleUpdateModerationStatus}
+                  />
                 )}
               </div>
             )}
@@ -2648,6 +3042,138 @@ const GlobalPlayers = () => {
                 onClick={handleSubmitQuickAction}
               >
                 Confirm
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(applyGroup)}
+        onClose={() => setApplyGroup(null)}
+        closeDisabled={actionLoading}
+        title={
+          applyGroup
+            ? `Apply Group "${applyGroup.name}" to Servers`
+            : "Apply Group"
+        }
+      >
+        {applyGroup && (
+          <div className="online-modal-body">
+            <div className="online-modal-field">
+              <label className="form-label" htmlFor="pf-apply-action">
+                Action
+              </label>
+              <select
+                id="pf-apply-action"
+                className="form-input"
+                value={applyAction}
+                onChange={(e) =>
+                  setApplyAction(
+                    /** @type {"allowlist_add" | "allowlist_remove" | "permissions_set" | "permissions_remove" | "ban_add" | "ban_remove"} */ (
+                      e.target.value
+                    ),
+                  )
+                }
+              >
+                <option value="allowlist_add">Add to Allowlist</option>
+                <option value="allowlist_remove">Remove from Allowlist</option>
+                <option value="permissions_set">Set Permission Level</option>
+                <option value="permissions_remove">Remove Permissions</option>
+                <option value="ban_add">Ban on Selected Servers</option>
+                <option value="ban_remove">Unban on Selected Servers</option>
+              </select>
+            </div>
+            {applyAction === "allowlist_add" && (
+              <div className="online-modal-field">
+                <label className="player-fleet-select-all">
+                  <input
+                    type="checkbox"
+                    checked={applyIgnoresLimit}
+                    onChange={(e) => setApplyIgnoresLimit(e.target.checked)}
+                  />
+                  <span>Ignore player limit on target servers</span>
+                </label>
+              </div>
+            )}
+            {applyAction === "permissions_set" && (
+              <div className="online-modal-field">
+                <label className="form-label" htmlFor="pf-apply-perm">
+                  Permission Level
+                </label>
+                <select
+                  id="pf-apply-perm"
+                  className="form-input"
+                  value={applyPermission}
+                  onChange={(e) =>
+                    setApplyPermission(
+                      /** @type {"visitor" | "member" | "operator"} */ (
+                        e.target.value
+                      ),
+                    )
+                  }
+                >
+                  <option value="visitor">Visitor</option>
+                  <option value="member">Member</option>
+                  <option value="operator">Operator</option>
+                </select>
+              </div>
+            )}
+            {(applyAction === "ban_add" || applyAction === "ban_remove") && (
+              <div className="online-modal-field">
+                <label className="form-label" htmlFor="pf-apply-reason">
+                  Reason (Optional)
+                </label>
+                <input
+                  id="pf-apply-reason"
+                  type="text"
+                  className="form-input"
+                  value={applyReason}
+                  onChange={(e) => setApplyReason(e.target.value)}
+                  placeholder="Optional reason…"
+                />
+              </div>
+            )}
+            <div className="online-modal-field">
+              <span className="form-label">Target Servers</span>
+              <div className="player-fleet-server-players">
+                {(servers ?? []).map((srv) => {
+                  const checked = applyServers.includes(srv.name);
+                  return (
+                    <label key={srv.name} className="player-fleet-live-chip">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setApplyServers((prev) =>
+                            checked
+                              ? prev.filter((s) => s !== srv.name)
+                              : [...prev, srv.name],
+                          )
+                        }
+                      />
+                      <span>{srv.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="action-button secondary"
+                onClick={() => setApplyGroup(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="action-button primary-button"
+                disabled={actionLoading || applyServers.length === 0}
+                onClick={() => void handleSubmitApplyGroup()}
+              >
+                Apply ({applyGroup.member_count} member
+                {applyGroup.member_count === 1 ? "" : "s"})
               </button>
             </div>
           </div>

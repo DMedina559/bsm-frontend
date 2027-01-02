@@ -1,5 +1,6 @@
 import React, { memo } from "react";
 import {
+  AlertTriangle,
   ArrowRightLeft,
   Ban,
   Clock,
@@ -15,6 +16,7 @@ import {
   UserMinus,
 } from "lucide-react";
 import { formatRelativeTime, timestampDetails } from "../../utils/time";
+import "../../styles/server-card.css";
 
 function getInitials(name, alias) {
   const src = (name || alias || "?").trim();
@@ -119,6 +121,15 @@ function PlayerCard({
                 <Ban size={11} aria-hidden="true" /> BANNED
               </span>
             )}
+            {(player.active_warnings || 0) > 0 && (
+              <span
+                className="player-card-warn-pill"
+                title={`${player.active_warnings} active warning${player.active_warnings === 1 ? "" : "s"}`}
+              >
+                <AlertTriangle size={11} aria-hidden="true" />{" "}
+                {player.active_warnings}
+              </span>
+            )}
             {player.linkedUsername && (
               <span
                 className="player-card-linked-pill"
@@ -221,6 +232,26 @@ function PlayerCard({
             </span>
           </div>
         )}
+
+        {!compact &&
+          Array.isArray(player.groups) &&
+          player.groups.length > 0 && (
+            <div className="player-card-groups">
+              {player.groups.map((grp) => (
+                <span
+                  key={grp.id}
+                  className="player-card-group-chip"
+                  style={
+                    grp.color
+                      ? { borderColor: grp.color, color: grp.color }
+                      : undefined
+                  }
+                >
+                  {grp.name}
+                </span>
+              ))}
+            </div>
+          )}
 
         {!compact && player.notes && (
           <div className="player-card-notes" title={player.notes}>
