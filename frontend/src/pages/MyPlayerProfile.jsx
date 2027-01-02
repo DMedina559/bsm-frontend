@@ -110,7 +110,9 @@ export default function MyPlayerProfile() {
 
   const current = profiles[selectedIndex] || profiles[0];
   const player = current.player;
-  const customEntries = Object.entries(player.public_custom || {});
+  const pluginSections = Array.isArray(current.plugin_sections)
+    ? current.plugin_sections
+    : [];
 
   return (
     <div className="player-detail-page">
@@ -307,28 +309,42 @@ export default function MyPlayerProfile() {
             </section>
           )}
 
-          {customEntries.length > 0 && (
-            <section className="player-detail-panel">
-              <h2>
-                <Sparkles size={15} aria-hidden="true" /> Community &amp; Plugin
-                Stats
-              </h2>
-              <div className="global-players-history-server-grid">
-                {customEntries.map(([key, val]) => (
-                  <div key={key} className="global-players-history-server-chip">
-                    <span className="global-players-history-server-name">
-                      {key}
-                    </span>
-                    <span className="global-players-history-server-meta">
-                      {typeof val === "object"
-                        ? JSON.stringify(val)
-                        : String(val)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+          {pluginSections.map((section) => {
+            const entries = Object.entries(section.data || {});
+            if (entries.length === 0) return null;
+            return (
+              <section
+                key={`${section.plugin_name}:${section.provider_name}`}
+                className="player-detail-panel"
+              >
+                <h2>
+                  <Sparkles size={15} aria-hidden="true" /> {section.title}
+                </h2>
+                {section.description && (
+                  <p className="player-group-card-desc">
+                    {section.description}
+                  </p>
+                )}
+                <div className="global-players-history-server-grid">
+                  {entries.map(([key, val]) => (
+                    <div
+                      key={key}
+                      className="global-players-history-server-chip"
+                    >
+                      <span className="global-players-history-server-name">
+                        {key}
+                      </span>
+                      <span className="global-players-history-server-meta">
+                        {typeof val === "object"
+                          ? JSON.stringify(val)
+                          : String(val)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
 
           {(current.name_history || []).length > 0 && (
             <section className="player-detail-panel">

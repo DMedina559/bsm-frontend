@@ -28,7 +28,7 @@
       "bsm_settings"
     ]
   },
-  "schemaHash": "3dd2ff3e9cf2f7bd57f12c20b2366fb03742cf84382ca2e3d64dc6a6b895e3cf",
+  "schemaHash": "e225bcb8c68f15233e4f25fc99a5df2dabf55567a0ed2c2a3594d3d6b78ae1f8",
   "openapiVersion": "3.1.0",
   "title": "Bedrock Server Manager",
   "source": "DMedina559/bedrock-server-manager: bedrock_server_manager.web.contract",
