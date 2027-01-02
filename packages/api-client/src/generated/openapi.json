@@ -6606,6 +6606,104 @@
         "title": "GetPlayerAccessResponse",
         "type": "object"
       },
+      "GetPlayerActivityResponse": {
+        "additionalProperties": false,
+        "description": "Response model for player activity analytics, peak concurrency, and inactive players.",
+        "properties": {
+          "active_30d": {
+            "minimum": 0.0,
+            "title": "Active 30D",
+            "type": "integer"
+          },
+          "active_7d": {
+            "minimum": 0.0,
+            "title": "Active 7D",
+            "type": "integer"
+          },
+          "inactive_days": {
+            "minimum": 1.0,
+            "title": "Inactive Days",
+            "type": "integer"
+          },
+          "inactive_players": {
+            "items": {
+              "$ref": "#/components/schemas/InactivePlayerInfo"
+            },
+            "title": "Inactive Players",
+            "type": "array"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "peak_concurrent_30d": {
+            "minimum": 0.0,
+            "title": "Peak Concurrent 30D",
+            "type": "integer"
+          },
+          "peak_concurrent_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Concurrent At"
+          },
+          "server_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Name"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          },
+          "total_known_players": {
+            "minimum": 0.0,
+            "title": "Total Known Players",
+            "type": "integer"
+          },
+          "total_playtime_seconds": {
+            "minimum": 0.0,
+            "title": "Total Playtime Seconds",
+            "type": "integer"
+          },
+          "total_sessions": {
+            "minimum": 0.0,
+            "title": "Total Sessions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_known_players",
+          "active_7d",
+          "active_30d",
+          "total_playtime_seconds",
+          "total_sessions",
+          "peak_concurrent_30d",
+          "inactive_days"
+        ],
+        "title": "GetPlayerActivityResponse",
+        "type": "object"
+      },
       "GetPlayerCustomValueResponse": {
         "additionalProperties": false,
         "description": "Response model for reading a player custom key.",
@@ -6651,6 +6749,12 @@
         "additionalProperties": false,
         "description": "Response model for a player's session history, playtime totals, and past gamertags.",
         "properties": {
+          "filtered_total": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Filtered Total",
+            "type": "integer"
+          },
           "message": {
             "anyOf": [
               {
@@ -6706,6 +6810,66 @@
         },
         "required": ["player_id", "total_sessions", "total_playtime_seconds"],
         "title": "GetPlayerHistoryResponse",
+        "type": "object"
+      },
+      "GetPlayerLeaderboardResponse": {
+        "additionalProperties": false,
+        "description": "Response model for player playtime/sessions leaderboard.",
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerLeaderboardEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "metric": {
+            "enum": ["playtime", "sessions"],
+            "title": "Metric",
+            "type": "string"
+          },
+          "server_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Name"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          },
+          "window_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Days"
+          }
+        },
+        "required": ["metric"],
+        "title": "GetPlayerLeaderboardResponse",
         "type": "object"
       },
       "GetPlayerModerationResponse": {
@@ -7255,6 +7419,72 @@
         },
         "required": ["message", "identity"],
         "title": "ImportServerIdentityCredentialResponse",
+        "type": "object"
+      },
+      "InactivePlayerInfo": {
+        "additionalProperties": false,
+        "description": "Summary of an inactive player candidate.",
+        "properties": {
+          "alias": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          },
+          "days_inactive": {
+            "minimum": 0.0,
+            "title": "Days Inactive",
+            "type": "integer"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "last_server": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Server"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "xuid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xuid"
+          }
+        },
+        "required": ["player_id", "name", "days_inactive"],
+        "title": "InactivePlayerInfo",
         "type": "object"
       },
       "InstallConfirmationResponse": {
@@ -10781,6 +11011,77 @@
         },
         "required": ["name", "xuid"],
         "title": "PlayerInfo",
+        "type": "object"
+      },
+      "PlayerLeaderboardEntry": {
+        "additionalProperties": false,
+        "description": "Ranked player entry for playtime or session count leaderboards.",
+        "properties": {
+          "alias": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "rank": {
+            "minimum": 1.0,
+            "title": "Rank",
+            "type": "integer"
+          },
+          "total_playtime_seconds": {
+            "minimum": 0.0,
+            "title": "Total Playtime Seconds",
+            "type": "integer"
+          },
+          "total_sessions": {
+            "minimum": 0.0,
+            "title": "Total Sessions",
+            "type": "integer"
+          },
+          "xuid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xuid"
+          }
+        },
+        "required": [
+          "rank",
+          "player_id",
+          "name",
+          "total_playtime_seconds",
+          "total_sessions"
+        ],
+        "title": "PlayerLeaderboardEntry",
         "type": "object"
       },
       "PlayerModerationEventInfo": {
@@ -35612,6 +35913,369 @@
         }
       }
     },
+    "/api/v1/players/analytics/activity": {
+      "get": {
+        "description": "Return active unique player counts, peak concurrency, and inactive player candidates.",
+        "operationId": "get_player_activity",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "server_name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Server Name"
+            }
+          },
+          {
+            "in": "query",
+            "name": "inactive_days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 3650,
+              "minimum": 1,
+              "title": "Inactive Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "inactive_limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Inactive Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPlayerActivityResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["players:read"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Get Players Activity",
+        "tags": ["Player Management"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["moderator", "admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["players:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/players/analytics/leaderboard": {
+      "get": {
+        "description": "Return top players ranked by playtime or session count.",
+        "operationId": "get_player_leaderboard",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "metric",
+            "required": false,
+            "schema": {
+              "default": "playtime",
+              "enum": ["playtime", "sessions"],
+              "title": "Metric",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "server_name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Server Name"
+            }
+          },
+          {
+            "in": "query",
+            "name": "window_days",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 3650,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Window Days"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPlayerLeaderboardResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": ["players:read"]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Get Players Leaderboard",
+        "tags": ["Player Management"],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": ["moderator", "admin"],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": ["players:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
     "/api/v1/players/get": {
       "get": {
         "description": "Return the list of all known and pending players from the central database.",
@@ -37053,7 +37717,7 @@
     },
     "/api/v1/players/{player_id}/history": {
       "get": {
-        "description": "Return session history and per-server playtime totals for a player.",
+        "description": "Return lifetime playtime totals and paginated/filtered session history for a player.",
         "operationId": "get_player_history",
         "parameters": [
           {
@@ -37075,6 +37739,65 @@
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "server_name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Server Name"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
             }
           }
         ],

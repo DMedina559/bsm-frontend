@@ -1992,6 +1992,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/players/analytics/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Players Activity
+     * @description Return active unique player counts, peak concurrency, and inactive player candidates.
+     */
+    get: operations["get_player_activity"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/players/analytics/leaderboard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Players Leaderboard
+     * @description Return top players ranked by playtime or session count.
+     */
+    get: operations["get_player_leaderboard"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/players/get": {
     parameters: {
       query?: never;
@@ -2153,7 +2193,7 @@ export interface paths {
     };
     /**
      * Get Single Player History
-     * @description Return session history and per-server playtime totals for a player.
+     * @description Return lifetime playtime totals and paginated/filtered session history for a player.
      */
     get: operations["get_player_history"];
     put?: never;
@@ -7177,6 +7217,39 @@ export interface components {
       xuid?: string | null;
     };
     /**
+     * GetPlayerActivityResponse
+     * @description Response model for player activity analytics, peak concurrency, and inactive players.
+     */
+    GetPlayerActivityResponse: {
+      /** Active 30D */
+      active_30d: number;
+      /** Active 7D */
+      active_7d: number;
+      /** Inactive Days */
+      inactive_days: number;
+      /** Inactive Players */
+      inactive_players?: components["schemas"]["InactivePlayerInfo"][];
+      /** Message */
+      message?: string | null;
+      /** Peak Concurrent 30D */
+      peak_concurrent_30d: number;
+      /** Peak Concurrent At */
+      peak_concurrent_at?: string | null;
+      /** Server Name */
+      server_name?: string | null;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      /** Total Known Players */
+      total_known_players: number;
+      /** Total Playtime Seconds */
+      total_playtime_seconds: number;
+      /** Total Sessions */
+      total_sessions: number;
+    };
+    /**
      * GetPlayerCustomValueResponse
      * @description Response model for reading a player custom key.
      */
@@ -7201,6 +7274,11 @@ export interface components {
      * @description Response model for a player's session history, playtime totals, and past gamertags.
      */
     GetPlayerHistoryResponse: {
+      /**
+       * Filtered Total
+       * @default 0
+       */
+      filtered_total?: number;
       /** Message */
       message?: string | null;
       /** Name History */
@@ -7220,6 +7298,27 @@ export interface components {
       total_playtime_seconds: number;
       /** Total Sessions */
       total_sessions: number;
+    };
+    /**
+     * GetPlayerLeaderboardResponse
+     * @description Response model for player playtime/sessions leaderboard.
+     */
+    GetPlayerLeaderboardResponse: {
+      /** Entries */
+      entries?: components["schemas"]["PlayerLeaderboardEntry"][];
+      /** Message */
+      message?: string | null;
+      /** Metric */
+      metric: "playtime" | "sessions";
+      /** Server Name */
+      server_name?: string | null;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      /** Window Days */
+      window_days?: number | null;
     };
     /**
      * GetPlayerModerationResponse
@@ -7459,6 +7558,26 @@ export interface components {
        * @default success
        */
       status?: "success" | "skipped" | "partial";
+    };
+    /**
+     * InactivePlayerInfo
+     * @description Summary of an inactive player candidate.
+     */
+    InactivePlayerInfo: {
+      /** Alias */
+      alias?: string | null;
+      /** Days Inactive */
+      days_inactive: number;
+      /** Last Seen At */
+      last_seen_at?: string | null;
+      /** Last Server */
+      last_server?: string | null;
+      /** Name */
+      name: string;
+      /** Player Id */
+      player_id: number;
+      /** Xuid */
+      xuid?: string | null;
     };
     /** InstallConfirmationResponse */
     InstallConfirmationResponse: {
@@ -8967,6 +9086,28 @@ export interface components {
       name: string;
       /** Xuid */
       xuid: string;
+    };
+    /**
+     * PlayerLeaderboardEntry
+     * @description Ranked player entry for playtime or session count leaderboards.
+     */
+    PlayerLeaderboardEntry: {
+      /** Alias */
+      alias?: string | null;
+      /** Last Seen At */
+      last_seen_at?: string | null;
+      /** Name */
+      name: string;
+      /** Player Id */
+      player_id: number;
+      /** Rank */
+      rank: number;
+      /** Total Playtime Seconds */
+      total_playtime_seconds: number;
+      /** Total Sessions */
+      total_sessions: number;
+      /** Xuid */
+      xuid?: string | null;
     };
     /**
      * PlayerModerationEventInfo
@@ -24310,6 +24451,217 @@ export interface operations {
       };
     };
   };
+  get_player_activity: {
+    parameters: {
+      query?: {
+        server_name?: string | null;
+        inactive_days?: number;
+        inactive_limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetPlayerActivityResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_player_leaderboard: {
+    parameters: {
+      query?: {
+        metric?: "playtime" | "sessions";
+        server_name?: string | null;
+        window_days?: number | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetPlayerLeaderboardResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
   list_players: {
     parameters: {
       query?: never;
@@ -25356,6 +25708,10 @@ export interface operations {
     parameters: {
       query?: {
         limit?: number;
+        offset?: number;
+        server_name?: string | null;
+        since?: string | null;
+        until?: string | null;
       };
       header?: never;
       path: {

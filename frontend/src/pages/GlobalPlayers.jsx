@@ -6,6 +6,7 @@ import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
 import PlayerCard from "../components/player/PlayerCard";
 import { ModerationEventList } from "../components/player/ModerationEventList";
+import { PlayerAnalyticsTab } from "../components/player/PlayerAnalyticsTab";
 import QueryStatus from "../components/QueryStatus";
 import TaskOutcome from "../components/TaskOutcome";
 import Timestamp from "../components/Timestamp";
@@ -138,9 +139,9 @@ const GlobalPlayers = () => {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
 
-  // Top-level Player Fleet tab: players | groups | bans
+  // Top-level Player Fleet tab: players | groups | bans | analytics
   const [fleetTab, setFleetTab] = useState(
-    /** @type {"players" | "groups" | "bans"} */ ("players"),
+    /** @type {"players" | "groups" | "bans" | "analytics"} */ ("players"),
   );
 
   // Fleet global bans & per-player moderation modal state
@@ -1460,7 +1461,23 @@ const GlobalPlayers = () => {
             Global Bans ({globalBans.length})
           </button>
         )}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={fleetTab === "analytics"}
+          className={`tab-button${fleetTab === "analytics" ? " active" : ""}`}
+          onClick={() => setFleetTab("analytics")}
+        >
+          Analytics
+        </button>
       </div>
+
+      {fleetTab === "analytics" && (
+        <PlayerAnalyticsTab
+          servers={servers ?? []}
+          onOpenPlayer={(pid) => navigate(`/players/${pid}`)}
+        />
+      )}
 
       {fleetTab === "groups" && canViewGroups && (
         <div className="global-players-panel player-fleet-tab-panel">
