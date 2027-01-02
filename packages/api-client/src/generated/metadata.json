@@ -28,7 +28,7 @@
       "bsm_settings"
     ]
   },
-  "schemaHash": "5933fb0d283bc8058d78e870b5d3c4408e3bbb5f97cd0bade26663acaa4279e8",
+  "schemaHash": "ecf2c7fa57ab9e9c17c2ec98ba59f21eb33ac2ffccdfc798d7a3fa9a8cc5174d",
   "openapiVersion": "3.1.0",
   "title": "Bedrock Server Manager",
   "source": "DMedina559/bedrock-server-manager: bedrock_server_manager.web.contract",
@@ -260,6 +260,7 @@
     "update_player",
     "update_player_access",
     "update_player_group",
+    "update_player_moderation_event",
     "update_plugin_credentials",
     "update_plugin_settings",
     "update_server",

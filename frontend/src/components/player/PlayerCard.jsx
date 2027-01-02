@@ -1,5 +1,6 @@
 import React, { memo } from "react";
 import {
+  AlertTriangle,
   ArrowRightLeft,
   Ban,
   Clock,
@@ -117,6 +118,15 @@ function PlayerCard({
             {isOnline && isBanned && (
               <span className="player-card-ban-pill">
                 <Ban size={11} aria-hidden="true" /> BANNED
+              </span>
+            )}
+            {(player.active_warnings || 0) > 0 && (
+              <span
+                className="player-card-warn-pill"
+                title={`${player.active_warnings} active warning${player.active_warnings === 1 ? "" : "s"}`}
+              >
+                <AlertTriangle size={11} aria-hidden="true" />{" "}
+                {player.active_warnings}
               </span>
             )}
             {player.linkedUsername && (

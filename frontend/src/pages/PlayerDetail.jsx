@@ -371,6 +371,32 @@ const PlayerDetail = () => {
     }
   };
 
+  const handleUpdateModerationStatus = async (eventId, nextStatus) => {
+    if (!player) return;
+    let resolutionNote = null;
+    if (nextStatus === "disputed" || nextStatus === "voided") {
+      const prompted = window.prompt(
+        `Optional note for marking this event as ${nextStatus}:`,
+        "",
+      );
+      if (prompted === null) return;
+      resolutionNote = prompted.trim() || null;
+    }
+    try {
+      await writeOperation("update_player_moderation_event", {
+        path: { player_id: player.id, event_id: eventId },
+        body: {
+          status: nextStatus,
+          ...(resolutionNote ? { resolution_note: resolutionNote } : {}),
+        },
+      });
+      addToast(`Moderation event marked as ${nextStatus}.`, "success");
+      await loadAll();
+    } catch (err) {
+      addToast(err.message || "Failed to update moderation status.", "error");
+    }
+  };
+
   const handleApplyGlobalBan = async () => {
     if (!player?.xuid) {
       addToast("Verified XUID is required to globally ban a player.", "error");
@@ -1084,33 +1110,107 @@ const PlayerDetail = () => {
                   <thead>
                     <tr>
                       <th>Action</th>
+                      <th>Status</th>
                       <th>Scope</th>
                       <th>Reason</th>
                       <th>Actor</th>
                       <th>When</th>
+                      {canWarn && <th>Resolve</th>}
                     </tr>
                   </thead>
                   <tbody>
-                    {moderationEvents.map((ev) => (
-                      <tr key={ev.id}>
-                        <td>
-                          <span className="global-players-badge global-players-badge-muted">
-                            {ev.action}
-                          </span>
-                        </td>
-                        <td>{ev.server_name || "Global"}</td>
-                        <td>
-                          {ev.reason || "—"}
-                          {ev.expires_at
-                            ? ` (expires ${formatRelativeTime(ev.expires_at)})`
-                            : ""}
-                        </td>
-                        <td>{ev.actor_username || "—"}</td>
-                        <td>
-                          <Timestamp value={ev.created_at} />
-                        </td>
-                      </tr>
-                    ))}
+                    {moderationEvents.map((ev) => {
+                      const evStatus = ev.status || "active";
+                      return (
+                        <tr
+                          key={ev.id}
+                          className={
+                            evStatus === "voided" ? "moderation-row-voided" : ""
+                          }
+                        >
+                          <td>
+                            <span className="global-players-badge global-players-badge-muted">
+                              {ev.action}
+                            </span>
+                          </td>
+                          <td>
+                            <span
+                              className={`moderation-status-badge moderation-status-${evStatus}`}
+                            >
+                              {evStatus}
+                            </span>
+                            {(ev.resolution_note || ev.resolved_by) && (
+                              <div className="moderation-resolution-meta">
+                                {ev.resolution_note || ""}
+                                {ev.resolved_by ? ` (${ev.resolved_by})` : ""}
+                              </div>
+                            )}
+                          </td>
+                          <td>{ev.server_name || "Global"}</td>
+                          <td>
+                            {ev.reason || "—"}
+                            {ev.expires_at
+                              ? ` (expires ${formatRelativeTime(ev.expires_at)})`
+                              : ""}
+                          </td>
+                          <td>{ev.actor_username || "—"}</td>
+                          <td>
+                            <Timestamp value={ev.created_at} />
+                          </td>
+                          {canWarn && (
+                            <td>
+                              <div className="moderation-status-actions">
+                                {evStatus !== "disputed" && (
+                                  <button
+                                    type="button"
+                                    className="action-button secondary-button compact"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      handleUpdateModerationStatus(
+                                        ev.id,
+                                        "disputed",
+                                      )
+                                    }
+                                  >
+                                    Dispute
+                                  </button>
+                                )}
+                                {evStatus !== "voided" && (
+                                  <button
+                                    type="button"
+                                    className="action-button secondary-button compact"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      handleUpdateModerationStatus(
+                                        ev.id,
+                                        "voided",
+                                      )
+                                    }
+                                  >
+                                    Void
+                                  </button>
+                                )}
+                                {evStatus !== "active" && (
+                                  <button
+                                    type="button"
+                                    className="action-button secondary-button compact"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      handleUpdateModerationStatus(
+                                        ev.id,
+                                        "active",
+                                      )
+                                    }
+                                  >
+                                    Restore
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          )}
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

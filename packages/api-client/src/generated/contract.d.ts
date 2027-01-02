@@ -2184,6 +2184,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/players/{player_id}/moderation/{event_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Patch Update Player Moderation Event
+     * @description Update the status (active, disputed, voided) of a player moderation event.
+     */
+    patch: operations["update_player_moderation_event"];
+    trace?: never;
+  };
   "/api/v1/players/{player_id}/user": {
     parameters: {
       query?: never;
@@ -7602,6 +7622,11 @@ export interface components {
      * @description Full known or pending player directory record.
      */
     KnownPlayerInfo: {
+      /**
+       * Active Warnings
+       * @default 0
+       */
+      active_warnings?: number;
       /** Alias */
       alias?: string | null;
       /** Custom */
@@ -8966,8 +8991,19 @@ export interface components {
       player_name: string;
       /** Reason */
       reason?: string | null;
+      /** Resolution Note */
+      resolution_note?: string | null;
+      /** Resolved At */
+      resolved_at?: string | null;
+      /** Resolved By */
+      resolved_by?: string | null;
       /** Server Name */
       server_name?: string | null;
+      /**
+       * Status
+       * @default active
+       */
+      status?: "active" | "disputed" | "voided";
       /** Xuid */
       xuid?: string | null;
     };
@@ -11876,6 +11912,30 @@ export interface components {
     /** UpdatePlayerGroupResponse */
     UpdatePlayerGroupResponse: {
       group: components["schemas"]["PlayerGroupInfo"];
+      /** Message */
+      message?: string | null;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
+    /**
+     * UpdatePlayerModerationPayload
+     * @description Request payload for updating a moderation event's resolution status.
+     */
+    UpdatePlayerModerationPayload: {
+      /** Resolution Note */
+      resolution_note?: string | null;
+      /** Status */
+      status: "active" | "disputed" | "voided";
+    };
+    /**
+     * UpdatePlayerModerationResponse
+     * @description Response model for updating a moderation event's resolution status.
+     */
+    UpdatePlayerModerationResponse: {
+      event: components["schemas"]["PlayerModerationEventInfo"];
       /** Message */
       message?: string | null;
       /**
@@ -25418,6 +25478,114 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["GetPlayerModerationResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  update_player_moderation_event: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        player_id: number;
+        event_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdatePlayerModerationPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UpdatePlayerModerationResponse"];
         };
       };
       /** @description Bad Request */

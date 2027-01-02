@@ -4617,6 +4617,46 @@
     "bodyTypes": [],
     "responseType": "json"
   },
+  "update_player_moderation_event": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["bans:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["bans:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "PATCH",
+    "path": "/api/v1/players/{player_id}/moderation/{event_id}",
+    "parameters": [
+      {
+        "name": "player_id",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "event_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
+    "responseType": "json"
+  },
   "link_player_user": {
     "security": [
       {
