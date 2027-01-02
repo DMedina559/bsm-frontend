@@ -1,15 +1,18 @@
 import { callOperation } from "../api/operations";
 import { queryKeys } from "../app/queryKeys";
 import { useAccess } from "../app/useAccess";
+import { usePreference } from "../app/usePreference";
 import { useResourceQuery, useResourceMutation } from "../app/resourceQueries";
 import Modal from "../components/Modal";
+import PlayerCard from "../components/player/PlayerCard";
 import QueryStatus from "../components/QueryStatus";
 import TaskOutcome from "../components/TaskOutcome";
 import Timestamp from "../components/Timestamp";
-import { LoadingState, SearchInput } from "../components/ui";
+import { EmptyState, LoadingState, SearchInput } from "../components/ui";
 import { useDialog } from "../contexts/DialogContext";
 import { useServer } from "../contexts/ServerContext";
 import { useToast } from "../contexts/ToastContext";
+import { useNavigate } from "react-router-dom";
 import { isValidXuid, XUID_ERROR_MESSAGE } from "../utils/xuid";
 import {
   formatDuration,
@@ -34,8 +37,11 @@ import {
   Clock,
   Download,
   FileText,
+  Grid2X2,
   History,
+  LayoutGrid,
   Link2,
+  List,
   Pencil,
   Plus,
   RefreshCw,
@@ -72,11 +78,22 @@ const GLOBAL_BAN_DURATIONS = [
   { label: "30 days", seconds: "2592000" },
 ];
 
+const PLAYER_LAYOUTS = [
+  { id: "grid", label: "Grid", Icon: LayoutGrid },
+  { id: "compact", label: "Compact", Icon: Grid2X2 },
+  { id: "list", label: "List", Icon: List },
+];
+
 const GlobalPlayers = () => {
   const { confirmAction } = useDialog();
   const { access } = useAccess();
-  const { servers } = useServer();
+  const { servers, setSelectedServer } = useServer();
   const { addToast } = useToast();
+  const navigate = useNavigate();
+  const [viewLayout, setViewLayout] = usePreference(
+    "playerFleetLayout",
+    "grid",
+  );
 
   const canScanPlayers = access("scan_players").state !== "denied";
   const canAddPlayers = access("add_players").state !== "denied";
@@ -136,6 +153,21 @@ const GlobalPlayers = () => {
   const [warnReason, setWarnReason] = useState("");
   const [globalBanReason, setGlobalBanReason] = useState("");
   const [globalBanDuration, setGlobalBanDuration] = useState("");
+
+  // Quick live action modal state (Message / Kick / Transfer from PlayerCard)
+  const [quickAction, setQuickAction] = useState(
+    /** @type {{ type: "kick" | "message" | "transfer", player: any, serverName: string } | null} */ (
+      null
+    ),
+  );
+  const [quickKickReason, setQuickKickReason] = useState("");
+  const [quickMessageText, setQuickMessageText] = useState("");
+  const [quickMessageMode, setQuickMessageMode] = useState(
+    /** @type {"tell" | "title" | "actionbar"} */ ("tell"),
+  );
+  const [quickTransferServer, setQuickTransferServer] = useState("");
+  const [quickTransferHost, setQuickTransferHost] = useState("");
+  const [quickTransferPort, setQuickTransferPort] = useState("19132");
 
   // Edit player modal state
   const [editingPlayer, setEditingPlayer] = useState(
@@ -458,6 +490,82 @@ const GlobalPlayers = () => {
       }
     } catch (error) {
       addToast(error.message || "Failed to remove global ban.", "error");
+    }
+  };
+
+  const handleOpenProfile = useCallback(
+    (player) => {
+      if (typeof player?.id === "number") {
+        navigate(`/players/${player.id}`);
+      }
+    },
+    [navigate],
+  );
+
+  const handleOpenServer = useCallback(
+    async (serverName) => {
+      if ((await setSelectedServer(serverName)) !== false) {
+        navigate("/monitor");
+      }
+    },
+    [setSelectedServer, navigate],
+  );
+
+  const handleOpenQuickAction = useCallback((type, player, serverName) => {
+    setQuickAction({ type, player, serverName });
+    setQuickKickReason("");
+    setQuickMessageText("");
+    setQuickMessageMode("tell");
+    setQuickTransferServer("");
+    setQuickTransferHost("");
+    setQuickTransferPort("19132");
+  }, []);
+
+  const handleSubmitQuickAction = async () => {
+    if (!quickAction) return;
+    const { type, player, serverName } = quickAction;
+    try {
+      if (type === "kick") {
+        await writeOperation("kick_server_players", {
+          path: { server_name: serverName },
+          body: {
+            players: [player.name],
+            reason: quickKickReason.trim() || null,
+          },
+        });
+        addToast(`Kicked ${player.name} from ${serverName}.`, "success");
+      } else if (type === "message") {
+        await writeOperation("message_server_players", {
+          path: { server_name: serverName },
+          body: {
+            players: [player.name],
+            message: quickMessageText.trim(),
+            mode: quickMessageMode,
+          },
+        });
+        addToast(`Message sent to ${player.name}.`, "success");
+      } else if (type === "transfer") {
+        const parsedPort = quickTransferPort.trim()
+          ? Number(quickTransferPort)
+          : null;
+        await writeOperation("transfer_server_players", {
+          path: { server_name: serverName },
+          body: {
+            players: [player.name],
+            ...(quickTransferServer
+              ? { target_server: quickTransferServer }
+              : {}),
+            ...(quickTransferHost.trim()
+              ? { host: quickTransferHost.trim() }
+              : {}),
+            ...(parsedPort !== null ? { port: parsedPort } : {}),
+          },
+        });
+        addToast(`Transfer initiated for ${player.name}.`, "success");
+      }
+      setQuickAction(null);
+    } catch (error) {
+      addToast(error.message || `Failed to ${type} ${player.name}.`, "error");
     }
   };
 
@@ -1385,9 +1493,47 @@ const GlobalPlayers = () => {
               ))}
             </div>
           </div>
-          <span className="global-players-count-pill">
-            Showing {filteredPlayers.length} of {players.length}
-          </span>
+          <div className="player-fleet-toolbar-right">
+            {viewLayout !== "list" &&
+              canRemovePlayers &&
+              visibleIds.length > 0 && (
+                <label className="player-fleet-select-all">
+                  <input
+                    type="checkbox"
+                    checked={allVisibleSelected}
+                    onChange={toggleSelectAll}
+                    disabled={actionLoading}
+                    aria-label="Select all players"
+                  />
+                  <span>Select all</span>
+                </label>
+              )}
+            <div
+              className="layout-toggle"
+              role="group"
+              aria-label="Player fleet layout"
+            >
+              {PLAYER_LAYOUTS.map((item) => {
+                const LayoutIcon = item.Icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`action-button secondary compact${viewLayout === item.id ? " is-active" : ""}`}
+                    aria-pressed={viewLayout === item.id}
+                    onClick={() => setViewLayout(item.id)}
+                    title={`${item.label} view`}
+                  >
+                    <LayoutIcon size={14} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <span className="global-players-count-pill">
+              Showing {filteredPlayers.length} of {players.length}
+            </span>
+          </div>
         </div>
 
         {/* Bulk Actions Bar */}
@@ -1422,9 +1568,89 @@ const GlobalPlayers = () => {
           </div>
         )}
 
-        {/* Player List */}
+        {/* Player Fleet Cards or List Table */}
         {initialLoading ? (
           <LoadingState label="Loading players…" />
+        ) : viewLayout !== "list" ? (
+          filteredPlayers.length > 0 ? (
+            <div
+              className={`server-grid overview-server-grid player-fleet-card-grid overview-layout-${viewLayout}`}
+            >
+              {filteredPlayers.map((player) => {
+                const rowKey =
+                  player.id != null
+                    ? `id:${player.id}`
+                    : player.xuid
+                      ? `xuid:${player.xuid}`
+                      : `name:${normalizeName(player.name)}`;
+                const primaryServer = player.onlineServers?.[0] || null;
+                return (
+                  <PlayerCard
+                    key={rowKey}
+                    player={player}
+                    globalBan={
+                      player.xuid
+                        ? (globalBanByXuid.get(player.xuid) ?? null)
+                        : null
+                    }
+                    compact={viewLayout === "compact"}
+                    selected={
+                      typeof player.id === "number" &&
+                      selectedIdSet.has(player.id)
+                    }
+                    canSelect={canRemovePlayers}
+                    canViewHistory={canViewHistory}
+                    canViewModeration={
+                      canViewModeration || canWarnPlayers || canManageGlobalBans
+                    }
+                    canEdit={canEditPlayers}
+                    canRemove={canRemovePlayers}
+                    canMessage={
+                      Boolean(primaryServer) &&
+                      access("message_server_players", primaryServer).state !==
+                        "denied"
+                    }
+                    canKick={
+                      Boolean(primaryServer) &&
+                      access("kick_server_players", primaryServer).state !==
+                        "denied"
+                    }
+                    canTransfer={
+                      Boolean(primaryServer) &&
+                      access("transfer_server_players", primaryServer).state !==
+                        "denied"
+                    }
+                    busy={actionLoading}
+                    onToggleSelect={toggleSelectRow}
+                    onOpenProfile={handleOpenProfile}
+                    onOpenServer={handleOpenServer}
+                    onOpenHistory={handleOpenHistory}
+                    onOpenModeration={handleOpenModeration}
+                    onEdit={handleEditPlayer}
+                    onRemove={handleRemovePlayer}
+                    onMessage={(p, srv) =>
+                      handleOpenQuickAction("message", p, srv)
+                    }
+                    onKick={(p, srv) => handleOpenQuickAction("kick", p, srv)}
+                    onTransfer={(p, srv) =>
+                      handleOpenQuickAction("transfer", p, srv)
+                    }
+                  />
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<Users size={22} />}
+              title={
+                searchQuery.trim()
+                  ? `No players match "${searchQuery.trim()}".`
+                  : statusFilter !== "all"
+                    ? `No ${statusFilter} players found.`
+                    : "No players found in database. Scan logs or add manually."
+              }
+            />
+          )
         ) : (
           <div className="table-responsive-wrapper">
             <table className="server-table responsive-card-table">
@@ -2242,6 +2468,163 @@ const GlobalPlayers = () => {
                 )}
               </div>
             )}
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(quickAction)}
+        onClose={() => setQuickAction(null)}
+        closeDisabled={actionLoading}
+        title={
+          quickAction
+            ? quickAction.type === "kick"
+              ? `Kick ${quickAction.player.name}`
+              : quickAction.type === "message"
+                ? `Message ${quickAction.player.name}`
+                : `Transfer ${quickAction.player.name}`
+            : ""
+        }
+      >
+        {quickAction && (
+          <div className="online-modal-body">
+            {quickAction.type === "kick" && (
+              <div className="online-modal-field">
+                <label className="form-label" htmlFor="pf-quick-kick-reason">
+                  Reason (Optional)
+                </label>
+                <input
+                  id="pf-quick-kick-reason"
+                  type="text"
+                  className="form-input"
+                  value={quickKickReason}
+                  onChange={(e) => setQuickKickReason(e.target.value)}
+                  placeholder="e.g. AFK"
+                  autoFocus
+                />
+              </div>
+            )}
+
+            {quickAction.type === "message" && (
+              <>
+                <div className="online-modal-field">
+                  <label className="form-label" htmlFor="pf-quick-msg-mode">
+                    Delivery Mode
+                  </label>
+                  <select
+                    id="pf-quick-msg-mode"
+                    className="form-input"
+                    value={quickMessageMode}
+                    onChange={(e) =>
+                      setQuickMessageMode(
+                        /** @type {"tell" | "title" | "actionbar"} */ (
+                          e.target.value
+                        ),
+                      )
+                    }
+                  >
+                    <option value="tell">Private Whisper (/tell)</option>
+                    <option value="title">Screen Title (/title)</option>
+                    <option value="actionbar">Action Bar</option>
+                  </select>
+                </div>
+                <div className="online-modal-field">
+                  <label className="form-label" htmlFor="pf-quick-msg-text">
+                    Message *
+                  </label>
+                  <input
+                    id="pf-quick-msg-text"
+                    type="text"
+                    className="form-input"
+                    value={quickMessageText}
+                    onChange={(e) => setQuickMessageText(e.target.value)}
+                    placeholder="Enter message..."
+                    autoFocus
+                  />
+                </div>
+              </>
+            )}
+
+            {quickAction.type === "transfer" && (
+              <>
+                <div className="online-modal-field">
+                  <label className="form-label" htmlFor="pf-quick-transfer-srv">
+                    Target Fleet Server (Optional)
+                  </label>
+                  <select
+                    id="pf-quick-transfer-srv"
+                    className="form-input"
+                    value={quickTransferServer}
+                    onChange={(e) => setQuickTransferServer(e.target.value)}
+                  >
+                    <option value="">Custom host &amp; port</option>
+                    {(servers ?? [])
+                      .filter((s) => s.name !== quickAction.serverName)
+                      .map((s) => (
+                        <option key={s.name} value={s.name}>
+                          {s.name} ({s.running ? "Running" : "Stopped"})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                <div className="online-modal-field">
+                  <label
+                    className="form-label"
+                    htmlFor="pf-quick-transfer-host"
+                  >
+                    Hostname or IP
+                  </label>
+                  <input
+                    id="pf-quick-transfer-host"
+                    type="text"
+                    className="form-input"
+                    value={quickTransferHost}
+                    onChange={(e) => setQuickTransferHost(e.target.value)}
+                    placeholder="play.example.com"
+                  />
+                </div>
+                <div className="online-modal-field">
+                  <label
+                    className="form-label"
+                    htmlFor="pf-quick-transfer-port"
+                  >
+                    Port
+                  </label>
+                  <input
+                    id="pf-quick-transfer-port"
+                    type="text"
+                    className="form-input"
+                    value={quickTransferPort}
+                    onChange={(e) => setQuickTransferPort(e.target.value)}
+                  />
+                </div>
+              </>
+            )}
+
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="action-button secondary"
+                onClick={() => setQuickAction(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={`action-button ${quickAction.type === "kick" ? "danger-button" : "primary-button"}`}
+                disabled={
+                  actionLoading ||
+                  (quickAction.type === "message" &&
+                    !quickMessageText.trim()) ||
+                  (quickAction.type === "transfer" &&
+                    !quickTransferServer &&
+                    !quickTransferHost.trim())
+                }
+                onClick={handleSubmitQuickAction}
+              >
+                Confirm
+              </button>
+            </div>
           </div>
         )}
       </Modal>

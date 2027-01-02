@@ -829,6 +829,240 @@
   max-width: 150px;
 }
 
+.player-fleet-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.player-fleet-toolbar-right .layout-toggle {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.player-fleet-toolbar-right .layout-toggle .is-active {
+  border-color: var(--bsm-accent);
+  color: var(--bsm-text);
+}
+
+.player-fleet-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: calc(14px * var(--bsm-spacing-scale));
+}
+
+.player-fleet-card-grid.overview-layout-compact {
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+}
+
+.player-fleet-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: calc(14px * var(--bsm-spacing-scale));
+  border: 1px solid var(--bsm-border);
+  border-radius: var(--bsm-radius-md);
+  background: var(--bsm-surface);
+  transition:
+    border-color 0.15s ease,
+    transform 0.12s ease;
+}
+
+.player-fleet-card:hover {
+  border-color: var(--bsm-accent);
+}
+
+.player-fleet-card.is-status-online {
+  border-left: 3px solid var(--bsm-success, #22c55e);
+}
+
+.player-fleet-card.is-status-banned {
+  border-left: 3px solid var(--bsm-danger, #dc2626);
+}
+
+.player-fleet-card.is-selected {
+  border-color: var(--bsm-accent);
+}
+
+.player-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.player-card-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  background: var(--bsm-surface-elevated, var(--bsm-surface));
+  border: 2px solid var(--bsm-border);
+  flex-shrink: 0;
+}
+
+.player-card-avatar.is-online {
+  border-color: var(--bsm-success, #22c55e);
+}
+
+.player-card-avatar.is-banned {
+  border-color: var(--bsm-danger, #dc2626);
+}
+
+.player-card-identity {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.player-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.player-card-title-row h3 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-card-alias,
+.player-card-linked-pill,
+.player-card-ban-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  border: 1px solid var(--bsm-border);
+  background: var(--bsm-surface-elevated, var(--bsm-surface));
+  color: var(--bsm-muted);
+}
+
+.player-card-ban-pill {
+  border-color: var(--bsm-danger, #dc2626);
+  color: var(--bsm-danger, #dc2626);
+}
+
+.player-card-status-online {
+  color: var(--bsm-success, #22c55e);
+}
+
+.player-card-status-banned {
+  color: var(--bsm-danger, #dc2626);
+}
+
+.player-card-status-pending,
+.player-card-status-offline {
+  color: var(--bsm-muted);
+}
+
+.player-card-select {
+  position: relative;
+  z-index: 2;
+  cursor: pointer;
+}
+
+.player-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  z-index: 1;
+  font-size: var(--bsm-small-size);
+}
+
+.player-card-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.player-card-meta-icon {
+  color: var(--bsm-muted);
+  flex-shrink: 0;
+}
+
+.player-card-meta-muted {
+  color: var(--bsm-muted);
+}
+
+.player-card-server-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.player-card-server-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--bsm-border);
+  border-radius: 999px;
+  background: var(--bsm-surface-elevated, var(--bsm-surface));
+  color: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+  position: relative;
+  z-index: 2;
+}
+
+.player-card-server-pill:hover {
+  border-color: var(--bsm-accent);
+}
+
+.player-card-xuid {
+  font-size: 0.78rem;
+  color: var(--bsm-muted);
+}
+
+.player-card-ban-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--bsm-danger, #dc2626);
+  font-size: 0.78rem;
+}
+
+.player-card-notes {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--bsm-muted);
+  font-size: 0.78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--bsm-border);
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+}
+
 @media (max-width: 768px) {
   .global-players-panel {
     padding: calc(12px * var(--bsm-spacing-scale));

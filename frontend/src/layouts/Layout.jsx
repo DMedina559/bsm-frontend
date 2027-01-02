@@ -41,6 +41,7 @@ const FLUID_ROUTES = new Set([
   "/access-control",
   "/online-players",
   "/global-players",
+  "/players",
   "/server-properties",
   "/application-monitor",
   "/plugins",
