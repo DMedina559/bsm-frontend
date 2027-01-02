@@ -853,6 +853,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/bans/global/add": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Add Global Ban
+     * @description Add or update players on the global (all-server) ban list.
+     */
+    post: operations["add_global_ban"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/bans/global/get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Global Bans
+     * @description Get all global (all-server) bans.
+     */
+    get: operations["get_global_bans"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/bans/global/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Remove Global Ban
+     * @description Remove players from the global ban list by XUID.
+     */
+    delete: operations["remove_global_ban"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/content/addons": {
     parameters: {
       query?: never;
@@ -1992,6 +2052,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/players/{player_id}/moderation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Single Player Moderation
+     * @description Return moderation history (bans, unbans, kicks, warnings) for a player.
+     */
+    get: operations["get_player_moderation"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/players/{player_id}/user": {
     parameters: {
       query?: never;
@@ -2006,6 +2086,26 @@ export interface paths {
      */
     put: operations["link_player_user"];
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/players/{player_id}/warnings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Add Player Warning
+     * @description Issue an administrative warning/strike to a known player.
+     */
+    post: operations["add_player_warning"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3177,6 +3277,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/server/{server_name}/players/kick": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Kick Server Players
+     * @description Kick one or more online players from a running server.
+     */
+    post: operations["kick_server_players"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/server/{server_name}/players/message": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Message Server Players
+     * @description Send a whisper, title, or actionbar message to online players.
+     */
+    post: operations["message_server_players"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/server/{server_name}/players/transfer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Transfer Server Players
+     * @description Transfer one or more online players to another server or host:port.
+     */
+    post: operations["transfer_server_players"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/server/{server_name}/process": {
     parameters: {
       query?: never;
@@ -3765,7 +3925,7 @@ export interface paths {
     post?: never;
     /**
      * Purge Plugin Data
-     * @description Preview or delete a plugin's data directory (requires step-up auth for active plugins).
+     * @description Preview or delete a plugin's data directory (requires step-up auth for actual purges).
      */
     delete: operations["purge_plugin_data"];
     options?: never;
@@ -4098,6 +4258,51 @@ export interface components {
        * @default success
        */
       status?: "success" | "skipped" | "partial";
+    };
+    /**
+     * AddGlobalBanResponse
+     * @description Batch response for adding or updating global bans.
+     */
+    AddGlobalBanResponse: {
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
+      /** Message */
+      message: string;
+      /** Skipped */
+      skipped?: string[];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "partial" | "skipped" | "failed";
+    };
+    /**
+     * AddPlayerWarningPayload
+     * @description Request payload for issuing an administrative warning to a player.
+     */
+    AddPlayerWarningPayload: {
+      /** Reason */
+      reason: string;
+      /** Server Name */
+      server_name?: string | null;
+    };
+    /**
+     * AddPlayerWarningResponse
+     * @description Response model for issuing an administrative warning.
+     */
+    AddPlayerWarningResponse: {
+      event: components["schemas"]["PlayerModerationEventInfo"];
+      /** Message */
+      message?: string | null;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
     };
     /**
      * AddPlayersManuallyResponse
@@ -4729,7 +4934,7 @@ export interface components {
     };
     /**
      * BanAddRequest
-     * @description Request model for adding or updating server bans.
+     * @description Request model for adding or updating server or global bans.
      */
     BanAddRequest: {
       /**
@@ -4751,18 +4956,37 @@ export interface components {
       alias?: string | null;
       /** Banned At */
       banned_at?: string | null;
+      /** Banned By */
+      banned_by?: string | null;
+      /** Expires At */
+      expires_at?: string | null;
+      /** Id */
+      id?: number | null;
+      /**
+       * Is Global
+       * @default false
+       */
+      is_global?: boolean;
       /** Player Name */
       player_name: string;
       /** Reason */
       reason?: string | null;
+      /** Server Name */
+      server_name?: string | null;
+      /** Unban Schedule Id */
+      unban_schedule_id?: string | null;
       /** Xuid */
       xuid: string;
     };
     /**
      * BanPlayerPayload
-     * @description Single player entry for server ban batch addition.
+     * @description Single player entry for server or global ban batch addition.
      */
     BanPlayerPayload: {
+      /** Duration Seconds */
+      duration_seconds?: number | null;
+      /** Expires At */
+      expires_at?: string | null;
       /** Name */
       name: string;
       /** Reason */
@@ -4772,7 +4996,7 @@ export interface components {
     };
     /**
      * BanRemoveRequest
-     * @description Request model for removing server bans by XUID.
+     * @description Request model for removing server or global bans by XUID.
      */
     BanRemoveRequest: {
       /**
@@ -4780,6 +5004,8 @@ export interface components {
        * @description List of player XUIDs to unban.
        */
       players: string[];
+      /** Reason */
+      reason?: string | null;
     };
     /** BaseApiResponse */
     BaseApiResponse: {
@@ -5232,6 +5458,16 @@ export interface components {
        * @default false
        */
       purge_expired_sessions?: boolean;
+      /**
+       * Purge Player Name History
+       * @default false
+       */
+      purge_player_name_history?: boolean;
+      /**
+       * Purge Player Sessions
+       * @default false
+       */
+      purge_player_sessions?: boolean;
       /**
        * Purge Scheduler History
        * @default false
@@ -6648,6 +6884,18 @@ export interface components {
        */
       truncated?: boolean;
     };
+    /** GetGlobalBansResponse */
+    GetGlobalBansResponse: {
+      /** Bans */
+      bans: components["schemas"]["BanInfo"][];
+      /** Message */
+      message?: string | null;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
     /**
      * GetPacketLimitConfigResponse
      * @description Response model containing parsed and raw ``packetlimitconfig.json``.
@@ -6727,6 +6975,25 @@ export interface components {
       total_playtime_seconds: number;
       /** Total Sessions */
       total_sessions: number;
+    };
+    /**
+     * GetPlayerModerationResponse
+     * @description Response model for a player's moderation history.
+     */
+    GetPlayerModerationResponse: {
+      /** Events */
+      events?: components["schemas"]["PlayerModerationEventInfo"][];
+      /** Message */
+      message?: string | null;
+      /** Player Id */
+      player_id: number;
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+      /** Total */
+      total: number;
     };
     /** GetPlayerResponse */
     GetPlayerResponse: {
@@ -7068,6 +7335,42 @@ export interface components {
       fingerprint?: string | null;
       /** Updated At */
       updated_at?: string | null;
+    };
+    /**
+     * KickPlayersPayload
+     * @description Request payload for kicking one or more online players from a server.
+     */
+    KickPlayersPayload: {
+      /**
+       * Players
+       * @description List of online player gamertags to kick.
+       */
+      players: string[];
+      /** Reason */
+      reason?: string | null;
+    };
+    /**
+     * KickPlayersResponse
+     * @description Batch response for kicking online players.
+     */
+    KickPlayersResponse: {
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
+      /** Message */
+      message: string;
+      /** Server Name */
+      server_name: string;
+      /** Skipped */
+      skipped?: string[];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "partial" | "skipped" | "failed";
     };
     /**
      * KnownPlayerInfo
@@ -7910,6 +8213,47 @@ export interface components {
        */
       kind?: "plugin" | "theme" | null;
     };
+    /**
+     * MessagePlayersPayload
+     * @description Request payload for sending a private message/title to online players.
+     */
+    MessagePlayersPayload: {
+      /** Message */
+      message: string;
+      /**
+       * Mode
+       * @default tell
+       */
+      mode?: "tell" | "title" | "actionbar";
+      /**
+       * Players
+       * @description List of online player gamertags to message.
+       */
+      players: string[];
+    };
+    /**
+     * MessagePlayersResponse
+     * @description Batch response for messaging online players.
+     */
+    MessagePlayersResponse: {
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
+      /** Message */
+      message: string;
+      /** Server Name */
+      server_name: string;
+      /** Skipped */
+      skipped?: string[];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "partial" | "skipped" | "failed";
+    };
     /** MetricsDiagnostics */
     MetricsDiagnostics: {
       /**
@@ -8311,6 +8655,34 @@ export interface components {
       name: string;
       /** Xuid */
       xuid: string;
+    };
+    /**
+     * PlayerModerationEventInfo
+     * @description Recorded moderation event for a player.
+     */
+    PlayerModerationEventInfo: {
+      /** Action */
+      action: "ban" | "unban" | "kick" | "warn";
+      /** Actor User Id */
+      actor_user_id?: number | null;
+      /** Actor Username */
+      actor_username?: string | null;
+      /** Created At */
+      created_at: string;
+      /** Expires At */
+      expires_at?: string | null;
+      /** Id */
+      id: number;
+      /** Player Id */
+      player_id?: number | null;
+      /** Player Name */
+      player_name: string;
+      /** Reason */
+      reason?: string | null;
+      /** Server Name */
+      server_name?: string | null;
+      /** Xuid */
+      xuid?: string | null;
     };
     /**
      * PlayerNameHistoryEntry
@@ -9446,6 +9818,27 @@ export interface components {
        */
       status?: "success" | "partial" | "skipped" | "failed";
     };
+    /**
+     * RemoveGlobalBanResponse
+     * @description Batch response for removing global bans.
+     */
+    RemoveGlobalBanResponse: {
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
+      /** Message */
+      message: string;
+      /** Skipped */
+      skipped?: string[];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "partial" | "skipped" | "failed";
+    };
     /** RemovePermissionsResponse */
     RemovePermissionsResponse: {
       /** Applied */
@@ -9820,6 +10213,13 @@ export interface components {
       options?: {
         [key: string]: components["schemas"]["JsonValue"];
       };
+      /** Run At */
+      run_at?: string | null;
+      /**
+       * Schedule Kind
+       * @default recurring
+       */
+      schedule_kind?: "recurring" | "once";
       /** Targets */
       targets?: {
         [key: string]: components["schemas"]["JsonValue"];
@@ -9894,6 +10294,13 @@ export interface components {
       options?: {
         [key: string]: components["schemas"]["JsonValue"];
       };
+      /** Run At */
+      run_at?: string | null;
+      /**
+       * Schedule Kind
+       * @default recurring
+       */
+      schedule_kind?: "recurring" | "once";
       /** Targets */
       targets?: {
         [key: string]: components["schemas"]["JsonValue"];
@@ -10874,6 +11281,46 @@ export interface components {
        * @description One-time remembered-device credential; omitted in cookie mode. Store only when explicitly requested.
        */
       trusted_device_token?: string | null;
+    };
+    /**
+     * TransferPlayersPayload
+     * @description Request payload for transferring online players to another server or host.
+     */
+    TransferPlayersPayload: {
+      /** Host */
+      host?: string | null;
+      /**
+       * Players
+       * @description List of online player gamertags to transfer.
+       */
+      players: string[];
+      /** Port */
+      port?: number | null;
+      /** Target Server */
+      target_server?: string | null;
+    };
+    /**
+     * TransferPlayersResponse
+     * @description Batch response for transferring online players.
+     */
+    TransferPlayersResponse: {
+      /** Applied */
+      applied?: string[];
+      /** Failed */
+      failed?: {
+        [key: string]: components["schemas"]["FailureInfo"];
+      };
+      /** Message */
+      message: string;
+      /** Server Name */
+      server_name: string;
+      /** Skipped */
+      skipped?: string[];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success" | "partial" | "skipped" | "failed";
     };
     /** TransportDiagnostics */
     TransportDiagnostics: {
@@ -16496,6 +16943,319 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["TokenResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  add_global_ban: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BanAddRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AddGlobalBanResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_global_bans: {
+    parameters: {
+      query?: {
+        include_expired?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetGlobalBansResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  remove_global_ban: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BanRemoveRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RemoveGlobalBanResponse"];
         };
       };
       /** @description Bad Request */
@@ -23379,6 +24139,113 @@ export interface operations {
       };
     };
   };
+  get_player_moderation: {
+    parameters: {
+      query?: {
+        action?: "ban" | "unban" | "kick" | "warn" | null;
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        player_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetPlayerModerationResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
   link_player_user: {
     parameters: {
       query?: never;
@@ -23401,6 +24268,113 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["LinkPlayerUserResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  add_player_warning: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        player_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AddPlayerWarningPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AddPlayerWarningResponse"];
         };
       };
       /** @description Bad Request */
@@ -29389,7 +30363,10 @@ export interface operations {
   };
   get_server_bans: {
     parameters: {
-      query?: never;
+      query?: {
+        include_global?: boolean;
+        include_expired?: boolean;
+      };
       header?: never;
       path: {
         server_name: string;
@@ -30245,6 +31222,327 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SetPermissionsResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  kick_server_players: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["KickPlayersPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KickPlayersResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  message_server_players: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MessagePlayersPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MessagePlayersResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  transfer_server_players: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TransferPlayersPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TransferPlayersResponse"];
         };
       };
       /** @description Bad Request */
