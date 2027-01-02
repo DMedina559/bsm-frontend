@@ -2052,6 +2052,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/players/me": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get My Player Profile Endpoint
+     * @description Return the authenticated user's linked player profile(s), stats, server access, and moderation log.
+     */
+    get: operations["get_my_player_profile"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/players/moderation/prune": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Prune Player Moderation Events
+     * @description Preview or prune old/voided player moderation log entries.
+     */
+    post: operations["prune_player_moderation_events"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/players/remove": {
     parameters: {
       query?: never;
@@ -7185,6 +7225,21 @@ export interface components {
       status?: "success";
     };
     /**
+     * GetMyPlayerProfileResponse
+     * @description Response model for the authenticated user's linked player profile(s).
+     */
+    GetMyPlayerProfileResponse: {
+      /** Message */
+      message?: string | null;
+      /** Players */
+      players?: components["schemas"]["MyPlayerProfile"][];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
+    /**
      * GetPacketLimitConfigResponse
      * @description Response model containing parsed and raw ``packetlimitconfig.json``.
      */
@@ -8818,6 +8873,34 @@ export interface components {
       updated_at?: string | null;
     };
     /**
+     * MyPlayerProfile
+     * @description Self-service player profile view for an authenticated user's linked player.
+     */
+    MyPlayerProfile: {
+      global_ban?: components["schemas"]["BanInfo"] | null;
+      /** Moderation Events */
+      moderation_events?: components["schemas"]["PlayerModerationEventInfo"][];
+      /** Name History */
+      name_history?: components["schemas"]["PlayerNameHistoryEntry"][];
+      /** Per Server */
+      per_server?: components["schemas"]["PlayerServerPlaytime"][];
+      player: components["schemas"]["KnownPlayerInfo"];
+      /** Recent Sessions */
+      recent_sessions?: components["schemas"]["PlayerSessionInfo"][];
+      /** Server Access */
+      server_access?: components["schemas"]["PlayerServerAccessInfo"][];
+      /**
+       * Total Playtime Seconds
+       * @default 0
+       */
+      total_playtime_seconds?: number;
+      /**
+       * Total Sessions
+       * @default 0
+       */
+      total_sessions?: number;
+    };
+    /**
      * OperationActivity
      * @description Bounded, metadata-only global activity; recent results are not durable.
      */
@@ -10030,6 +10113,50 @@ export interface components {
       reclaimed_bytes?: number;
       /** Sample Files */
       sample_files?: string[];
+      /**
+       * Status
+       * @default success
+       */
+      status?: "success";
+    };
+    /**
+     * PrunePlayerModerationPayload
+     * @description Request payload for pruning old or voided player moderation events.
+     */
+    PrunePlayerModerationPayload: {
+      /**
+       * Dry Run
+       * @default false
+       */
+      dry_run?: boolean;
+      /**
+       * Older Than Days
+       * @default 0
+       */
+      older_than_days?: number;
+      /**
+       * Voided Only
+       * @default false
+       */
+      voided_only?: boolean;
+    };
+    /**
+     * PrunePlayerModerationResponse
+     * @description Response model for pruning player moderation events.
+     */
+    PrunePlayerModerationResponse: {
+      /**
+       * Dry Run
+       * @default false
+       */
+      dry_run?: boolean;
+      /** Message */
+      message?: string | null;
+      /**
+       * Pruned Count
+       * @default 0
+       */
+      pruned_count?: number;
       /**
        * Status
        * @default success
@@ -24736,6 +24863,212 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["GetAllKnownPlayersResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  get_my_player_profile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GetMyPlayerProfileResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorEnvelope"];
+        };
+      };
+    };
+  };
+  prune_player_moderation_events: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PrunePlayerModerationPayload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrunePlayerModerationResponse"];
         };
       };
       /** @description Bad Request */

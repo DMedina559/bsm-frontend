@@ -28,7 +28,7 @@
       "bsm_settings"
     ]
   },
-  "schemaHash": "dcb900772d53d6e916516e6fe081a7ef1012637e5d88bfcaae2844ee5cac2096",
+  "schemaHash": "572b34e1258076d8ded118c4627a621eee6724eb03eb8f25165712c8e878eb1a",
   "openapiVersion": "3.1.0",
   "title": "Bedrock Server Manager",
   "source": "DMedina559/bedrock-server-manager: bedrock_server_manager.web.contract",
@@ -111,6 +111,7 @@
     "get_log_history",
     "get_logging_config",
     "get_marketplace_catalog",
+    "get_my_player_profile",
     "get_packet_limit_config",
     "get_panorama",
     "get_permissions",
@@ -196,6 +197,7 @@
     "preview_integration_token",
     "prune_backups",
     "prune_downloads",
+    "prune_player_moderation_events",
     "prune_storage_logs",
     "purge_plugin_data",
     "reauthenticate",
