@@ -29,6 +29,8 @@ import React, {
   useState,
 } from "react";
 import {
+  AlertTriangle,
+  Ban,
   Clock,
   Download,
   FileText,
@@ -40,10 +42,12 @@ import {
   Save,
   Scan,
   Server,
+  ShieldAlert,
   Tag,
   Trash2,
   Upload,
   UserPlus,
+  Users,
   X,
 } from "lucide-react";
 import "./GlobalPlayers.css";
@@ -59,6 +63,15 @@ const formatDisconnectReason = (reason) => {
   return "";
 };
 
+const GLOBAL_BAN_DURATIONS = [
+  { label: "Permanent", seconds: "" },
+  { label: "1 hour", seconds: "3600" },
+  { label: "6 hours", seconds: "21600" },
+  { label: "24 hours", seconds: "86400" },
+  { label: "7 days", seconds: "604800" },
+  { label: "30 days", seconds: "2592000" },
+];
+
 const GlobalPlayers = () => {
   const { confirmAction } = useDialog();
   const { access } = useAccess();
@@ -70,9 +83,19 @@ const GlobalPlayers = () => {
   const canEditPlayers = access("update_player").state !== "denied";
   const canRemovePlayers = access("remove_players").state !== "denied";
   const canViewHistory = access("get_player_history").state !== "denied";
+  const canViewModeration = access("get_player_moderation").state !== "denied";
+  const canWarnPlayers = access("add_player_warning").state !== "denied";
+  const canViewGlobalBans = access("get_global_bans").state !== "denied";
+  const canManageGlobalBans = access("add_global_ban").state !== "denied";
   const canLinkUsers = access("link_player_user").state !== "denied";
   const canListUsers = access("list_users").state !== "denied";
-  const hasRowActions = canViewHistory || canEditPlayers || canRemovePlayers;
+  const hasRowActions =
+    canViewHistory ||
+    canViewModeration ||
+    canWarnPlayers ||
+    canManageGlobalBans ||
+    canEditPlayers ||
+    canRemovePlayers;
 
   const resourceQuery = useResourceQuery("globalPlayers");
   const players = useMemo(() => resourceQuery.data ?? [], [resourceQuery.data]);
@@ -98,6 +121,21 @@ const GlobalPlayers = () => {
   const [historyData, setHistoryData] = useState(/** @type {any} */ (null));
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
+
+  // Fleet global bans & per-player moderation modal state
+  const [globalBans, setGlobalBans] = useState(/** @type {any[]} */ ([]));
+  const [showGlobalBans, setShowGlobalBans] = useState(false);
+  const [moderationPlayer, setModerationPlayer] = useState(
+    /** @type {any} */ (null),
+  );
+  const [moderationEvents, setModerationEvents] = useState(
+    /** @type {any[]} */ ([]),
+  );
+  const [moderationLoading, setModerationLoading] = useState(false);
+  const [moderationError, setModerationError] = useState("");
+  const [warnReason, setWarnReason] = useState("");
+  const [globalBanReason, setGlobalBanReason] = useState("");
+  const [globalBanDuration, setGlobalBanDuration] = useState("");
 
   // Edit player modal state
   const [editingPlayer, setEditingPlayer] = useState(
@@ -263,6 +301,165 @@ const GlobalPlayers = () => {
       );
     });
   }, [enrichedPlayers, searchQuery, statusFilter]);
+
+  const loadGlobalBans = useCallback(async () => {
+    if (!canViewGlobalBans) return;
+    try {
+      const res = await callOperation("get_global_bans", {
+        query: { include_expired: false },
+      });
+      setGlobalBans(Array.isArray(res?.bans) ? res.bans : []);
+    } catch {
+      // Ignore if endpoint is unavailable or unauthorized
+    }
+  }, [canViewGlobalBans]);
+
+  useEffect(() => {
+    void loadGlobalBans();
+  }, [loadGlobalBans]);
+
+  const globalBanByXuid = useMemo(() => {
+    const map = new Map();
+    for (const b of globalBans) {
+      if (b?.xuid) map.set(String(b.xuid).trim(), b);
+    }
+    return map;
+  }, [globalBans]);
+
+  const activeFleetServers = useMemo(() => {
+    return (servers ?? [])
+      .filter((srv) => srv?.running && (srv.players?.length || 0) > 0)
+      .map((srv) => ({
+        name: srv.name,
+        players: (srv.players ?? []).map((p) => {
+          const xuid = p.xuid ? String(p.xuid).trim() : "";
+          const known =
+            (xuid && existingIndex.byXuid.get(xuid)) ||
+            existingIndex.byName.get(normalizeName(p.name)) ||
+            null;
+          return {
+            name: p.name,
+            xuid,
+            alias: known?.alias || "",
+            last_seen_at: known?.last_seen_at || null,
+            playerRecord: known,
+          };
+        }),
+      }));
+  }, [servers, existingIndex]);
+
+  const loadPlayerModeration = useCallback(
+    async (playerId) => {
+      if (!canViewModeration || typeof playerId !== "number") return;
+      setModerationLoading(true);
+      setModerationError("");
+      try {
+        const res = await callOperation("get_player_moderation", {
+          path: { player_id: playerId },
+          query: { limit: 50, offset: 0 },
+        });
+        setModerationEvents(Array.isArray(res?.events) ? res.events : []);
+      } catch (error) {
+        setModerationError(
+          error.message || "Failed to load moderation history.",
+        );
+        setModerationEvents([]);
+      } finally {
+        setModerationLoading(false);
+      }
+    },
+    [canViewModeration],
+  );
+
+  const handleOpenModeration = (player) => {
+    setModerationPlayer(player);
+    setWarnReason("");
+    setGlobalBanReason("");
+    setGlobalBanDuration("");
+    setModerationEvents([]);
+    setModerationError("");
+    if (typeof player?.id === "number") {
+      void loadPlayerModeration(player.id);
+    }
+  };
+
+  const handleCloseModeration = () => {
+    setModerationPlayer(null);
+    setModerationEvents([]);
+    setModerationError("");
+  };
+
+  const handleIssueWarning = async (e) => {
+    e.preventDefault();
+    if (!moderationPlayer || typeof moderationPlayer.id !== "number") return;
+    const reason = warnReason.trim();
+    if (!reason) {
+      addToast("Warning reason is required.", "error");
+      return;
+    }
+    try {
+      await writeOperation("add_player_warning", {
+        path: { player_id: moderationPlayer.id },
+        body: { reason },
+      });
+      addToast(`Warning recorded for ${moderationPlayer.name}.`, "success");
+      setWarnReason("");
+      await loadPlayerModeration(moderationPlayer.id);
+    } catch (error) {
+      addToast(error.message || "Failed to record warning.", "error");
+    }
+  };
+
+  const handleGlobalBanPlayer = async () => {
+    if (!moderationPlayer?.xuid) {
+      addToast("Verified XUID is required to globally ban a player.", "error");
+      return;
+    }
+    const durationNum = globalBanDuration ? Number(globalBanDuration) : null;
+    try {
+      await writeOperation("add_global_ban", {
+        body: {
+          players: [
+            {
+              name: moderationPlayer.name,
+              xuid: moderationPlayer.xuid,
+              reason: globalBanReason.trim() || null,
+              ...(durationNum && Number.isFinite(durationNum)
+                ? { duration_seconds: Math.round(durationNum) }
+                : {}),
+            },
+          ],
+        },
+      });
+      addToast(
+        `${moderationPlayer.name} globally banned${durationNum ? " (auto-unban scheduled)" : ""}.`,
+        "success",
+      );
+      setGlobalBanReason("");
+      setGlobalBanDuration("");
+      await loadGlobalBans();
+      if (typeof moderationPlayer.id === "number") {
+        await loadPlayerModeration(moderationPlayer.id);
+      }
+    } catch (error) {
+      addToast(error.message || "Failed to apply global ban.", "error");
+    }
+  };
+
+  const handleRemoveGlobalBan = async (xuid, name) => {
+    try {
+      await writeOperation("remove_global_ban", {
+        body: { players: [xuid], reason: "Unbanned from Player Fleet" },
+      });
+      addToast(`Removed global ban for ${name || xuid}.`, "success");
+      await loadGlobalBans();
+      if (moderationPlayer && typeof moderationPlayer.id === "number") {
+        await loadPlayerModeration(moderationPlayer.id);
+      }
+    } catch (error) {
+      addToast(error.message || "Failed to remove global ban.", "error");
+    }
+  };
 
   const loadPlayerHistory = useCallback(async (playerId) => {
     setHistoryLoading(true);
@@ -717,7 +914,7 @@ const GlobalPlayers = () => {
         <TaskOutcome result={outcomeResult} error={outcomeError} />
       )}
       <div className="header">
-        <h1>Global Player Database</h1>
+        <h1>Player Fleet</h1>
         <div className="header-actions">
           {canAddPlayers && (
             <>
@@ -799,6 +996,163 @@ const GlobalPlayers = () => {
           </button>
         </div>
       </div>
+
+      <section
+        className="player-fleet-overview"
+        aria-label="Player fleet overview"
+      >
+        <div className="player-fleet-kpi-grid">
+          <div className="player-fleet-kpi-card">
+            <span className="player-fleet-kpi-label">
+              <Users size={14} aria-hidden="true" /> Online Now
+            </span>
+            <strong className="player-fleet-kpi-value">
+              {playerStats.online}
+            </strong>
+            <span className="player-fleet-kpi-sub">
+              across {activeFleetServers.length} active server
+              {activeFleetServers.length === 1 ? "" : "s"}
+            </span>
+          </div>
+          <div className="player-fleet-kpi-card">
+            <span className="player-fleet-kpi-label">
+              <Server size={14} aria-hidden="true" /> Known Players
+            </span>
+            <strong className="player-fleet-kpi-value">
+              {playerStats.total}
+            </strong>
+            <span className="player-fleet-kpi-sub">
+              {playerStats.linked} linked · {playerStats.pending} pending
+            </span>
+          </div>
+          {canViewGlobalBans && (
+            <button
+              type="button"
+              className={`player-fleet-kpi-card player-fleet-kpi-interactive${showGlobalBans ? " is-active" : ""}`}
+              onClick={() => setShowGlobalBans((prev) => !prev)}
+            >
+              <span className="player-fleet-kpi-label">
+                <Ban size={14} aria-hidden="true" /> Global Bans
+              </span>
+              <strong className="player-fleet-kpi-value">
+                {globalBans.length}
+              </strong>
+              <span className="player-fleet-kpi-sub">
+                {showGlobalBans
+                  ? "Hide global bans"
+                  : "Inspect active global bans"}
+              </span>
+            </button>
+          )}
+        </div>
+
+        {activeFleetServers.length > 0 && (
+          <div className="player-fleet-live-strip">
+            <div className="player-fleet-live-header">
+              <span className="global-players-badge-online-dot" />
+              <strong>Live Presence Across Fleet</strong>
+            </div>
+            <div className="player-fleet-live-grid">
+              {activeFleetServers.map((srv) => (
+                <div key={srv.name} className="player-fleet-server-card">
+                  <div className="player-fleet-server-card-head">
+                    <span className="player-fleet-server-name">
+                      <Server size={13} aria-hidden="true" /> {srv.name}
+                    </span>
+                    <span className="global-players-count-pill">
+                      {srv.players.length} online
+                    </span>
+                  </div>
+                  <div className="player-fleet-server-players">
+                    {srv.players.map((p) => (
+                      <button
+                        key={`${srv.name}-${p.xuid || p.name}`}
+                        type="button"
+                        className="player-fleet-live-chip"
+                        onClick={() => {
+                          if (p.playerRecord && canViewHistory) {
+                            handleOpenHistory(p.playerRecord);
+                          } else {
+                            setSearchQuery(p.name);
+                          }
+                        }}
+                        title={
+                          p.last_seen_at
+                            ? `Active since ${timestampDetails(p.last_seen_at)}`
+                            : `Online on ${srv.name}`
+                        }
+                      >
+                        <span className="player-fleet-live-chip-name">
+                          {p.name}
+                        </span>
+                        {p.alias && (
+                          <span className="player-fleet-live-chip-alias">
+                            ({p.alias})
+                          </span>
+                        )}
+                        {p.last_seen_at && (
+                          <span className="player-fleet-live-chip-time">
+                            {formatRelativeTime(p.last_seen_at)}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {canViewGlobalBans && showGlobalBans && (
+          <div className="player-fleet-global-bans">
+            <div className="player-fleet-live-header">
+              <Ban size={14} aria-hidden="true" />
+              <strong>Active Global Bans ({globalBans.length})</strong>
+            </div>
+            {globalBans.length === 0 ? (
+              <p className="global-players-muted-text">
+                No active global bans across your fleet.
+              </p>
+            ) : (
+              <div className="player-fleet-bans-list">
+                {globalBans.map((ban) => (
+                  <div key={ban.xuid} className="player-fleet-ban-row">
+                    <div className="player-fleet-ban-info">
+                      <strong>{ban.player_name}</strong>
+                      <span className="mono-text">{ban.xuid}</span>
+                      {ban.reason && (
+                        <span className="player-fleet-ban-reason">
+                          {ban.reason}
+                        </span>
+                      )}
+                      <span className="player-fleet-ban-meta">
+                        {ban.expires_at
+                          ? `Expires ${formatRelativeTime(ban.expires_at)}`
+                          : "Permanent"}
+                        {ban.banned_by ? ` · by ${ban.banned_by}` : ""}
+                        {ban.unban_schedule_id ? " · auto-unban scheduled" : ""}
+                      </span>
+                    </div>
+                    {canManageGlobalBans && (
+                      <button
+                        type="button"
+                        className="action-button secondary compact"
+                        disabled={actionLoading}
+                        onClick={() =>
+                          handleRemoveGlobalBan(ban.xuid, ban.player_name)
+                        }
+                      >
+                        Unban
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
 
       <div className="global-players-panel">
         {canAddPlayers && (
@@ -1267,6 +1621,22 @@ const GlobalPlayers = () => {
                                     History
                                   </button>
                                 )}
+                              {(canViewModeration ||
+                                canWarnPlayers ||
+                                canManageGlobalBans) &&
+                                typeof player.id === "number" && (
+                                  <button
+                                    type="button"
+                                    className="action-button secondary compact"
+                                    onClick={() => handleOpenModeration(player)}
+                                    disabled={actionLoading}
+                                    title={`Moderation & warnings for ${player.name || player.xuid}`}
+                                    aria-label={`Moderation for ${player.name || player.xuid}`}
+                                  >
+                                    <ShieldAlert size={14} aria-hidden="true" />{" "}
+                                    Moderation
+                                  </button>
+                                )}
                               {canEditPlayers && (
                                 <button
                                   type="button"
@@ -1695,6 +2065,182 @@ const GlobalPlayers = () => {
                   )}
                 </div>
               </>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(moderationPlayer)}
+        onClose={handleCloseModeration}
+        title={
+          moderationPlayer
+            ? `Moderation — ${moderationPlayer.name || moderationPlayer.xuid}`
+            : "Moderation"
+        }
+        size="large"
+      >
+        {moderationPlayer && (
+          <div className="global-players-history-modal">
+            {moderationPlayer.xuid &&
+              globalBanByXuid.has(moderationPlayer.xuid) && (
+                <div className="player-fleet-mod-banner">
+                  <div>
+                    <strong>Globally Banned</strong>
+                    <span>
+                      {" "}
+                      —{" "}
+                      {globalBanByXuid.get(moderationPlayer.xuid)?.reason ||
+                        "No reason recorded"}
+                    </span>
+                  </div>
+                  {canManageGlobalBans && (
+                    <button
+                      type="button"
+                      className="action-button secondary compact"
+                      disabled={actionLoading}
+                      onClick={() =>
+                        handleRemoveGlobalBan(
+                          moderationPlayer.xuid,
+                          moderationPlayer.name,
+                        )
+                      }
+                    >
+                      Remove Global Ban
+                    </button>
+                  )}
+                </div>
+              )}
+
+            {canWarnPlayers && (
+              <form
+                onSubmit={handleIssueWarning}
+                className="player-fleet-mod-form"
+              >
+                <label
+                  className="form-label"
+                  htmlFor="player-fleet-warn-reason"
+                >
+                  <AlertTriangle size={13} aria-hidden="true" /> Issue Warning /
+                  Strike
+                </label>
+                <div className="player-fleet-mod-form-row">
+                  <input
+                    id="player-fleet-warn-reason"
+                    type="text"
+                    className="form-input"
+                    value={warnReason}
+                    onChange={(e) => setWarnReason(e.target.value)}
+                    placeholder="Reason for administrative warning..."
+                  />
+                  <button
+                    type="submit"
+                    className="action-button primary-button compact"
+                    disabled={actionLoading || !warnReason.trim()}
+                  >
+                    Record Warning
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {canManageGlobalBans &&
+              moderationPlayer.xuid &&
+              !globalBanByXuid.has(moderationPlayer.xuid) && (
+                <div className="player-fleet-mod-form">
+                  <label
+                    className="form-label"
+                    htmlFor="player-fleet-gban-reason"
+                  >
+                    <Ban size={13} aria-hidden="true" /> Apply Global Ban (All
+                    Servers)
+                  </label>
+                  <div className="player-fleet-mod-form-row">
+                    <select
+                      className="form-input player-fleet-duration-select"
+                      aria-label="Global ban duration"
+                      value={globalBanDuration}
+                      onChange={(e) => setGlobalBanDuration(e.target.value)}
+                    >
+                      {GLOBAL_BAN_DURATIONS.map((preset) => (
+                        <option key={preset.label} value={preset.seconds}>
+                          {preset.label}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      id="player-fleet-gban-reason"
+                      type="text"
+                      className="form-input"
+                      value={globalBanReason}
+                      onChange={(e) => setGlobalBanReason(e.target.value)}
+                      placeholder="Optional ban reason..."
+                    />
+                    <button
+                      type="button"
+                      className="action-button danger-button compact"
+                      disabled={actionLoading}
+                      onClick={handleGlobalBanPlayer}
+                    >
+                      Global Ban
+                    </button>
+                  </div>
+                </div>
+              )}
+
+            {canViewModeration && (
+              <div className="global-players-history-section">
+                <h3 className="global-players-history-section-title">
+                  Moderation History ({moderationEvents.length})
+                </h3>
+                {moderationLoading ? (
+                  <LoadingState message="Loading moderation history..." />
+                ) : moderationError ? (
+                  <p className="global-players-history-empty">
+                    {moderationError}
+                  </p>
+                ) : moderationEvents.length > 0 ? (
+                  <div className="table-responsive-wrapper global-players-history-table-wrap">
+                    <table className="server-table global-players-history-table">
+                      <thead>
+                        <tr>
+                          <th>Action</th>
+                          <th>Scope</th>
+                          <th>Reason</th>
+                          <th>Actor</th>
+                          <th>When</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {moderationEvents.map((ev) => (
+                          <tr key={ev.id}>
+                            <td>
+                              <span className="global-players-badge global-players-badge-muted">
+                                {ev.action}
+                              </span>
+                            </td>
+                            <td>{ev.server_name || "Global"}</td>
+                            <td>
+                              {ev.reason || "—"}
+                              {ev.expires_at
+                                ? ` (expires ${formatRelativeTime(ev.expires_at)})`
+                                : ""}
+                            </td>
+                            <td>{ev.actor_username || "—"}</td>
+                            <td>
+                              <Timestamp value={ev.created_at} />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="global-players-history-empty">
+                    No moderation events recorded for this player.
+                  </p>
+                )}
+              </div>
             )}
           </div>
         )}

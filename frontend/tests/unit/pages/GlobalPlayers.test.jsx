@@ -133,7 +133,7 @@ describe("GlobalPlayers", () => {
     render(<GlobalPlayers />);
 
     await waitFor(() => {
-      expect(screen.getByText("Global Player Database")).toBeInTheDocument();
+      expect(screen.getByText("Player Fleet")).toBeInTheDocument();
       expect(screen.getByText("GlobalPlayer1")).toBeInTheDocument();
       expect(screen.getByText("OnlinePlayer")).toBeInTheDocument();
     });
