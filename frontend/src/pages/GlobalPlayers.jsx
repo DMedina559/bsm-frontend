@@ -1838,56 +1838,69 @@ const GlobalPlayers = () => {
         </div>
 
         {/* Bulk Actions Bar */}
-        {canRemovePlayers && selectedPlayers.length > 0 && (
-          <div
-            className="global-players-bulk-bar"
-            role="region"
-            aria-label="Bulk actions"
-          >
-            <span className="global-players-bulk-count">
-              {selectedPlayers.length} selected
-            </span>
-            <div className="global-players-bulk-actions">
-              {canManageGroups && playerGroups.length > 0 && (
-                <select
-                  className="form-input player-fleet-duration-select"
-                  aria-label="Add selected players to group"
-                  defaultValue=""
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      void handleAddSelectedToGroup(e.target.value);
-                      e.target.value = "";
-                    }
-                  }}
-                >
-                  <option value="">Add to group…</option>
-                  {playerGroups.map((g) => (
-                    <option key={g.id} value={String(g.id)}>
-                      {g.name}
-                    </option>
+        {(canRemovePlayers || canManageGroups) &&
+          selectedPlayers.length > 0 && (
+            <div
+              className="global-players-bulk-bar"
+              role="region"
+              aria-label="Bulk actions"
+            >
+              <span className="global-players-bulk-count">
+                {selectedPlayers.length} selected
+              </span>
+              <div className="global-players-bulk-actions">
+                {canManageGroups &&
+                  (playerGroups.length > 0 ? (
+                    <select
+                      className="form-input player-fleet-duration-select"
+                      aria-label="Add selected players to group"
+                      defaultValue=""
+                      onChange={(e) => {
+                        if (e.target.value) {
+                          void handleAddSelectedToGroup(e.target.value);
+                          e.target.value = "";
+                        }
+                      }}
+                    >
+                      <option value="">Add to group…</option>
+                      {playerGroups.map((g) => (
+                        <option key={g.id} value={String(g.id)}>
+                          {g.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <button
+                      type="button"
+                      className="action-button secondary-button compact"
+                      onClick={() => setShowGroupsPanel(true)}
+                      disabled={actionLoading}
+                    >
+                      <Tag size={14} aria-hidden="true" /> Create Group…
+                    </button>
                   ))}
-                </select>
-              )}
-              <button
-                type="button"
-                className="action-button danger-button compact"
-                onClick={handleBulkRemove}
-                disabled={actionLoading}
-              >
-                <Trash2 size={14} aria-hidden="true" /> Remove Selected (
-                {selectedPlayers.length})
-              </button>
-              <button
-                type="button"
-                className="action-button secondary compact"
-                onClick={() => setSelectedIds([])}
-                disabled={actionLoading}
-              >
-                Clear
-              </button>
+                {canRemovePlayers && (
+                  <button
+                    type="button"
+                    className="action-button danger-button compact"
+                    onClick={handleBulkRemove}
+                    disabled={actionLoading}
+                  >
+                    <Trash2 size={14} aria-hidden="true" /> Remove Selected (
+                    {selectedPlayers.length})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="action-button secondary compact"
+                  onClick={() => setSelectedIds([])}
+                  disabled={actionLoading}
+                >
+                  Clear
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
         {/* Player Fleet Cards or List Table */}
         {initialLoading ? (

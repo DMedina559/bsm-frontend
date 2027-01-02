@@ -16,6 +16,7 @@ import {
   UserMinus,
 } from "lucide-react";
 import { formatRelativeTime, timestampDetails } from "../../utils/time";
+import "../../styles/server-card.css";
 
 function getInitials(name, alias) {
   const src = (name || alias || "?").trim();
