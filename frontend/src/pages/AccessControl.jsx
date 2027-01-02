@@ -69,6 +69,8 @@ const AccessControl = () => {
   const canListPlayers = access("list_players").state !== "denied";
   const canManagePlayers = access("add_players").state !== "denied";
   const canEditPlayerNotes = access("update_player").state !== "denied";
+  const canViewGroups = access("list_player_groups").state !== "denied";
+  const canApplyGroups = access("apply_player_group").state !== "denied";
   const globalPlayersQuery = useResourceQuery("globalPlayers", undefined, {
     enabled: Boolean(selectedServer) && canListPlayers,
   });
@@ -126,6 +128,15 @@ const AccessControl = () => {
     /** @type {Array<{key: string, name: string, xuid: string, alias?: string, permission?: "visitor" | "member" | "operator", ignoresPlayerLimit?: boolean, reason?: string, expires_at?: string, duration_seconds?: number}>} */ ([]),
   );
 
+  // Player Groups quick-apply state
+  const [playerGroups, setPlayerGroups] = useState(/** @type {any[]} */ ([]));
+  const [selectedGroupId, setSelectedGroupId] = useState("");
+  const [groupPermissionLevel, setGroupPermissionLevel] = useState(
+    /** @type {"visitor" | "member" | "operator"} */ ("member"),
+  );
+  const [groupIgnoresLimit, setGroupIgnoresLimit] = useState(false);
+  const [groupBanReason, setGroupBanReason] = useState("");
+
   const { addToast } = useToast();
   const location = useLocation();
   const navigate = useNavigate();
@@ -136,6 +147,60 @@ const AccessControl = () => {
       setActiveTab(location.state.tab);
     }
   }, [location.state]);
+
+  useEffect(() => {
+    if (!selectedServer || !canViewGroups) {
+      setPlayerGroups([]);
+      return;
+    }
+    let cancelled = false;
+    callOperation("list_player_groups")
+      .then((res) => {
+        if (!cancelled) {
+          setPlayerGroups(res?.groups ?? []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPlayerGroups([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedServer, canViewGroups]);
+
+  const handleApplyGroupToServer = async (action) => {
+    if (!selectedServer || !selectedGroupId) return;
+    const groupId = Number(selectedGroupId);
+    const group = playerGroups.find((g) => g.id === groupId);
+    try {
+      const res = await writeOperation("apply_player_group", {
+        path: { group_id: groupId },
+        body: {
+          servers: [selectedServer],
+          action,
+          ...(action === "allowlist_add"
+            ? { ignores_player_limit: groupIgnoresLimit }
+            : {}),
+          ...(action === "permissions_set"
+            ? { permission: groupPermissionLevel }
+            : {}),
+          ...(action === "ban_add" && groupBanReason.trim()
+            ? { reason: groupBanReason.trim() }
+            : {}),
+        },
+      });
+      addToast(
+        res?.message ||
+          `Applied group "${group?.name || groupId}" to ${selectedServer}.`,
+        "success",
+      );
+      if (action === "ban_add") {
+        setGroupBanReason("");
+      }
+    } catch (error) {
+      addToast(error.message || "Failed to apply player group.", "error");
+    }
+  };
 
   useEffect(() => {
     const handlePointerDown = (event) => {
@@ -1469,6 +1534,153 @@ const AccessControl = () => {
             <Plus size={16} aria-hidden="true" /> Add
           </button>
         </form>
+
+        {/* Apply Player Group Strip */}
+        {canApplyGroups && playerGroups.length > 0 && (
+          <div
+            className="access-add-form"
+            role="region"
+            aria-label="Apply player group"
+          >
+            <div className="access-form-field">
+              <label className="form-label" htmlFor="access-apply-group">
+                Apply Player Group
+              </label>
+              <select
+                id="access-apply-group"
+                className="form-input"
+                value={selectedGroupId}
+                onChange={(e) => setSelectedGroupId(e.target.value)}
+              >
+                <option value="">Select a player group…</option>
+                {playerGroups.map((grp) => (
+                  <option key={grp.id} value={String(grp.id)}>
+                    {grp.name} ({grp.member_count})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {activeTab === "allowlist" && (
+              <>
+                <div className="access-checkbox-field">
+                  <label className="access-checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={groupIgnoresLimit}
+                      onChange={(e) => setGroupIgnoresLimit(e.target.checked)}
+                    />
+                    <span>Ignore Player Limit</span>
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  className="action-button primary-button access-submit-btn"
+                  disabled={loading || actionLoading || !selectedGroupId}
+                  onClick={() => void handleApplyGroupToServer("allowlist_add")}
+                >
+                  Add Group
+                </button>
+                <button
+                  type="button"
+                  className="action-button secondary access-submit-btn"
+                  disabled={loading || actionLoading || !selectedGroupId}
+                  onClick={() =>
+                    void handleApplyGroupToServer("allowlist_remove")
+                  }
+                >
+                  Remove Group
+                </button>
+              </>
+            )}
+
+            {activeTab === "permissions" && (
+              <>
+                <div className="access-form-field">
+                  <label
+                    className="form-label"
+                    htmlFor="access-apply-group-perm"
+                  >
+                    Group Permission Level
+                  </label>
+                  <select
+                    id="access-apply-group-perm"
+                    className="form-input"
+                    value={groupPermissionLevel}
+                    onChange={(e) =>
+                      setGroupPermissionLevel(
+                        /** @type {"visitor" | "member" | "operator"} */ (
+                          e.target.value
+                        ),
+                      )
+                    }
+                  >
+                    <option value="visitor">Visitor</option>
+                    <option value="member">Member</option>
+                    <option value="operator">Operator</option>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  className="action-button primary-button access-submit-btn"
+                  disabled={loading || actionLoading || !selectedGroupId}
+                  onClick={() =>
+                    void handleApplyGroupToServer("permissions_set")
+                  }
+                >
+                  Set Group Perms
+                </button>
+                <button
+                  type="button"
+                  className="action-button secondary access-submit-btn"
+                  disabled={loading || actionLoading || !selectedGroupId}
+                  onClick={() =>
+                    void handleApplyGroupToServer("permissions_remove")
+                  }
+                >
+                  Remove Group Perms
+                </button>
+              </>
+            )}
+
+            {activeTab === "bans" && (
+              <>
+                <div className="access-form-field">
+                  <label
+                    className="form-label"
+                    htmlFor="access-apply-group-reason"
+                  >
+                    Ban Reason (Optional)
+                  </label>
+                  <input
+                    id="access-apply-group-reason"
+                    type="text"
+                    className="form-input"
+                    value={groupBanReason}
+                    onChange={(e) => setGroupBanReason(e.target.value)}
+                    placeholder="Optional reason for group ban…"
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="action-button danger-button access-submit-btn"
+                  disabled={loading || actionLoading || !selectedGroupId}
+                  onClick={() => void handleApplyGroupToServer("ban_add")}
+                >
+                  Ban Group
+                </button>
+                <button
+                  type="button"
+                  className="action-button secondary access-submit-btn"
+                  disabled={loading || actionLoading || !selectedGroupId}
+                  onClick={() => void handleApplyGroupToServer("ban_remove")}
+                >
+                  Unban Group
+                </button>
+              </>
+            )}
+          </div>
+        )}
 
         {/* Staged Batch Additions */}
         {stagedEntries.length > 0 && (

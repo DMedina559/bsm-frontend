@@ -916,18 +916,39 @@ const PlayerDetail = () => {
                           </button>
                         </td>
                         <td>
-                          <button
-                            type="button"
-                            className={`action-button compact ${row.allowlisted ? "primary-button" : "secondary"}`}
-                            disabled={busy || !canManageAccess}
-                            onClick={() =>
-                              void handleUpdateServerAccess(row.server_name, {
-                                allowlisted: !row.allowlisted,
-                              })
-                            }
-                          >
-                            {row.allowlisted ? "Allowlisted" : "Not Listed"}
-                          </button>
+                          <div className="moderation-status-actions">
+                            <button
+                              type="button"
+                              className={`action-button compact ${row.allowlisted ? "primary-button" : "secondary"}`}
+                              disabled={busy || !canManageAccess}
+                              onClick={() =>
+                                void handleUpdateServerAccess(row.server_name, {
+                                  allowlisted: !row.allowlisted,
+                                })
+                              }
+                            >
+                              {row.allowlisted ? "Allowlisted" : "Not Listed"}
+                            </button>
+                            {row.allowlisted && (
+                              <label className="player-fleet-select-all">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(row.ignores_player_limit)}
+                                  disabled={busy || !canManageAccess}
+                                  onChange={(e) =>
+                                    void handleUpdateServerAccess(
+                                      row.server_name,
+                                      {
+                                        allowlisted: true,
+                                        ignores_player_limit: e.target.checked,
+                                      },
+                                    )
+                                  }
+                                />
+                                <span>Ignore limit</span>
+                              </label>
+                            )}
+                          </div>
                         </td>
                         <td>
                           <select
