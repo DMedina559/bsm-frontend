@@ -3,6 +3,11 @@ import PluginSettingsFields from "../features/plugins/PluginSettingsFields";
 import { updateSetting } from "../utils/settings";
 import { defaultBackupComponents } from "../utils/backupContents";
 import { browserTimezone } from "../utils/time";
+import {
+  isoToLocalDateTimeInput,
+  localDateTimeInputToIso,
+  toLocalDateTimeInput,
+} from "../utils/banDuration";
 import { useTimeFormat } from "../app/useTimeFormat";
 import Timestamp from "./Timestamp";
 import { ToggleSwitch } from "./ui";
@@ -155,6 +160,8 @@ const initial = (
     targets,
     execution: { ...DEFAULT_EXECUTION },
     enabled: false,
+    schedule_kind: "recurring",
+    run_at: "",
     time: "03:00",
     timezone,
     weekdays: [0, 1, 2, 3, 4, 5, 6],
@@ -492,12 +499,26 @@ export default function ScheduleManager({
               )}
               <dl className="schedule-facts">
                 <div>
-                  <dt>Time</dt>
+                  <dt>
+                    {entry.configuration.schedule_kind === "once"
+                      ? "One-shot"
+                      : "Time"}
+                  </dt>
                   <dd>
-                    {entry.configuration.time}{" "}
-                    <span className="schedule-muted">
-                      {entry.configuration.timezone.replaceAll("_", " ")}
-                    </span>
+                    {entry.configuration.schedule_kind === "once" ? (
+                      entry.configuration.run_at ? (
+                        <Timestamp value={entry.configuration.run_at} />
+                      ) : (
+                        "Unset"
+                      )
+                    ) : (
+                      <>
+                        {entry.configuration.time}{" "}
+                        <span className="schedule-muted">
+                          {entry.configuration.timezone.replaceAll("_", " ")}
+                        </span>
+                      </>
+                    )}
                   </dd>
                 </div>
                 <div>
@@ -586,6 +607,11 @@ export default function ScheduleManager({
                     setExisting(true);
                     setConfig({
                       ...entry.configuration,
+                      schedule_kind:
+                        entry.configuration.schedule_kind || "recurring",
+                      run_at: entry.configuration.run_at
+                        ? isoToLocalDateTimeInput(entry.configuration.run_at)
+                        : "",
                       targets: entry.configuration.targets ?? null,
                       execution: {
                         ...DEFAULT_EXECUTION,
@@ -890,6 +916,12 @@ export default function ScheduleManager({
                 overlap_policy: execution.overlap_policy || "skip",
               },
               enabled: Boolean(config.enabled),
+              schedule_kind:
+                config.schedule_kind === "once" ? "once" : "recurring",
+              run_at:
+                config.schedule_kind === "once"
+                  ? localDateTimeInputToIso(config.run_at)
+                  : null,
               time: config.time,
               timezone: config.timezone,
               weekdays: config.weekdays,
@@ -1087,64 +1119,117 @@ export default function ScheduleManager({
 
             <div className="schedule-section">
               <div className="schedule-grid-2">
-                <label className="schedule-field">
-                  <span>Time in selected timezone</span>
-                  <input
-                    className="form-input"
-                    type="time"
-                    required
-                    value={config.time}
-                    onChange={(event) => change("time", event.target.value)}
-                  />
-                </label>
                 <div className="schedule-field">
-                  <label htmlFor={`${fieldId}-timezone`}>Timezone</label>
+                  <label htmlFor={`${fieldId}-schedule-kind`}>
+                    Schedule type
+                  </label>
                   <select
-                    id={`${fieldId}-timezone`}
+                    id={`${fieldId}-schedule-kind`}
                     className="form-input"
-                    required
-                    value={config.timezone}
-                    onChange={(event) => change("timezone", event.target.value)}
+                    value={config.schedule_kind || "recurring"}
+                    onChange={(event) => {
+                      const nextKind = event.target.value;
+                      setConfig((current) => ({
+                        ...current,
+                        schedule_kind: nextKind,
+                        run_at:
+                          nextKind === "once" && !current.run_at
+                            ? toLocalDateTimeInput(
+                                new Date(Date.now() + 60 * 60 * 1000),
+                              )
+                            : current.run_at,
+                      }));
+                    }}
                   >
-                    {[...new Set([...zones, config.timezone])].map((zone) => (
-                      <option
-                        key={zone}
-                        value={zone}
-                        disabled={!zones.includes(zone)}
-                      >
-                        {zone === "America/Los_Angeles"
-                          ? "Pacific Time (America/Los_Angeles)"
-                          : zone.replaceAll("_", " ")}
-                      </option>
-                    ))}
+                    <option value="recurring">
+                      Recurring (daily / weekly)
+                    </option>
+                    <option value="once">One-shot (run once)</option>
                   </select>
                 </div>
+
+                {config.schedule_kind === "once" ? (
+                  <label className="schedule-field">
+                    <span>Run once at (local time)</span>
+                    <input
+                      className="form-input"
+                      type="datetime-local"
+                      required
+                      value={config.run_at || ""}
+                      onChange={(event) => change("run_at", event.target.value)}
+                    />
+                  </label>
+                ) : (
+                  <div className="schedule-field">
+                    <label htmlFor={`${fieldId}-timezone`}>Timezone</label>
+                    <select
+                      id={`${fieldId}-timezone`}
+                      className="form-input"
+                      required
+                      value={config.timezone}
+                      onChange={(event) =>
+                        change("timezone", event.target.value)
+                      }
+                    >
+                      {[...new Set([...zones, config.timezone])].map((zone) => (
+                        <option
+                          key={zone}
+                          value={zone}
+                          disabled={!zones.includes(zone)}
+                        >
+                          {zone === "America/Los_Angeles"
+                            ? "Pacific Time (America/Los_Angeles)"
+                            : zone.replaceAll("_", " ")}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
 
-              <fieldset className="schedule-days">
-                <legend className="schedule-section-label">Days</legend>
-                <div className="schedule-days-pills">
-                  {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
-                    (day, index) => (
-                      <label key={day} className="schedule-day-pill">
-                        <input
-                          type="checkbox"
-                          checked={config.weekdays.includes(index)}
-                          onChange={(event) =>
-                            change(
-                              "weekdays",
-                              event.target.checked
-                                ? [...config.weekdays, index].sort()
-                                : config.weekdays.filter((v) => v !== index),
-                            )
-                          }
-                        />
-                        <span>{day}</span>
-                      </label>
-                    ),
-                  )}
-                </div>
-              </fieldset>
+              {config.schedule_kind !== "once" && (
+                <>
+                  <div className="schedule-grid-2">
+                    <label className="schedule-field">
+                      <span>Time in selected timezone</span>
+                      <input
+                        className="form-input"
+                        type="time"
+                        required
+                        value={config.time}
+                        onChange={(event) => change("time", event.target.value)}
+                      />
+                    </label>
+                  </div>
+
+                  <fieldset className="schedule-days">
+                    <legend className="schedule-section-label">Days</legend>
+                    <div className="schedule-days-pills">
+                      {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
+                        (day, index) => (
+                          <label key={day} className="schedule-day-pill">
+                            <input
+                              type="checkbox"
+                              checked={config.weekdays.includes(index)}
+                              onChange={(event) =>
+                                change(
+                                  "weekdays",
+                                  event.target.checked
+                                    ? [...config.weekdays, index].sort()
+                                    : config.weekdays.filter(
+                                        (v) => v !== index,
+                                      ),
+                                )
+                              }
+                            />
+                            <span>{day}</span>
+                          </label>
+                        ),
+                      )}
+                    </div>
+                  </fieldset>
+                </>
+              )}
             </div>
 
             {activeTaskResources.length > 0 && (
@@ -1396,7 +1481,11 @@ export default function ScheduleManager({
               <button
                 type="submit"
                 className="action-button"
-                disabled={!config.weekdays.length || !hasAllRequiredTargets}
+                disabled={
+                  (config.schedule_kind === "once"
+                    ? !localDateTimeInputToIso(config.run_at)
+                    : !config.weekdays.length) || !hasAllRequiredTargets
+                }
               >
                 Save
               </button>

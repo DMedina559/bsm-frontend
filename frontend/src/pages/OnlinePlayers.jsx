@@ -11,6 +11,11 @@ import { useToast } from "../contexts/ToastContext";
 
 import { logger } from "../utils/logger";
 import {
+  BAN_DURATION_PRESETS,
+  defaultCustomBanDateTime,
+  resolveBanExpiry,
+} from "../utils/banDuration";
+import {
   Users,
   ArrowRightLeft,
   UserMinus,
@@ -19,15 +24,6 @@ import {
   MessageSquare,
 } from "lucide-react";
 import "../styles/players.css";
-
-const BAN_DURATION_PRESETS = [
-  { label: "Permanent", seconds: "" },
-  { label: "1 hour", seconds: "3600" },
-  { label: "6 hours", seconds: "21600" },
-  { label: "24 hours", seconds: "86400" },
-  { label: "7 days", seconds: "604800" },
-  { label: "30 days", seconds: "2592000" },
-];
 
 const OnlinePlayersWorkspace = () => {
   const { selectedServer, servers } = useServer();
@@ -70,6 +66,7 @@ const OnlinePlayersWorkspace = () => {
     /** @type {"server" | "global"} */ ("server"),
   );
   const [banDurationSeconds, setBanDurationSeconds] = useState("");
+  const [banCustomExpiry, setBanCustomExpiry] = useState("");
   const [kickReason, setKickReason] = useState("");
   const [messageText, setMessageText] = useState("");
   const [messageMode, setMessageMode] = useState(
@@ -124,6 +121,7 @@ const OnlinePlayersWorkspace = () => {
     setBanReason("");
     setBanScope("server");
     setBanDurationSeconds("");
+    setBanCustomExpiry("");
     setMessageText("");
   };
   const handleOpenBanModal = (playerName, playerXuid) => {
@@ -139,25 +137,34 @@ const OnlinePlayersWorkspace = () => {
     setBanReason("");
     setBanScope("server");
     setBanDurationSeconds("");
+    setBanCustomExpiry("");
     setBanModalOpen(true);
   };
   const handleBanPlayer = async () => {
     if (!selectedServer || !selectedPlayer || !selectedPlayerXuid) return;
-    const durationNum = banDurationSeconds ? Number(banDurationSeconds) : null;
+    const { fields: expiryFields, error: expiryError } = resolveBanExpiry(
+      banDurationSeconds,
+      banCustomExpiry,
+    );
+    if (expiryError) {
+      addToast(expiryError, "error");
+      return;
+    }
+    const isTemporary = Boolean(
+      expiryFields.duration_seconds || expiryFields.expires_at,
+    );
     const banEntry = {
       name: selectedPlayer,
       xuid: selectedPlayerXuid,
       reason: banReason.trim() || null,
-      ...(durationNum && Number.isFinite(durationNum) && durationNum >= 60
-        ? { duration_seconds: Math.round(durationNum) }
-        : {}),
+      ...expiryFields,
     };
     logger.info(`[OnlinePlayers] Banning player`, {
       player: selectedPlayer,
       xuid: selectedPlayerXuid,
       server: banScope === "global" ? "GLOBAL" : selectedServer,
       reason: banReason,
-      duration_seconds: banEntry.duration_seconds ?? null,
+      ...expiryFields,
     });
 
     try {
@@ -166,7 +173,7 @@ const OnlinePlayersWorkspace = () => {
           body: { players: [banEntry] },
         });
         addToast(
-          `${selectedPlayer} has been globally banned${durationNum ? " (auto-unban scheduled)" : ""}.`,
+          `${selectedPlayer} has been globally banned${isTemporary ? " (auto-unban scheduled)" : ""}.`,
           "success",
         );
       } else {
@@ -175,7 +182,7 @@ const OnlinePlayersWorkspace = () => {
           body: { players: [banEntry] },
         });
         addToast(
-          `${selectedPlayer} has been banned${durationNum ? " (auto-unban scheduled)" : ""}.`,
+          `${selectedPlayer} has been banned${isTemporary ? " (auto-unban scheduled)" : ""}.`,
           "success",
         );
       }
@@ -431,15 +438,39 @@ const OnlinePlayersWorkspace = () => {
                 id="onlineplayers-ban-duration"
                 className="form-input"
                 value={banDurationSeconds}
-                onChange={(e) => setBanDurationSeconds(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setBanDurationSeconds(next);
+                  if (next === "custom" && !banCustomExpiry) {
+                    setBanCustomExpiry(defaultCustomBanDateTime());
+                  }
+                }}
               >
                 {BAN_DURATION_PRESETS.map((preset) => (
-                  <option key={preset.label} value={preset.seconds}>
+                  <option key={preset.label} value={preset.value}>
                     {preset.label}
                   </option>
                 ))}
               </select>
             </div>
+            {banDurationSeconds === "custom" && (
+              <div className="online-modal-field">
+                <label
+                  className="form-label"
+                  htmlFor="onlineplayers-ban-custom-expiry"
+                >
+                  Unban Date &amp; Time *
+                </label>
+                <input
+                  id="onlineplayers-ban-custom-expiry"
+                  type="datetime-local"
+                  className="form-input"
+                  value={banCustomExpiry}
+                  onChange={(e) => setBanCustomExpiry(e.target.value)}
+                  required
+                />
+              </div>
+            )}
             <div className="online-modal-field">
               <label className="form-label" htmlFor="onlineplayers-field-1">
                 Reason (Optional)

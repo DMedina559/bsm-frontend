@@ -39,6 +39,12 @@ import {
 } from "../utils/consoleCommand";
 import { isValidXuid, XUID_ERROR_MESSAGE } from "../utils/xuid";
 import {
+  BAN_DURATION_PRESETS,
+  defaultCustomBanDateTime,
+  resolveBanExpiry,
+} from "../utils/banDuration";
+import { formatRelativeTime } from "../utils/time";
+import {
   exportPlayersJson,
   parsePlayersImportJson,
 } from "../utils/playerJsonTransfer";
@@ -80,6 +86,8 @@ const AccessControl = () => {
   );
   const [ignoresPlayerLimit, setIgnoresPlayerLimit] = useState(false);
   const [banReason, setBanReason] = useState("");
+  const [banDuration, setBanDuration] = useState("");
+  const [banCustomExpiry, setBanCustomExpiry] = useState("");
   const banReasonInputRef = useRef(null);
   const permissionSelectRef = useRef(null);
   const importInputRef = useRef(null);
@@ -115,7 +123,7 @@ const AccessControl = () => {
 
   // Staged batch additions state
   const [stagedEntries, setStagedEntries] = useState(
-    /** @type {Array<{key: string, name: string, xuid: string, alias?: string, permission?: "visitor" | "member" | "operator", ignoresPlayerLimit?: boolean, reason?: string}>} */ ([]),
+    /** @type {Array<{key: string, name: string, xuid: string, alias?: string, permission?: "visitor" | "member" | "operator", ignoresPlayerLimit?: boolean, reason?: string, expires_at?: string, duration_seconds?: number}>} */ ([]),
   );
 
   const { addToast } = useToast();
@@ -579,6 +587,15 @@ const AccessControl = () => {
 
     const entryKey =
       activeTab === "allowlist" ? normalizeName(trimmedName) : resolvedXuid;
+    let banExpiryFields = {};
+    if (activeTab === "bans") {
+      const { fields, error } = resolveBanExpiry(banDuration, banCustomExpiry);
+      if (error) {
+        addToast(error, "error");
+        return;
+      }
+      banExpiryFields = fields;
+    }
     const nextEntry =
       activeTab === "allowlist"
         ? {
@@ -596,6 +613,7 @@ const AccessControl = () => {
               name: trimmedName,
               xuid: resolvedXuid,
               reason: (reason || "").trim(),
+              ...banExpiryFields,
             }
           : {
               key: entryKey,
@@ -619,6 +637,8 @@ const AccessControl = () => {
       setPlayerXuid("");
       setPlayerAlias("");
       setBanReason("");
+      setBanDuration("");
+      setBanCustomExpiry("");
       setIgnoresPlayerLimit(false);
       setShowSuggestions(false);
     }
@@ -665,6 +685,10 @@ const AccessControl = () => {
               xuid: entry.xuid,
               name: entry.name,
               reason: entry.reason || null,
+              ...(entry.expires_at ? { expires_at: entry.expires_at } : {}),
+              ...(entry.duration_seconds
+                ? { duration_seconds: entry.duration_seconds }
+                : {}),
             })),
           },
         });
@@ -1322,20 +1346,66 @@ const AccessControl = () => {
           )}
 
           {activeTab === "bans" && (
-            <div className="access-form-field">
-              <label className="form-label" htmlFor="accesscontrol-field-3">
-                Reason (Optional)
-              </label>
-              <input
-                ref={banReasonInputRef}
-                type="text"
-                className="form-input"
-                value={banReason}
-                onChange={(e) => setBanReason(e.target.value)}
-                placeholder="Enter ban reason..."
-                id="accesscontrol-field-3"
-              />
-            </div>
+            <>
+              <div className="access-form-field">
+                <label className="form-label" htmlFor="accesscontrol-field-3">
+                  Reason (Optional)
+                </label>
+                <input
+                  ref={banReasonInputRef}
+                  type="text"
+                  className="form-input"
+                  value={banReason}
+                  onChange={(e) => setBanReason(e.target.value)}
+                  placeholder="Enter ban reason..."
+                  id="accesscontrol-field-3"
+                />
+              </div>
+              <div className="access-form-field">
+                <label
+                  className="form-label"
+                  htmlFor="accesscontrol-ban-duration"
+                >
+                  Duration / Unban
+                </label>
+                <select
+                  id="accesscontrol-ban-duration"
+                  className="form-input"
+                  value={banDuration}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setBanDuration(next);
+                    if (next === "custom" && !banCustomExpiry) {
+                      setBanCustomExpiry(defaultCustomBanDateTime());
+                    }
+                  }}
+                >
+                  {BAN_DURATION_PRESETS.map((preset) => (
+                    <option key={preset.label} value={preset.value}>
+                      {preset.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {banDuration === "custom" && (
+                <div className="access-form-field">
+                  <label
+                    className="form-label"
+                    htmlFor="accesscontrol-ban-custom-expiry"
+                  >
+                    Unban Date &amp; Time
+                  </label>
+                  <input
+                    id="accesscontrol-ban-custom-expiry"
+                    type="datetime-local"
+                    className="form-input"
+                    value={banCustomExpiry}
+                    onChange={(e) => setBanCustomExpiry(e.target.value)}
+                    required
+                  />
+                </div>
+              )}
+            </>
           )}
 
           {activeTab === "permissions" && (
@@ -1910,7 +1980,20 @@ const AccessControl = () => {
                           )}
 
                           {activeTab === "bans" && (
-                            <td data-label="Reason">{item.reason || "-"}</td>
+                            <td data-label="Reason">
+                              <div>{item.reason || "-"}</div>
+                              <div className="access-xuid-text">
+                                {item.expires_at
+                                  ? `Expires ${formatRelativeTime(item.expires_at)}`
+                                  : "Permanent"}
+                                {item.banned_by
+                                  ? ` · by ${item.banned_by}`
+                                  : ""}
+                                {item.unban_schedule_id
+                                  ? " · auto-unban scheduled"
+                                  : ""}
+                              </div>
+                            </td>
                           )}
 
                           <td className="actions-column" data-label="Actions">

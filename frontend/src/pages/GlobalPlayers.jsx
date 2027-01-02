@@ -15,6 +15,11 @@ import { useToast } from "../contexts/ToastContext";
 import { useNavigate } from "react-router-dom";
 import { isValidXuid, XUID_ERROR_MESSAGE } from "../utils/xuid";
 import {
+  BAN_DURATION_PRESETS,
+  defaultCustomBanDateTime,
+  resolveBanExpiry,
+} from "../utils/banDuration";
+import {
   formatDuration,
   formatRelativeTime,
   timestampDetails,
@@ -68,15 +73,6 @@ const formatDisconnectReason = (reason) => {
   if (reason === "reconnected") return "Reconnected";
   return "";
 };
-
-const GLOBAL_BAN_DURATIONS = [
-  { label: "Permanent", seconds: "" },
-  { label: "1 hour", seconds: "3600" },
-  { label: "6 hours", seconds: "21600" },
-  { label: "24 hours", seconds: "86400" },
-  { label: "7 days", seconds: "604800" },
-  { label: "30 days", seconds: "2592000" },
-];
 
 const PLAYER_LAYOUTS = [
   { id: "grid", label: "Grid", Icon: LayoutGrid },
@@ -153,6 +149,7 @@ const GlobalPlayers = () => {
   const [warnReason, setWarnReason] = useState("");
   const [globalBanReason, setGlobalBanReason] = useState("");
   const [globalBanDuration, setGlobalBanDuration] = useState("");
+  const [globalBanCustomExpiry, setGlobalBanCustomExpiry] = useState("");
 
   // Quick live action modal state (Message / Kick / Transfer from PlayerCard)
   const [quickAction, setQuickAction] = useState(
@@ -408,6 +405,7 @@ const GlobalPlayers = () => {
     setWarnReason("");
     setGlobalBanReason("");
     setGlobalBanDuration("");
+    setGlobalBanCustomExpiry("");
     setModerationEvents([]);
     setModerationError("");
     if (typeof player?.id === "number") {
@@ -447,7 +445,17 @@ const GlobalPlayers = () => {
       addToast("Verified XUID is required to globally ban a player.", "error");
       return;
     }
-    const durationNum = globalBanDuration ? Number(globalBanDuration) : null;
+    const { fields: expiryFields, error: expiryError } = resolveBanExpiry(
+      globalBanDuration,
+      globalBanCustomExpiry,
+    );
+    if (expiryError) {
+      addToast(expiryError, "error");
+      return;
+    }
+    const isTemporary = Boolean(
+      expiryFields.duration_seconds || expiryFields.expires_at,
+    );
     try {
       await writeOperation("add_global_ban", {
         body: {
@@ -456,19 +464,18 @@ const GlobalPlayers = () => {
               name: moderationPlayer.name,
               xuid: moderationPlayer.xuid,
               reason: globalBanReason.trim() || null,
-              ...(durationNum && Number.isFinite(durationNum)
-                ? { duration_seconds: Math.round(durationNum) }
-                : {}),
+              ...expiryFields,
             },
           ],
         },
       });
       addToast(
-        `${moderationPlayer.name} globally banned${durationNum ? " (auto-unban scheduled)" : ""}.`,
+        `${moderationPlayer.name} globally banned${isTemporary ? " (auto-unban scheduled)" : ""}.`,
         "success",
       );
       setGlobalBanReason("");
       setGlobalBanDuration("");
+      setGlobalBanCustomExpiry("");
       await loadGlobalBans();
       if (typeof moderationPlayer.id === "number") {
         await loadPlayerModeration(moderationPlayer.id);
@@ -2386,14 +2393,32 @@ const GlobalPlayers = () => {
                       className="form-input player-fleet-duration-select"
                       aria-label="Global ban duration"
                       value={globalBanDuration}
-                      onChange={(e) => setGlobalBanDuration(e.target.value)}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setGlobalBanDuration(next);
+                        if (next === "custom" && !globalBanCustomExpiry) {
+                          setGlobalBanCustomExpiry(defaultCustomBanDateTime());
+                        }
+                      }}
                     >
-                      {GLOBAL_BAN_DURATIONS.map((preset) => (
-                        <option key={preset.label} value={preset.seconds}>
+                      {BAN_DURATION_PRESETS.map((preset) => (
+                        <option key={preset.label} value={preset.value}>
                           {preset.label}
                         </option>
                       ))}
                     </select>
+                    {globalBanDuration === "custom" && (
+                      <input
+                        type="datetime-local"
+                        className="form-input"
+                        aria-label="Global ban unban date and time"
+                        value={globalBanCustomExpiry}
+                        onChange={(e) =>
+                          setGlobalBanCustomExpiry(e.target.value)
+                        }
+                        required
+                      />
+                    )}
                     <input
                       id="player-fleet-gban-reason"
                       type="text"
