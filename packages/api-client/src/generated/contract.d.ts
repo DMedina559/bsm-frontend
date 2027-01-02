@@ -5610,6 +5610,11 @@ export interface components {
       color?: string | null;
       /** Description */
       description?: string | null;
+      /**
+       * Is Public
+       * @default false
+       */
+      is_public?: boolean;
       /** Name */
       name: string;
       /** Player Ids */
@@ -9313,6 +9318,11 @@ export interface components {
       color?: string | null;
       /** Id */
       id: number;
+      /**
+       * Is Public
+       * @default false
+       */
+      is_public?: boolean;
       /** Name */
       name: string;
     };
@@ -9329,6 +9339,11 @@ export interface components {
       description?: string | null;
       /** Id */
       id: number;
+      /**
+       * Is Public
+       * @default false
+       */
+      is_public?: boolean;
       /** Member Count */
       member_count: number;
       /** Member Ids */
@@ -12348,6 +12363,8 @@ export interface components {
       color?: string | null;
       /** Description */
       description?: string | null;
+      /** Is Public */
+      is_public?: boolean | null;
       /** Name */
       name?: string | null;
     };
