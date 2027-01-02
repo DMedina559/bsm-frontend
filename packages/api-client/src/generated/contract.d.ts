@@ -8883,22 +8883,107 @@ export interface components {
       updated_at?: string | null;
     };
     /**
+     * MyPlayerBanInfo
+     * @description Player-facing ban summary excluding staff identifiers and internal schedule IDs.
+     */
+    MyPlayerBanInfo: {
+      /** Banned At */
+      banned_at?: string | null;
+      /** Expires At */
+      expires_at?: string | null;
+      /**
+       * Is Global
+       * @default false
+       */
+      is_global?: boolean;
+      /** Reason */
+      reason?: string | null;
+      /** Server Name */
+      server_name?: string | null;
+    };
+    /**
+     * MyPlayerInfo
+     * @description Player-facing profile summary excluding administrative alias, notes, and private plugin data.
+     */
+    MyPlayerInfo: {
+      /**
+       * Active Warnings
+       * @default 0
+       */
+      active_warnings?: number;
+      /** First Seen At */
+      first_seen_at?: string | null;
+      /** Groups */
+      groups?: components["schemas"]["PlayerGroupBadge"][];
+      /** Id */
+      id: number;
+      /**
+       * Is Online
+       * @default false
+       */
+      is_online?: boolean;
+      /** Last Seen At */
+      last_seen_at?: string | null;
+      /** Last Server */
+      last_server?: string | null;
+      /** Linked Username */
+      linked_username?: string | null;
+      /** Name */
+      name: string;
+      /** Online Servers */
+      online_servers?: string[];
+      /** Public Custom */
+      public_custom?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      };
+      /** User Id */
+      user_id?: number | null;
+      /** Xuid */
+      xuid?: string | null;
+    };
+    /**
+     * MyPlayerModerationEventInfo
+     * @description Player-facing moderation event excluding staff usernames and internal resolution notes.
+     */
+    MyPlayerModerationEventInfo: {
+      /** Action */
+      action:
+        "ban" | "unban" | "kick" | "warn" | "dispute" | "void" | "restore";
+      /** Created At */
+      created_at: string;
+      /** Expires At */
+      expires_at?: string | null;
+      /** Id */
+      id: number;
+      /** Reason */
+      reason?: string | null;
+      /** Resolved At */
+      resolved_at?: string | null;
+      /** Server Name */
+      server_name?: string | null;
+      /**
+       * Status
+       * @default active
+       */
+      status?: "active" | "disputed" | "voided";
+    };
+    /**
      * MyPlayerProfile
      * @description Self-service player profile view for an authenticated user's linked player.
      */
     MyPlayerProfile: {
-      global_ban?: components["schemas"]["BanInfo"] | null;
+      global_ban?: components["schemas"]["MyPlayerBanInfo"] | null;
       /** Moderation Events */
-      moderation_events?: components["schemas"]["PlayerModerationEventInfo"][];
+      moderation_events?: components["schemas"]["MyPlayerModerationEventInfo"][];
       /** Name History */
       name_history?: components["schemas"]["PlayerNameHistoryEntry"][];
       /** Per Server */
       per_server?: components["schemas"]["PlayerServerPlaytime"][];
-      player: components["schemas"]["KnownPlayerInfo"];
+      player: components["schemas"]["MyPlayerInfo"];
       /** Recent Sessions */
       recent_sessions?: components["schemas"]["PlayerSessionInfo"][];
       /** Server Access */
-      server_access?: components["schemas"]["PlayerServerAccessInfo"][];
+      server_access?: components["schemas"]["MyPlayerServerAccessInfo"][];
       /**
        * Total Playtime Seconds
        * @default 0
@@ -8909,6 +8994,35 @@ export interface components {
        * @default 0
        */
       total_sessions?: number;
+    };
+    /**
+     * MyPlayerServerAccessInfo
+     * @description Player-facing per-server access summary excluding internal schedule IDs.
+     */
+    MyPlayerServerAccessInfo: {
+      /**
+       * Allowlisted
+       * @default false
+       */
+      allowlisted?: boolean;
+      /** Ban Expires At */
+      ban_expires_at?: string | null;
+      /** Ban Reason */
+      ban_reason?: string | null;
+      /**
+       * Banned
+       * @default false
+       */
+      banned?: boolean;
+      /**
+       * Ignores Player Limit
+       * @default false
+       */
+      ignores_player_limit?: boolean;
+      /** Permission Level */
+      permission_level?: string | null;
+      /** Server Name */
+      server_name: string;
     };
     /**
      * OperationActivity

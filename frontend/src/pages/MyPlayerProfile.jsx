@@ -9,7 +9,6 @@ import {
   Shield,
   ShieldAlert,
   Sparkles,
-  Tag,
   User,
 } from "lucide-react";
 import { callOperation } from "../api/operations";
@@ -20,8 +19,8 @@ import { formatDuration, formatRelativeTime } from "../utils/time";
 import "./GlobalPlayers.css";
 import "./PlayerDetail.css";
 
-function getInitials(name, alias) {
-  const src = (name || alias || "?").trim();
+function getInitials(name) {
+  const src = (name || "?").trim();
   if (!src) return "?";
   const parts = src.split(/[\s_-]+/).filter(Boolean);
   if (parts.length >= 2) {
@@ -111,7 +110,7 @@ export default function MyPlayerProfile() {
 
   const current = profiles[selectedIndex] || profiles[0];
   const player = current.player;
-  const customEntries = Object.entries(player.custom || {});
+  const customEntries = Object.entries(player.public_custom || {});
 
   return (
     <div className="player-detail-page">
@@ -144,16 +143,11 @@ export default function MyPlayerProfile() {
             }`}
             aria-hidden="true"
           >
-            {getInitials(player.name, player.alias)}
+            {getInitials(player.name)}
           </div>
           <div className="player-detail-hero-info">
             <div className="player-detail-hero-title-row">
               <h1>{player.name}</h1>
-              {player.alias && (
-                <span className="player-card-alias">
-                  <Tag size={12} aria-hidden="true" /> {player.alias}
-                </span>
-              )}
               <span
                 className={`global-players-badge ${
                   player.is_online
@@ -435,6 +429,7 @@ export default function MyPlayerProfile() {
           <ModerationEventList
             events={current.moderation_events || []}
             canManage={false}
+            showActor={false}
           />
         </section>
       )}
