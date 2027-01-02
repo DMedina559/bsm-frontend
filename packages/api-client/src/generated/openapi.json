@@ -10478,7 +10478,7 @@
       },
       "MyPlayerInfo": {
         "additionalProperties": false,
-        "description": "Player-facing profile summary excluding administrative alias, notes, and private plugin data.",
+        "description": "Player-facing profile summary excluding administrative alias, notes, and plugin custom metadata.",
         "properties": {
           "active_warnings": {
             "default": 0,
@@ -10556,13 +10556,6 @@
             },
             "title": "Online Servers",
             "type": "array"
-          },
-          "public_custom": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/JsonValue"
-            },
-            "title": "Public Custom",
-            "type": "object"
           },
           "user_id": {
             "anyOf": [
@@ -10708,6 +10701,13 @@
           },
           "player": {
             "$ref": "#/components/schemas/MyPlayerInfo"
+          },
+          "plugin_sections": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerProfilePluginSection"
+            },
+            "title": "Plugin Sections",
+            "type": "array"
           },
           "recent_sessions": {
             "items": {
@@ -11865,6 +11865,45 @@
         },
         "required": ["xuid", "permission"],
         "title": "PlayerPermissionPayload",
+        "type": "object"
+      },
+      "PlayerProfilePluginSection": {
+        "additionalProperties": false,
+        "description": "Player-facing profile section contributed by an enabled plugin via ``@player_profile_provider``.",
+        "properties": {
+          "data": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Data",
+            "type": "object"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "plugin_name": {
+            "title": "Plugin Name",
+            "type": "string"
+          },
+          "provider_name": {
+            "title": "Provider Name",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": ["plugin_name", "provider_name", "title"],
+        "title": "PlayerProfilePluginSection",
         "type": "object"
       },
       "PlayerScanDetails": {

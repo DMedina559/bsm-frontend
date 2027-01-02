@@ -8908,7 +8908,7 @@ export interface components {
     };
     /**
      * MyPlayerInfo
-     * @description Player-facing profile summary excluding administrative alias, notes, and private plugin data.
+     * @description Player-facing profile summary excluding administrative alias, notes, and plugin custom metadata.
      */
     MyPlayerInfo: {
       /**
@@ -8937,10 +8937,6 @@ export interface components {
       name: string;
       /** Online Servers */
       online_servers?: string[];
-      /** Public Custom */
-      public_custom?: {
-        [key: string]: components["schemas"]["JsonValue"];
-      };
       /** User Id */
       user_id?: number | null;
       /** Xuid */
@@ -8985,6 +8981,8 @@ export interface components {
       /** Per Server */
       per_server?: components["schemas"]["PlayerServerPlaytime"][];
       player: components["schemas"]["MyPlayerInfo"];
+      /** Plugin Sections */
+      plugin_sections?: components["schemas"]["PlayerProfilePluginSection"][];
       /** Recent Sessions */
       recent_sessions?: components["schemas"]["PlayerSessionInfo"][];
       /** Server Access */
@@ -9468,6 +9466,24 @@ export interface components {
       permission: "visitor" | "member" | "operator";
       /** Xuid */
       xuid: string;
+    };
+    /**
+     * PlayerProfilePluginSection
+     * @description Player-facing profile section contributed by an enabled plugin via ``@player_profile_provider``.
+     */
+    PlayerProfilePluginSection: {
+      /** Data */
+      data?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      };
+      /** Description */
+      description?: string | null;
+      /** Plugin Name */
+      plugin_name: string;
+      /** Provider Name */
+      provider_name: string;
+      /** Title */
+      title: string;
     };
     /** PlayerScanDetails */
     PlayerScanDetails: {
