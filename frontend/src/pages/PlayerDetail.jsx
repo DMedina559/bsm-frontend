@@ -84,6 +84,13 @@ const PlayerDetail = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Session history filter & pagination state
+  const SESSION_PAGE_SIZE = 25;
+  const [historyServer, setHistoryServer] = useState("");
+  const [historySince, setHistorySince] = useState("");
+  const [historyUntil, setHistoryUntil] = useState("");
+  const [historyOffset, setHistoryOffset] = useState(0);
+
   // Edit form state
   const [editName, setEditName] = useState("");
   const [editXuid, setEditXuid] = useState("");
@@ -153,7 +160,25 @@ const PlayerDetail = () => {
           canViewHistory
             ? callOperation("get_player_history", {
                 path: { player_id: playerId },
-                query: { limit: 100 },
+                query: {
+                  limit: SESSION_PAGE_SIZE,
+                  offset: historyOffset,
+                  ...(historyServer ? { server_name: historyServer } : {}),
+                  ...(historySince
+                    ? {
+                        since: new Date(
+                          `${historySince}T00:00:00Z`,
+                        ).toISOString(),
+                      }
+                    : {}),
+                  ...(historyUntil
+                    ? {
+                        until: new Date(
+                          `${historyUntil}T23:59:59Z`,
+                        ).toISOString(),
+                      }
+                    : {}),
+                },
               })
             : Promise.resolve(null),
           canViewModeration
@@ -215,6 +240,10 @@ const PlayerDetail = () => {
     canViewGlobalBans,
     canViewAccess,
     canViewGroups,
+    historyServer,
+    historySince,
+    historyUntil,
+    historyOffset,
   ]);
 
   useEffect(() => {
@@ -812,43 +841,139 @@ const PlayerDetail = () => {
           )}
 
           <section className="player-detail-panel">
-            <h2>Recent Sessions</h2>
+            <h2>
+              Session History (
+              {history?.filtered_total ?? history?.sessions?.length ?? 0})
+            </h2>
+            <div className="player-fleet-mod-form-row">
+              <select
+                className="form-input"
+                aria-label="Filter sessions by server"
+                value={historyServer}
+                onChange={(e) => {
+                  setHistoryServer(e.target.value);
+                  setHistoryOffset(0);
+                }}
+              >
+                <option value="">All Servers</option>
+                {(history?.per_server ?? []).map((srv) => (
+                  <option key={srv.server_name} value={srv.server_name}>
+                    {srv.server_name}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="date"
+                className="form-input"
+                aria-label="Sessions since date"
+                value={historySince}
+                onChange={(e) => {
+                  setHistorySince(e.target.value);
+                  setHistoryOffset(0);
+                }}
+              />
+              <input
+                type="date"
+                className="form-input"
+                aria-label="Sessions until date"
+                value={historyUntil}
+                onChange={(e) => {
+                  setHistoryUntil(e.target.value);
+                  setHistoryOffset(0);
+                }}
+              />
+              {(historyServer || historySince || historyUntil) && (
+                <button
+                  type="button"
+                  className="action-button secondary compact"
+                  onClick={() => {
+                    setHistoryServer("");
+                    setHistorySince("");
+                    setHistoryUntil("");
+                    setHistoryOffset(0);
+                  }}
+                >
+                  Clear Filters
+                </button>
+              )}
+            </div>
             {history?.sessions?.length > 0 ? (
-              <div className="table-responsive-wrapper">
-                <table className="server-table">
-                  <thead>
-                    <tr>
-                      <th>Server</th>
-                      <th>Joined</th>
-                      <th>Left</th>
-                      <th>Duration</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {history.sessions.map((s) => (
-                      <tr key={s.id}>
-                        <td>{s.server_name}</td>
-                        <td>
-                          <Timestamp value={s.connected_at} />
-                        </td>
-                        <td>
-                          {s.is_active ? (
-                            <span className="global-players-badge global-players-badge-success">
-                              Active now
-                            </span>
-                          ) : (
-                            <Timestamp value={s.disconnected_at} />
-                          )}
-                        </td>
-                        <td>{formatDuration(s.duration_seconds || 0)}</td>
+              <>
+                <div className="table-responsive-wrapper">
+                  <table className="server-table">
+                    <thead>
+                      <tr>
+                        <th>Server</th>
+                        <th>Joined</th>
+                        <th>Left</th>
+                        <th>Duration</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {history.sessions.map((s) => (
+                        <tr key={s.id}>
+                          <td>{s.server_name}</td>
+                          <td>
+                            <Timestamp value={s.connected_at} />
+                          </td>
+                          <td>
+                            {s.is_active ? (
+                              <span className="global-players-badge global-players-badge-success">
+                                Active now
+                              </span>
+                            ) : (
+                              <Timestamp value={s.disconnected_at} />
+                            )}
+                          </td>
+                          <td>{formatDuration(s.duration_seconds || 0)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {(history?.filtered_total ?? 0) > SESSION_PAGE_SIZE && (
+                  <div className="moderation-event-card-footer">
+                    <span className="moderation-event-actor">
+                      Showing {historyOffset + 1}–
+                      {Math.min(
+                        historyOffset + history.sessions.length,
+                        history.filtered_total,
+                      )}{" "}
+                      of {history.filtered_total}
+                    </span>
+                    <div className="moderation-status-actions">
+                      <button
+                        type="button"
+                        className="action-button secondary compact"
+                        disabled={historyOffset === 0}
+                        onClick={() =>
+                          setHistoryOffset((prev) =>
+                            Math.max(0, prev - SESSION_PAGE_SIZE),
+                          )
+                        }
+                      >
+                        Previous
+                      </button>
+                      <button
+                        type="button"
+                        className="action-button secondary compact"
+                        disabled={
+                          historyOffset + SESSION_PAGE_SIZE >=
+                          (history?.filtered_total ?? 0)
+                        }
+                        onClick={() =>
+                          setHistoryOffset((prev) => prev + SESSION_PAGE_SIZE)
+                        }
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
             ) : (
               <p className="global-players-history-empty">
-                No sessions recorded yet.
+                No sessions match the current filters.
               </p>
             )}
           </section>
