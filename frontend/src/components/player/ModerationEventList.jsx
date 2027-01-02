@@ -1,8 +1,28 @@
-import React from "react";
+import React, { useMemo } from "react";
 import Timestamp from "../Timestamp";
 import { formatRelativeTime } from "../../utils/time";
 
 const RESOLVABLE_ACTIONS = new Set(["warn", "ban", "kick"]);
+const AUDIT_ACTIONS = new Set(["dispute", "void", "restore"]);
+const AUDIT_EVENT_RE = /^Event #(\d+)(?::\s*(.*)|\s+(.*))?$/;
+
+const AUDIT_LABELS = {
+  dispute: "Disputed",
+  void: "Voided",
+  restore: "Restored",
+};
+
+function parseAuditReference(ev) {
+  if (!AUDIT_ACTIONS.has(ev.action) || typeof ev.reason !== "string") {
+    return null;
+  }
+  const match = ev.reason.match(AUDIT_EVENT_RE);
+  if (!match) return null;
+  const parentId = Number(match[1]);
+  if (!Number.isFinite(parentId)) return null;
+  const note = (match[2] || "").trim();
+  return { parentId, note };
+}
 
 export function ModerationEventList({
   events = [],
@@ -10,7 +30,38 @@ export function ModerationEventList({
   disabled = false,
   onUpdateStatus = null,
 }) {
-  if (!events.length) {
+  const { primaryEvents, timelineByParent } = useMemo(() => {
+    const parentIds = new Set(
+      events.filter((ev) => !AUDIT_ACTIONS.has(ev.action)).map((ev) => ev.id),
+    );
+    const grouped = new Map();
+    const primary = [];
+
+    for (const ev of events) {
+      const ref = parseAuditReference(ev);
+      if (ref && parentIds.has(ref.parentId)) {
+        const list = grouped.get(ref.parentId) || [];
+        list.push({ ...ev, _auditNote: ref.note });
+        grouped.set(ref.parentId, list);
+      } else {
+        primary.push(ev);
+      }
+    }
+
+    // Order each parent's nested timeline oldest -> newest
+    for (const [pid, list] of grouped.entries()) {
+      list.sort((a, b) => {
+        const ta = new Date(a.created_at || 0).getTime();
+        const tb = new Date(b.created_at || 0).getTime();
+        return ta !== tb ? ta - tb : a.id - b.id;
+      });
+      grouped.set(pid, list);
+    }
+
+    return { primaryEvents: primary, timelineByParent: grouped };
+  }, [events]);
+
+  if (!primaryEvents.length) {
     return (
       <p className="global-players-history-empty">
         No moderation events recorded for this player.
@@ -20,9 +71,10 @@ export function ModerationEventList({
 
   return (
     <div className="moderation-event-list">
-      {events.map((ev) => {
+      {primaryEvents.map((ev) => {
         const isResolvable = RESOLVABLE_ACTIONS.has(ev.action);
         const evStatus = ev.status || "active";
+        const timeline = timelineByParent.get(ev.id) || [];
         return (
           <article
             key={ev.id}
@@ -62,11 +114,46 @@ export function ModerationEventList({
                   Expires {formatRelativeTime(ev.expires_at)}
                 </p>
               )}
-              {isResolvable && (ev.resolution_note || ev.resolved_by) && (
-                <div className="moderation-resolution-callout">
-                  {ev.resolved_by && <strong>{ev.resolved_by}: </strong>}
-                  <span>{ev.resolution_note || `Marked as ${evStatus}`}</span>
-                </div>
+              {timeline.length > 0 ? (
+                <ol className="moderation-timeline" aria-label="Status history">
+                  {timeline.map((step) => (
+                    <li
+                      key={step.id}
+                      className={`moderation-timeline-item is-${step.action}`}
+                    >
+                      <span
+                        className="moderation-timeline-dot"
+                        aria-hidden="true"
+                      />
+                      <div className="moderation-timeline-content">
+                        <div className="moderation-timeline-meta">
+                          <strong>
+                            {AUDIT_LABELS[step.action] || step.action}
+                          </strong>
+                          {step.actor_username && (
+                            <span>by {step.actor_username}</span>
+                          )}
+                          <span className="moderation-timeline-time">
+                            <Timestamp value={step.created_at} />
+                          </span>
+                        </div>
+                        {step._auditNote && (
+                          <p className="moderation-timeline-note">
+                            {step._auditNote}
+                          </p>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                isResolvable &&
+                (ev.resolution_note || ev.resolved_by) && (
+                  <div className="moderation-resolution-callout">
+                    {ev.resolved_by && <strong>{ev.resolved_by}: </strong>}
+                    <span>{ev.resolution_note || `Marked as ${evStatus}`}</span>
+                  </div>
+                )
               )}
             </div>
 

@@ -495,15 +495,31 @@
 }
 
 /* Player History Modal */
-.global-players-history-modal {
-  width: min(740px, 94vw);
-  max-width: 740px;
+.global-players-history-modal.dialog-panel {
+  width: min(740px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.global-players-history-modal .dialog-header {
+  flex: 0 0 auto;
+}
+
+.global-players-history-modal .dialog-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .global-players-history-body {
   display: flex;
   flex-direction: column;
   gap: calc(16px * var(--bsm-spacing-scale));
+  min-width: 0;
 }
 
 .global-players-history-identity {
@@ -1202,9 +1218,79 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: 360px;
-  padding-right: 2px;
-  overflow-y: auto;
+  min-width: 0;
+}
+
+.moderation-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 0 2px 18px;
+  margin: 4px 0 0;
+  list-style: none;
+  border-left: 2px solid color-mix(in srgb, var(--bsm-border) 80%, transparent);
+}
+
+.moderation-timeline-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.moderation-timeline-dot {
+  position: absolute;
+  top: 5px;
+  left: -23px;
+  width: 8px;
+  height: 8px;
+  background: var(--bsm-muted);
+  border-radius: 50%;
+}
+
+.moderation-timeline-item.is-dispute .moderation-timeline-dot {
+  background: var(--info-color, #3b82f6);
+}
+
+.moderation-timeline-item.is-restore .moderation-timeline-dot {
+  background: var(--warning-color, #f59e0b);
+}
+
+.moderation-timeline-item.is-void .moderation-timeline-dot {
+  background: var(--text-muted, #8b949e);
+}
+
+.moderation-timeline-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.moderation-timeline-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+  font-size: 0.76rem;
+  color: var(--bsm-muted);
+}
+
+.moderation-timeline-meta strong {
+  color: var(--bsm-text);
+}
+
+.moderation-timeline-time {
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+.moderation-timeline-note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--bsm-muted);
+  overflow-wrap: anywhere;
 }
 
 .moderation-event-card {
