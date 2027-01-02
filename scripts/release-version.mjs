@@ -1,4 +1,13 @@
-export const releaseProducts = ["api-client", "runtime", "storage", "frontend"];
+export const sharedPackages = [
+  "api-client",
+  "runtime",
+  "storage",
+  "themes",
+  "domain",
+  "react",
+];
+
+export const releaseProducts = [...sharedPackages, "frontend"];
 
 /** One canonical release identity for the coordinated npm and Python distributions. */
 export function resolveRelease(tag, prerelease = false) {

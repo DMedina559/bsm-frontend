@@ -59,16 +59,10 @@ test("rejects missing or extra packages before publication", (t) => {
   const { artifacts, release, paths } = fixture(t);
   const extra = join(artifacts, "extra.tgz");
   writeFileSync(extra, "unexpected");
-  assert.throws(
-    () => selectReleaseArchives(artifacts, release),
-    /exactly four/,
-  );
+  assert.throws(() => selectReleaseArchives(artifacts, release), /exactly 7/);
   rmSync(extra);
   rmSync(paths[0]);
-  assert.throws(
-    () => selectReleaseArchives(artifacts, release),
-    /exactly four/,
-  );
+  assert.throws(() => selectReleaseArchives(artifacts, release), /exactly 7/);
 });
 
 for (const patch of [

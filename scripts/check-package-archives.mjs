@@ -1,15 +1,19 @@
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
+  existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { sharedPackages } from "./release-version.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const npm = process.env.npm_execpath;
@@ -19,7 +23,7 @@ const run = (args, cwd = root) =>
 const directory = mkdtempSync(join(tmpdir(), "bsm-package-consumer-"));
 try {
   run([npm, "run", "build:packages"]);
-  const packages = ["api-client", "runtime", "storage"];
+  const packages = sharedPackages;
   const archives = packages.map((name) => {
     const output = execFileSync(
       process.execPath,
@@ -82,18 +86,35 @@ try {
     );
     consumers.push(join(testDirectory, "consumer.mts"));
   }
+  const strictExports = exports.filter(
+    (specifier) => !specifier.startsWith("@bedrock-server-manager/react"),
+  );
+  const reactExports = exports.filter((specifier) =>
+    specifier.startsWith("@bedrock-server-manager/react"),
+  );
   writeFileSync(
     join(directory, "exports.mjs"),
     `
-for (const name of ["window", "document", "navigator", "localStorage", "sessionStorage"]) {
+const browserGlobals = ["window", "document", "navigator", "localStorage", "sessionStorage"];
+for (const name of browserGlobals) {
   Object.defineProperty(globalThis, name, { configurable: true, get() { throw new Error("Browser dependency: " + name); } });
 }
-for (const specifier of ${JSON.stringify(exports)}) await import(specifier);
+for (const specifier of ${JSON.stringify(strictExports)}) await import(specifier);
+for (const name of browserGlobals) {
+  delete globalThis[name];
+}
+for (const specifier of ${JSON.stringify(reactExports)}) await import(specifier);
 console.log("All executable package exports imported without browser globals.");
 `,
   );
   run([join(directory, "exports.mjs")], directory);
   run(["--test", ...tests], directory);
+  const typesReactSrc = join(root, "node_modules", "@types", "react");
+  const typesReactDest = join(directory, "node_modules", "@types", "react");
+  if (existsSync(typesReactSrc) && !existsSync(typesReactDest)) {
+    mkdirSync(join(directory, "node_modules", "@types"), { recursive: true });
+    symlinkSync(typesReactSrc, typesReactDest, "dir");
+  }
   run(
     [
       join(root, "node_modules", "typescript", "bin", "tsc"),

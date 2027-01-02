@@ -18,7 +18,15 @@ for (const [tag, npmVersion, pythonVersion, distTag] of [
     assert.equal(release.distTag, distTag);
     assert.deepEqual(
       release.packages.map((pkg) => pkg.product),
-      ["api-client", "runtime", "storage", "frontend"],
+      [
+        "api-client",
+        "runtime",
+        "storage",
+        "themes",
+        "domain",
+        "react",
+        "frontend",
+      ],
     );
     for (const pkg of release.packages) {
       assert.equal(pkg.workspace, `@bedrock-server-manager/${pkg.product}`);

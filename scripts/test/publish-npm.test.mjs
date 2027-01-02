@@ -1,14 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { publishNpmRelease } from "../publish-npm.mjs";
-const archives = ["api-client", "runtime", "storage", "frontend"].map(
-  (name) => ({
-    workspace: `@bedrock-server-manager/${name}`,
-    npmVersion: "1.4.0-beta.1",
-    archive: `/verified/${name}.tgz`,
-    integrity: `sha512-${name}`,
-  }),
-);
+const archives = [
+  "api-client",
+  "runtime",
+  "storage",
+  "themes",
+  "domain",
+  "react",
+  "frontend",
+].map((name) => ({
+  workspace: `@bedrock-server-manager/${name}`,
+  npmVersion: "1.4.0-beta.1",
+  archive: `/verified/${name}.tgz`,
+  integrity: `sha512-${name}`,
+}));
 
 test("preflights all package versions before publishing in dependency order", () => {
   const calls = [];
@@ -17,14 +23,14 @@ test("preflights all package versions before publishing in dependency order", ()
     return null;
   });
   assert.deepEqual(
-    calls.slice(0, 4).map((args) => args[0]),
-    ["view", "view", "view", "view"],
+    calls.slice(0, archives.length).map((args) => args[0]),
+    archives.map(() => "view"),
   );
   assert.deepEqual(
-    calls.slice(4).map((args) => args[1]),
+    calls.slice(archives.length).map((args) => args[1]),
     archives.map((pkg) => pkg.archive),
   );
-  for (const args of calls.slice(4)) {
+  for (const args of calls.slice(archives.length)) {
     assert.ok(args.includes("--ignore-scripts"));
     assert.ok(args.includes("--provenance"));
     assert.equal(args.at(-1), "next");
