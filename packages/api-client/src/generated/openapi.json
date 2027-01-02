@@ -5663,6 +5663,12 @@
             "default": "success",
             "title": "Status",
             "type": "string"
+          },
+          "total": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
           }
         },
         "required": ["players"],
@@ -9822,6 +9828,58 @@
           }
         },
         "title": "MarketplaceUpgradePayload",
+        "type": "object"
+      },
+      "MergePlayerPayload": {
+        "additionalProperties": false,
+        "description": "Request payload for merging a source player record into a target player record.",
+        "properties": {
+          "target_player_id": {
+            "minimum": 1.0,
+            "title": "Target Player Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "target_player_id"
+        ],
+        "title": "MergePlayerPayload",
+        "type": "object"
+      },
+      "MergePlayerResponse": {
+        "additionalProperties": false,
+        "description": "Response model for merging two duplicate player records.",
+        "properties": {
+          "merged_from_id": {
+            "title": "Merged From Id",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "player": {
+            "$ref": "#/components/schemas/KnownPlayerInfo"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "merged_from_id",
+          "player"
+        ],
+        "title": "MergePlayerResponse",
         "type": "object"
       },
       "MessagePlayersPayload": {
@@ -36278,8 +36336,141 @@
     },
     "/api/v1/players/get": {
       "get": {
-        "description": "Return the list of all known and pending players from the central database.",
+        "description": "Return known and pending players with optional search, filtering, sorting, and pagination.",
         "operationId": "list_players",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "online",
+                    "offline",
+                    "pending"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "server_name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Server Name"
+            }
+          },
+          {
+            "in": "query",
+            "name": "linked_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Linked Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "name",
+                    "last_seen",
+                    "first_seen",
+                    "warnings"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 500,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -36550,8 +36741,20 @@
     },
     "/api/v1/players/scan": {
       "put": {
-        "description": "Scans all server logs to discover and update the central player database.",
+        "description": "Scans all server logs (and optionally allowlists) to discover and update the central player database.",
         "operationId": "scan_players",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "include_allowlist",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Include Allowlist",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -37923,6 +38126,167 @@
           "classification": "permission",
           "integration_tokens": "supported",
           "required_permissions": ["players:read"],
+          "resource_scope": "global",
+          "version": 1
+        }
+      }
+    },
+    "/api/v1/players/{player_id}/merge": {
+      "post": {
+        "description": "Atomically merge a duplicate source player into a target player record.",
+        "operationId": "merge_players",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergePlayerPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergePlayerResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": [
+              "players:manage"
+            ]
+          },
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "IntegrationToken": []
+          }
+        ],
+        "summary": "Post Merge Players",
+        "tags": [
+          "Player Management"
+        ],
+        "x-bsm-access": {
+          "additional_checks": [],
+          "allowed_roles": [
+            "moderator",
+            "admin"
+          ],
+          "authentication": "required",
+          "classification": "permission",
+          "integration_tokens": "supported",
+          "required_permissions": [
+            "players:manage"
+          ],
           "resource_scope": "global",
           "version": 1
         }

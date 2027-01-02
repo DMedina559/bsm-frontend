@@ -4304,7 +4304,48 @@
     },
     "method": "GET",
     "path": "/api/v1/players/get",
-    "parameters": [],
+    "parameters": [
+      {
+        "name": "q",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "status",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "group_id",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "server_name",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "linked_only",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "sort",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false
+      },
+      {
+        "name": "offset",
+        "in": "query",
+        "required": false
+      }
+    ],
     "bodyRequired": false,
     "bodyTypes": [],
     "responseType": "json"
@@ -4362,7 +4403,13 @@
     },
     "method": "PUT",
     "path": "/api/v1/players/scan",
-    "parameters": [],
+    "parameters": [
+      {
+        "name": "include_allowlist",
+        "in": "query",
+        "required": false
+      }
+    ],
     "bodyRequired": false,
     "bodyTypes": [],
     "responseType": "json"
@@ -4680,6 +4727,41 @@
     ],
     "bodyRequired": false,
     "bodyTypes": [],
+    "responseType": "json"
+  },
+  "merge_players": {
+    "security": [
+      {
+        "OAuth2PasswordBearer": ["players:manage"]
+      },
+      {
+        "APIKeyCookie": []
+      },
+      {
+        "IntegrationToken": []
+      }
+    ],
+    "access": {
+      "additional_checks": [],
+      "allowed_roles": ["moderator", "admin"],
+      "authentication": "required",
+      "classification": "permission",
+      "integration_tokens": "supported",
+      "required_permissions": ["players:manage"],
+      "resource_scope": "global",
+      "version": 1
+    },
+    "method": "POST",
+    "path": "/api/v1/players/{player_id}/merge",
+    "parameters": [
+      {
+        "name": "player_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "bodyRequired": true,
+    "bodyTypes": ["application/json"],
     "responseType": "json"
   },
   "get_player_moderation": {
